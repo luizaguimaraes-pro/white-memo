@@ -1,0 +1,328 @@
+// Memo — Centro de Memória white label
+//
+// Princípio: o banco guarda o acervo e a taxonomia do cliente. A identidade
+// visual e institucional vive no arquivo de configuração. Nenhum nome de
+// cliente aparece aqui — "Congressos" e "Fundos" são apenas linhas de Group.
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+// A URL de conexão vive em prisma.config.ts (exigência do Prisma 7).
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Acervo ──────────────────────────────────────────────────────────────
+
+/// Agrupamento de primeiro nível da navegação. Na FJM vira "Congressos";
+/// num arquivo público vira "Fundos"; num museu, "Exposições".
+model Group {
+  id          String  @id @default(cuid())
+  slug        String  @unique
+  name        String
+  description String?
+  coverUrl    String?
+  /// Rótulo curto exibido nos cartões (ex.: "LEGISLATURA", "FUNDO").
+  eyebrow     String?
+  position    Int     @default(0)
+  featured    Boolean @default(false)
+
+  parentId String?
+  parent   Group?  @relation("GroupTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children Group[] @relation("GroupTree")
+
+  collections Collection[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([parentId, position])
+}
+
+/// Conjunto curado de itens. É a unidade que o visitante navega.
+model Collection {
+  id          String  @id @default(cuid())
+  slug        String  @unique
+  title       String
+  /// Mesmo princípio do Item: um texto só, usado no cartão e na página.
+  description String?
+  coverUrl    String?
+  eyebrow     String?
+  position    Int     @default(0)
+  featured    Boolean @default(false)
+
+  /// Data de referência do conjunto — usada nas visões de linha do tempo.
+  referenceDate DateTime?
+
+  status      PublishStatus @default(RASCUNHO)
+  publishedAt DateTime?
+
+  groupId String?
+  group   Group?  @relation(fields: [groupId], references: [id], onDelete: SetNull)
+
+  items CollectionOnItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([groupId, position])
+  @@index([status, publishedAt])
+}
+
+/// Item de acervo. O núcleo é fixo — é o que sustenta busca e exportação.
+/// Tudo que descreve o item vive aqui — não há extensão dinâmica de metadados.
+model Item {
+  id          String  @id @default(cuid())
+  slug        String  @unique
+  title       String
+  /// Texto único do item. Alimenta cartões, resultados de busca e a página do
+  /// item — não existe um "resumo" separado: dois campos para a mesma coisa
+  /// significam que um deles fica desatualizado.
+  description String?
+
+  type MediaType @default(DOCUMENTO)
+
+  /// Vídeo hospedado fora (YouTube, Vimeo). Alternativa ao upload: acervo
+  /// audiovisual pesado costuma já estar publicado em plataforma própria.
+  embedUrl String?
+
+  /// Como a data é conhecida. Acervo histórico raramente tem data exata, e
+  /// registrar "1950" como 01/01/1950 inventa uma precisão que não existe.
+  datePrecision DatePrecision?
+  /// Início do intervalo — ou a própria data, quando a precisão é DIA.
+  dateStart     DateTime?
+  /// Fim do intervalo. Só é preenchido quando a precisão é PERIODO.
+  dateEnd       DateTime?
+
+  /// Direitos autorais, titularidade e condições de uso. Absorve o que antes
+  /// era um campo separado de crédito: na prática o curador escrevia a mesma
+  /// informação nos dois, e um deles ficava desatualizado.
+  rights String?
+
+  /// Localização referida pelo item. A cidade é opcional: muitos documentos
+  /// só permitem afirmar o estado.
+  locationState String?
+  locationCity  String?
+
+  status      PublishStatus @default(RASCUNHO)
+  publishedAt DateTime?
+
+  /// Evento a que o item se refere (congresso, assembleia, exposição).
+  eventId String?
+  event   Event?  @relation(fields: [eventId], references: [id], onDelete: SetNull)
+
+  collections CollectionOnItem[]
+  people      PersonOnItem[]
+  files       MediaFile[]
+  tags        TagOnItem[]
+
+  /// Texto consolidado — pessoas, evento e localização — que faz a busca
+  /// encontrar o item por um nome que não está no título nem na descrição.
+  searchText String?
+
+  /// Coluna gerada pelo Postgres (ver migration `busca_fulltext`). Declarada
+  /// como Unsupported apenas para o Prisma não acusar drift — nunca é escrita
+  /// pela aplicação.
+  searchVector Unsupported("tsvector")?
+
+  viewCount Int @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([type, status])
+  @@index([status, dateStart])
+  @@index([eventId])
+  @@index([locationState, locationCity])
+}
+
+/// Vínculo item ↔ coleção. Um item pode pertencer a várias coleções: a mesma
+/// fotografia serve à coleção de um evento e à galeria de uma pessoa, e
+/// duplicar o registro para isso destrói a contagem do acervo.
+model CollectionOnItem {
+  itemId       String
+  collectionId String
+  /// Ordem do item dentro daquela coleção.
+  position     Int    @default(0)
+
+  item       Item       @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  collection Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+
+  @@id([itemId, collectionId])
+  @@index([collectionId, position])
+}
+
+/// Pessoa relacionada a itens do acervo. É entidade, não texto livre: sem
+/// isso não existe "ver tudo sobre esta pessoa", que é a consulta mais pedida
+/// num centro de memória.
+model Person {
+  id    String @id @default(cuid())
+  slug  String @unique
+  name  String
+
+  biography String?
+  coverUrl  String?
+  role      String?
+  birthDate DateTime?
+  deathDate DateTime?
+
+  status   PublishStatus @default(RASCUNHO)
+  featured Boolean       @default(false)
+
+  items       PersonOnItem[]
+  albumImages PersonAlbumImage[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+}
+
+/// Imagem que compõe o álbum pessoal curado de uma personalidade.
+model PersonAlbumImage {
+  id        String   @id @default(cuid())
+  personId  String
+  person    Person   @relation(fields: [personId], references: [id], onDelete: Cascade)
+  url       String
+  caption   String?
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([personId])
+}
+
+model PersonOnItem {
+  itemId   String
+  personId String
+  item     Item   @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  person   Person @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@id([itemId, personId])
+  @@index([personId])
+}
+
+/// Evento a que itens se referem.
+model Event {
+  id    String @id @default(cuid())
+  slug  String @unique
+  name  String
+  items Item[]
+
+  createdAt DateTime @default(now())
+}
+
+/// Arquivo binário associado a um item. Um item pode ter várias mídias
+/// (frente e verso, páginas, versões em resoluções diferentes).
+model MediaFile {
+  id       String @id @default(cuid())
+  itemId   String
+  item     Item   @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  url      String
+  fileName String
+  mimeType String
+  sizeBytes Int?
+  width    Int?
+  height   Int?
+  /// Duração em segundos, para áudio e vídeo.
+  duration Int?
+  position Int    @default(0)
+
+  /// Texto extraído por OCR. Alimenta a busca sem poluir a descrição curatorial.
+  ocrText String?
+  /// Miniatura gerada no processamento.
+  thumbnailUrl String?
+
+  createdAt DateTime @default(now())
+
+  @@index([itemId, position])
+}
+
+model Tag {
+  id    String      @id @default(cuid())
+  slug  String      @unique
+  label String
+  items TagOnItem[]
+}
+
+model TagOnItem {
+  itemId String
+  tagId  String
+  item   Item @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  tag    Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([itemId, tagId])
+}
+
+// ─── Pessoas e governança ────────────────────────────────────────────────
+
+model User {
+  id           String  @id @default(cuid())
+  email        String  @unique
+  name         String
+  passwordHash String
+  role         Role    @default(CONSULTA)
+  active       Boolean @default(true)
+
+  auditLogs AuditLog[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// Auditoria imutável. Em instituição de memória isto é requisito contratual:
+/// quem alterou qual metadado, quando, e qual era o valor anterior.
+model AuditLog {
+  id       String @id @default(cuid())
+  userId   String?
+  user     User?  @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  action   String
+  entity   String
+  entityId String
+  /// Estado anterior serializado. Sem isto, auditoria não reconstrói o passado.
+  before   Json?
+  after    Json?
+
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([createdAt])
+}
+
+// ─── Enums ───────────────────────────────────────────────────────────────
+
+enum MediaType {
+  IMAGEM
+  DOCUMENTO
+  LIVRO
+  VIDEO
+  AUDIO
+}
+
+/// Precisão da datação. Existe para não inventar exatidão: um item de 1950
+/// gravado como 01/01/1950 aparece na busca por "1º de janeiro".
+enum DatePrecision {
+  DIA
+  MES
+  ANO
+  PERIODO
+}
+
+enum PublishStatus {
+  RASCUNHO
+  EM_REVISAO
+  APROVADO
+  PUBLICADO
+  ARQUIVADO
+}
+
+/// Preset padrão de papéis. Os rótulos exibidos são traduzíveis pelo cliente
+/// sem alterar a semântica de permissão.
+enum Role {
+  ADMIN
+  CURADOR
+  REVISOR
+  COLABORADOR
+  CONSULTA
+}

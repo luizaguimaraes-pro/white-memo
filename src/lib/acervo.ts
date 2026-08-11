@@ -1,0 +1,152 @@
+import type { MediaType, DatePrecision, PublishStatus } from '@/generated/prisma';
+
+/* Vocabulário do fluxo de curadoria, com o token de estado correspondente. */
+export const STATUS_LABEL: Record<PublishStatus, string> = {
+  RASCUNHO: 'Incompletos',
+  EM_REVISAO: 'Em revisão',
+  APROVADO: 'Aprovado',
+  PUBLICADO: 'Publicado',
+  ARQUIVADO: 'Arquivado',
+};
+
+export const STATUS_TOKEN: Record<PublishStatus, string> = {
+  RASCUNHO: 'bg-sunken text-ink-2',
+  EM_REVISAO: 'bg-warning text-warning-ink',
+  APROVADO: 'bg-info text-info-ink',
+  PUBLICADO: 'bg-success text-success-ink',
+  ARQUIVADO: 'bg-sunken text-ink-muted',
+};
+
+/* Vocabulário do produto. Fica no código, não no banco. */
+export const MEDIA_LABEL: Record<MediaType, string> = {
+  IMAGEM: 'Imagem',
+  DOCUMENTO: 'Documento',
+  LIVRO: 'Livro',
+  VIDEO: 'Vídeo',
+  AUDIO: 'Áudio',
+};
+
+export const MEDIA_OPTIONS = (Object.keys(MEDIA_LABEL) as MediaType[]).map((value) => ({
+  value,
+  label: MEDIA_LABEL[value],
+}));
+
+export const DATE_PRECISION_LABEL: Record<DatePrecision, string> = {
+  DIA: 'Data completa',
+  MES: 'Mês e ano',
+  ANO: 'Apenas o ano',
+  PERIODO: 'Período',
+};
+
+const MONTHS = [
+  'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
+  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
+];
+
+/**
+ * Texto de exibição da data, derivado da precisão declarada.
+ *
+ * Nunca inventa exatidão: um item de 1950 aparece como "1950", não como
+ * "1º de janeiro de 1950" — que é o que aconteceria se guardássemos apenas um
+ * timestamp e formatássemos por extenso.
+ */
+export function formatItemDate(
+  precision: DatePrecision | null,
+  start: Date | null,
+  end: Date | null,
+): string | null {
+  if (!precision || !start) return null;
+
+  const year = start.getUTCFullYear();
+
+  switch (precision) {
+    case 'DIA':
+      return `${start.getUTCDate()} de ${MONTHS[start.getUTCMonth()]} de ${year}`;
+    case 'MES':
+      return `${MONTHS[start.getUTCMonth()]} de ${year}`;
+    case 'ANO':
+      return String(year);
+    case 'PERIODO': {
+      const endYear = end?.getUTCFullYear();
+      // Sem fim informado, o período vira "a partir de" em vez de mentir uma
+      // data de encerramento.
+      if (!endYear) return `a partir de ${year}`;
+      return endYear === year ? String(year) : `${year}–${endYear}`;
+    }
+  }
+}
+
+/** Unidades federativas, para o seletor de localização. */
+export const ESTADOS: Array<{ uf: string; nome: string }> = [
+  { uf: 'AC', nome: 'Acre' },
+  { uf: 'AL', nome: 'Alagoas' },
+  { uf: 'AP', nome: 'Amapá' },
+  { uf: 'AM', nome: 'Amazonas' },
+  { uf: 'BA', nome: 'Bahia' },
+  { uf: 'CE', nome: 'Ceará' },
+  { uf: 'DF', nome: 'Distrito Federal' },
+  { uf: 'ES', nome: 'Espírito Santo' },
+  { uf: 'GO', nome: 'Goiás' },
+  { uf: 'MA', nome: 'Maranhão' },
+  { uf: 'MT', nome: 'Mato Grosso' },
+  { uf: 'MS', nome: 'Mato Grosso do Sul' },
+  { uf: 'MG', nome: 'Minas Gerais' },
+  { uf: 'PA', nome: 'Pará' },
+  { uf: 'PB', nome: 'Paraíba' },
+  { uf: 'PR', nome: 'Paraná' },
+  { uf: 'PE', nome: 'Pernambuco' },
+  { uf: 'PI', nome: 'Piauí' },
+  { uf: 'RJ', nome: 'Rio de Janeiro' },
+  { uf: 'RN', nome: 'Rio Grande do Norte' },
+  { uf: 'RS', nome: 'Rio Grande do Sul' },
+  { uf: 'RO', nome: 'Rondônia' },
+  { uf: 'RR', nome: 'Roraima' },
+  { uf: 'SC', nome: 'Santa Catarina' },
+  { uf: 'SP', nome: 'São Paulo' },
+  { uf: 'SE', nome: 'Sergipe' },
+  { uf: 'TO', nome: 'Tocantins' },
+];
+
+/** "Recife, PE" · "PE" · null — a cidade sozinha nunca aparece sem o estado. */
+export function formatLocation(state: string | null, city: string | null): string | null {
+  if (!state) return null;
+  return city ? `${city}, ${state}` : state;
+}
+
+/**
+ * Converte um link de vídeo em URL de incorporação.
+ *
+ * O curador cola o endereço que vê no navegador; transformar isso em `embed` é
+ * responsabilidade do sistema, não dele. Retorna null para host desconhecido —
+ * incorporar URL arbitrária num iframe é vetor de conteúdo hostil.
+ */
+export function toEmbedUrl(raw: string | null): string | null {
+  if (!raw) return null;
+  let url: URL;
+  try {
+    url = new URL(raw.trim());
+  } catch {
+    return null;
+  }
+
+  const host = url.hostname.replace(/^www\./, '');
+
+  if (host === 'youtube.com' || host === 'm.youtube.com') {
+    const id = url.searchParams.get('v');
+    if (id) return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}`;
+    if (url.pathname.startsWith('/embed/')) return `https://www.youtube-nocookie.com${url.pathname}`;
+  }
+  if (host === 'youtu.be') {
+    const id = url.pathname.slice(1);
+    if (id) return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}`;
+  }
+  if (host === 'vimeo.com') {
+    const id = url.pathname.split('/').filter(Boolean)[0];
+    if (id && /^\d+$/.test(id)) return `https://player.vimeo.com/video/${id}`;
+  }
+  if (host === 'player.vimeo.com' || host === 'youtube-nocookie.com') {
+    return url.toString();
+  }
+
+  return null;
+}

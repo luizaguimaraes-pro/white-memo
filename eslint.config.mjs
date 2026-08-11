@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Cliente Prisma gerado — código de máquina, não revisável por lint.
+    "src/generated/**",
   ]),
 ]);
 

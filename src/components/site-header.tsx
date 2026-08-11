@@ -1,0 +1,208 @@
+import Link from 'next/link';
+import { Suspense } from 'react';
+import { config, skin } from '@config/index';
+import { Logo } from '@/components/logo';
+import { SearchBar } from '@/components/search-bar';
+import type { NavItem } from '@/lib/brand/contract';
+
+/**
+ * Cabeçalho. A estrutura vem da skin, não da marca.
+ *
+ * Um arquivo público quer a faixa institucional na cor do órgão — é a convenção
+ * do setor e o comprador espera vê-la. Um instituto contemporâneo quer uma linha
+ * só, clara, com a navegação respirando. Trocar apenas a cor não faria os dois
+ * parecerem produtos diferentes, que é o risco central de um white label.
+ */
+export function SiteHeader() {
+  return skin.layout.header === 'clean' ? <CleanHeader /> : <BandHeader />;
+}
+
+/* ── Variante clara — uma linha, marca à esquerda, navegação à direita ── */
+
+function CleanHeader() {
+  const sticky = skin.layout.headerBehavior === 'sticky';
+
+  return (
+    <header className={sticky ? 'sticky top-0 z-40' : 'relative z-40'}>
+      {/*
+        Fio de marca no topo. Custa 3px e resolve um problema real do cabeçalho
+        claro: sem ele, a identidade do cliente só aparece bem abaixo da dobra.
+      */}
+      <div
+        aria-hidden
+        className="h-[3px] w-full"
+        style={{
+          background:
+            'linear-gradient(90deg, var(--t-action-primary-bg) 0%, var(--t-accent-500) 55%, var(--t-brand-400) 100%)',
+        }}
+      />
+
+      <div className="border-b border-line-subtle bg-raised/85 backdrop-blur-xl supports-[backdrop-filter]:bg-raised/70">
+        <div className="container-memo flex h-16 items-center gap-6">
+          <Link href="/" className="shrink-0" aria-label={`${config.institution.name} — início`}>
+            <Logo />
+          </Link>
+
+          <nav aria-label="Navegação principal" className="hidden lg:block">
+            <ul className="flex items-center gap-0.5">
+              {config.navigation.map((entry) => (
+                <CleanNavEntry key={entry.href + entry.label} item={entry} />
+              ))}
+            </ul>
+          </nav>
+
+          <div className="ml-auto flex shrink-0 items-center gap-3">
+            <div className="hidden w-56 xl:block">
+              <Suspense fallback={null}>
+                <SearchBar size="sm" placeholder="Pesquisar…" />
+              </Suspense>
+            </div>
+            {/* O acesso da equipe existe em qualquer implantação: `publicRegistration`
+                governa o cadastro aberto ao público, não a entrada da curadoria. */}
+            <Link
+              href="/entrar"
+              className="rounded-pill bg-action px-4 py-2 text-sm font-semibold text-on-action transition-colors hover:bg-action-hover"
+            >
+              Entrar
+            </Link>
+          </div>
+        </div>
+
+        {/* Abaixo de lg a navegação desce para uma faixa rolável própria. */}
+        <nav aria-label="Navegação principal" className="lg:hidden">
+          <ul className="container-memo flex items-center gap-1 overflow-x-auto pb-2">
+            {config.navigation.map((entry) => (
+              <li key={entry.href + entry.label} className="shrink-0">
+                <Link
+                  href={entry.href}
+                  className="block rounded-pill px-3 py-1.5 text-sm font-medium whitespace-nowrap text-ink-2"
+                >
+                  {entry.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </div>
+    </header>
+  );
+}
+
+function CleanNavEntry({ item }: { item: NavItem }) {
+  const hasChildren = Boolean(item.children?.length);
+
+  return (
+    <li className="group relative">
+      <Link
+        href={item.href}
+        target={item.external ? '_blank' : undefined}
+        rel={item.external ? 'noreferrer' : undefined}
+        className="flex items-center gap-1.5 rounded-pill px-3 py-2 text-sm font-medium whitespace-nowrap text-ink-2 transition-colors hover:bg-surface-2-hover hover:text-ink"
+      >
+        {item.label}
+        {hasChildren && (
+          <svg
+            aria-hidden
+            viewBox="0 0 20 20"
+            className="size-3.5 opacity-60 transition-transform group-hover:rotate-180"
+            fill="currentColor"
+          >
+            <path d="M5.5 7.5 10 12l4.5-4.5z" />
+          </svg>
+        )}
+      </Link>
+      {hasChildren && <Dropdown items={item.children!} />}
+    </li>
+  );
+}
+
+/* ── Variante institucional — faixa na cor da marca ── */
+
+function BandHeader() {
+  const sticky = skin.layout.headerBehavior === 'sticky';
+  const editorial = skin.layout.hero !== 'compact';
+
+  return (
+    <header className={sticky ? 'sticky top-0 z-40' : 'relative z-40'}>
+      <div className="bg-action text-on-action">
+        <div className="container-memo flex items-center gap-4 py-3">
+          <Link href="/" className="shrink-0" aria-label={`${config.institution.name} — início`}>
+            <Logo tone="on-action" compact={!editorial} />
+          </Link>
+          <div className="ml-auto hidden w-full max-w-sm md:block">
+            <Suspense fallback={null}>
+              <SearchBar size="sm" placeholder="Pesquisar…" />
+            </Suspense>
+          </div>
+          <div className="ml-auto flex shrink-0 items-center gap-3 md:ml-0">
+            <Link href="/entrar" className="text-sm font-semibold underline-offset-4 hover:underline">
+              Entrar
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {editorial && (
+        <div className="border-b border-line-subtle bg-raised">
+          <div className="container-memo flex items-center justify-center py-6">
+            <Link href="/" aria-label="Início">
+              <Logo />
+            </Link>
+          </div>
+        </div>
+      )}
+
+      <nav
+        aria-label="Navegação principal"
+        className="border-b border-line-subtle bg-raised/95 backdrop-blur supports-[backdrop-filter]:bg-raised/80"
+      >
+        <ul className="container-memo flex items-stretch gap-1 overflow-x-auto">
+          {config.navigation.map((entry) => (
+            <BandNavEntry key={entry.href + entry.label} item={entry} />
+          ))}
+        </ul>
+      </nav>
+    </header>
+  );
+}
+
+function BandNavEntry({ item }: { item: NavItem }) {
+  const hasChildren = Boolean(item.children?.length);
+
+  return (
+    <li className="group relative shrink-0">
+      <Link
+        href={item.href}
+        target={item.external ? '_blank' : undefined}
+        rel={item.external ? 'noreferrer' : undefined}
+        className="flex items-center gap-1.5 px-3 py-3.5 text-sm font-semibold tracking-wide whitespace-nowrap text-ink-2 uppercase transition-colors hover:text-link"
+      >
+        {item.label}
+        {hasChildren && (
+          <svg aria-hidden viewBox="0 0 20 20" className="size-3.5" fill="currentColor">
+            <path d="M5.5 7.5 10 12l4.5-4.5z" />
+          </svg>
+        )}
+      </Link>
+      {hasChildren && <Dropdown items={item.children!} />}
+    </li>
+  );
+}
+
+/** Submenu compartilhado pelas duas variantes. */
+function Dropdown({ items }: { items: NavItem[] }) {
+  return (
+    <ul className="invisible absolute top-full left-0 z-50 min-w-60 translate-y-1 rounded-card border border-line-subtle bg-raised p-1.5 opacity-0 shadow-overlay transition-all group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100">
+      {items.map((child) => (
+        <li key={child.href + child.label}>
+          <Link
+            href={child.href}
+            className="block rounded-sm px-3 py-2 text-sm text-ink-2 transition-colors hover:bg-surface-2-hover hover:text-ink"
+          >
+            {child.label}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}

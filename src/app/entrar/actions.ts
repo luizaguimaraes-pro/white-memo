@@ -1,0 +1,37 @@
+'use server';
+
+import { redirect } from 'next/navigation';
+import { createSession, destroySession, verifyCredentials, audit } from '@/lib/auth';
+
+export interface LoginState {
+  error?: string;
+}
+
+export async function login(_state: LoginState, formData: FormData): Promise<LoginState> {
+  const email = String(formData.get('email') ?? '');
+  const password = String(formData.get('senha') ?? '');
+  const next = String(formData.get('proximo') ?? '/admin');
+
+  if (!email || !password) {
+    return { error: 'Informe e-mail e senha.' };
+  }
+
+  const user = await verifyCredentials(email, password);
+  if (!user) {
+    // Mensagem única para credencial errada: distinguir "e-mail não existe" de
+    // "senha incorreta" entrega a lista de usuários da instituição.
+    return { error: 'E-mail ou senha incorretos.' };
+  }
+
+  await createSession(user.id);
+  await audit({ userId: user.id, action: 'LOGIN', entity: 'User', entityId: user.id });
+
+  // Só aceita destino interno — `proximo` vem da URL e um caminho absoluto
+  // permitiria redirecionar para fora do domínio depois do login.
+  redirect(next.startsWith('/') && !next.startsWith('//') ? next : '/admin');
+}
+
+export async function logout() {
+  await destroySession();
+  redirect('/');
+}
