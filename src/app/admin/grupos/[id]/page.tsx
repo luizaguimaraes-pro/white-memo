@@ -4,7 +4,7 @@ import { prisma } from '@/lib/db';
 import { CAN_EDIT, requireRole } from '@/lib/auth';
 import { ACCEPT_ATTRIBUTE, MAX_FILE_BYTES } from '@/lib/uploads';
 import { GroupForm, type GroupFormData } from './group-form';
-import { vocabulary } from '@config/index';
+import { getTenantVocabulary } from '@/lib/brand/tenant';
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -16,6 +16,7 @@ export async function generateMetadata({ params }: Props) {
 }
 
 export default async function GroupEditorPage({ params }: Props) {
+  const vocabulary = await getTenantVocabulary();
   const { id } = await params;
   await requireRole(CAN_EDIT, '/admin/grupos');
 

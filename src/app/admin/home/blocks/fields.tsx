@@ -1,6 +1,7 @@
 'use client';
 
 import { RichTextEditor } from '@/components/admin/rich-text-editor';
+import { SmartSelect } from '@/components/ui/smart-select';
 
 /**
  * Campos do painel de propriedades.
@@ -127,17 +128,11 @@ export function SelectField<T extends string>({
   return (
     <div>
       <label className={LABEL}>{label}</label>
-      <select
-        className={INPUT}
+      <SmartSelect
         value={value ?? options[0].value}
-        onChange={(event) => onChange(event.target.value as T)}
-      >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
+        onValueChange={(val: string) => onChange(val as T)}
+        options={options.map(opt => ({ value: String(opt.value), label: opt.label }))}
+      />
       <Help>{help}</Help>
     </div>
   );

@@ -1,4 +1,4 @@
-import { theme } from '@config/index';
+import { getTenantTheme } from '@/lib/brand/tenant';
 import type { MediaType } from '@/generated/prisma';
 
 /**
@@ -12,16 +12,18 @@ import type { MediaType } from '@/generated/prisma';
  *  2. A impressão digital do tema entra como parâmetro. Sem ela, a resposta
  *     `immutable` faria a CDN continuar servindo as cores do cliente anterior.
  */
-export function placeholderFor(title: string, type: MediaType | string = 'DOCUMENTO'): string {
+export async function placeholderFor(title: string, type: MediaType | string = 'DOCUMENTO'): Promise<string> {
+  const theme = await getTenantTheme();
   const params = new URLSearchParams({ t: title, k: String(type), v: theme.hash });
   return `/api/placeholder?${params.toString()}`;
 }
 
 /** Capa real quando existe; arte gerada na marca do cliente quando não existe. */
-export function coverFor(
+export async function coverFor(
   coverUrl: string | null | undefined,
   title: string,
   type: MediaType | string = 'DOCUMENTO',
-): string {
+): Promise<string> {
   return coverUrl ?? placeholderFor(title, type);
 }
+

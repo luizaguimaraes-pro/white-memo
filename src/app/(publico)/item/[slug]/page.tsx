@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { config } from '@config/index';
+import { getTenantConfig } from '@/lib/brand/tenant';
 import { getItem, getRelatedItems } from '@/lib/queries';
 import { Breadcrumbs, ItemCard, MediaBadge, SectionHeading } from '@/components/acervo';
 import { formatItemDate, formatLocation, toEmbedUrl } from '@/lib/acervo';
@@ -16,6 +16,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ItemPage({ params }: Props) {
+  const config = await getTenantConfig();
   const { slug } = await params;
   const item = await getItem(slug);
   if (!item) notFound();

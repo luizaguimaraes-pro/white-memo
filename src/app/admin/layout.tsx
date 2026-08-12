@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { config, vocabulary } from '@config/index';
+import { getTenantConfig, getTenantVocabulary } from '@/lib/brand/tenant';
 import { requireUser, ROLE_LABEL } from '@/lib/auth';
 import { logout } from '@/app/entrar/actions';
 import { Logo } from '@/components/logo';
@@ -14,10 +14,9 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  // A verificação vive no layout: qualquer rota sob /admin passa por aqui.
-  // As server actions repetem a checagem — proteger só a navegação deixaria
-  // as mutações abertas para quem chamasse a action diretamente.
   const user = await requireUser();
+  const config = await getTenantConfig();
+  const vocabulary = await getTenantVocabulary();
 
   return (
     <div className="flex min-h-screen flex-col">

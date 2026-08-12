@@ -1,4 +1,4 @@
-import { config, theme } from '@config/index';
+import { getTenantConfig, getTenantTheme } from '@/lib/brand/tenant';
 
 /**
  * Capa provisória para itens sem mídia digitalizada.
@@ -67,6 +67,8 @@ function escapeXml(value: string): string {
 }
 
 export async function GET(request: Request) {
+  const config = await getTenantConfig();
+  const theme = await getTenantTheme();
   const params = new URL(request.url).searchParams;
   const title = params.get('t') ?? config.institution.shortName;
   const kind = (params.get('k') ?? 'DOCUMENTO').toUpperCase();

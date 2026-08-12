@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
-import { config, skin } from '@config/index';
+import { getTenantConfig, getTenantSkin } from '@/lib/brand/tenant';
 import { Logo } from '@/components/logo';
 import { SearchBar } from '@/components/search-bar';
 import type { NavItem } from '@/lib/brand/contract';
@@ -13,13 +13,17 @@ import type { NavItem } from '@/lib/brand/contract';
  * só, clara, com a navegação respirando. Trocar apenas a cor não faria os dois
  * parecerem produtos diferentes, que é o risco central de um white label.
  */
-export function SiteHeader() {
-  return skin.layout.header === 'clean' ? <CleanHeader /> : <BandHeader />;
+export async function SiteHeader() {
+  const config = await getTenantConfig();
+  const skin = await getTenantSkin();
+  return skin.layout.header === 'clean'
+    ? <CleanHeader config={config} skin={skin} />
+    : <BandHeader config={config} skin={skin} />;
 }
 
 /* ── Variante clara — uma linha, marca à esquerda, navegação à direita ── */
 
-function CleanHeader() {
+function CleanHeader({ config, skin }: { config: import('@/lib/brand/contract').MemoriaConfig; skin: import('@/lib/brand/skins').SkinPreset }) {
   const sticky = skin.layout.headerBehavior === 'sticky';
 
   return (
@@ -117,7 +121,7 @@ function CleanNavEntry({ item }: { item: NavItem }) {
 
 /* ── Variante institucional — faixa na cor da marca ── */
 
-function BandHeader() {
+function BandHeader({ config, skin }: { config: import('@/lib/brand/contract').MemoriaConfig; skin: import('@/lib/brand/skins').SkinPreset }) {
   const sticky = skin.layout.headerBehavior === 'sticky';
   const editorial = skin.layout.hero !== 'compact';
 

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ImagePrepError, PREPARABLE_ACCEPT, prepareImage } from '@/lib/admin/image-prep';
 import { formatBytes } from '@/components/admin/ui';
+import { Checkbox as RadixCheckbox } from '@/components/ui/checkbox';
 
 /**
  * Capa de grupo, coleção ou personalidade.
@@ -176,13 +177,12 @@ export function CoverField({
 
           {currentUrl && !file && (
             <label className="flex items-center gap-2 text-xs font-semibold text-danger-ink">
-              <input
-                type="checkbox"
+              <RadixCheckbox
                 name="removerCapa"
                 value="1"
                 checked={remove}
-                onChange={(event) => setRemove(event.target.checked)}
-                className="size-3.5 accent-[var(--t-status-danger-fg)]"
+                onCheckedChange={(checked) => setRemove(checked as boolean)}
+                className="!text-danger-ink !border-danger-ink data-[state=checked]:!bg-danger-ink"
               />
               Remover a capa atual
             </label>

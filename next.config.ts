@@ -1,6 +1,7 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
+  output: 'standalone',
   experimental: {
     serverActions: {
       // O padrão do Next é 1 MB, o que reprova qualquer digitalização de acervo.

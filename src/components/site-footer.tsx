@@ -1,9 +1,11 @@
 import Link from 'next/link';
-import { config } from '@config/index';
+import { getTenantConfig } from '@/lib/brand/tenant';
 import { Logo } from '@/components/logo';
-import { vocabulary } from '@config/index';
+import { getTenantVocabulary } from '@/lib/brand/tenant';
 
-export function SiteFooter() {
+export async function SiteFooter() {
+  const config = await getTenantConfig();
+  const vocabulary = await getTenantVocabulary();
   const { institution, contact, features } = config;
   const year = new Date().getFullYear();
 

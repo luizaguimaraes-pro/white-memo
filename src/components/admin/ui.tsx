@@ -4,10 +4,15 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useFormStatus, createPortal } from 'react-dom';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, FileText, Library, Users, History, User, Home } from 'lucide-react';
+import { LayoutDashboard, FileText, Library, Users, History, User, Home, Palette } from 'lucide-react';
 import type { PublishStatus } from '@/generated/prisma';
 import { STATUS_LABEL, STATUS_TOKEN } from '@/lib/acervo';
 import { itemsOfArchive, type Vocabulary } from '@/lib/brand/vocabulary';
+import { DatePicker } from '@/components/ui/date-picker';
+import { SmartSelect } from '@/components/ui/smart-select';
+import { Checkbox as RadixCheckbox } from '@/components/ui/checkbox';
+import { NumberInput } from '@/components/ui/number-input';
+import { cn } from '@/lib/utils';
 
 /**
  * O vocabulário chega por prop porque este é componente cliente: importar
@@ -23,6 +28,7 @@ function navFor(vocabulary: Vocabulary) {
     { href: '/admin/grupos', label: vocabulary.group.many, icon: Users },
     { href: '/admin/personalidades', label: vocabulary.person.many, icon: User },
     { href: '/admin/historico', label: 'Histórico', icon: History },
+    { href: '/admin/aparencia', label: 'Aparência', icon: Palette },
   ];
 }
 
@@ -79,7 +85,7 @@ export function formatBytes(bytes: number): string {
 }
 
 const INPUT =
-  'w-full rounded-sm border border-line bg-page px-3 py-2 text-sm text-ink placeholder:text-ink-muted';
+  'w-full rounded-sm border border-line bg-page px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-action focus:ring-1 focus:ring-action/20 disabled:cursor-not-allowed disabled:opacity-50 transition-colors';
 
 export function Field({
   label,
@@ -99,21 +105,38 @@ export function Field({
   placeholder?: string;
 }) {
   return (
-    <label className="flex flex-col gap-1.5">
-      <span className="text-sm font-semibold text-ink-2">
+    <div className="flex flex-col gap-1.5">
+      <label className="text-sm font-semibold text-ink-2">
         {label} {required && <span className="text-danger-ink">*</span>}
-      </span>
-      <input
-        name={name}
-        type={type}
-        defaultValue={defaultValue ?? ''}
-        required={required}
-        placeholder={placeholder}
-        className={INPUT}
-        style={{ borderWidth: 'var(--t-border-width)' }}
-      />
+      </label>
+      {type === 'date' ? (
+        <DatePicker
+          name={name}
+          defaultValue={defaultValue ?? undefined}
+          placeholder={placeholder}
+          disabled={false}
+        />
+      ) : type === 'number' ? (
+        <NumberInput
+          name={name}
+          defaultValue={defaultValue ?? ''}
+          required={required}
+          placeholder={placeholder}
+          style={{ borderWidth: 'var(--t-border-width)' }}
+        />
+      ) : (
+        <input
+          name={name}
+          type={type}
+          defaultValue={defaultValue ?? ''}
+          required={required}
+          placeholder={placeholder}
+          className={cn(INPUT, "h-10")}
+          style={{ borderWidth: 'var(--t-border-width)' }}
+        />
+      )}
       {help && <span className="text-xs text-ink-muted">{help}</span>}
-    </label>
+    </div>
   );
 }
 
@@ -159,22 +182,15 @@ export function Select({
   help?: string;
 }) {
   return (
-    <label className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-1.5">
       <span className="text-sm font-semibold text-ink-2">{label}</span>
-      <select
+      <SmartSelect
         name={name}
-        defaultValue={defaultValue ?? ''}
-        className={INPUT}
-        style={{ borderWidth: 'var(--t-border-width)' }}
-      >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
+        defaultValue={defaultValue ?? undefined}
+        options={options}
+      />
       {help && <span className="text-xs text-ink-muted">{help}</span>}
-    </label>
+    </div>
   );
 }
 
@@ -190,14 +206,13 @@ export function Checkbox({
   help?: string;
 }) {
   return (
-    <label className="flex items-start gap-3">
-      <input
+    <label className="flex items-start gap-3 cursor-pointer">
+      <RadixCheckbox
         name={name}
-        type="checkbox"
         defaultChecked={defaultChecked}
-        className="mt-0.5 size-4 accent-[var(--t-action-primary-bg)]"
+        className="mt-0.5"
       />
-      <span>
+      <span className="cursor-pointer">
         <span className="block text-sm font-semibold text-ink-2">{label}</span>
         {help && <span className="block text-xs text-ink-muted">{help}</span>}
       </span>

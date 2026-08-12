@@ -3,6 +3,9 @@
 import { useState } from 'react';
 import { DATE_PRECISION_LABEL } from '@/lib/acervo';
 import type { DatePrecision } from '@/generated/prisma';
+import { DatePicker } from '@/components/ui/date-picker';
+import { NumberInput } from '@/components/ui/number-input';
+import { SmartSelect } from '@/components/ui/smart-select';
 
 const INPUT =
   'w-full rounded-sm border border-line bg-page px-3 py-2 text-sm text-ink placeholder:text-ink-muted';
@@ -30,25 +33,23 @@ export function DateField({ value }: { value: DateFieldValue }) {
     <div className="flex flex-col gap-4">
       <label className="flex flex-col gap-1.5">
         <span className="text-sm font-semibold text-ink-2">Data do item</span>
-        <select
+        <SmartSelect
           name="datePrecision"
           value={precision}
-          onChange={(event) => setPrecision(event.target.value)}
-          className={INPUT}
-          style={{ borderWidth: 'var(--t-border-width)' }}
-        >
-          <option value="">Sem data conhecida</option>
-          {(Object.keys(DATE_PRECISION_LABEL) as DatePrecision[]).map((key) => (
-            <option key={key} value={key}>
-              {DATE_PRECISION_LABEL[key]}
-            </option>
-          ))}
-        </select>
+          onValueChange={setPrecision}
+          options={[
+            { value: "", label: "Sem data conhecida" },
+            ...(Object.keys(DATE_PRECISION_LABEL) as DatePrecision[]).map((key) => ({
+              value: key,
+              label: DATE_PRECISION_LABEL[key]
+            }))
+          ]}
+        />
       </label>
 
       {precision === 'DIA' && (
         <Wrapper label="Dia">
-          <input type="date" name="dateDay" defaultValue={value.day ?? ''} className={INPUT} />
+          <DatePicker name="dateDay" defaultValue={value.day ?? undefined} />
         </Wrapper>
       )}
 
@@ -60,14 +61,12 @@ export function DateField({ value }: { value: DateFieldValue }) {
 
       {precision === 'ANO' && (
         <Wrapper label="Ano">
-          <input
-            type="number"
+          <NumberInput
             name="dateYear"
             min={1000}
             max={2999}
             placeholder="1962"
             defaultValue={value.year ?? ''}
-            className={INPUT}
           />
         </Wrapper>
       )}
@@ -75,25 +74,21 @@ export function DateField({ value }: { value: DateFieldValue }) {
       {precision === 'PERIODO' && (
         <div className="grid grid-cols-2 gap-3">
           <Wrapper label="De">
-            <input
-              type="number"
+            <NumberInput
               name="dateYearStart"
               min={1000}
               max={2999}
               placeholder="1950"
               defaultValue={value.year ?? ''}
-              className={INPUT}
             />
           </Wrapper>
           <Wrapper label="Até">
-            <input
-              type="number"
+            <NumberInput
               name="dateYearEnd"
               min={1000}
               max={2999}
               placeholder="1959"
               defaultValue={value.yearEnd ?? ''}
-              className={INPUT}
             />
           </Wrapper>
         </div>

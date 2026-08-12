@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { Checkbox as RadixCheckbox } from '@/components/ui/checkbox';
 
 /**
  * Seleção de personalidades de uma coleção.
@@ -62,13 +63,12 @@ export function PersonPicker({
           {visible.map((person) => (
             <li key={person.id} className="border-b border-line-subtle last:border-b-0">
               <label className="flex cursor-pointer items-start gap-3 px-3 py-2.5 hover:bg-surface-2-hover">
-                <input
-                  type="checkbox"
+                <RadixCheckbox
                   name="personIds"
                   value={person.id}
                   checked={checked.includes(person.id)}
-                  onChange={() => toggle(person.id)}
-                  className="mt-0.5 size-4 accent-[var(--t-action-primary-bg)]"
+                  onCheckedChange={() => toggle(person.id)}
+                  className="mt-0.5"
                 />
                 <span className="min-w-0">
                   <span className="block text-sm font-medium">{person.name}</span>

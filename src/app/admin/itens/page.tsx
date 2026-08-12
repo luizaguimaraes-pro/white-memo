@@ -6,12 +6,15 @@ import { DeleteForm, StatusBadge } from '@/components/admin/ui';
 import { MediaBadge } from '@/components/acervo';
 import type { PublishStatus, MediaType } from '@/generated/prisma';
 import { STATUS_LABEL } from '@/lib/acervo';
-import { vocabulary } from '@config/index';
+import { getTenantVocabulary } from '@/lib/brand/tenant';
 import { itemsOfArchive, newLabel, withArticle } from '@/lib/brand/vocabulary';
 import { AdminSearch, ResultCount } from '@/components/admin/search-field';
 import { AdminRow, RowThumb } from '@/components/admin/admin-row';
 
-export const metadata = { title: itemsOfArchive(vocabulary) };
+export async function generateMetadata() {
+  const vocabulary = await getTenantVocabulary();
+  return { title: itemsOfArchive(vocabulary) };
+}
 
 /** Teto da listagem. Acima disso o caminho é a busca, não a rolagem. */
 const LIMIT = 100;
@@ -23,6 +26,7 @@ type Props = {
 };
 
 export default async function ItemsPage({ searchParams }: Props) {
+  const vocabulary = await getTenantVocabulary();
   const params = await searchParams;
   const status = STATUSES.includes(params.status as PublishStatus)
     ? (params.status as PublishStatus)

@@ -74,17 +74,13 @@ interface CardMedia {
   type?: MediaType | 'IMAGEM';
 }
 
-function Cover({ coverUrl, title, type = 'IMAGEM' }: CardMedia) {
+async function Cover({ coverUrl, title, type = 'IMAGEM' }: CardMedia) {
+  const src = await coverFor(coverUrl, title, type);
   return (
     <div className="relative aspect-[4/3] overflow-hidden bg-sunken">
-      {/*
-        Capas são servidas pelo próprio domínio (upload do cliente ou o gerador
-        de arte), então <img> basta e evita configurar domínios remotos no
-        next/image a cada implantação.
-      */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={coverFor(coverUrl, title, type)}
+        src={src}
         alt=""
         loading="lazy"
         style={MOTION}

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { config } from '@config/index';
+import { getTenantConfig } from '@/lib/brand/tenant';
 import { getCurrentUser } from '@/lib/auth';
 import { LoginForm } from './login-form';
 
@@ -10,6 +10,7 @@ export const metadata: Metadata = { title: 'Entrar' };
 type Props = { searchParams: Promise<{ proximo?: string }> };
 
 export default async function LoginPage({ searchParams }: Props) {
+  const config = await getTenantConfig();
   const { proximo } = await searchParams;
 
   // Quem já tem sessão não precisa ver o formulário de novo.

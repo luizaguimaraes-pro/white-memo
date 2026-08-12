@@ -23,8 +23,10 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { Save, ExternalLink, Settings, Trash2, GripVertical, ChevronLeft, RotateCcw } from 'lucide-react';
 
-import type { HomeSection } from '@/lib/brand/contract';
+import type { HomeSection, MemoriaConfig } from '@/lib/brand/contract';
+import type { SkinPreset } from '@/lib/brand/skins';
 import { resetHomeSections, saveHomeSections } from './actions';
+import { setHeroBlockContext } from './blocks/hero';
 import { MockHomeSections } from './visual-builder-preview';
 import { PropertiesSidebar } from './properties-sidebar';
 import { HOME_BLOCKS, PALETTE_ORDER } from './blocks/registry';
@@ -142,12 +144,16 @@ function SortableSection({
 
 export function HomeEditor({
   initialSections,
-  /** Verdadeiro quando a home já vem da tabela, e não do arquivo do cliente. */
   overridden,
+  config,
+  skin,
 }: {
   initialSections: HomeSection[];
   overridden: boolean;
+  config: MemoriaConfig;
+  skin: SkinPreset;
 }) {
+  setHeroBlockContext({ config, skin });
   const [sections, setSections] = useState<SectionWithUid[]>(() =>
     initialSections.map((section) => ({ ...section, uid: newUid() })),
   );

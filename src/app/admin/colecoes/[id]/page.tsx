@@ -4,7 +4,7 @@ import { prisma } from '@/lib/db';
 import { can, CAN_EDIT, CAN_PUBLISH, requireRole } from '@/lib/auth';
 import { ACCEPT_ATTRIBUTE, MAX_FILE_BYTES } from '@/lib/uploads';
 import { CollectionForm, type CollectionFormData } from './collection-form';
-import { vocabulary } from '@config/index';
+import { getTenantVocabulary } from '@/lib/brand/tenant';
 import { itemsOfArchive, newLabel } from '@/lib/brand/vocabulary';
 import { ReorderButton } from '@/components/admin/reorder-button';
 import { getCollectionItemsForReorder, reorderCollectionItems } from '@/app/admin/actions';
@@ -12,6 +12,7 @@ import { getCollectionItemsForReorder, reorderCollectionItems } from '@/app/admi
 type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Props) {
+  const vocabulary = await getTenantVocabulary();
   const { id } = await params;
   if (id === 'nova') return { title: newLabel(vocabulary.collection) };
   const collection = await prisma.collection.findUnique({ where: { id }, select: { title: true } });
@@ -19,6 +20,7 @@ export async function generateMetadata({ params }: Props) {
 }
 
 export default async function CollectionEditorPage({ params }: Props) {
+  const vocabulary = await getTenantVocabulary();
   const { id } = await params;
   const user = await requireRole(CAN_EDIT, '/admin/colecoes');
 

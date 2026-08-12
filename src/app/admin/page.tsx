@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { config } from '@config/index';
+import { getTenantConfig } from '@/lib/brand/tenant';
 import { prisma } from '@/lib/db';
 import { getCurrentUser, ROLE_LABEL } from '@/lib/auth';
 import { StatusBadge } from '@/components/admin/ui';
@@ -20,6 +20,7 @@ export const metadata = { title: 'Visão geral' };
 type Props = { searchParams: Promise<{ erro?: string }> };
 
 export default async function AdminDashboard({ searchParams }: Props) {
+  const config = await getTenantConfig();
   const { erro } = await searchParams;
   const user = await getCurrentUser();
 

@@ -1,66 +1,66 @@
 import type { Metadata, Viewport } from 'next';
-import { config, theme, skin } from '@config/index';
+import { getTenantConfig, getTenantTheme, getTenantSkin } from '@/lib/brand/tenant';
 import './globals.css';
 
-const { institution, brand, typography } = config;
+/**
+ * Metadata e viewport são gerados dinamicamente porque agora vêm do banco.
+ */
+export async function generateMetadata(): Promise<Metadata> {
+  const config = await getTenantConfig();
+  const { institution, brand } = config;
 
-export const metadata: Metadata = {
-  title: {
-    default: `${institution.name} — ${institution.organization}`,
-    template: `%s | ${institution.shortName}`,
-  },
-  description: institution.description,
-  applicationName: institution.name,
-  metadataBase: new URL(institution.url),
-  openGraph: {
-    title: institution.name,
+  return {
+    title: {
+      default: `${institution.name} — ${institution.organization}`,
+      template: `%s | ${institution.shortName}`,
+    },
     description: institution.description,
-    siteName: institution.name,
-    locale: institution.locale,
-    type: 'website',
-  },
-  icons: brand.favicon ? { icon: brand.favicon } : undefined,
-};
+    applicationName: institution.name,
+    metadataBase: new URL(institution.url),
+    openGraph: {
+      title: institution.name,
+      description: institution.description,
+      siteName: institution.name,
+      locale: institution.locale,
+      type: 'website',
+    },
+    icons: brand.favicon ? { icon: brand.favicon } : undefined,
+  };
+}
 
-export const viewport: Viewport = {
-  // A cor da barra do navegador também é superfície de marca. Quando o cliente
-  // fixa a aparência, ela não pode variar com a preferência do sistema.
-  themeColor:
-    (config.appearance ?? 'light') === 'system'
-      ? [
-          { media: '(prefers-color-scheme: light)', color: theme.brandScale[600] },
-          { media: '(prefers-color-scheme: dark)', color: theme.neutralScale[950] },
-        ]
-      : config.appearance === 'dark'
-        ? theme.neutralScale[950]
-        : theme.brandScale[600],
-};
+export async function generateViewport(): Promise<Viewport> {
+  const config = await getTenantConfig();
+  const theme = await getTenantTheme();
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return {
+    themeColor:
+      (config.appearance ?? 'light') === 'system'
+        ? [
+            { media: '(prefers-color-scheme: light)', color: theme.brandScale[600] },
+            { media: '(prefers-color-scheme: dark)', color: theme.neutralScale[950] },
+          ]
+        : config.appearance === 'dark'
+          ? theme.neutralScale[950]
+          : theme.brandScale[600],
+  };
+}
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const config = await getTenantConfig();
+  const theme = await getTenantTheme();
+  const skin = await getTenantSkin();
+  const { institution, typography } = config;
   const appearance = config.appearance ?? 'light';
 
   return (
     <html
       lang={institution.locale}
       data-skin={config.skin}
-      /*
-        `data-theme` fixa a decisão do cliente. Sem ele, o CSS cai na consulta
-        `prefers-color-scheme` e um visitante com o sistema em modo escuro vê a
-        identidade invertida — mesmo quando a instituição aprovou a versão clara.
-      */
       data-theme={appearance === 'system' ? undefined : appearance}
-      /*
-        `color-scheme` é o que informa o próprio navegador: sem isso, campos de
-        formulário, barra de rolagem e menus nativos continuam escuros por cima
-        de uma página clara.
-      */
       style={{ colorScheme: appearance === 'system' ? 'light dark' : appearance }}
+      suppressHydrationWarning
     >
       <head>
-        {/*
-          Os tokens do cliente entram como bloco inline no <head>: chegam antes
-          da primeira pintura, então não existe flash de tema padrão.
-        */}
         <style id="tenant-theme" dangerouslySetInnerHTML={{ __html: theme.cssVars }} />
         <style
           dangerouslySetInnerHTML={{
@@ -75,12 +75,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </>
         )}
       </head>
-      {/*
-        O layout raiz cuida apenas do documento e do tema. Cabeçalho e rodapé
-        pertencem ao grupo `(publico)`: a área de curadoria tem navegação
-        própria e não deve herdar a do acervo.
-      */}
-      <body className="flex min-h-screen flex-col">{children}</body>
+      <body className="flex min-h-screen flex-col" suppressHydrationWarning>
+        {children}
+      </body>
     </html>
   );
 }
+

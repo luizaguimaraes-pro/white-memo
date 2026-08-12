@@ -1,9 +1,34 @@
 'use client';
 
 import { Image as ImageIcon } from 'lucide-react';
-import { config, skin } from '@config/index';
 import type { BlockDefinition } from './types';
 import { AlignField, TextField, AreaField } from './fields';
+import type { MemoriaConfig } from '@/lib/brand/contract';
+import type { SkinPreset } from '@/lib/brand/skins';
+
+/**
+ * Contexto do tenant injetado pelo Server Component pai.
+ * Como este módulo é 'use client', não pode importar o tenant resolver.
+ */
+export interface HeroBlockContext {
+  config: MemoriaConfig;
+  skin: SkinPreset;
+}
+
+let _ctx: HeroBlockContext | null = null;
+
+/** Chamado pelo Server Component antes de renderizar o HomeEditor. */
+export function setHeroBlockContext(ctx: HeroBlockContext) {
+  _ctx = ctx;
+}
+
+function ctx(): HeroBlockContext {
+  // Fallback seguro: se o contexto não foi injetado, usa defaults.
+  return _ctx ?? {
+    config: { institution: { name: 'Instituição', tagline: 'Descrição', organization: 'Organização' } } as MemoriaConfig,
+    skin: { layout: { hero: 'banner' } } as SkinPreset,
+  };
+}
 
 export const heroBlock: BlockDefinition<'hero'> = {
   label: 'Hero (banner principal)',
@@ -17,13 +42,13 @@ export const heroBlock: BlockDefinition<'hero'> = {
         label="Título"
         value={section.title}
         onChange={(title) => onChange({ title })}
-        help={`Em branco, usa o nome da instituição: “${config.institution.name}”.`}
+        help={`Em branco, usa o nome da instituição: "${ctx().config.institution.name}".`}
       />
       <AreaField
         label="Subtítulo"
         value={section.subtitle}
         onChange={(subtitle) => onChange({ subtitle })}
-        help={`Em branco, usa a assinatura: “${config.institution.tagline}”.`}
+        help={`Em branco, usa a assinatura: "${ctx().config.institution.tagline}".`}
       />
       <AlignField value={section.align} onChange={(align) => onChange({ align })} />
       <TextField
@@ -36,6 +61,7 @@ export const heroBlock: BlockDefinition<'hero'> = {
   ),
 
   Preview: ({ section }) => {
+    const { config, skin } = ctx();
     const fullBleed = skin.layout.hero === 'full-bleed';
     const compact = skin.layout.hero === 'compact';
     const centered = section.align === 'center' || (fullBleed && section.align !== 'left');
@@ -106,3 +132,4 @@ export const heroBlock: BlockDefinition<'hero'> = {
     );
   },
 };
+

@@ -149,6 +149,20 @@
   }
 }
 
+@layer base {
+  button,
+  [role="button"],
+  input[type="button"],
+  input[type="submit"],
+  input[type="reset"] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  input:disabled {
+    cursor: not-allowed;
+  }
+}
 @layer components {
   /*
    * Container do produto. Existe como classe para que a margem lateral seja

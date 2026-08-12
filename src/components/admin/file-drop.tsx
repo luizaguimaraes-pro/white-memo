@@ -19,12 +19,17 @@ import {
   useSortable,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { GripVertical } from 'lucide-react';
+import { GripVertical, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
+import { generateUploadUrl } from '@/app/actions/media/generate-upload-url';
+import { confirmUpload } from '@/app/actions/media/confirm-upload';
 
 interface Chosen {
   id: string; // Needed for dnd-kit
   file: File;
   caption: string;
+  progress: number;
+  status: 'pending' | 'uploading' | 'success' | 'error';
+  fileKey?: string;
 }
 
 export function FileDrop({
@@ -44,10 +49,6 @@ export function FileDrop({
   const [files, setFiles] = useState<Chosen[]>([]);
   const [dragging, setDragging] = useState(false);
 
-  // Contador em vez de `Math.random()`: nome e tamanho não bastam como chave
-  // (o mesmo arquivo pode entrar duas vezes), e um valor aleatório gerado no
-  // corpo do componente é função impura — a regra do React acusa, e com razão,
-  // porque o resultado muda a cada render.
   const nextId = useRef(0);
 
   const sensors = useSensors(
@@ -55,27 +56,76 @@ export function FileDrop({
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
-  function sync(next: Chosen[]) {
-    const transfer = new DataTransfer();
-    next.forEach((chosen) => transfer.items.add(chosen.file));
-    if (inputRef.current) inputRef.current.files = transfer.files;
-    setFiles(next);
+  function updateFile(id: string, partial: Partial<Chosen>) {
+    setFiles((prev) => prev.map((f) => (f.id === id ? { ...f, ...partial } : f)));
+  }
+
+  async function uploadFile(chosenId: string, file: File) {
+    try {
+      updateFile(chosenId, { status: 'uploading', progress: 0 });
+      
+      // Etapa 1: Solicitar URL pré-assinada
+      const { presignedUrl, fileKey, headers } = await generateUploadUrl({
+        fileName: file.name,
+        fileType: file.type || 'application/octet-stream',
+        fileSize: file.size,
+      });
+
+      // Etapa 2: XHR para progresso
+      await new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('PUT', presignedUrl, true);
+        
+        Object.entries(headers).forEach(([key, val]) => {
+          xhr.setRequestHeader(key, val as string);
+        });
+
+        xhr.upload.onprogress = (e) => {
+          if (e.lengthComputable) {
+            const percent = Math.round((e.loaded / e.total) * 100);
+            updateFile(chosenId, { progress: percent });
+          }
+        };
+
+        xhr.onload = () => {
+          if (xhr.status >= 200 && xhr.status < 300) resolve(true);
+          else reject(new Error('Falha no upload XHR'));
+        };
+        xhr.onerror = () => reject(new Error('Erro de rede'));
+        
+        xhr.send(file);
+      });
+
+      // Etapa 3: Confirmar ao backend
+      await confirmUpload(fileKey);
+      updateFile(chosenId, { status: 'success', progress: 100, fileKey });
+    } catch (error) {
+      updateFile(chosenId, { status: 'error', progress: 0 });
+    }
   }
 
   function add(incoming: FileList | null) {
     if (!incoming?.length) return;
     const existing = new Set(files.map((c) => `${c.file.name}:${c.file.size}`));
-    const merged = [...files];
+    const newFiles: Chosen[] = [];
+    
     for (const file of Array.from(incoming)) {
       if (!existing.has(`${file.name}:${file.size}`)) {
-        merged.push({
-          id: `arquivo-${nextId.current++}`,
+        const id = `arquivo-${nextId.current++}`;
+        newFiles.push({
+          id,
           file,
           caption: '',
+          progress: 0,
+          status: 'pending',
         });
       }
     }
-    sync(merged);
+    
+    if (newFiles.length === 0) return;
+    
+    setFiles((prev) => [...prev, ...newFiles]);
+    newFiles.forEach((f) => uploadFile(f.id, f.file));
   }
 
   function handleDragEnd(event: DragEndEvent) {
@@ -83,20 +133,28 @@ export function FileDrop({
     if (over && active.id !== over.id) {
       const oldIndex = files.findIndex((f) => f.id === active.id);
       const newIndex = files.findIndex((f) => f.id === over.id);
-      sync(arrayMove(files, oldIndex, newIndex));
+      setFiles((prev) => arrayMove(prev, oldIndex, newIndex));
     }
   }
 
   function setCaption(id: string, caption: string) {
-    sync(files.map((chosen) => (chosen.id === id ? { ...chosen, caption } : chosen)));
+    updateFile(id, { caption });
   }
 
   function remove(id: string) {
-    sync(files.filter((f) => f.id !== id));
+    setFiles((prev) => prev.filter((f) => f.id !== id));
   }
 
   return (
     <div className="flex flex-col gap-3">
+      {/* 
+        Injetamos chaves do S3 em inputs hidden para contornar o upload de buffers.
+        O formulário pai receberá essas strings em vez de objetos File no FormData. 
+      */}
+      {files.filter(f => f.status === 'success' && f.fileKey).map((f) => (
+        <input key={f.id} type="hidden" name={name} value={f.fileKey} />
+      ))}
+      
       <div
         onDragOver={(event) => {
           event.preventDefault();
@@ -140,7 +198,6 @@ export function FileDrop({
 
         <input
           ref={inputRef}
-          name={name}
           type="file"
           multiple
           accept={accept}
@@ -221,7 +278,37 @@ function SortableFile({
             </span>
           )}
         </div>
-        <span className="min-w-0 flex-1 truncate text-sm">{chosen.file.name}</span>
+        <div className="min-w-0 flex-1 flex flex-col justify-center">
+          <span className="truncate text-sm font-medium">{chosen.file.name}</span>
+          
+          {/* Feedback Visual de Estado da Rede */}
+          <div className="flex items-center gap-2 mt-0.5">
+            {chosen.status === 'uploading' && (
+              <>
+                <Loader2 size={12} className="animate-spin text-ink-muted" />
+                <div className="w-full h-1.5 bg-line rounded-full overflow-hidden">
+                  <div 
+                    className="h-full bg-brand-main transition-all duration-300"
+                    style={{ width: `${chosen.progress}%` }}
+                  />
+                </div>
+                <span className="text-[10px] text-ink-muted w-8">{chosen.progress}%</span>
+              </>
+            )}
+            {chosen.status === 'success' && (
+              <>
+                <CheckCircle2 size={12} className="text-success-ink" />
+                <span className="text-xs text-success-ink">Enviado</span>
+              </>
+            )}
+            {chosen.status === 'error' && (
+              <>
+                <AlertCircle size={12} className="text-danger-ink" />
+                <span className="text-xs text-danger-ink">Falha na rede</span>
+              </>
+            )}
+          </div>
+        </div>
         <span className="shrink-0 text-xs text-ink-muted tabular-nums">
           {formatBytes(chosen.file.size)}
         </span>

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { skin, vocabulary } from '@config/index';
+import { getTenantSkin, getTenantVocabulary } from '@/lib/brand/tenant';
 import { getCollection } from '@/lib/queries';
 import { Breadcrumbs, EmptyState, Eyebrow, ItemCard } from '@/components/acervo';
 import { formatItemDate } from '@/lib/acervo';
@@ -27,6 +27,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function CollectionPage({ params }: Props) {
+  const skin = await getTenantSkin();
+  const vocabulary = await getTenantVocabulary();
   const { slug } = await params;
   const collection = await getCollection(slug);
   if (!collection) notFound();

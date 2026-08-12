@@ -1,0 +1,79 @@
+# ==============================================================================
+# ESTÁGIO 1: Dependências
+# ==============================================================================
+FROM node:22-alpine AS deps
+# Alpine precisa do libc6-compat para algumas bindings nativas (ex: SWC do Next)
+RUN apk add --no-cache libc6-compat
+WORKDIR /app
+
+# Instalar dependências usando npm ci para garantir consistência via lockfile
+COPY package.json package-lock.json ./
+RUN npm ci
+
+# ==============================================================================
+# ESTÁGIO 2: Builder
+# ==============================================================================
+FROM node:22-alpine AS builder
+WORKDIR /app
+
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+
+# Desativa a telemetria do Next.js
+ENV NEXT_TELEMETRY_DISABLED=1
+
+# Gera o client do Prisma antes do build
+RUN npx prisma generate
+
+# Executa o build da aplicação. Como next.config.ts tem output: 'standalone',
+# isso gerará uma pasta com apenas os arquivos e dependências necessárias.
+RUN npm run build
+
+# ==============================================================================
+# ESTÁGIO 3: Runner (Produção)
+# ==============================================================================
+FROM node:22-alpine AS runner
+WORKDIR /app
+
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+
+# Instala o cliente do PostgreSQL (necessário estritamente para o safe-migrate.sh)
+RUN apk add --no-cache postgresql-client bash
+
+# Segurança: Princípio do Menor Privilégio
+# Cria um grupo e um usuário não-root nativo do node
+RUN addgroup --system --gid 1001 nodejs
+RUN adduser --system --uid 1001 nextjs
+
+# Configura diretórios que precisarão de acesso de escrita
+RUN mkdir -p /backups && chown nextjs:nodejs /backups
+
+# Copia os estáticos essenciais do public
+COPY --from=builder /app/public ./public
+
+# Cria a pasta temporária do Next e ajusta as permissões
+RUN mkdir .next
+RUN chown nextjs:nodejs .next
+
+# Copia a estrutura standalone criada pelo builder, ajustando ownership
+COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
+COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+
+# Copia a pasta prisma e scripts essenciais (para o entrypoint funcionar)
+COPY --from=builder --chown=nextjs:nodejs /app/prisma ./prisma
+COPY --from=builder --chown=nextjs:nodejs /app/scripts ./scripts
+RUN chmod +x ./scripts/safe-migrate.sh
+
+# Troca para o usuário restrito
+USER nextjs
+
+EXPOSE 3000
+ENV PORT=3000
+ENV HOSTNAME="0.0.0.0"
+
+# Executa o Wrapper de Migração Segura ANTES do boot da aplicação
+ENTRYPOINT ["/bin/bash", "/app/scripts/safe-migrate.sh"]
+
+# Inicialização do servidor standalone gerado pelo Next.js
+CMD ["node", "server.js"]

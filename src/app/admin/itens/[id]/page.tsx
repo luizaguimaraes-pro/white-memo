@@ -4,7 +4,7 @@ import { prisma } from '@/lib/db';
 import { can, CAN_PUBLISH, requireRole, CAN_EDIT } from '@/lib/auth';
 import { ACCEPT_ATTRIBUTE, MAX_FILE_BYTES } from '@/lib/uploads';
 import { ItemForm, type ItemFormData, type ExistingFile } from './item-form';
-import { vocabulary } from '@config/index';
+import { getTenantVocabulary } from '@/lib/brand/tenant';
 import { itemsOfArchive } from '@/lib/brand/vocabulary';
 
 type Props = {
@@ -20,6 +20,7 @@ export async function generateMetadata({ params }: Props) {
 }
 
 export default async function ItemEditorPage({ params, searchParams }: Props) {
+  const vocabulary = await getTenantVocabulary();
   const { id } = await params;
   const { recusados } = await searchParams;
   const user = await requireRole(CAN_EDIT, '/admin/itens');

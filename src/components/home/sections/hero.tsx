@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { config, skin } from '@config/index';
+import { getTenantConfig, getTenantSkin } from '@/lib/brand/tenant';
 import type { SectionComponent } from '@/components/home/types';
 
 /**
@@ -7,7 +7,9 @@ import type { SectionComponent } from '@/components/home/types';
  * vem da configuração, e o texto cai para o nome e o tagline da instituição
  * quando a seção não traz os seus. Uma home nunca abre vazia.
  */
-export const Hero: SectionComponent<'hero'> = ({ section }) => {
+export const Hero: SectionComponent<'hero'> = async ({ section }) => {
+  const config = await getTenantConfig();
+  const skin = await getTenantSkin();
   const fullBleed = skin.layout.hero === 'full-bleed';
   const compact = skin.layout.hero === 'compact';
   

@@ -20,6 +20,7 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { GripVertical } from 'lucide-react';
 import { formatBytes } from '@/components/admin/ui';
+import { Checkbox as RadixCheckbox } from '@/components/ui/checkbox';
 
 /**
  * Mídia já enviada: ordem, legenda e remoção.
@@ -194,12 +195,11 @@ function Row({
           </label>
         )}
 
-        <label className="flex shrink-0 items-center gap-1.5 text-xs font-semibold text-danger-ink">
-          <input
-            type="checkbox"
+        <label className="flex shrink-0 items-center gap-2 text-xs font-semibold text-danger-ink cursor-pointer">
+          <RadixCheckbox
             name={removeName}
             value={media.id}
-            className="size-3.5 accent-[var(--t-status-danger-fg)]"
+            className="!text-danger-ink !border-danger-ink data-[state=checked]:!bg-danger-ink"
           />
           Remover
         </label>

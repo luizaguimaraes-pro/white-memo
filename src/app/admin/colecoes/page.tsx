@@ -3,14 +3,17 @@ import { Plus, ImageIcon, Pencil } from 'lucide-react';
 import { prisma } from '@/lib/db';
 import { deleteCollection } from '@/app/admin/actions';
 import { DeleteForm, StatusBadge } from '@/components/admin/ui';
-import { vocabulary } from '@config/index';
+import { getTenantVocabulary } from '@/lib/brand/tenant';
 import { agree, newLabel, noneLabel, withArticle } from '@/lib/brand/vocabulary';
 import { AdminSearch, ResultCount } from '@/components/admin/search-field';
 import { AdminRow, FeaturedBadge, RowThumb } from '@/components/admin/admin-row';
 import { ReorderButton } from '@/components/admin/reorder-button';
 import { getCollectionsForReorder, reorderCollections } from '@/app/admin/actions';
 
-export const metadata = { title: vocabulary.collection.many };
+export async function generateMetadata() {
+  const vocabulary = await getTenantVocabulary();
+  return { title: vocabulary.collection.many };
+}
 
 type Props = { searchParams: Promise<{ salvo?: string; q?: string }> };
 
@@ -18,6 +21,7 @@ type Props = { searchParams: Promise<{ salvo?: string; q?: string }> };
 const LIMIT = 100;
 
 export default async function CollectionsPage({ searchParams }: Props) {
+  const vocabulary = await getTenantVocabulary();
   const { salvo, q } = await searchParams;
   const term = q?.trim() ?? '';
 

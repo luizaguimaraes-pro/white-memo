@@ -3,12 +3,15 @@ import { Plus, User, Pencil } from 'lucide-react';
 import { prisma } from '@/lib/db';
 import { deletePerson } from '@/app/admin/actions';
 import { DeleteForm, StatusBadge } from '@/components/admin/ui';
-import { vocabulary } from '@config/index';
+import { getTenantVocabulary } from '@/lib/brand/tenant';
 import { agree, newLabel, noneLabel, of, withArticle } from '@/lib/brand/vocabulary';
 import { AdminSearch, ResultCount } from '@/components/admin/search-field';
 import { AdminRow, FeaturedBadge, RowThumb } from '@/components/admin/admin-row';
 
-export const metadata = { title: vocabulary.person.many };
+export async function generateMetadata() {
+  const vocabulary = await getTenantVocabulary();
+  return { title: vocabulary.person.many };
+}
 
 type Props = { searchParams: Promise<{ salvo?: string; q?: string }> };
 
@@ -16,6 +19,7 @@ type Props = { searchParams: Promise<{ salvo?: string; q?: string }> };
 const LIMIT = 100;
 
 export default async function PersonalidadesPage({ searchParams }: Props) {
+  const vocabulary = await getTenantVocabulary();
   const { salvo, q } = await searchParams;
   const term = q?.trim() ?? '';
 

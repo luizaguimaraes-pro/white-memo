@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import { config } from '@config/index';
+import { getTenantConfig } from '@/lib/brand/tenant';
 
 type Tone = 'on-action' | 'on-page';
 
@@ -10,7 +10,8 @@ type Tone = 'on-action' | 'on-page';
  * de display e a cor do cliente. Uma implantação nunca começa exibindo um
  * retângulo vazio — nem, muito menos, a marca do cliente anterior.
  */
-export function Logo({ tone = 'on-page', compact = false }: { tone?: Tone; compact?: boolean }) {
+export async function Logo({ tone = 'on-page', compact = false }: { tone?: Tone; compact?: boolean }) {
+  const config = await getTenantConfig();
   const { institution, brand } = config;
   const source = tone === 'on-action' ? (brand.logo?.headerDark ?? brand.logo?.header) : brand.logo?.header;
 

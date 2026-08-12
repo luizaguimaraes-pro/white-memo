@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { getPerson } from '@/lib/queries';
 import { Breadcrumbs, CollectionCard, EmptyState, ItemCard, SectionHeading } from '@/components/acervo';
 import { formatItemDate } from '@/lib/acervo';
-import { vocabulary } from '@config/index';
+import { getTenantVocabulary } from '@/lib/brand/tenant';
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -26,6 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  * por URL direta.
  */
 export default async function PersonPage({ params }: Props) {
+  const vocabulary = await getTenantVocabulary();
   const { slug } = await params;
   const person = await getPerson(slug);
 
