@@ -48,6 +48,20 @@ export const arquivoDemo: MemoriaConfig = {
   form: skin.form,
   motion: skin.motion,
 
+  /**
+   * Vocabulário da NOBRADE, que é como este setor descreve acervo. A estrutura
+   * é a mesma dos outros clientes — Grupo → Coleção → Item, `/g/` e `/c/` —
+   * só o rótulo muda. É a diferença entre o arquivista reconhecer o próprio
+   * ofício na tela e sentir que recebeu o sistema de uma fundação.
+   */
+  vocabulary: {
+    group: { one: 'Fundo', many: 'Fundos', gender: 'm' },
+    collection: { one: 'Série', many: 'Séries', gender: 'f' },
+    item: { one: 'Documento', many: 'Documentos', gender: 'm' },
+    person: { one: 'Autoridade', many: 'Autoridades', gender: 'f' },
+    archive: { one: 'Acervo', many: 'Acervos', gender: 'm' },
+  },
+
   navigation: [
     { label: 'Fundos', href: '/g/fundos' },
     { label: 'Séries Documentais', href: '/g/series' },

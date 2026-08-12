@@ -15,8 +15,16 @@ export type PrismaPromise<T> = $Public.PrismaPromise<T>
 
 /**
  * Model Group
- * Agrupamento de primeiro nível da navegação. Na FJM vira "Congressos";
- * num arquivo público vira "Fundos"; num museu, "Exposições".
+ * Agrupamento de primeiro nível da navegação. O rótulo é do cliente, não do
+ * modelo: num arquivo público vira "Fundos"; num museu, "Exposições". Ver
+ * `VocabularyConfig` em `src/lib/brand/contract.ts`.
+ * 
+ * A hierarquia é fixa em três níveis: Grupo → Coleção → Item. Houve uma
+ * coluna `parentId` para grupo dentro de grupo, removida em 11/08/2026 sem
+ * nunca ter sido usada por tela nenhuma — árvore de profundidade livre
+ * obriga trilha, listagem e consulta a virarem recursivas, e o produto não
+ * tem cliente que peça isso. Voltar atrás é decisão de roadmap, não de
+ * schema.
  */
 export type Group = $Result.DefaultSelection<Prisma.$GroupPayload>
 /**
@@ -24,6 +32,12 @@ export type Group = $Result.DefaultSelection<Prisma.$GroupPayload>
  * Conjunto curado de itens. É a unidade que o visitante navega.
  */
 export type Collection = $Result.DefaultSelection<Prisma.$CollectionPayload>
+/**
+ * Model CollectionOnPerson
+ * Personalidades a que a coleção se refere. É lista, e não campo único, porque
+ * um acervo de correspondência pertence às duas pontas da troca.
+ */
+export type CollectionOnPerson = $Result.DefaultSelection<Prisma.$CollectionOnPersonPayload>
 /**
  * Model Item
  * Item de acervo. O núcleo é fixo — é o que sustenta busca e exportação.
@@ -86,6 +100,11 @@ export type User = $Result.DefaultSelection<Prisma.$UserPayload>
  * quem alterou qual metadado, quando, e qual era o valor anterior.
  */
 export type AuditLog = $Result.DefaultSelection<Prisma.$AuditLogPayload>
+/**
+ * Model SystemSetting
+ * Armazena configurações dinâmicas do sistema (ex: seções da home).
+ */
+export type SystemSetting = $Result.DefaultSelection<Prisma.$SystemSettingPayload>
 
 /**
  * Enums
@@ -110,6 +129,14 @@ export const DatePrecision: {
 };
 
 export type DatePrecision = (typeof DatePrecision)[keyof typeof DatePrecision]
+
+
+export const CollectionKind: {
+  PADRAO: 'PADRAO',
+  PERSONALIDADE: 'PERSONALIDADE'
+};
+
+export type CollectionKind = (typeof CollectionKind)[keyof typeof CollectionKind]
 
 
 export const PublishStatus: {
@@ -142,6 +169,10 @@ export const MediaType: typeof $Enums.MediaType
 export type DatePrecision = $Enums.DatePrecision
 
 export const DatePrecision: typeof $Enums.DatePrecision
+
+export type CollectionKind = $Enums.CollectionKind
+
+export const CollectionKind: typeof $Enums.CollectionKind
 
 export type PublishStatus = $Enums.PublishStatus
 
@@ -293,6 +324,16 @@ export class PrismaClient<
   get collection(): Prisma.CollectionDelegate<ExtArgs, ClientOptions>;
 
   /**
+   * `prisma.collectionOnPerson`: Exposes CRUD operations for the **CollectionOnPerson** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more CollectionOnPeople
+    * const collectionOnPeople = await prisma.collectionOnPerson.findMany()
+    * ```
+    */
+  get collectionOnPerson(): Prisma.CollectionOnPersonDelegate<ExtArgs, ClientOptions>;
+
+  /**
    * `prisma.item`: Exposes CRUD operations for the **Item** model.
     * Example usage:
     * ```ts
@@ -401,6 +442,16 @@ export class PrismaClient<
     * ```
     */
   get auditLog(): Prisma.AuditLogDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.systemSetting`: Exposes CRUD operations for the **SystemSetting** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more SystemSettings
+    * const systemSettings = await prisma.systemSetting.findMany()
+    * ```
+    */
+  get systemSetting(): Prisma.SystemSettingDelegate<ExtArgs, ClientOptions>;
 }
 
 export namespace Prisma {
@@ -850,6 +901,7 @@ export namespace Prisma {
   export const ModelName: {
     Group: 'Group',
     Collection: 'Collection',
+    CollectionOnPerson: 'CollectionOnPerson',
     Item: 'Item',
     CollectionOnItem: 'CollectionOnItem',
     Person: 'Person',
@@ -860,7 +912,8 @@ export namespace Prisma {
     Tag: 'Tag',
     TagOnItem: 'TagOnItem',
     User: 'User',
-    AuditLog: 'AuditLog'
+    AuditLog: 'AuditLog',
+    SystemSetting: 'SystemSetting'
   };
 
   export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -876,7 +929,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "group" | "collection" | "item" | "collectionOnItem" | "person" | "personAlbumImage" | "personOnItem" | "event" | "mediaFile" | "tag" | "tagOnItem" | "user" | "auditLog"
+      modelProps: "group" | "collection" | "collectionOnPerson" | "item" | "collectionOnItem" | "person" | "personAlbumImage" | "personOnItem" | "event" | "mediaFile" | "tag" | "tagOnItem" | "user" | "auditLog" | "systemSetting"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -1025,6 +1078,80 @@ export namespace Prisma {
           count: {
             args: Prisma.CollectionCountArgs<ExtArgs>
             result: $Utils.Optional<CollectionCountAggregateOutputType> | number
+          }
+        }
+      }
+      CollectionOnPerson: {
+        payload: Prisma.$CollectionOnPersonPayload<ExtArgs>
+        fields: Prisma.CollectionOnPersonFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.CollectionOnPersonFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CollectionOnPersonPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.CollectionOnPersonFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CollectionOnPersonPayload>
+          }
+          findFirst: {
+            args: Prisma.CollectionOnPersonFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CollectionOnPersonPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.CollectionOnPersonFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CollectionOnPersonPayload>
+          }
+          findMany: {
+            args: Prisma.CollectionOnPersonFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CollectionOnPersonPayload>[]
+          }
+          create: {
+            args: Prisma.CollectionOnPersonCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CollectionOnPersonPayload>
+          }
+          createMany: {
+            args: Prisma.CollectionOnPersonCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.CollectionOnPersonCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CollectionOnPersonPayload>[]
+          }
+          delete: {
+            args: Prisma.CollectionOnPersonDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CollectionOnPersonPayload>
+          }
+          update: {
+            args: Prisma.CollectionOnPersonUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CollectionOnPersonPayload>
+          }
+          deleteMany: {
+            args: Prisma.CollectionOnPersonDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.CollectionOnPersonUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.CollectionOnPersonUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CollectionOnPersonPayload>[]
+          }
+          upsert: {
+            args: Prisma.CollectionOnPersonUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CollectionOnPersonPayload>
+          }
+          aggregate: {
+            args: Prisma.CollectionOnPersonAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateCollectionOnPerson>
+          }
+          groupBy: {
+            args: Prisma.CollectionOnPersonGroupByArgs<ExtArgs>
+            result: $Utils.Optional<CollectionOnPersonGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.CollectionOnPersonCountArgs<ExtArgs>
+            result: $Utils.Optional<CollectionOnPersonCountAggregateOutputType> | number
           }
         }
       }
@@ -1842,6 +1969,80 @@ export namespace Prisma {
           }
         }
       }
+      SystemSetting: {
+        payload: Prisma.$SystemSettingPayload<ExtArgs>
+        fields: Prisma.SystemSettingFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.SystemSettingFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SystemSettingPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.SystemSettingFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SystemSettingPayload>
+          }
+          findFirst: {
+            args: Prisma.SystemSettingFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SystemSettingPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.SystemSettingFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SystemSettingPayload>
+          }
+          findMany: {
+            args: Prisma.SystemSettingFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SystemSettingPayload>[]
+          }
+          create: {
+            args: Prisma.SystemSettingCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SystemSettingPayload>
+          }
+          createMany: {
+            args: Prisma.SystemSettingCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.SystemSettingCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SystemSettingPayload>[]
+          }
+          delete: {
+            args: Prisma.SystemSettingDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SystemSettingPayload>
+          }
+          update: {
+            args: Prisma.SystemSettingUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SystemSettingPayload>
+          }
+          deleteMany: {
+            args: Prisma.SystemSettingDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.SystemSettingUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.SystemSettingUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SystemSettingPayload>[]
+          }
+          upsert: {
+            args: Prisma.SystemSettingUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SystemSettingPayload>
+          }
+          aggregate: {
+            args: Prisma.SystemSettingAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateSystemSetting>
+          }
+          groupBy: {
+            args: Prisma.SystemSettingGroupByArgs<ExtArgs>
+            result: $Utils.Optional<SystemSettingGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.SystemSettingCountArgs<ExtArgs>
+            result: $Utils.Optional<SystemSettingCountAggregateOutputType> | number
+          }
+        }
+      }
     }
   } & {
     other: {
@@ -1967,6 +2168,7 @@ export namespace Prisma {
   export type GlobalOmitConfig = {
     group?: GroupOmit
     collection?: CollectionOmit
+    collectionOnPerson?: CollectionOnPersonOmit
     item?: ItemOmit
     collectionOnItem?: CollectionOnItemOmit
     person?: PersonOmit
@@ -1978,6 +2180,7 @@ export namespace Prisma {
     tagOnItem?: TagOnItemOmit
     user?: UserOmit
     auditLog?: AuditLogOmit
+    systemSetting?: SystemSettingOmit
   }
 
   /* Types for Logging */
@@ -2058,12 +2261,10 @@ export namespace Prisma {
    */
 
   export type GroupCountOutputType = {
-    children: number
     collections: number
   }
 
   export type GroupCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    children?: boolean | GroupCountOutputTypeCountChildrenArgs
     collections?: boolean | GroupCountOutputTypeCountCollectionsArgs
   }
 
@@ -2081,13 +2282,6 @@ export namespace Prisma {
   /**
    * GroupCountOutputType without action
    */
-  export type GroupCountOutputTypeCountChildrenArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    where?: GroupWhereInput
-  }
-
-  /**
-   * GroupCountOutputType without action
-   */
   export type GroupCountOutputTypeCountCollectionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: CollectionWhereInput
   }
@@ -2099,10 +2293,12 @@ export namespace Prisma {
 
   export type CollectionCountOutputType = {
     items: number
+    people: number
   }
 
   export type CollectionCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     items?: boolean | CollectionCountOutputTypeCountItemsArgs
+    people?: boolean | CollectionCountOutputTypeCountPeopleArgs
   }
 
   // Custom InputTypes
@@ -2121,6 +2317,13 @@ export namespace Prisma {
    */
   export type CollectionCountOutputTypeCountItemsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: CollectionOnItemWhereInput
+  }
+
+  /**
+   * CollectionCountOutputType without action
+   */
+  export type CollectionCountOutputTypeCountPeopleArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: CollectionOnPersonWhereInput
   }
 
 
@@ -2189,11 +2392,13 @@ export namespace Prisma {
   export type PersonCountOutputType = {
     items: number
     albumImages: number
+    collections: number
   }
 
   export type PersonCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     items?: boolean | PersonCountOutputTypeCountItemsArgs
     albumImages?: boolean | PersonCountOutputTypeCountAlbumImagesArgs
+    collections?: boolean | PersonCountOutputTypeCountCollectionsArgs
   }
 
   // Custom InputTypes
@@ -2219,6 +2424,13 @@ export namespace Prisma {
    */
   export type PersonCountOutputTypeCountAlbumImagesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: PersonAlbumImageWhereInput
+  }
+
+  /**
+   * PersonCountOutputType without action
+   */
+  export type PersonCountOutputTypeCountCollectionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: CollectionOnPersonWhereInput
   }
 
 
@@ -2348,7 +2560,6 @@ export namespace Prisma {
     eyebrow: string | null
     position: number | null
     featured: boolean | null
-    parentId: string | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -2362,7 +2573,6 @@ export namespace Prisma {
     eyebrow: string | null
     position: number | null
     featured: boolean | null
-    parentId: string | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -2376,7 +2586,6 @@ export namespace Prisma {
     eyebrow: number
     position: number
     featured: number
-    parentId: number
     createdAt: number
     updatedAt: number
     _all: number
@@ -2400,7 +2609,6 @@ export namespace Prisma {
     eyebrow?: true
     position?: true
     featured?: true
-    parentId?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -2414,7 +2622,6 @@ export namespace Prisma {
     eyebrow?: true
     position?: true
     featured?: true
-    parentId?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -2428,7 +2635,6 @@ export namespace Prisma {
     eyebrow?: true
     position?: true
     featured?: true
-    parentId?: true
     createdAt?: true
     updatedAt?: true
     _all?: true
@@ -2529,7 +2735,6 @@ export namespace Prisma {
     eyebrow: string | null
     position: number
     featured: boolean
-    parentId: string | null
     createdAt: Date
     updatedAt: Date
     _count: GroupCountAggregateOutputType | null
@@ -2562,11 +2767,8 @@ export namespace Prisma {
     eyebrow?: boolean
     position?: boolean
     featured?: boolean
-    parentId?: boolean
     createdAt?: boolean
     updatedAt?: boolean
-    parent?: boolean | Group$parentArgs<ExtArgs>
-    children?: boolean | Group$childrenArgs<ExtArgs>
     collections?: boolean | Group$collectionsArgs<ExtArgs>
     _count?: boolean | GroupCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["group"]>
@@ -2580,10 +2782,8 @@ export namespace Prisma {
     eyebrow?: boolean
     position?: boolean
     featured?: boolean
-    parentId?: boolean
     createdAt?: boolean
     updatedAt?: boolean
-    parent?: boolean | Group$parentArgs<ExtArgs>
   }, ExtArgs["result"]["group"]>
 
   export type GroupSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
@@ -2595,10 +2795,8 @@ export namespace Prisma {
     eyebrow?: boolean
     position?: boolean
     featured?: boolean
-    parentId?: boolean
     createdAt?: boolean
     updatedAt?: boolean
-    parent?: boolean | Group$parentArgs<ExtArgs>
   }, ExtArgs["result"]["group"]>
 
   export type GroupSelectScalar = {
@@ -2610,30 +2808,21 @@ export namespace Prisma {
     eyebrow?: boolean
     position?: boolean
     featured?: boolean
-    parentId?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type GroupOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "slug" | "name" | "description" | "coverUrl" | "eyebrow" | "position" | "featured" | "parentId" | "createdAt" | "updatedAt", ExtArgs["result"]["group"]>
+  export type GroupOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "slug" | "name" | "description" | "coverUrl" | "eyebrow" | "position" | "featured" | "createdAt" | "updatedAt", ExtArgs["result"]["group"]>
   export type GroupInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    parent?: boolean | Group$parentArgs<ExtArgs>
-    children?: boolean | Group$childrenArgs<ExtArgs>
     collections?: boolean | Group$collectionsArgs<ExtArgs>
     _count?: boolean | GroupCountOutputTypeDefaultArgs<ExtArgs>
   }
-  export type GroupIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    parent?: boolean | Group$parentArgs<ExtArgs>
-  }
-  export type GroupIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    parent?: boolean | Group$parentArgs<ExtArgs>
-  }
+  export type GroupIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
+  export type GroupIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
 
   export type $GroupPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "Group"
     objects: {
-      parent: Prisma.$GroupPayload<ExtArgs> | null
-      children: Prisma.$GroupPayload<ExtArgs>[]
       collections: Prisma.$CollectionPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
@@ -2648,7 +2837,6 @@ export namespace Prisma {
       eyebrow: string | null
       position: number
       featured: boolean
-      parentId: string | null
       createdAt: Date
       updatedAt: Date
     }, ExtArgs["result"]["group"]>
@@ -3045,8 +3233,6 @@ export namespace Prisma {
    */
   export interface Prisma__GroupClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
     readonly [Symbol.toStringTag]: "PrismaPromise"
-    parent<T extends Group$parentArgs<ExtArgs> = {}>(args?: Subset<T, Group$parentArgs<ExtArgs>>): Prisma__GroupClient<$Result.GetResult<Prisma.$GroupPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
-    children<T extends Group$childrenArgs<ExtArgs> = {}>(args?: Subset<T, Group$childrenArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$GroupPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     collections<T extends Group$collectionsArgs<ExtArgs> = {}>(args?: Subset<T, Group$collectionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CollectionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -3085,7 +3271,6 @@ export namespace Prisma {
     readonly eyebrow: FieldRef<"Group", 'String'>
     readonly position: FieldRef<"Group", 'Int'>
     readonly featured: FieldRef<"Group", 'Boolean'>
-    readonly parentId: FieldRef<"Group", 'String'>
     readonly createdAt: FieldRef<"Group", 'DateTime'>
     readonly updatedAt: FieldRef<"Group", 'DateTime'>
   }
@@ -3342,10 +3527,6 @@ export namespace Prisma {
      */
     data: GroupCreateManyInput | GroupCreateManyInput[]
     skipDuplicates?: boolean
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: GroupIncludeCreateManyAndReturn<ExtArgs> | null
   }
 
   /**
@@ -3416,10 +3597,6 @@ export namespace Prisma {
      * Limit how many Groups to update.
      */
     limit?: number
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: GroupIncludeUpdateManyAndReturn<ExtArgs> | null
   }
 
   /**
@@ -3486,49 +3663,6 @@ export namespace Prisma {
      * Limit how many Groups to delete.
      */
     limit?: number
-  }
-
-  /**
-   * Group.parent
-   */
-  export type Group$parentArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the Group
-     */
-    select?: GroupSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the Group
-     */
-    omit?: GroupOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: GroupInclude<ExtArgs> | null
-    where?: GroupWhereInput
-  }
-
-  /**
-   * Group.children
-   */
-  export type Group$childrenArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the Group
-     */
-    select?: GroupSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the Group
-     */
-    omit?: GroupOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: GroupInclude<ExtArgs> | null
-    where?: GroupWhereInput
-    orderBy?: GroupOrderByWithRelationInput | GroupOrderByWithRelationInput[]
-    cursor?: GroupWhereUniqueInput
-    take?: number
-    skip?: number
-    distinct?: GroupScalarFieldEnum | GroupScalarFieldEnum[]
   }
 
   /**
@@ -3604,6 +3738,7 @@ export namespace Prisma {
     position: number | null
     featured: boolean | null
     referenceDate: Date | null
+    kind: $Enums.CollectionKind | null
     status: $Enums.PublishStatus | null
     publishedAt: Date | null
     groupId: string | null
@@ -3621,6 +3756,7 @@ export namespace Prisma {
     position: number | null
     featured: boolean | null
     referenceDate: Date | null
+    kind: $Enums.CollectionKind | null
     status: $Enums.PublishStatus | null
     publishedAt: Date | null
     groupId: string | null
@@ -3638,6 +3774,7 @@ export namespace Prisma {
     position: number
     featured: number
     referenceDate: number
+    kind: number
     status: number
     publishedAt: number
     groupId: number
@@ -3665,6 +3802,7 @@ export namespace Prisma {
     position?: true
     featured?: true
     referenceDate?: true
+    kind?: true
     status?: true
     publishedAt?: true
     groupId?: true
@@ -3682,6 +3820,7 @@ export namespace Prisma {
     position?: true
     featured?: true
     referenceDate?: true
+    kind?: true
     status?: true
     publishedAt?: true
     groupId?: true
@@ -3699,6 +3838,7 @@ export namespace Prisma {
     position?: true
     featured?: true
     referenceDate?: true
+    kind?: true
     status?: true
     publishedAt?: true
     groupId?: true
@@ -3803,6 +3943,7 @@ export namespace Prisma {
     position: number
     featured: boolean
     referenceDate: Date | null
+    kind: $Enums.CollectionKind
     status: $Enums.PublishStatus
     publishedAt: Date | null
     groupId: string | null
@@ -3839,6 +3980,7 @@ export namespace Prisma {
     position?: boolean
     featured?: boolean
     referenceDate?: boolean
+    kind?: boolean
     status?: boolean
     publishedAt?: boolean
     groupId?: boolean
@@ -3846,6 +3988,7 @@ export namespace Prisma {
     updatedAt?: boolean
     group?: boolean | Collection$groupArgs<ExtArgs>
     items?: boolean | Collection$itemsArgs<ExtArgs>
+    people?: boolean | Collection$peopleArgs<ExtArgs>
     _count?: boolean | CollectionCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["collection"]>
 
@@ -3859,6 +4002,7 @@ export namespace Prisma {
     position?: boolean
     featured?: boolean
     referenceDate?: boolean
+    kind?: boolean
     status?: boolean
     publishedAt?: boolean
     groupId?: boolean
@@ -3877,6 +4021,7 @@ export namespace Prisma {
     position?: boolean
     featured?: boolean
     referenceDate?: boolean
+    kind?: boolean
     status?: boolean
     publishedAt?: boolean
     groupId?: boolean
@@ -3895,6 +4040,7 @@ export namespace Prisma {
     position?: boolean
     featured?: boolean
     referenceDate?: boolean
+    kind?: boolean
     status?: boolean
     publishedAt?: boolean
     groupId?: boolean
@@ -3902,10 +4048,11 @@ export namespace Prisma {
     updatedAt?: boolean
   }
 
-  export type CollectionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "slug" | "title" | "description" | "coverUrl" | "eyebrow" | "position" | "featured" | "referenceDate" | "status" | "publishedAt" | "groupId" | "createdAt" | "updatedAt", ExtArgs["result"]["collection"]>
+  export type CollectionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "slug" | "title" | "description" | "coverUrl" | "eyebrow" | "position" | "featured" | "referenceDate" | "kind" | "status" | "publishedAt" | "groupId" | "createdAt" | "updatedAt", ExtArgs["result"]["collection"]>
   export type CollectionInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     group?: boolean | Collection$groupArgs<ExtArgs>
     items?: boolean | Collection$itemsArgs<ExtArgs>
+    people?: boolean | Collection$peopleArgs<ExtArgs>
     _count?: boolean | CollectionCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type CollectionIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -3920,6 +4067,7 @@ export namespace Prisma {
     objects: {
       group: Prisma.$GroupPayload<ExtArgs> | null
       items: Prisma.$CollectionOnItemPayload<ExtArgs>[]
+      people: Prisma.$CollectionOnPersonPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -3937,6 +4085,12 @@ export namespace Prisma {
        * Data de referência do conjunto — usada nas visões de linha do tempo.
        */
       referenceDate: Date | null
+      /**
+       * Natureza da coleção. `PERSONALIDADE` reúne o acervo de uma pessoa e fica
+       * fora das listagens gerais — o visitante chega a ela pelo verbete, não por
+       * uma vitrine com trinta coleções de nomes próprios.
+       */
+      kind: $Enums.CollectionKind
       status: $Enums.PublishStatus
       publishedAt: Date | null
       groupId: string | null
@@ -4338,6 +4492,7 @@ export namespace Prisma {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     group<T extends Collection$groupArgs<ExtArgs> = {}>(args?: Subset<T, Collection$groupArgs<ExtArgs>>): Prisma__GroupClient<$Result.GetResult<Prisma.$GroupPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     items<T extends Collection$itemsArgs<ExtArgs> = {}>(args?: Subset<T, Collection$itemsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CollectionOnItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    people<T extends Collection$peopleArgs<ExtArgs> = {}>(args?: Subset<T, Collection$peopleArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CollectionOnPersonPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -4376,6 +4531,7 @@ export namespace Prisma {
     readonly position: FieldRef<"Collection", 'Int'>
     readonly featured: FieldRef<"Collection", 'Boolean'>
     readonly referenceDate: FieldRef<"Collection", 'DateTime'>
+    readonly kind: FieldRef<"Collection", 'CollectionKind'>
     readonly status: FieldRef<"Collection", 'PublishStatus'>
     readonly publishedAt: FieldRef<"Collection", 'DateTime'>
     readonly groupId: FieldRef<"Collection", 'String'>
@@ -4825,6 +4981,30 @@ export namespace Prisma {
   }
 
   /**
+   * Collection.people
+   */
+  export type Collection$peopleArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CollectionOnPerson
+     */
+    select?: CollectionOnPersonSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CollectionOnPerson
+     */
+    omit?: CollectionOnPersonOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CollectionOnPersonInclude<ExtArgs> | null
+    where?: CollectionOnPersonWhereInput
+    orderBy?: CollectionOnPersonOrderByWithRelationInput | CollectionOnPersonOrderByWithRelationInput[]
+    cursor?: CollectionOnPersonWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: CollectionOnPersonScalarFieldEnum | CollectionOnPersonScalarFieldEnum[]
+  }
+
+  /**
    * Collection without action
    */
   export type CollectionDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -4840,6 +5020,1038 @@ export namespace Prisma {
      * Choose, which related nodes to fetch as well
      */
     include?: CollectionInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model CollectionOnPerson
+   */
+
+  export type AggregateCollectionOnPerson = {
+    _count: CollectionOnPersonCountAggregateOutputType | null
+    _min: CollectionOnPersonMinAggregateOutputType | null
+    _max: CollectionOnPersonMaxAggregateOutputType | null
+  }
+
+  export type CollectionOnPersonMinAggregateOutputType = {
+    collectionId: string | null
+    personId: string | null
+  }
+
+  export type CollectionOnPersonMaxAggregateOutputType = {
+    collectionId: string | null
+    personId: string | null
+  }
+
+  export type CollectionOnPersonCountAggregateOutputType = {
+    collectionId: number
+    personId: number
+    _all: number
+  }
+
+
+  export type CollectionOnPersonMinAggregateInputType = {
+    collectionId?: true
+    personId?: true
+  }
+
+  export type CollectionOnPersonMaxAggregateInputType = {
+    collectionId?: true
+    personId?: true
+  }
+
+  export type CollectionOnPersonCountAggregateInputType = {
+    collectionId?: true
+    personId?: true
+    _all?: true
+  }
+
+  export type CollectionOnPersonAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which CollectionOnPerson to aggregate.
+     */
+    where?: CollectionOnPersonWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of CollectionOnPeople to fetch.
+     */
+    orderBy?: CollectionOnPersonOrderByWithRelationInput | CollectionOnPersonOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: CollectionOnPersonWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` CollectionOnPeople from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` CollectionOnPeople.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned CollectionOnPeople
+    **/
+    _count?: true | CollectionOnPersonCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: CollectionOnPersonMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: CollectionOnPersonMaxAggregateInputType
+  }
+
+  export type GetCollectionOnPersonAggregateType<T extends CollectionOnPersonAggregateArgs> = {
+        [P in keyof T & keyof AggregateCollectionOnPerson]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateCollectionOnPerson[P]>
+      : GetScalarType<T[P], AggregateCollectionOnPerson[P]>
+  }
+
+
+
+
+  export type CollectionOnPersonGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: CollectionOnPersonWhereInput
+    orderBy?: CollectionOnPersonOrderByWithAggregationInput | CollectionOnPersonOrderByWithAggregationInput[]
+    by: CollectionOnPersonScalarFieldEnum[] | CollectionOnPersonScalarFieldEnum
+    having?: CollectionOnPersonScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: CollectionOnPersonCountAggregateInputType | true
+    _min?: CollectionOnPersonMinAggregateInputType
+    _max?: CollectionOnPersonMaxAggregateInputType
+  }
+
+  export type CollectionOnPersonGroupByOutputType = {
+    collectionId: string
+    personId: string
+    _count: CollectionOnPersonCountAggregateOutputType | null
+    _min: CollectionOnPersonMinAggregateOutputType | null
+    _max: CollectionOnPersonMaxAggregateOutputType | null
+  }
+
+  type GetCollectionOnPersonGroupByPayload<T extends CollectionOnPersonGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<CollectionOnPersonGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof CollectionOnPersonGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], CollectionOnPersonGroupByOutputType[P]>
+            : GetScalarType<T[P], CollectionOnPersonGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type CollectionOnPersonSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    collectionId?: boolean
+    personId?: boolean
+    collection?: boolean | CollectionDefaultArgs<ExtArgs>
+    person?: boolean | PersonDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["collectionOnPerson"]>
+
+  export type CollectionOnPersonSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    collectionId?: boolean
+    personId?: boolean
+    collection?: boolean | CollectionDefaultArgs<ExtArgs>
+    person?: boolean | PersonDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["collectionOnPerson"]>
+
+  export type CollectionOnPersonSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    collectionId?: boolean
+    personId?: boolean
+    collection?: boolean | CollectionDefaultArgs<ExtArgs>
+    person?: boolean | PersonDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["collectionOnPerson"]>
+
+  export type CollectionOnPersonSelectScalar = {
+    collectionId?: boolean
+    personId?: boolean
+  }
+
+  export type CollectionOnPersonOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"collectionId" | "personId", ExtArgs["result"]["collectionOnPerson"]>
+  export type CollectionOnPersonInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    collection?: boolean | CollectionDefaultArgs<ExtArgs>
+    person?: boolean | PersonDefaultArgs<ExtArgs>
+  }
+  export type CollectionOnPersonIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    collection?: boolean | CollectionDefaultArgs<ExtArgs>
+    person?: boolean | PersonDefaultArgs<ExtArgs>
+  }
+  export type CollectionOnPersonIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    collection?: boolean | CollectionDefaultArgs<ExtArgs>
+    person?: boolean | PersonDefaultArgs<ExtArgs>
+  }
+
+  export type $CollectionOnPersonPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "CollectionOnPerson"
+    objects: {
+      collection: Prisma.$CollectionPayload<ExtArgs>
+      person: Prisma.$PersonPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      collectionId: string
+      personId: string
+    }, ExtArgs["result"]["collectionOnPerson"]>
+    composites: {}
+  }
+
+  type CollectionOnPersonGetPayload<S extends boolean | null | undefined | CollectionOnPersonDefaultArgs> = $Result.GetResult<Prisma.$CollectionOnPersonPayload, S>
+
+  type CollectionOnPersonCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<CollectionOnPersonFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: CollectionOnPersonCountAggregateInputType | true
+    }
+
+  export interface CollectionOnPersonDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['CollectionOnPerson'], meta: { name: 'CollectionOnPerson' } }
+    /**
+     * Find zero or one CollectionOnPerson that matches the filter.
+     * @param {CollectionOnPersonFindUniqueArgs} args - Arguments to find a CollectionOnPerson
+     * @example
+     * // Get one CollectionOnPerson
+     * const collectionOnPerson = await prisma.collectionOnPerson.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends CollectionOnPersonFindUniqueArgs>(args: SelectSubset<T, CollectionOnPersonFindUniqueArgs<ExtArgs>>): Prisma__CollectionOnPersonClient<$Result.GetResult<Prisma.$CollectionOnPersonPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one CollectionOnPerson that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {CollectionOnPersonFindUniqueOrThrowArgs} args - Arguments to find a CollectionOnPerson
+     * @example
+     * // Get one CollectionOnPerson
+     * const collectionOnPerson = await prisma.collectionOnPerson.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends CollectionOnPersonFindUniqueOrThrowArgs>(args: SelectSubset<T, CollectionOnPersonFindUniqueOrThrowArgs<ExtArgs>>): Prisma__CollectionOnPersonClient<$Result.GetResult<Prisma.$CollectionOnPersonPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first CollectionOnPerson that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CollectionOnPersonFindFirstArgs} args - Arguments to find a CollectionOnPerson
+     * @example
+     * // Get one CollectionOnPerson
+     * const collectionOnPerson = await prisma.collectionOnPerson.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends CollectionOnPersonFindFirstArgs>(args?: SelectSubset<T, CollectionOnPersonFindFirstArgs<ExtArgs>>): Prisma__CollectionOnPersonClient<$Result.GetResult<Prisma.$CollectionOnPersonPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first CollectionOnPerson that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CollectionOnPersonFindFirstOrThrowArgs} args - Arguments to find a CollectionOnPerson
+     * @example
+     * // Get one CollectionOnPerson
+     * const collectionOnPerson = await prisma.collectionOnPerson.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends CollectionOnPersonFindFirstOrThrowArgs>(args?: SelectSubset<T, CollectionOnPersonFindFirstOrThrowArgs<ExtArgs>>): Prisma__CollectionOnPersonClient<$Result.GetResult<Prisma.$CollectionOnPersonPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more CollectionOnPeople that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CollectionOnPersonFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all CollectionOnPeople
+     * const collectionOnPeople = await prisma.collectionOnPerson.findMany()
+     * 
+     * // Get first 10 CollectionOnPeople
+     * const collectionOnPeople = await prisma.collectionOnPerson.findMany({ take: 10 })
+     * 
+     * // Only select the `collectionId`
+     * const collectionOnPersonWithCollectionIdOnly = await prisma.collectionOnPerson.findMany({ select: { collectionId: true } })
+     * 
+     */
+    findMany<T extends CollectionOnPersonFindManyArgs>(args?: SelectSubset<T, CollectionOnPersonFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CollectionOnPersonPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a CollectionOnPerson.
+     * @param {CollectionOnPersonCreateArgs} args - Arguments to create a CollectionOnPerson.
+     * @example
+     * // Create one CollectionOnPerson
+     * const CollectionOnPerson = await prisma.collectionOnPerson.create({
+     *   data: {
+     *     // ... data to create a CollectionOnPerson
+     *   }
+     * })
+     * 
+     */
+    create<T extends CollectionOnPersonCreateArgs>(args: SelectSubset<T, CollectionOnPersonCreateArgs<ExtArgs>>): Prisma__CollectionOnPersonClient<$Result.GetResult<Prisma.$CollectionOnPersonPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many CollectionOnPeople.
+     * @param {CollectionOnPersonCreateManyArgs} args - Arguments to create many CollectionOnPeople.
+     * @example
+     * // Create many CollectionOnPeople
+     * const collectionOnPerson = await prisma.collectionOnPerson.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends CollectionOnPersonCreateManyArgs>(args?: SelectSubset<T, CollectionOnPersonCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many CollectionOnPeople and returns the data saved in the database.
+     * @param {CollectionOnPersonCreateManyAndReturnArgs} args - Arguments to create many CollectionOnPeople.
+     * @example
+     * // Create many CollectionOnPeople
+     * const collectionOnPerson = await prisma.collectionOnPerson.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many CollectionOnPeople and only return the `collectionId`
+     * const collectionOnPersonWithCollectionIdOnly = await prisma.collectionOnPerson.createManyAndReturn({
+     *   select: { collectionId: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends CollectionOnPersonCreateManyAndReturnArgs>(args?: SelectSubset<T, CollectionOnPersonCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CollectionOnPersonPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a CollectionOnPerson.
+     * @param {CollectionOnPersonDeleteArgs} args - Arguments to delete one CollectionOnPerson.
+     * @example
+     * // Delete one CollectionOnPerson
+     * const CollectionOnPerson = await prisma.collectionOnPerson.delete({
+     *   where: {
+     *     // ... filter to delete one CollectionOnPerson
+     *   }
+     * })
+     * 
+     */
+    delete<T extends CollectionOnPersonDeleteArgs>(args: SelectSubset<T, CollectionOnPersonDeleteArgs<ExtArgs>>): Prisma__CollectionOnPersonClient<$Result.GetResult<Prisma.$CollectionOnPersonPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one CollectionOnPerson.
+     * @param {CollectionOnPersonUpdateArgs} args - Arguments to update one CollectionOnPerson.
+     * @example
+     * // Update one CollectionOnPerson
+     * const collectionOnPerson = await prisma.collectionOnPerson.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends CollectionOnPersonUpdateArgs>(args: SelectSubset<T, CollectionOnPersonUpdateArgs<ExtArgs>>): Prisma__CollectionOnPersonClient<$Result.GetResult<Prisma.$CollectionOnPersonPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more CollectionOnPeople.
+     * @param {CollectionOnPersonDeleteManyArgs} args - Arguments to filter CollectionOnPeople to delete.
+     * @example
+     * // Delete a few CollectionOnPeople
+     * const { count } = await prisma.collectionOnPerson.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends CollectionOnPersonDeleteManyArgs>(args?: SelectSubset<T, CollectionOnPersonDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more CollectionOnPeople.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CollectionOnPersonUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many CollectionOnPeople
+     * const collectionOnPerson = await prisma.collectionOnPerson.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends CollectionOnPersonUpdateManyArgs>(args: SelectSubset<T, CollectionOnPersonUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more CollectionOnPeople and returns the data updated in the database.
+     * @param {CollectionOnPersonUpdateManyAndReturnArgs} args - Arguments to update many CollectionOnPeople.
+     * @example
+     * // Update many CollectionOnPeople
+     * const collectionOnPerson = await prisma.collectionOnPerson.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more CollectionOnPeople and only return the `collectionId`
+     * const collectionOnPersonWithCollectionIdOnly = await prisma.collectionOnPerson.updateManyAndReturn({
+     *   select: { collectionId: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends CollectionOnPersonUpdateManyAndReturnArgs>(args: SelectSubset<T, CollectionOnPersonUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CollectionOnPersonPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one CollectionOnPerson.
+     * @param {CollectionOnPersonUpsertArgs} args - Arguments to update or create a CollectionOnPerson.
+     * @example
+     * // Update or create a CollectionOnPerson
+     * const collectionOnPerson = await prisma.collectionOnPerson.upsert({
+     *   create: {
+     *     // ... data to create a CollectionOnPerson
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the CollectionOnPerson we want to update
+     *   }
+     * })
+     */
+    upsert<T extends CollectionOnPersonUpsertArgs>(args: SelectSubset<T, CollectionOnPersonUpsertArgs<ExtArgs>>): Prisma__CollectionOnPersonClient<$Result.GetResult<Prisma.$CollectionOnPersonPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of CollectionOnPeople.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CollectionOnPersonCountArgs} args - Arguments to filter CollectionOnPeople to count.
+     * @example
+     * // Count the number of CollectionOnPeople
+     * const count = await prisma.collectionOnPerson.count({
+     *   where: {
+     *     // ... the filter for the CollectionOnPeople we want to count
+     *   }
+     * })
+    **/
+    count<T extends CollectionOnPersonCountArgs>(
+      args?: Subset<T, CollectionOnPersonCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], CollectionOnPersonCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a CollectionOnPerson.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CollectionOnPersonAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends CollectionOnPersonAggregateArgs>(args: Subset<T, CollectionOnPersonAggregateArgs>): Prisma.PrismaPromise<GetCollectionOnPersonAggregateType<T>>
+
+    /**
+     * Group by CollectionOnPerson.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CollectionOnPersonGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends CollectionOnPersonGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: CollectionOnPersonGroupByArgs['orderBy'] }
+        : { orderBy?: CollectionOnPersonGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, CollectionOnPersonGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetCollectionOnPersonGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the CollectionOnPerson model
+   */
+  readonly fields: CollectionOnPersonFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for CollectionOnPerson.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__CollectionOnPersonClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    collection<T extends CollectionDefaultArgs<ExtArgs> = {}>(args?: Subset<T, CollectionDefaultArgs<ExtArgs>>): Prisma__CollectionClient<$Result.GetResult<Prisma.$CollectionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    person<T extends PersonDefaultArgs<ExtArgs> = {}>(args?: Subset<T, PersonDefaultArgs<ExtArgs>>): Prisma__PersonClient<$Result.GetResult<Prisma.$PersonPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the CollectionOnPerson model
+   */
+  interface CollectionOnPersonFieldRefs {
+    readonly collectionId: FieldRef<"CollectionOnPerson", 'String'>
+    readonly personId: FieldRef<"CollectionOnPerson", 'String'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * CollectionOnPerson findUnique
+   */
+  export type CollectionOnPersonFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CollectionOnPerson
+     */
+    select?: CollectionOnPersonSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CollectionOnPerson
+     */
+    omit?: CollectionOnPersonOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CollectionOnPersonInclude<ExtArgs> | null
+    /**
+     * Filter, which CollectionOnPerson to fetch.
+     */
+    where: CollectionOnPersonWhereUniqueInput
+  }
+
+  /**
+   * CollectionOnPerson findUniqueOrThrow
+   */
+  export type CollectionOnPersonFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CollectionOnPerson
+     */
+    select?: CollectionOnPersonSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CollectionOnPerson
+     */
+    omit?: CollectionOnPersonOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CollectionOnPersonInclude<ExtArgs> | null
+    /**
+     * Filter, which CollectionOnPerson to fetch.
+     */
+    where: CollectionOnPersonWhereUniqueInput
+  }
+
+  /**
+   * CollectionOnPerson findFirst
+   */
+  export type CollectionOnPersonFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CollectionOnPerson
+     */
+    select?: CollectionOnPersonSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CollectionOnPerson
+     */
+    omit?: CollectionOnPersonOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CollectionOnPersonInclude<ExtArgs> | null
+    /**
+     * Filter, which CollectionOnPerson to fetch.
+     */
+    where?: CollectionOnPersonWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of CollectionOnPeople to fetch.
+     */
+    orderBy?: CollectionOnPersonOrderByWithRelationInput | CollectionOnPersonOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for CollectionOnPeople.
+     */
+    cursor?: CollectionOnPersonWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` CollectionOnPeople from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` CollectionOnPeople.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of CollectionOnPeople.
+     */
+    distinct?: CollectionOnPersonScalarFieldEnum | CollectionOnPersonScalarFieldEnum[]
+  }
+
+  /**
+   * CollectionOnPerson findFirstOrThrow
+   */
+  export type CollectionOnPersonFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CollectionOnPerson
+     */
+    select?: CollectionOnPersonSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CollectionOnPerson
+     */
+    omit?: CollectionOnPersonOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CollectionOnPersonInclude<ExtArgs> | null
+    /**
+     * Filter, which CollectionOnPerson to fetch.
+     */
+    where?: CollectionOnPersonWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of CollectionOnPeople to fetch.
+     */
+    orderBy?: CollectionOnPersonOrderByWithRelationInput | CollectionOnPersonOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for CollectionOnPeople.
+     */
+    cursor?: CollectionOnPersonWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` CollectionOnPeople from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` CollectionOnPeople.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of CollectionOnPeople.
+     */
+    distinct?: CollectionOnPersonScalarFieldEnum | CollectionOnPersonScalarFieldEnum[]
+  }
+
+  /**
+   * CollectionOnPerson findMany
+   */
+  export type CollectionOnPersonFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CollectionOnPerson
+     */
+    select?: CollectionOnPersonSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CollectionOnPerson
+     */
+    omit?: CollectionOnPersonOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CollectionOnPersonInclude<ExtArgs> | null
+    /**
+     * Filter, which CollectionOnPeople to fetch.
+     */
+    where?: CollectionOnPersonWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of CollectionOnPeople to fetch.
+     */
+    orderBy?: CollectionOnPersonOrderByWithRelationInput | CollectionOnPersonOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing CollectionOnPeople.
+     */
+    cursor?: CollectionOnPersonWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` CollectionOnPeople from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` CollectionOnPeople.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of CollectionOnPeople.
+     */
+    distinct?: CollectionOnPersonScalarFieldEnum | CollectionOnPersonScalarFieldEnum[]
+  }
+
+  /**
+   * CollectionOnPerson create
+   */
+  export type CollectionOnPersonCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CollectionOnPerson
+     */
+    select?: CollectionOnPersonSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CollectionOnPerson
+     */
+    omit?: CollectionOnPersonOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CollectionOnPersonInclude<ExtArgs> | null
+    /**
+     * The data needed to create a CollectionOnPerson.
+     */
+    data: XOR<CollectionOnPersonCreateInput, CollectionOnPersonUncheckedCreateInput>
+  }
+
+  /**
+   * CollectionOnPerson createMany
+   */
+  export type CollectionOnPersonCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many CollectionOnPeople.
+     */
+    data: CollectionOnPersonCreateManyInput | CollectionOnPersonCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * CollectionOnPerson createManyAndReturn
+   */
+  export type CollectionOnPersonCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CollectionOnPerson
+     */
+    select?: CollectionOnPersonSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the CollectionOnPerson
+     */
+    omit?: CollectionOnPersonOmit<ExtArgs> | null
+    /**
+     * The data used to create many CollectionOnPeople.
+     */
+    data: CollectionOnPersonCreateManyInput | CollectionOnPersonCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CollectionOnPersonIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * CollectionOnPerson update
+   */
+  export type CollectionOnPersonUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CollectionOnPerson
+     */
+    select?: CollectionOnPersonSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CollectionOnPerson
+     */
+    omit?: CollectionOnPersonOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CollectionOnPersonInclude<ExtArgs> | null
+    /**
+     * The data needed to update a CollectionOnPerson.
+     */
+    data: XOR<CollectionOnPersonUpdateInput, CollectionOnPersonUncheckedUpdateInput>
+    /**
+     * Choose, which CollectionOnPerson to update.
+     */
+    where: CollectionOnPersonWhereUniqueInput
+  }
+
+  /**
+   * CollectionOnPerson updateMany
+   */
+  export type CollectionOnPersonUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update CollectionOnPeople.
+     */
+    data: XOR<CollectionOnPersonUpdateManyMutationInput, CollectionOnPersonUncheckedUpdateManyInput>
+    /**
+     * Filter which CollectionOnPeople to update
+     */
+    where?: CollectionOnPersonWhereInput
+    /**
+     * Limit how many CollectionOnPeople to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * CollectionOnPerson updateManyAndReturn
+   */
+  export type CollectionOnPersonUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CollectionOnPerson
+     */
+    select?: CollectionOnPersonSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the CollectionOnPerson
+     */
+    omit?: CollectionOnPersonOmit<ExtArgs> | null
+    /**
+     * The data used to update CollectionOnPeople.
+     */
+    data: XOR<CollectionOnPersonUpdateManyMutationInput, CollectionOnPersonUncheckedUpdateManyInput>
+    /**
+     * Filter which CollectionOnPeople to update
+     */
+    where?: CollectionOnPersonWhereInput
+    /**
+     * Limit how many CollectionOnPeople to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CollectionOnPersonIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * CollectionOnPerson upsert
+   */
+  export type CollectionOnPersonUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CollectionOnPerson
+     */
+    select?: CollectionOnPersonSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CollectionOnPerson
+     */
+    omit?: CollectionOnPersonOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CollectionOnPersonInclude<ExtArgs> | null
+    /**
+     * The filter to search for the CollectionOnPerson to update in case it exists.
+     */
+    where: CollectionOnPersonWhereUniqueInput
+    /**
+     * In case the CollectionOnPerson found by the `where` argument doesn't exist, create a new CollectionOnPerson with this data.
+     */
+    create: XOR<CollectionOnPersonCreateInput, CollectionOnPersonUncheckedCreateInput>
+    /**
+     * In case the CollectionOnPerson was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<CollectionOnPersonUpdateInput, CollectionOnPersonUncheckedUpdateInput>
+  }
+
+  /**
+   * CollectionOnPerson delete
+   */
+  export type CollectionOnPersonDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CollectionOnPerson
+     */
+    select?: CollectionOnPersonSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CollectionOnPerson
+     */
+    omit?: CollectionOnPersonOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CollectionOnPersonInclude<ExtArgs> | null
+    /**
+     * Filter which CollectionOnPerson to delete.
+     */
+    where: CollectionOnPersonWhereUniqueInput
+  }
+
+  /**
+   * CollectionOnPerson deleteMany
+   */
+  export type CollectionOnPersonDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which CollectionOnPeople to delete
+     */
+    where?: CollectionOnPersonWhereInput
+    /**
+     * Limit how many CollectionOnPeople to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * CollectionOnPerson without action
+   */
+  export type CollectionOnPersonDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CollectionOnPerson
+     */
+    select?: CollectionOnPersonSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CollectionOnPerson
+     */
+    omit?: CollectionOnPersonOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CollectionOnPersonInclude<ExtArgs> | null
   }
 
 
@@ -7594,6 +8806,7 @@ export namespace Prisma {
     updatedAt?: boolean
     items?: boolean | Person$itemsArgs<ExtArgs>
     albumImages?: boolean | Person$albumImagesArgs<ExtArgs>
+    collections?: boolean | Person$collectionsArgs<ExtArgs>
     _count?: boolean | PersonCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["person"]>
 
@@ -7646,6 +8859,7 @@ export namespace Prisma {
   export type PersonInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     items?: boolean | Person$itemsArgs<ExtArgs>
     albumImages?: boolean | Person$albumImagesArgs<ExtArgs>
+    collections?: boolean | Person$collectionsArgs<ExtArgs>
     _count?: boolean | PersonCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type PersonIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
@@ -7656,6 +8870,7 @@ export namespace Prisma {
     objects: {
       items: Prisma.$PersonOnItemPayload<ExtArgs>[]
       albumImages: Prisma.$PersonAlbumImagePayload<ExtArgs>[]
+      collections: Prisma.$CollectionOnPersonPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -8066,6 +9281,7 @@ export namespace Prisma {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     items<T extends Person$itemsArgs<ExtArgs> = {}>(args?: Subset<T, Person$itemsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PersonOnItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     albumImages<T extends Person$albumImagesArgs<ExtArgs> = {}>(args?: Subset<T, Person$albumImagesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PersonAlbumImagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    collections<T extends Person$collectionsArgs<ExtArgs> = {}>(args?: Subset<T, Person$collectionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CollectionOnPersonPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -8545,6 +9761,30 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: PersonAlbumImageScalarFieldEnum | PersonAlbumImageScalarFieldEnum[]
+  }
+
+  /**
+   * Person.collections
+   */
+  export type Person$collectionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CollectionOnPerson
+     */
+    select?: CollectionOnPersonSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CollectionOnPerson
+     */
+    omit?: CollectionOnPersonOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CollectionOnPersonInclude<ExtArgs> | null
+    where?: CollectionOnPersonWhereInput
+    orderBy?: CollectionOnPersonOrderByWithRelationInput | CollectionOnPersonOrderByWithRelationInput[]
+    cursor?: CollectionOnPersonWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: CollectionOnPersonScalarFieldEnum | CollectionOnPersonScalarFieldEnum[]
   }
 
   /**
@@ -11784,17 +13024,11 @@ export namespace Prisma {
 
   export type MediaFileAvgAggregateOutputType = {
     sizeBytes: number | null
-    width: number | null
-    height: number | null
-    duration: number | null
     position: number | null
   }
 
   export type MediaFileSumAggregateOutputType = {
     sizeBytes: number | null
-    width: number | null
-    height: number | null
-    duration: number | null
     position: number | null
   }
 
@@ -11805,11 +13039,8 @@ export namespace Prisma {
     fileName: string | null
     mimeType: string | null
     sizeBytes: number | null
-    width: number | null
-    height: number | null
-    duration: number | null
     position: number | null
-    ocrText: string | null
+    caption: string | null
     thumbnailUrl: string | null
     createdAt: Date | null
   }
@@ -11821,11 +13052,8 @@ export namespace Prisma {
     fileName: string | null
     mimeType: string | null
     sizeBytes: number | null
-    width: number | null
-    height: number | null
-    duration: number | null
     position: number | null
-    ocrText: string | null
+    caption: string | null
     thumbnailUrl: string | null
     createdAt: Date | null
   }
@@ -11837,11 +13065,8 @@ export namespace Prisma {
     fileName: number
     mimeType: number
     sizeBytes: number
-    width: number
-    height: number
-    duration: number
     position: number
-    ocrText: number
+    caption: number
     thumbnailUrl: number
     createdAt: number
     _all: number
@@ -11850,17 +13075,11 @@ export namespace Prisma {
 
   export type MediaFileAvgAggregateInputType = {
     sizeBytes?: true
-    width?: true
-    height?: true
-    duration?: true
     position?: true
   }
 
   export type MediaFileSumAggregateInputType = {
     sizeBytes?: true
-    width?: true
-    height?: true
-    duration?: true
     position?: true
   }
 
@@ -11871,11 +13090,8 @@ export namespace Prisma {
     fileName?: true
     mimeType?: true
     sizeBytes?: true
-    width?: true
-    height?: true
-    duration?: true
     position?: true
-    ocrText?: true
+    caption?: true
     thumbnailUrl?: true
     createdAt?: true
   }
@@ -11887,11 +13103,8 @@ export namespace Prisma {
     fileName?: true
     mimeType?: true
     sizeBytes?: true
-    width?: true
-    height?: true
-    duration?: true
     position?: true
-    ocrText?: true
+    caption?: true
     thumbnailUrl?: true
     createdAt?: true
   }
@@ -11903,11 +13116,8 @@ export namespace Prisma {
     fileName?: true
     mimeType?: true
     sizeBytes?: true
-    width?: true
-    height?: true
-    duration?: true
     position?: true
-    ocrText?: true
+    caption?: true
     thumbnailUrl?: true
     createdAt?: true
     _all?: true
@@ -12006,11 +13216,8 @@ export namespace Prisma {
     fileName: string
     mimeType: string
     sizeBytes: number | null
-    width: number | null
-    height: number | null
-    duration: number | null
     position: number
-    ocrText: string | null
+    caption: string | null
     thumbnailUrl: string | null
     createdAt: Date
     _count: MediaFileCountAggregateOutputType | null
@@ -12041,11 +13248,8 @@ export namespace Prisma {
     fileName?: boolean
     mimeType?: boolean
     sizeBytes?: boolean
-    width?: boolean
-    height?: boolean
-    duration?: boolean
     position?: boolean
-    ocrText?: boolean
+    caption?: boolean
     thumbnailUrl?: boolean
     createdAt?: boolean
     item?: boolean | ItemDefaultArgs<ExtArgs>
@@ -12058,11 +13262,8 @@ export namespace Prisma {
     fileName?: boolean
     mimeType?: boolean
     sizeBytes?: boolean
-    width?: boolean
-    height?: boolean
-    duration?: boolean
     position?: boolean
-    ocrText?: boolean
+    caption?: boolean
     thumbnailUrl?: boolean
     createdAt?: boolean
     item?: boolean | ItemDefaultArgs<ExtArgs>
@@ -12075,11 +13276,8 @@ export namespace Prisma {
     fileName?: boolean
     mimeType?: boolean
     sizeBytes?: boolean
-    width?: boolean
-    height?: boolean
-    duration?: boolean
     position?: boolean
-    ocrText?: boolean
+    caption?: boolean
     thumbnailUrl?: boolean
     createdAt?: boolean
     item?: boolean | ItemDefaultArgs<ExtArgs>
@@ -12092,16 +13290,13 @@ export namespace Prisma {
     fileName?: boolean
     mimeType?: boolean
     sizeBytes?: boolean
-    width?: boolean
-    height?: boolean
-    duration?: boolean
     position?: boolean
-    ocrText?: boolean
+    caption?: boolean
     thumbnailUrl?: boolean
     createdAt?: boolean
   }
 
-  export type MediaFileOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "itemId" | "url" | "fileName" | "mimeType" | "sizeBytes" | "width" | "height" | "duration" | "position" | "ocrText" | "thumbnailUrl" | "createdAt", ExtArgs["result"]["mediaFile"]>
+  export type MediaFileOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "itemId" | "url" | "fileName" | "mimeType" | "sizeBytes" | "position" | "caption" | "thumbnailUrl" | "createdAt", ExtArgs["result"]["mediaFile"]>
   export type MediaFileInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     item?: boolean | ItemDefaultArgs<ExtArgs>
   }
@@ -12124,21 +13319,27 @@ export namespace Prisma {
       fileName: string
       mimeType: string
       sizeBytes: number | null
-      width: number | null
-      height: number | null
-      /**
-       * Duração em segundos, para áudio e vídeo.
-       */
-      duration: number | null
       position: number
       /**
-       * Texto extraído por OCR. Alimenta a busca sem poluir a descrição curatorial.
+       * Legenda da peça, escrita pelo curador. É de cada arquivo, e não do item:
+       * um item com trinta digitalizações precisa dizer "verso da folha 3" numa
+       * e "carimbo do cartório" noutra — a descrição do item não tem onde pôr
+       * isso, e sem legenda a galeria vira uma pilha de imagens sem referência.
        */
-      ocrText: string | null
+      caption: string | null
       /**
-       * Miniatura gerada no processamento.
+       * Miniatura da peça. Hoje é a própria imagem; existe como campo separado
+       * para um dia apontar para uma versão reduzida sem mexer em quem lê.
        */
       thumbnailUrl: string | null
+      /**
+       * 
+       * Havia aqui `ocrText`, `width`, `height` e `duration`, removidos em
+       * 11/08/2026: nenhum era escrito por nada, porque o processamento de mídia
+       * que os preencheria nunca existiu. Coluna que só um pipeline futuro
+       * preencheria é peso morto que engana quem lê o schema. Voltam junto com o
+       * pipeline, não antes.
+       */
       createdAt: Date
     }, ExtArgs["result"]["mediaFile"]>
     composites: {}
@@ -12570,11 +13771,8 @@ export namespace Prisma {
     readonly fileName: FieldRef<"MediaFile", 'String'>
     readonly mimeType: FieldRef<"MediaFile", 'String'>
     readonly sizeBytes: FieldRef<"MediaFile", 'Int'>
-    readonly width: FieldRef<"MediaFile", 'Int'>
-    readonly height: FieldRef<"MediaFile", 'Int'>
-    readonly duration: FieldRef<"MediaFile", 'Int'>
     readonly position: FieldRef<"MediaFile", 'Int'>
-    readonly ocrText: FieldRef<"MediaFile", 'String'>
+    readonly caption: FieldRef<"MediaFile", 'String'>
     readonly thumbnailUrl: FieldRef<"MediaFile", 'String'>
     readonly createdAt: FieldRef<"MediaFile", 'DateTime'>
   }
@@ -17308,6 +18506,976 @@ export namespace Prisma {
 
 
   /**
+   * Model SystemSetting
+   */
+
+  export type AggregateSystemSetting = {
+    _count: SystemSettingCountAggregateOutputType | null
+    _min: SystemSettingMinAggregateOutputType | null
+    _max: SystemSettingMaxAggregateOutputType | null
+  }
+
+  export type SystemSettingMinAggregateOutputType = {
+    key: string | null
+    updatedAt: Date | null
+  }
+
+  export type SystemSettingMaxAggregateOutputType = {
+    key: string | null
+    updatedAt: Date | null
+  }
+
+  export type SystemSettingCountAggregateOutputType = {
+    key: number
+    value: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type SystemSettingMinAggregateInputType = {
+    key?: true
+    updatedAt?: true
+  }
+
+  export type SystemSettingMaxAggregateInputType = {
+    key?: true
+    updatedAt?: true
+  }
+
+  export type SystemSettingCountAggregateInputType = {
+    key?: true
+    value?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type SystemSettingAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which SystemSetting to aggregate.
+     */
+    where?: SystemSettingWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of SystemSettings to fetch.
+     */
+    orderBy?: SystemSettingOrderByWithRelationInput | SystemSettingOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: SystemSettingWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` SystemSettings from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` SystemSettings.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned SystemSettings
+    **/
+    _count?: true | SystemSettingCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: SystemSettingMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: SystemSettingMaxAggregateInputType
+  }
+
+  export type GetSystemSettingAggregateType<T extends SystemSettingAggregateArgs> = {
+        [P in keyof T & keyof AggregateSystemSetting]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateSystemSetting[P]>
+      : GetScalarType<T[P], AggregateSystemSetting[P]>
+  }
+
+
+
+
+  export type SystemSettingGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: SystemSettingWhereInput
+    orderBy?: SystemSettingOrderByWithAggregationInput | SystemSettingOrderByWithAggregationInput[]
+    by: SystemSettingScalarFieldEnum[] | SystemSettingScalarFieldEnum
+    having?: SystemSettingScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: SystemSettingCountAggregateInputType | true
+    _min?: SystemSettingMinAggregateInputType
+    _max?: SystemSettingMaxAggregateInputType
+  }
+
+  export type SystemSettingGroupByOutputType = {
+    key: string
+    value: JsonValue
+    updatedAt: Date
+    _count: SystemSettingCountAggregateOutputType | null
+    _min: SystemSettingMinAggregateOutputType | null
+    _max: SystemSettingMaxAggregateOutputType | null
+  }
+
+  type GetSystemSettingGroupByPayload<T extends SystemSettingGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<SystemSettingGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof SystemSettingGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], SystemSettingGroupByOutputType[P]>
+            : GetScalarType<T[P], SystemSettingGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type SystemSettingSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    key?: boolean
+    value?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["systemSetting"]>
+
+  export type SystemSettingSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    key?: boolean
+    value?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["systemSetting"]>
+
+  export type SystemSettingSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    key?: boolean
+    value?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["systemSetting"]>
+
+  export type SystemSettingSelectScalar = {
+    key?: boolean
+    value?: boolean
+    updatedAt?: boolean
+  }
+
+  export type SystemSettingOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"key" | "value" | "updatedAt", ExtArgs["result"]["systemSetting"]>
+
+  export type $SystemSettingPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "SystemSetting"
+    objects: {}
+    scalars: $Extensions.GetPayloadResult<{
+      key: string
+      value: Prisma.JsonValue
+      updatedAt: Date
+    }, ExtArgs["result"]["systemSetting"]>
+    composites: {}
+  }
+
+  type SystemSettingGetPayload<S extends boolean | null | undefined | SystemSettingDefaultArgs> = $Result.GetResult<Prisma.$SystemSettingPayload, S>
+
+  type SystemSettingCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<SystemSettingFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: SystemSettingCountAggregateInputType | true
+    }
+
+  export interface SystemSettingDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['SystemSetting'], meta: { name: 'SystemSetting' } }
+    /**
+     * Find zero or one SystemSetting that matches the filter.
+     * @param {SystemSettingFindUniqueArgs} args - Arguments to find a SystemSetting
+     * @example
+     * // Get one SystemSetting
+     * const systemSetting = await prisma.systemSetting.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends SystemSettingFindUniqueArgs>(args: SelectSubset<T, SystemSettingFindUniqueArgs<ExtArgs>>): Prisma__SystemSettingClient<$Result.GetResult<Prisma.$SystemSettingPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one SystemSetting that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {SystemSettingFindUniqueOrThrowArgs} args - Arguments to find a SystemSetting
+     * @example
+     * // Get one SystemSetting
+     * const systemSetting = await prisma.systemSetting.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends SystemSettingFindUniqueOrThrowArgs>(args: SelectSubset<T, SystemSettingFindUniqueOrThrowArgs<ExtArgs>>): Prisma__SystemSettingClient<$Result.GetResult<Prisma.$SystemSettingPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first SystemSetting that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SystemSettingFindFirstArgs} args - Arguments to find a SystemSetting
+     * @example
+     * // Get one SystemSetting
+     * const systemSetting = await prisma.systemSetting.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends SystemSettingFindFirstArgs>(args?: SelectSubset<T, SystemSettingFindFirstArgs<ExtArgs>>): Prisma__SystemSettingClient<$Result.GetResult<Prisma.$SystemSettingPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first SystemSetting that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SystemSettingFindFirstOrThrowArgs} args - Arguments to find a SystemSetting
+     * @example
+     * // Get one SystemSetting
+     * const systemSetting = await prisma.systemSetting.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends SystemSettingFindFirstOrThrowArgs>(args?: SelectSubset<T, SystemSettingFindFirstOrThrowArgs<ExtArgs>>): Prisma__SystemSettingClient<$Result.GetResult<Prisma.$SystemSettingPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more SystemSettings that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SystemSettingFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all SystemSettings
+     * const systemSettings = await prisma.systemSetting.findMany()
+     * 
+     * // Get first 10 SystemSettings
+     * const systemSettings = await prisma.systemSetting.findMany({ take: 10 })
+     * 
+     * // Only select the `key`
+     * const systemSettingWithKeyOnly = await prisma.systemSetting.findMany({ select: { key: true } })
+     * 
+     */
+    findMany<T extends SystemSettingFindManyArgs>(args?: SelectSubset<T, SystemSettingFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SystemSettingPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a SystemSetting.
+     * @param {SystemSettingCreateArgs} args - Arguments to create a SystemSetting.
+     * @example
+     * // Create one SystemSetting
+     * const SystemSetting = await prisma.systemSetting.create({
+     *   data: {
+     *     // ... data to create a SystemSetting
+     *   }
+     * })
+     * 
+     */
+    create<T extends SystemSettingCreateArgs>(args: SelectSubset<T, SystemSettingCreateArgs<ExtArgs>>): Prisma__SystemSettingClient<$Result.GetResult<Prisma.$SystemSettingPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many SystemSettings.
+     * @param {SystemSettingCreateManyArgs} args - Arguments to create many SystemSettings.
+     * @example
+     * // Create many SystemSettings
+     * const systemSetting = await prisma.systemSetting.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends SystemSettingCreateManyArgs>(args?: SelectSubset<T, SystemSettingCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many SystemSettings and returns the data saved in the database.
+     * @param {SystemSettingCreateManyAndReturnArgs} args - Arguments to create many SystemSettings.
+     * @example
+     * // Create many SystemSettings
+     * const systemSetting = await prisma.systemSetting.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many SystemSettings and only return the `key`
+     * const systemSettingWithKeyOnly = await prisma.systemSetting.createManyAndReturn({
+     *   select: { key: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends SystemSettingCreateManyAndReturnArgs>(args?: SelectSubset<T, SystemSettingCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SystemSettingPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a SystemSetting.
+     * @param {SystemSettingDeleteArgs} args - Arguments to delete one SystemSetting.
+     * @example
+     * // Delete one SystemSetting
+     * const SystemSetting = await prisma.systemSetting.delete({
+     *   where: {
+     *     // ... filter to delete one SystemSetting
+     *   }
+     * })
+     * 
+     */
+    delete<T extends SystemSettingDeleteArgs>(args: SelectSubset<T, SystemSettingDeleteArgs<ExtArgs>>): Prisma__SystemSettingClient<$Result.GetResult<Prisma.$SystemSettingPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one SystemSetting.
+     * @param {SystemSettingUpdateArgs} args - Arguments to update one SystemSetting.
+     * @example
+     * // Update one SystemSetting
+     * const systemSetting = await prisma.systemSetting.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends SystemSettingUpdateArgs>(args: SelectSubset<T, SystemSettingUpdateArgs<ExtArgs>>): Prisma__SystemSettingClient<$Result.GetResult<Prisma.$SystemSettingPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more SystemSettings.
+     * @param {SystemSettingDeleteManyArgs} args - Arguments to filter SystemSettings to delete.
+     * @example
+     * // Delete a few SystemSettings
+     * const { count } = await prisma.systemSetting.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends SystemSettingDeleteManyArgs>(args?: SelectSubset<T, SystemSettingDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more SystemSettings.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SystemSettingUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many SystemSettings
+     * const systemSetting = await prisma.systemSetting.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends SystemSettingUpdateManyArgs>(args: SelectSubset<T, SystemSettingUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more SystemSettings and returns the data updated in the database.
+     * @param {SystemSettingUpdateManyAndReturnArgs} args - Arguments to update many SystemSettings.
+     * @example
+     * // Update many SystemSettings
+     * const systemSetting = await prisma.systemSetting.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more SystemSettings and only return the `key`
+     * const systemSettingWithKeyOnly = await prisma.systemSetting.updateManyAndReturn({
+     *   select: { key: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends SystemSettingUpdateManyAndReturnArgs>(args: SelectSubset<T, SystemSettingUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SystemSettingPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one SystemSetting.
+     * @param {SystemSettingUpsertArgs} args - Arguments to update or create a SystemSetting.
+     * @example
+     * // Update or create a SystemSetting
+     * const systemSetting = await prisma.systemSetting.upsert({
+     *   create: {
+     *     // ... data to create a SystemSetting
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the SystemSetting we want to update
+     *   }
+     * })
+     */
+    upsert<T extends SystemSettingUpsertArgs>(args: SelectSubset<T, SystemSettingUpsertArgs<ExtArgs>>): Prisma__SystemSettingClient<$Result.GetResult<Prisma.$SystemSettingPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of SystemSettings.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SystemSettingCountArgs} args - Arguments to filter SystemSettings to count.
+     * @example
+     * // Count the number of SystemSettings
+     * const count = await prisma.systemSetting.count({
+     *   where: {
+     *     // ... the filter for the SystemSettings we want to count
+     *   }
+     * })
+    **/
+    count<T extends SystemSettingCountArgs>(
+      args?: Subset<T, SystemSettingCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], SystemSettingCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a SystemSetting.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SystemSettingAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends SystemSettingAggregateArgs>(args: Subset<T, SystemSettingAggregateArgs>): Prisma.PrismaPromise<GetSystemSettingAggregateType<T>>
+
+    /**
+     * Group by SystemSetting.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SystemSettingGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends SystemSettingGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: SystemSettingGroupByArgs['orderBy'] }
+        : { orderBy?: SystemSettingGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, SystemSettingGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetSystemSettingGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the SystemSetting model
+   */
+  readonly fields: SystemSettingFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for SystemSetting.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__SystemSettingClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the SystemSetting model
+   */
+  interface SystemSettingFieldRefs {
+    readonly key: FieldRef<"SystemSetting", 'String'>
+    readonly value: FieldRef<"SystemSetting", 'Json'>
+    readonly updatedAt: FieldRef<"SystemSetting", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * SystemSetting findUnique
+   */
+  export type SystemSettingFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SystemSetting
+     */
+    select?: SystemSettingSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SystemSetting
+     */
+    omit?: SystemSettingOmit<ExtArgs> | null
+    /**
+     * Filter, which SystemSetting to fetch.
+     */
+    where: SystemSettingWhereUniqueInput
+  }
+
+  /**
+   * SystemSetting findUniqueOrThrow
+   */
+  export type SystemSettingFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SystemSetting
+     */
+    select?: SystemSettingSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SystemSetting
+     */
+    omit?: SystemSettingOmit<ExtArgs> | null
+    /**
+     * Filter, which SystemSetting to fetch.
+     */
+    where: SystemSettingWhereUniqueInput
+  }
+
+  /**
+   * SystemSetting findFirst
+   */
+  export type SystemSettingFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SystemSetting
+     */
+    select?: SystemSettingSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SystemSetting
+     */
+    omit?: SystemSettingOmit<ExtArgs> | null
+    /**
+     * Filter, which SystemSetting to fetch.
+     */
+    where?: SystemSettingWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of SystemSettings to fetch.
+     */
+    orderBy?: SystemSettingOrderByWithRelationInput | SystemSettingOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for SystemSettings.
+     */
+    cursor?: SystemSettingWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` SystemSettings from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` SystemSettings.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of SystemSettings.
+     */
+    distinct?: SystemSettingScalarFieldEnum | SystemSettingScalarFieldEnum[]
+  }
+
+  /**
+   * SystemSetting findFirstOrThrow
+   */
+  export type SystemSettingFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SystemSetting
+     */
+    select?: SystemSettingSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SystemSetting
+     */
+    omit?: SystemSettingOmit<ExtArgs> | null
+    /**
+     * Filter, which SystemSetting to fetch.
+     */
+    where?: SystemSettingWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of SystemSettings to fetch.
+     */
+    orderBy?: SystemSettingOrderByWithRelationInput | SystemSettingOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for SystemSettings.
+     */
+    cursor?: SystemSettingWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` SystemSettings from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` SystemSettings.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of SystemSettings.
+     */
+    distinct?: SystemSettingScalarFieldEnum | SystemSettingScalarFieldEnum[]
+  }
+
+  /**
+   * SystemSetting findMany
+   */
+  export type SystemSettingFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SystemSetting
+     */
+    select?: SystemSettingSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SystemSetting
+     */
+    omit?: SystemSettingOmit<ExtArgs> | null
+    /**
+     * Filter, which SystemSettings to fetch.
+     */
+    where?: SystemSettingWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of SystemSettings to fetch.
+     */
+    orderBy?: SystemSettingOrderByWithRelationInput | SystemSettingOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing SystemSettings.
+     */
+    cursor?: SystemSettingWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` SystemSettings from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` SystemSettings.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of SystemSettings.
+     */
+    distinct?: SystemSettingScalarFieldEnum | SystemSettingScalarFieldEnum[]
+  }
+
+  /**
+   * SystemSetting create
+   */
+  export type SystemSettingCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SystemSetting
+     */
+    select?: SystemSettingSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SystemSetting
+     */
+    omit?: SystemSettingOmit<ExtArgs> | null
+    /**
+     * The data needed to create a SystemSetting.
+     */
+    data: XOR<SystemSettingCreateInput, SystemSettingUncheckedCreateInput>
+  }
+
+  /**
+   * SystemSetting createMany
+   */
+  export type SystemSettingCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many SystemSettings.
+     */
+    data: SystemSettingCreateManyInput | SystemSettingCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * SystemSetting createManyAndReturn
+   */
+  export type SystemSettingCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SystemSetting
+     */
+    select?: SystemSettingSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the SystemSetting
+     */
+    omit?: SystemSettingOmit<ExtArgs> | null
+    /**
+     * The data used to create many SystemSettings.
+     */
+    data: SystemSettingCreateManyInput | SystemSettingCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * SystemSetting update
+   */
+  export type SystemSettingUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SystemSetting
+     */
+    select?: SystemSettingSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SystemSetting
+     */
+    omit?: SystemSettingOmit<ExtArgs> | null
+    /**
+     * The data needed to update a SystemSetting.
+     */
+    data: XOR<SystemSettingUpdateInput, SystemSettingUncheckedUpdateInput>
+    /**
+     * Choose, which SystemSetting to update.
+     */
+    where: SystemSettingWhereUniqueInput
+  }
+
+  /**
+   * SystemSetting updateMany
+   */
+  export type SystemSettingUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update SystemSettings.
+     */
+    data: XOR<SystemSettingUpdateManyMutationInput, SystemSettingUncheckedUpdateManyInput>
+    /**
+     * Filter which SystemSettings to update
+     */
+    where?: SystemSettingWhereInput
+    /**
+     * Limit how many SystemSettings to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * SystemSetting updateManyAndReturn
+   */
+  export type SystemSettingUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SystemSetting
+     */
+    select?: SystemSettingSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the SystemSetting
+     */
+    omit?: SystemSettingOmit<ExtArgs> | null
+    /**
+     * The data used to update SystemSettings.
+     */
+    data: XOR<SystemSettingUpdateManyMutationInput, SystemSettingUncheckedUpdateManyInput>
+    /**
+     * Filter which SystemSettings to update
+     */
+    where?: SystemSettingWhereInput
+    /**
+     * Limit how many SystemSettings to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * SystemSetting upsert
+   */
+  export type SystemSettingUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SystemSetting
+     */
+    select?: SystemSettingSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SystemSetting
+     */
+    omit?: SystemSettingOmit<ExtArgs> | null
+    /**
+     * The filter to search for the SystemSetting to update in case it exists.
+     */
+    where: SystemSettingWhereUniqueInput
+    /**
+     * In case the SystemSetting found by the `where` argument doesn't exist, create a new SystemSetting with this data.
+     */
+    create: XOR<SystemSettingCreateInput, SystemSettingUncheckedCreateInput>
+    /**
+     * In case the SystemSetting was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<SystemSettingUpdateInput, SystemSettingUncheckedUpdateInput>
+  }
+
+  /**
+   * SystemSetting delete
+   */
+  export type SystemSettingDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SystemSetting
+     */
+    select?: SystemSettingSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SystemSetting
+     */
+    omit?: SystemSettingOmit<ExtArgs> | null
+    /**
+     * Filter which SystemSetting to delete.
+     */
+    where: SystemSettingWhereUniqueInput
+  }
+
+  /**
+   * SystemSetting deleteMany
+   */
+  export type SystemSettingDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which SystemSettings to delete
+     */
+    where?: SystemSettingWhereInput
+    /**
+     * Limit how many SystemSettings to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * SystemSetting without action
+   */
+  export type SystemSettingDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SystemSetting
+     */
+    select?: SystemSettingSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SystemSetting
+     */
+    omit?: SystemSettingOmit<ExtArgs> | null
+  }
+
+
+  /**
    * Enums
    */
 
@@ -17330,7 +19498,6 @@ export namespace Prisma {
     eyebrow: 'eyebrow',
     position: 'position',
     featured: 'featured',
-    parentId: 'parentId',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
   };
@@ -17348,6 +19515,7 @@ export namespace Prisma {
     position: 'position',
     featured: 'featured',
     referenceDate: 'referenceDate',
+    kind: 'kind',
     status: 'status',
     publishedAt: 'publishedAt',
     groupId: 'groupId',
@@ -17356,6 +19524,14 @@ export namespace Prisma {
   };
 
   export type CollectionScalarFieldEnum = (typeof CollectionScalarFieldEnum)[keyof typeof CollectionScalarFieldEnum]
+
+
+  export const CollectionOnPersonScalarFieldEnum: {
+    collectionId: 'collectionId',
+    personId: 'personId'
+  };
+
+  export type CollectionOnPersonScalarFieldEnum = (typeof CollectionOnPersonScalarFieldEnum)[keyof typeof CollectionOnPersonScalarFieldEnum]
 
 
   export const ItemScalarFieldEnum: {
@@ -17447,11 +19623,8 @@ export namespace Prisma {
     fileName: 'fileName',
     mimeType: 'mimeType',
     sizeBytes: 'sizeBytes',
-    width: 'width',
-    height: 'height',
-    duration: 'duration',
     position: 'position',
-    ocrText: 'ocrText',
+    caption: 'caption',
     thumbnailUrl: 'thumbnailUrl',
     createdAt: 'createdAt'
   };
@@ -17504,6 +19677,15 @@ export namespace Prisma {
   export type AuditLogScalarFieldEnum = (typeof AuditLogScalarFieldEnum)[keyof typeof AuditLogScalarFieldEnum]
 
 
+  export const SystemSettingScalarFieldEnum: {
+    key: 'key',
+    value: 'value',
+    updatedAt: 'updatedAt'
+  };
+
+  export type SystemSettingScalarFieldEnum = (typeof SystemSettingScalarFieldEnum)[keyof typeof SystemSettingScalarFieldEnum]
+
+
   export const SortOrder: {
     asc: 'asc',
     desc: 'desc'
@@ -17518,6 +19700,13 @@ export namespace Prisma {
   };
 
   export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
+
+
+  export const JsonNullValueInput: {
+    JsonNull: typeof JsonNull
+  };
+
+  export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
 
 
   export const QueryMode: {
@@ -17596,6 +19785,20 @@ export namespace Prisma {
    * Reference to a field of type 'DateTime[]'
    */
   export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime[]'>
+    
+
+
+  /**
+   * Reference to a field of type 'CollectionKind'
+   */
+  export type EnumCollectionKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'CollectionKind'>
+    
+
+
+  /**
+   * Reference to a field of type 'CollectionKind[]'
+   */
+  export type ListEnumCollectionKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'CollectionKind[]'>
     
 
 
@@ -17698,11 +19901,8 @@ export namespace Prisma {
     eyebrow?: StringNullableFilter<"Group"> | string | null
     position?: IntFilter<"Group"> | number
     featured?: BoolFilter<"Group"> | boolean
-    parentId?: StringNullableFilter<"Group"> | string | null
     createdAt?: DateTimeFilter<"Group"> | Date | string
     updatedAt?: DateTimeFilter<"Group"> | Date | string
-    parent?: XOR<GroupNullableScalarRelationFilter, GroupWhereInput> | null
-    children?: GroupListRelationFilter
     collections?: CollectionListRelationFilter
   }
 
@@ -17715,11 +19915,8 @@ export namespace Prisma {
     eyebrow?: SortOrderInput | SortOrder
     position?: SortOrder
     featured?: SortOrder
-    parentId?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
-    parent?: GroupOrderByWithRelationInput
-    children?: GroupOrderByRelationAggregateInput
     collections?: CollectionOrderByRelationAggregateInput
   }
 
@@ -17735,11 +19932,8 @@ export namespace Prisma {
     eyebrow?: StringNullableFilter<"Group"> | string | null
     position?: IntFilter<"Group"> | number
     featured?: BoolFilter<"Group"> | boolean
-    parentId?: StringNullableFilter<"Group"> | string | null
     createdAt?: DateTimeFilter<"Group"> | Date | string
     updatedAt?: DateTimeFilter<"Group"> | Date | string
-    parent?: XOR<GroupNullableScalarRelationFilter, GroupWhereInput> | null
-    children?: GroupListRelationFilter
     collections?: CollectionListRelationFilter
   }, "id" | "slug">
 
@@ -17752,7 +19946,6 @@ export namespace Prisma {
     eyebrow?: SortOrderInput | SortOrder
     position?: SortOrder
     featured?: SortOrder
-    parentId?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: GroupCountOrderByAggregateInput
@@ -17774,7 +19967,6 @@ export namespace Prisma {
     eyebrow?: StringNullableWithAggregatesFilter<"Group"> | string | null
     position?: IntWithAggregatesFilter<"Group"> | number
     featured?: BoolWithAggregatesFilter<"Group"> | boolean
-    parentId?: StringNullableWithAggregatesFilter<"Group"> | string | null
     createdAt?: DateTimeWithAggregatesFilter<"Group"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"Group"> | Date | string
   }
@@ -17792,6 +19984,7 @@ export namespace Prisma {
     position?: IntFilter<"Collection"> | number
     featured?: BoolFilter<"Collection"> | boolean
     referenceDate?: DateTimeNullableFilter<"Collection"> | Date | string | null
+    kind?: EnumCollectionKindFilter<"Collection"> | $Enums.CollectionKind
     status?: EnumPublishStatusFilter<"Collection"> | $Enums.PublishStatus
     publishedAt?: DateTimeNullableFilter<"Collection"> | Date | string | null
     groupId?: StringNullableFilter<"Collection"> | string | null
@@ -17799,6 +19992,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFilter<"Collection"> | Date | string
     group?: XOR<GroupNullableScalarRelationFilter, GroupWhereInput> | null
     items?: CollectionOnItemListRelationFilter
+    people?: CollectionOnPersonListRelationFilter
   }
 
   export type CollectionOrderByWithRelationInput = {
@@ -17811,6 +20005,7 @@ export namespace Prisma {
     position?: SortOrder
     featured?: SortOrder
     referenceDate?: SortOrderInput | SortOrder
+    kind?: SortOrder
     status?: SortOrder
     publishedAt?: SortOrderInput | SortOrder
     groupId?: SortOrderInput | SortOrder
@@ -17818,6 +20013,7 @@ export namespace Prisma {
     updatedAt?: SortOrder
     group?: GroupOrderByWithRelationInput
     items?: CollectionOnItemOrderByRelationAggregateInput
+    people?: CollectionOnPersonOrderByRelationAggregateInput
   }
 
   export type CollectionWhereUniqueInput = Prisma.AtLeast<{
@@ -17833,6 +20029,7 @@ export namespace Prisma {
     position?: IntFilter<"Collection"> | number
     featured?: BoolFilter<"Collection"> | boolean
     referenceDate?: DateTimeNullableFilter<"Collection"> | Date | string | null
+    kind?: EnumCollectionKindFilter<"Collection"> | $Enums.CollectionKind
     status?: EnumPublishStatusFilter<"Collection"> | $Enums.PublishStatus
     publishedAt?: DateTimeNullableFilter<"Collection"> | Date | string | null
     groupId?: StringNullableFilter<"Collection"> | string | null
@@ -17840,6 +20037,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFilter<"Collection"> | Date | string
     group?: XOR<GroupNullableScalarRelationFilter, GroupWhereInput> | null
     items?: CollectionOnItemListRelationFilter
+    people?: CollectionOnPersonListRelationFilter
   }, "id" | "slug">
 
   export type CollectionOrderByWithAggregationInput = {
@@ -17852,6 +20050,7 @@ export namespace Prisma {
     position?: SortOrder
     featured?: SortOrder
     referenceDate?: SortOrderInput | SortOrder
+    kind?: SortOrder
     status?: SortOrder
     publishedAt?: SortOrderInput | SortOrder
     groupId?: SortOrderInput | SortOrder
@@ -17877,11 +20076,56 @@ export namespace Prisma {
     position?: IntWithAggregatesFilter<"Collection"> | number
     featured?: BoolWithAggregatesFilter<"Collection"> | boolean
     referenceDate?: DateTimeNullableWithAggregatesFilter<"Collection"> | Date | string | null
+    kind?: EnumCollectionKindWithAggregatesFilter<"Collection"> | $Enums.CollectionKind
     status?: EnumPublishStatusWithAggregatesFilter<"Collection"> | $Enums.PublishStatus
     publishedAt?: DateTimeNullableWithAggregatesFilter<"Collection"> | Date | string | null
     groupId?: StringNullableWithAggregatesFilter<"Collection"> | string | null
     createdAt?: DateTimeWithAggregatesFilter<"Collection"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"Collection"> | Date | string
+  }
+
+  export type CollectionOnPersonWhereInput = {
+    AND?: CollectionOnPersonWhereInput | CollectionOnPersonWhereInput[]
+    OR?: CollectionOnPersonWhereInput[]
+    NOT?: CollectionOnPersonWhereInput | CollectionOnPersonWhereInput[]
+    collectionId?: StringFilter<"CollectionOnPerson"> | string
+    personId?: StringFilter<"CollectionOnPerson"> | string
+    collection?: XOR<CollectionScalarRelationFilter, CollectionWhereInput>
+    person?: XOR<PersonScalarRelationFilter, PersonWhereInput>
+  }
+
+  export type CollectionOnPersonOrderByWithRelationInput = {
+    collectionId?: SortOrder
+    personId?: SortOrder
+    collection?: CollectionOrderByWithRelationInput
+    person?: PersonOrderByWithRelationInput
+  }
+
+  export type CollectionOnPersonWhereUniqueInput = Prisma.AtLeast<{
+    collectionId_personId?: CollectionOnPersonCollectionIdPersonIdCompoundUniqueInput
+    AND?: CollectionOnPersonWhereInput | CollectionOnPersonWhereInput[]
+    OR?: CollectionOnPersonWhereInput[]
+    NOT?: CollectionOnPersonWhereInput | CollectionOnPersonWhereInput[]
+    collectionId?: StringFilter<"CollectionOnPerson"> | string
+    personId?: StringFilter<"CollectionOnPerson"> | string
+    collection?: XOR<CollectionScalarRelationFilter, CollectionWhereInput>
+    person?: XOR<PersonScalarRelationFilter, PersonWhereInput>
+  }, "collectionId_personId">
+
+  export type CollectionOnPersonOrderByWithAggregationInput = {
+    collectionId?: SortOrder
+    personId?: SortOrder
+    _count?: CollectionOnPersonCountOrderByAggregateInput
+    _max?: CollectionOnPersonMaxOrderByAggregateInput
+    _min?: CollectionOnPersonMinOrderByAggregateInput
+  }
+
+  export type CollectionOnPersonScalarWhereWithAggregatesInput = {
+    AND?: CollectionOnPersonScalarWhereWithAggregatesInput | CollectionOnPersonScalarWhereWithAggregatesInput[]
+    OR?: CollectionOnPersonScalarWhereWithAggregatesInput[]
+    NOT?: CollectionOnPersonScalarWhereWithAggregatesInput | CollectionOnPersonScalarWhereWithAggregatesInput[]
+    collectionId?: StringWithAggregatesFilter<"CollectionOnPerson"> | string
+    personId?: StringWithAggregatesFilter<"CollectionOnPerson"> | string
   }
 
   export type ItemWhereInput = {
@@ -18092,6 +20336,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFilter<"Person"> | Date | string
     items?: PersonOnItemListRelationFilter
     albumImages?: PersonAlbumImageListRelationFilter
+    collections?: CollectionOnPersonListRelationFilter
   }
 
   export type PersonOrderByWithRelationInput = {
@@ -18109,6 +20354,7 @@ export namespace Prisma {
     updatedAt?: SortOrder
     items?: PersonOnItemOrderByRelationAggregateInput
     albumImages?: PersonAlbumImageOrderByRelationAggregateInput
+    collections?: CollectionOnPersonOrderByRelationAggregateInput
   }
 
   export type PersonWhereUniqueInput = Prisma.AtLeast<{
@@ -18129,6 +20375,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFilter<"Person"> | Date | string
     items?: PersonOnItemListRelationFilter
     albumImages?: PersonAlbumImageListRelationFilter
+    collections?: CollectionOnPersonListRelationFilter
   }, "id" | "slug">
 
   export type PersonOrderByWithAggregationInput = {
@@ -18333,11 +20580,8 @@ export namespace Prisma {
     fileName?: StringFilter<"MediaFile"> | string
     mimeType?: StringFilter<"MediaFile"> | string
     sizeBytes?: IntNullableFilter<"MediaFile"> | number | null
-    width?: IntNullableFilter<"MediaFile"> | number | null
-    height?: IntNullableFilter<"MediaFile"> | number | null
-    duration?: IntNullableFilter<"MediaFile"> | number | null
     position?: IntFilter<"MediaFile"> | number
-    ocrText?: StringNullableFilter<"MediaFile"> | string | null
+    caption?: StringNullableFilter<"MediaFile"> | string | null
     thumbnailUrl?: StringNullableFilter<"MediaFile"> | string | null
     createdAt?: DateTimeFilter<"MediaFile"> | Date | string
     item?: XOR<ItemScalarRelationFilter, ItemWhereInput>
@@ -18350,11 +20594,8 @@ export namespace Prisma {
     fileName?: SortOrder
     mimeType?: SortOrder
     sizeBytes?: SortOrderInput | SortOrder
-    width?: SortOrderInput | SortOrder
-    height?: SortOrderInput | SortOrder
-    duration?: SortOrderInput | SortOrder
     position?: SortOrder
-    ocrText?: SortOrderInput | SortOrder
+    caption?: SortOrderInput | SortOrder
     thumbnailUrl?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     item?: ItemOrderByWithRelationInput
@@ -18370,11 +20611,8 @@ export namespace Prisma {
     fileName?: StringFilter<"MediaFile"> | string
     mimeType?: StringFilter<"MediaFile"> | string
     sizeBytes?: IntNullableFilter<"MediaFile"> | number | null
-    width?: IntNullableFilter<"MediaFile"> | number | null
-    height?: IntNullableFilter<"MediaFile"> | number | null
-    duration?: IntNullableFilter<"MediaFile"> | number | null
     position?: IntFilter<"MediaFile"> | number
-    ocrText?: StringNullableFilter<"MediaFile"> | string | null
+    caption?: StringNullableFilter<"MediaFile"> | string | null
     thumbnailUrl?: StringNullableFilter<"MediaFile"> | string | null
     createdAt?: DateTimeFilter<"MediaFile"> | Date | string
     item?: XOR<ItemScalarRelationFilter, ItemWhereInput>
@@ -18387,11 +20625,8 @@ export namespace Prisma {
     fileName?: SortOrder
     mimeType?: SortOrder
     sizeBytes?: SortOrderInput | SortOrder
-    width?: SortOrderInput | SortOrder
-    height?: SortOrderInput | SortOrder
-    duration?: SortOrderInput | SortOrder
     position?: SortOrder
-    ocrText?: SortOrderInput | SortOrder
+    caption?: SortOrderInput | SortOrder
     thumbnailUrl?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     _count?: MediaFileCountOrderByAggregateInput
@@ -18411,11 +20646,8 @@ export namespace Prisma {
     fileName?: StringWithAggregatesFilter<"MediaFile"> | string
     mimeType?: StringWithAggregatesFilter<"MediaFile"> | string
     sizeBytes?: IntNullableWithAggregatesFilter<"MediaFile"> | number | null
-    width?: IntNullableWithAggregatesFilter<"MediaFile"> | number | null
-    height?: IntNullableWithAggregatesFilter<"MediaFile"> | number | null
-    duration?: IntNullableWithAggregatesFilter<"MediaFile"> | number | null
     position?: IntWithAggregatesFilter<"MediaFile"> | number
-    ocrText?: StringNullableWithAggregatesFilter<"MediaFile"> | string | null
+    caption?: StringNullableWithAggregatesFilter<"MediaFile"> | string | null
     thumbnailUrl?: StringNullableWithAggregatesFilter<"MediaFile"> | string | null
     createdAt?: DateTimeWithAggregatesFilter<"MediaFile"> | Date | string
   }
@@ -18649,6 +20881,48 @@ export namespace Prisma {
     createdAt?: DateTimeWithAggregatesFilter<"AuditLog"> | Date | string
   }
 
+  export type SystemSettingWhereInput = {
+    AND?: SystemSettingWhereInput | SystemSettingWhereInput[]
+    OR?: SystemSettingWhereInput[]
+    NOT?: SystemSettingWhereInput | SystemSettingWhereInput[]
+    key?: StringFilter<"SystemSetting"> | string
+    value?: JsonFilter<"SystemSetting">
+    updatedAt?: DateTimeFilter<"SystemSetting"> | Date | string
+  }
+
+  export type SystemSettingOrderByWithRelationInput = {
+    key?: SortOrder
+    value?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type SystemSettingWhereUniqueInput = Prisma.AtLeast<{
+    key?: string
+    AND?: SystemSettingWhereInput | SystemSettingWhereInput[]
+    OR?: SystemSettingWhereInput[]
+    NOT?: SystemSettingWhereInput | SystemSettingWhereInput[]
+    value?: JsonFilter<"SystemSetting">
+    updatedAt?: DateTimeFilter<"SystemSetting"> | Date | string
+  }, "key">
+
+  export type SystemSettingOrderByWithAggregationInput = {
+    key?: SortOrder
+    value?: SortOrder
+    updatedAt?: SortOrder
+    _count?: SystemSettingCountOrderByAggregateInput
+    _max?: SystemSettingMaxOrderByAggregateInput
+    _min?: SystemSettingMinOrderByAggregateInput
+  }
+
+  export type SystemSettingScalarWhereWithAggregatesInput = {
+    AND?: SystemSettingScalarWhereWithAggregatesInput | SystemSettingScalarWhereWithAggregatesInput[]
+    OR?: SystemSettingScalarWhereWithAggregatesInput[]
+    NOT?: SystemSettingScalarWhereWithAggregatesInput | SystemSettingScalarWhereWithAggregatesInput[]
+    key?: StringWithAggregatesFilter<"SystemSetting"> | string
+    value?: JsonWithAggregatesFilter<"SystemSetting">
+    updatedAt?: DateTimeWithAggregatesFilter<"SystemSetting"> | Date | string
+  }
+
   export type GroupCreateInput = {
     id?: string
     slug: string
@@ -18660,8 +20934,6 @@ export namespace Prisma {
     featured?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
-    parent?: GroupCreateNestedOneWithoutChildrenInput
-    children?: GroupCreateNestedManyWithoutParentInput
     collections?: CollectionCreateNestedManyWithoutGroupInput
   }
 
@@ -18674,10 +20946,8 @@ export namespace Prisma {
     eyebrow?: string | null
     position?: number
     featured?: boolean
-    parentId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
-    children?: GroupUncheckedCreateNestedManyWithoutParentInput
     collections?: CollectionUncheckedCreateNestedManyWithoutGroupInput
   }
 
@@ -18692,8 +20962,6 @@ export namespace Prisma {
     featured?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    parent?: GroupUpdateOneWithoutChildrenNestedInput
-    children?: GroupUpdateManyWithoutParentNestedInput
     collections?: CollectionUpdateManyWithoutGroupNestedInput
   }
 
@@ -18706,10 +20974,8 @@ export namespace Prisma {
     eyebrow?: NullableStringFieldUpdateOperationsInput | string | null
     position?: IntFieldUpdateOperationsInput | number
     featured?: BoolFieldUpdateOperationsInput | boolean
-    parentId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    children?: GroupUncheckedUpdateManyWithoutParentNestedInput
     collections?: CollectionUncheckedUpdateManyWithoutGroupNestedInput
   }
 
@@ -18722,7 +20988,6 @@ export namespace Prisma {
     eyebrow?: string | null
     position?: number
     featured?: boolean
-    parentId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -18749,7 +21014,6 @@ export namespace Prisma {
     eyebrow?: NullableStringFieldUpdateOperationsInput | string | null
     position?: IntFieldUpdateOperationsInput | number
     featured?: BoolFieldUpdateOperationsInput | boolean
-    parentId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -18764,12 +21028,14 @@ export namespace Prisma {
     position?: number
     featured?: boolean
     referenceDate?: Date | string | null
+    kind?: $Enums.CollectionKind
     status?: $Enums.PublishStatus
     publishedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     group?: GroupCreateNestedOneWithoutCollectionsInput
     items?: CollectionOnItemCreateNestedManyWithoutCollectionInput
+    people?: CollectionOnPersonCreateNestedManyWithoutCollectionInput
   }
 
   export type CollectionUncheckedCreateInput = {
@@ -18782,12 +21048,14 @@ export namespace Prisma {
     position?: number
     featured?: boolean
     referenceDate?: Date | string | null
+    kind?: $Enums.CollectionKind
     status?: $Enums.PublishStatus
     publishedAt?: Date | string | null
     groupId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: CollectionOnItemUncheckedCreateNestedManyWithoutCollectionInput
+    people?: CollectionOnPersonUncheckedCreateNestedManyWithoutCollectionInput
   }
 
   export type CollectionUpdateInput = {
@@ -18800,12 +21068,14 @@ export namespace Prisma {
     position?: IntFieldUpdateOperationsInput | number
     featured?: BoolFieldUpdateOperationsInput | boolean
     referenceDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    kind?: EnumCollectionKindFieldUpdateOperationsInput | $Enums.CollectionKind
     status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
     publishedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     group?: GroupUpdateOneWithoutCollectionsNestedInput
     items?: CollectionOnItemUpdateManyWithoutCollectionNestedInput
+    people?: CollectionOnPersonUpdateManyWithoutCollectionNestedInput
   }
 
   export type CollectionUncheckedUpdateInput = {
@@ -18818,12 +21088,14 @@ export namespace Prisma {
     position?: IntFieldUpdateOperationsInput | number
     featured?: BoolFieldUpdateOperationsInput | boolean
     referenceDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    kind?: EnumCollectionKindFieldUpdateOperationsInput | $Enums.CollectionKind
     status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
     publishedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     groupId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: CollectionOnItemUncheckedUpdateManyWithoutCollectionNestedInput
+    people?: CollectionOnPersonUncheckedUpdateManyWithoutCollectionNestedInput
   }
 
   export type CollectionCreateManyInput = {
@@ -18836,6 +21108,7 @@ export namespace Prisma {
     position?: number
     featured?: boolean
     referenceDate?: Date | string | null
+    kind?: $Enums.CollectionKind
     status?: $Enums.PublishStatus
     publishedAt?: Date | string | null
     groupId?: string | null
@@ -18853,6 +21126,7 @@ export namespace Prisma {
     position?: IntFieldUpdateOperationsInput | number
     featured?: BoolFieldUpdateOperationsInput | boolean
     referenceDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    kind?: EnumCollectionKindFieldUpdateOperationsInput | $Enums.CollectionKind
     status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
     publishedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -18869,11 +21143,46 @@ export namespace Prisma {
     position?: IntFieldUpdateOperationsInput | number
     featured?: BoolFieldUpdateOperationsInput | boolean
     referenceDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    kind?: EnumCollectionKindFieldUpdateOperationsInput | $Enums.CollectionKind
     status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
     publishedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     groupId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type CollectionOnPersonCreateInput = {
+    collection: CollectionCreateNestedOneWithoutPeopleInput
+    person: PersonCreateNestedOneWithoutCollectionsInput
+  }
+
+  export type CollectionOnPersonUncheckedCreateInput = {
+    collectionId: string
+    personId: string
+  }
+
+  export type CollectionOnPersonUpdateInput = {
+    collection?: CollectionUpdateOneRequiredWithoutPeopleNestedInput
+    person?: PersonUpdateOneRequiredWithoutCollectionsNestedInput
+  }
+
+  export type CollectionOnPersonUncheckedUpdateInput = {
+    collectionId?: StringFieldUpdateOperationsInput | string
+    personId?: StringFieldUpdateOperationsInput | string
+  }
+
+  export type CollectionOnPersonCreateManyInput = {
+    collectionId: string
+    personId: string
+  }
+
+  export type CollectionOnPersonUpdateManyMutationInput = {
+
+  }
+
+  export type CollectionOnPersonUncheckedUpdateManyInput = {
+    collectionId?: StringFieldUpdateOperationsInput | string
+    personId?: StringFieldUpdateOperationsInput | string
   }
 
   export type ItemCreateInput = {
@@ -19100,6 +21409,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     items?: PersonOnItemCreateNestedManyWithoutPersonInput
     albumImages?: PersonAlbumImageCreateNestedManyWithoutPersonInput
+    collections?: CollectionOnPersonCreateNestedManyWithoutPersonInput
   }
 
   export type PersonUncheckedCreateInput = {
@@ -19117,6 +21427,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     items?: PersonOnItemUncheckedCreateNestedManyWithoutPersonInput
     albumImages?: PersonAlbumImageUncheckedCreateNestedManyWithoutPersonInput
+    collections?: CollectionOnPersonUncheckedCreateNestedManyWithoutPersonInput
   }
 
   export type PersonUpdateInput = {
@@ -19134,6 +21445,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: PersonOnItemUpdateManyWithoutPersonNestedInput
     albumImages?: PersonAlbumImageUpdateManyWithoutPersonNestedInput
+    collections?: CollectionOnPersonUpdateManyWithoutPersonNestedInput
   }
 
   export type PersonUncheckedUpdateInput = {
@@ -19151,6 +21463,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: PersonOnItemUncheckedUpdateManyWithoutPersonNestedInput
     albumImages?: PersonAlbumImageUncheckedUpdateManyWithoutPersonNestedInput
+    collections?: CollectionOnPersonUncheckedUpdateManyWithoutPersonNestedInput
   }
 
   export type PersonCreateManyInput = {
@@ -19353,11 +21666,8 @@ export namespace Prisma {
     fileName: string
     mimeType: string
     sizeBytes?: number | null
-    width?: number | null
-    height?: number | null
-    duration?: number | null
     position?: number
-    ocrText?: string | null
+    caption?: string | null
     thumbnailUrl?: string | null
     createdAt?: Date | string
     item: ItemCreateNestedOneWithoutFilesInput
@@ -19370,11 +21680,8 @@ export namespace Prisma {
     fileName: string
     mimeType: string
     sizeBytes?: number | null
-    width?: number | null
-    height?: number | null
-    duration?: number | null
     position?: number
-    ocrText?: string | null
+    caption?: string | null
     thumbnailUrl?: string | null
     createdAt?: Date | string
   }
@@ -19385,11 +21692,8 @@ export namespace Prisma {
     fileName?: StringFieldUpdateOperationsInput | string
     mimeType?: StringFieldUpdateOperationsInput | string
     sizeBytes?: NullableIntFieldUpdateOperationsInput | number | null
-    width?: NullableIntFieldUpdateOperationsInput | number | null
-    height?: NullableIntFieldUpdateOperationsInput | number | null
-    duration?: NullableIntFieldUpdateOperationsInput | number | null
     position?: IntFieldUpdateOperationsInput | number
-    ocrText?: NullableStringFieldUpdateOperationsInput | string | null
+    caption?: NullableStringFieldUpdateOperationsInput | string | null
     thumbnailUrl?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     item?: ItemUpdateOneRequiredWithoutFilesNestedInput
@@ -19402,11 +21706,8 @@ export namespace Prisma {
     fileName?: StringFieldUpdateOperationsInput | string
     mimeType?: StringFieldUpdateOperationsInput | string
     sizeBytes?: NullableIntFieldUpdateOperationsInput | number | null
-    width?: NullableIntFieldUpdateOperationsInput | number | null
-    height?: NullableIntFieldUpdateOperationsInput | number | null
-    duration?: NullableIntFieldUpdateOperationsInput | number | null
     position?: IntFieldUpdateOperationsInput | number
-    ocrText?: NullableStringFieldUpdateOperationsInput | string | null
+    caption?: NullableStringFieldUpdateOperationsInput | string | null
     thumbnailUrl?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -19418,11 +21719,8 @@ export namespace Prisma {
     fileName: string
     mimeType: string
     sizeBytes?: number | null
-    width?: number | null
-    height?: number | null
-    duration?: number | null
     position?: number
-    ocrText?: string | null
+    caption?: string | null
     thumbnailUrl?: string | null
     createdAt?: Date | string
   }
@@ -19433,11 +21731,8 @@ export namespace Prisma {
     fileName?: StringFieldUpdateOperationsInput | string
     mimeType?: StringFieldUpdateOperationsInput | string
     sizeBytes?: NullableIntFieldUpdateOperationsInput | number | null
-    width?: NullableIntFieldUpdateOperationsInput | number | null
-    height?: NullableIntFieldUpdateOperationsInput | number | null
-    duration?: NullableIntFieldUpdateOperationsInput | number | null
     position?: IntFieldUpdateOperationsInput | number
-    ocrText?: NullableStringFieldUpdateOperationsInput | string | null
+    caption?: NullableStringFieldUpdateOperationsInput | string | null
     thumbnailUrl?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -19449,11 +21744,8 @@ export namespace Prisma {
     fileName?: StringFieldUpdateOperationsInput | string
     mimeType?: StringFieldUpdateOperationsInput | string
     sizeBytes?: NullableIntFieldUpdateOperationsInput | number | null
-    width?: NullableIntFieldUpdateOperationsInput | number | null
-    height?: NullableIntFieldUpdateOperationsInput | number | null
-    duration?: NullableIntFieldUpdateOperationsInput | number | null
     position?: IntFieldUpdateOperationsInput | number
-    ocrText?: NullableStringFieldUpdateOperationsInput | string | null
+    caption?: NullableStringFieldUpdateOperationsInput | string | null
     thumbnailUrl?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -19695,6 +21987,48 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type SystemSettingCreateInput = {
+    key: string
+    value: JsonNullValueInput | InputJsonValue
+    updatedAt?: Date | string
+  }
+
+  export type SystemSettingUncheckedCreateInput = {
+    key: string
+    value: JsonNullValueInput | InputJsonValue
+    updatedAt?: Date | string
+  }
+
+  export type SystemSettingUpdateInput = {
+    key?: StringFieldUpdateOperationsInput | string
+    value?: JsonNullValueInput | InputJsonValue
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type SystemSettingUncheckedUpdateInput = {
+    key?: StringFieldUpdateOperationsInput | string
+    value?: JsonNullValueInput | InputJsonValue
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type SystemSettingCreateManyInput = {
+    key: string
+    value: JsonNullValueInput | InputJsonValue
+    updatedAt?: Date | string
+  }
+
+  export type SystemSettingUpdateManyMutationInput = {
+    key?: StringFieldUpdateOperationsInput | string
+    value?: JsonNullValueInput | InputJsonValue
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type SystemSettingUncheckedUpdateManyInput = {
+    key?: StringFieldUpdateOperationsInput | string
+    value?: JsonNullValueInput | InputJsonValue
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
   export type StringFilter<$PrismaModel = never> = {
     equals?: string | StringFieldRefInput<$PrismaModel>
     in?: string[] | ListStringFieldRefInput<$PrismaModel>
@@ -19752,17 +22086,6 @@ export namespace Prisma {
     not?: NestedDateTimeFilter<$PrismaModel> | Date | string
   }
 
-  export type GroupNullableScalarRelationFilter = {
-    is?: GroupWhereInput | null
-    isNot?: GroupWhereInput | null
-  }
-
-  export type GroupListRelationFilter = {
-    every?: GroupWhereInput
-    some?: GroupWhereInput
-    none?: GroupWhereInput
-  }
-
   export type CollectionListRelationFilter = {
     every?: CollectionWhereInput
     some?: CollectionWhereInput
@@ -19772,10 +22095,6 @@ export namespace Prisma {
   export type SortOrderInput = {
     sort: SortOrder
     nulls?: NullsOrder
-  }
-
-  export type GroupOrderByRelationAggregateInput = {
-    _count?: SortOrder
   }
 
   export type CollectionOrderByRelationAggregateInput = {
@@ -19791,7 +22110,6 @@ export namespace Prisma {
     eyebrow?: SortOrder
     position?: SortOrder
     featured?: SortOrder
-    parentId?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -19809,7 +22127,6 @@ export namespace Prisma {
     eyebrow?: SortOrder
     position?: SortOrder
     featured?: SortOrder
-    parentId?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -19823,7 +22140,6 @@ export namespace Prisma {
     eyebrow?: SortOrder
     position?: SortOrder
     featured?: SortOrder
-    parentId?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -19917,11 +22233,23 @@ export namespace Prisma {
     not?: NestedDateTimeNullableFilter<$PrismaModel> | Date | string | null
   }
 
+  export type EnumCollectionKindFilter<$PrismaModel = never> = {
+    equals?: $Enums.CollectionKind | EnumCollectionKindFieldRefInput<$PrismaModel>
+    in?: $Enums.CollectionKind[] | ListEnumCollectionKindFieldRefInput<$PrismaModel>
+    notIn?: $Enums.CollectionKind[] | ListEnumCollectionKindFieldRefInput<$PrismaModel>
+    not?: NestedEnumCollectionKindFilter<$PrismaModel> | $Enums.CollectionKind
+  }
+
   export type EnumPublishStatusFilter<$PrismaModel = never> = {
     equals?: $Enums.PublishStatus | EnumPublishStatusFieldRefInput<$PrismaModel>
     in?: $Enums.PublishStatus[] | ListEnumPublishStatusFieldRefInput<$PrismaModel>
     notIn?: $Enums.PublishStatus[] | ListEnumPublishStatusFieldRefInput<$PrismaModel>
     not?: NestedEnumPublishStatusFilter<$PrismaModel> | $Enums.PublishStatus
+  }
+
+  export type GroupNullableScalarRelationFilter = {
+    is?: GroupWhereInput | null
+    isNot?: GroupWhereInput | null
   }
 
   export type CollectionOnItemListRelationFilter = {
@@ -19930,7 +22258,17 @@ export namespace Prisma {
     none?: CollectionOnItemWhereInput
   }
 
+  export type CollectionOnPersonListRelationFilter = {
+    every?: CollectionOnPersonWhereInput
+    some?: CollectionOnPersonWhereInput
+    none?: CollectionOnPersonWhereInput
+  }
+
   export type CollectionOnItemOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type CollectionOnPersonOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -19944,6 +22282,7 @@ export namespace Prisma {
     position?: SortOrder
     featured?: SortOrder
     referenceDate?: SortOrder
+    kind?: SortOrder
     status?: SortOrder
     publishedAt?: SortOrder
     groupId?: SortOrder
@@ -19965,6 +22304,7 @@ export namespace Prisma {
     position?: SortOrder
     featured?: SortOrder
     referenceDate?: SortOrder
+    kind?: SortOrder
     status?: SortOrder
     publishedAt?: SortOrder
     groupId?: SortOrder
@@ -19982,6 +22322,7 @@ export namespace Prisma {
     position?: SortOrder
     featured?: SortOrder
     referenceDate?: SortOrder
+    kind?: SortOrder
     status?: SortOrder
     publishedAt?: SortOrder
     groupId?: SortOrder
@@ -20007,6 +22348,16 @@ export namespace Prisma {
     _max?: NestedDateTimeNullableFilter<$PrismaModel>
   }
 
+  export type EnumCollectionKindWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.CollectionKind | EnumCollectionKindFieldRefInput<$PrismaModel>
+    in?: $Enums.CollectionKind[] | ListEnumCollectionKindFieldRefInput<$PrismaModel>
+    notIn?: $Enums.CollectionKind[] | ListEnumCollectionKindFieldRefInput<$PrismaModel>
+    not?: NestedEnumCollectionKindWithAggregatesFilter<$PrismaModel> | $Enums.CollectionKind
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumCollectionKindFilter<$PrismaModel>
+    _max?: NestedEnumCollectionKindFilter<$PrismaModel>
+  }
+
   export type EnumPublishStatusWithAggregatesFilter<$PrismaModel = never> = {
     equals?: $Enums.PublishStatus | EnumPublishStatusFieldRefInput<$PrismaModel>
     in?: $Enums.PublishStatus[] | ListEnumPublishStatusFieldRefInput<$PrismaModel>
@@ -20015,6 +22366,36 @@ export namespace Prisma {
     _count?: NestedIntFilter<$PrismaModel>
     _min?: NestedEnumPublishStatusFilter<$PrismaModel>
     _max?: NestedEnumPublishStatusFilter<$PrismaModel>
+  }
+
+  export type CollectionScalarRelationFilter = {
+    is?: CollectionWhereInput
+    isNot?: CollectionWhereInput
+  }
+
+  export type PersonScalarRelationFilter = {
+    is?: PersonWhereInput
+    isNot?: PersonWhereInput
+  }
+
+  export type CollectionOnPersonCollectionIdPersonIdCompoundUniqueInput = {
+    collectionId: string
+    personId: string
+  }
+
+  export type CollectionOnPersonCountOrderByAggregateInput = {
+    collectionId?: SortOrder
+    personId?: SortOrder
+  }
+
+  export type CollectionOnPersonMaxOrderByAggregateInput = {
+    collectionId?: SortOrder
+    personId?: SortOrder
+  }
+
+  export type CollectionOnPersonMinOrderByAggregateInput = {
+    collectionId?: SortOrder
+    personId?: SortOrder
   }
 
   export type EnumMediaTypeFilter<$PrismaModel = never> = {
@@ -20165,11 +22546,6 @@ export namespace Prisma {
     isNot?: ItemWhereInput
   }
 
-  export type CollectionScalarRelationFilter = {
-    is?: CollectionWhereInput
-    isNot?: CollectionWhereInput
-  }
-
   export type CollectionOnItemItemIdCollectionIdCompoundUniqueInput = {
     itemId: string
     collectionId: string
@@ -20254,11 +22630,6 @@ export namespace Prisma {
     featured?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
-  }
-
-  export type PersonScalarRelationFilter = {
-    is?: PersonWhereInput
-    isNot?: PersonWhereInput
   }
 
   export type PersonAlbumImageCountOrderByAggregateInput = {
@@ -20365,20 +22736,14 @@ export namespace Prisma {
     fileName?: SortOrder
     mimeType?: SortOrder
     sizeBytes?: SortOrder
-    width?: SortOrder
-    height?: SortOrder
-    duration?: SortOrder
     position?: SortOrder
-    ocrText?: SortOrder
+    caption?: SortOrder
     thumbnailUrl?: SortOrder
     createdAt?: SortOrder
   }
 
   export type MediaFileAvgOrderByAggregateInput = {
     sizeBytes?: SortOrder
-    width?: SortOrder
-    height?: SortOrder
-    duration?: SortOrder
     position?: SortOrder
   }
 
@@ -20389,11 +22754,8 @@ export namespace Prisma {
     fileName?: SortOrder
     mimeType?: SortOrder
     sizeBytes?: SortOrder
-    width?: SortOrder
-    height?: SortOrder
-    duration?: SortOrder
     position?: SortOrder
-    ocrText?: SortOrder
+    caption?: SortOrder
     thumbnailUrl?: SortOrder
     createdAt?: SortOrder
   }
@@ -20405,20 +22767,14 @@ export namespace Prisma {
     fileName?: SortOrder
     mimeType?: SortOrder
     sizeBytes?: SortOrder
-    width?: SortOrder
-    height?: SortOrder
-    duration?: SortOrder
     position?: SortOrder
-    ocrText?: SortOrder
+    caption?: SortOrder
     thumbnailUrl?: SortOrder
     createdAt?: SortOrder
   }
 
   export type MediaFileSumOrderByAggregateInput = {
     sizeBytes?: SortOrder
-    width?: SortOrder
-    height?: SortOrder
-    duration?: SortOrder
     position?: SortOrder
   }
 
@@ -20623,18 +22979,70 @@ export namespace Prisma {
     _min?: NestedJsonNullableFilter<$PrismaModel>
     _max?: NestedJsonNullableFilter<$PrismaModel>
   }
+  export type JsonFilter<$PrismaModel = never> =
+    | PatchUndefined<
+        Either<Required<JsonFilterBase<$PrismaModel>>, Exclude<keyof Required<JsonFilterBase<$PrismaModel>>, 'path'>>,
+        Required<JsonFilterBase<$PrismaModel>>
+      >
+    | OptionalFlat<Omit<Required<JsonFilterBase<$PrismaModel>>, 'path'>>
 
-  export type GroupCreateNestedOneWithoutChildrenInput = {
-    create?: XOR<GroupCreateWithoutChildrenInput, GroupUncheckedCreateWithoutChildrenInput>
-    connectOrCreate?: GroupCreateOrConnectWithoutChildrenInput
-    connect?: GroupWhereUniqueInput
+  export type JsonFilterBase<$PrismaModel = never> = {
+    equals?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+    path?: string[]
+    mode?: QueryMode | EnumQueryModeFieldRefInput<$PrismaModel>
+    string_contains?: string | StringFieldRefInput<$PrismaModel>
+    string_starts_with?: string | StringFieldRefInput<$PrismaModel>
+    string_ends_with?: string | StringFieldRefInput<$PrismaModel>
+    array_starts_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_ends_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_contains?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    lt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    lte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
   }
 
-  export type GroupCreateNestedManyWithoutParentInput = {
-    create?: XOR<GroupCreateWithoutParentInput, GroupUncheckedCreateWithoutParentInput> | GroupCreateWithoutParentInput[] | GroupUncheckedCreateWithoutParentInput[]
-    connectOrCreate?: GroupCreateOrConnectWithoutParentInput | GroupCreateOrConnectWithoutParentInput[]
-    createMany?: GroupCreateManyParentInputEnvelope
-    connect?: GroupWhereUniqueInput | GroupWhereUniqueInput[]
+  export type SystemSettingCountOrderByAggregateInput = {
+    key?: SortOrder
+    value?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type SystemSettingMaxOrderByAggregateInput = {
+    key?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type SystemSettingMinOrderByAggregateInput = {
+    key?: SortOrder
+    updatedAt?: SortOrder
+  }
+  export type JsonWithAggregatesFilter<$PrismaModel = never> =
+    | PatchUndefined<
+        Either<Required<JsonWithAggregatesFilterBase<$PrismaModel>>, Exclude<keyof Required<JsonWithAggregatesFilterBase<$PrismaModel>>, 'path'>>,
+        Required<JsonWithAggregatesFilterBase<$PrismaModel>>
+      >
+    | OptionalFlat<Omit<Required<JsonWithAggregatesFilterBase<$PrismaModel>>, 'path'>>
+
+  export type JsonWithAggregatesFilterBase<$PrismaModel = never> = {
+    equals?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+    path?: string[]
+    mode?: QueryMode | EnumQueryModeFieldRefInput<$PrismaModel>
+    string_contains?: string | StringFieldRefInput<$PrismaModel>
+    string_starts_with?: string | StringFieldRefInput<$PrismaModel>
+    string_ends_with?: string | StringFieldRefInput<$PrismaModel>
+    array_starts_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_ends_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_contains?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    lt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    lte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedJsonFilter<$PrismaModel>
+    _max?: NestedJsonFilter<$PrismaModel>
   }
 
   export type CollectionCreateNestedManyWithoutGroupInput = {
@@ -20642,13 +23050,6 @@ export namespace Prisma {
     connectOrCreate?: CollectionCreateOrConnectWithoutGroupInput | CollectionCreateOrConnectWithoutGroupInput[]
     createMany?: CollectionCreateManyGroupInputEnvelope
     connect?: CollectionWhereUniqueInput | CollectionWhereUniqueInput[]
-  }
-
-  export type GroupUncheckedCreateNestedManyWithoutParentInput = {
-    create?: XOR<GroupCreateWithoutParentInput, GroupUncheckedCreateWithoutParentInput> | GroupCreateWithoutParentInput[] | GroupUncheckedCreateWithoutParentInput[]
-    connectOrCreate?: GroupCreateOrConnectWithoutParentInput | GroupCreateOrConnectWithoutParentInput[]
-    createMany?: GroupCreateManyParentInputEnvelope
-    connect?: GroupWhereUniqueInput | GroupWhereUniqueInput[]
   }
 
   export type CollectionUncheckedCreateNestedManyWithoutGroupInput = {
@@ -20682,30 +23083,6 @@ export namespace Prisma {
     set?: Date | string
   }
 
-  export type GroupUpdateOneWithoutChildrenNestedInput = {
-    create?: XOR<GroupCreateWithoutChildrenInput, GroupUncheckedCreateWithoutChildrenInput>
-    connectOrCreate?: GroupCreateOrConnectWithoutChildrenInput
-    upsert?: GroupUpsertWithoutChildrenInput
-    disconnect?: GroupWhereInput | boolean
-    delete?: GroupWhereInput | boolean
-    connect?: GroupWhereUniqueInput
-    update?: XOR<XOR<GroupUpdateToOneWithWhereWithoutChildrenInput, GroupUpdateWithoutChildrenInput>, GroupUncheckedUpdateWithoutChildrenInput>
-  }
-
-  export type GroupUpdateManyWithoutParentNestedInput = {
-    create?: XOR<GroupCreateWithoutParentInput, GroupUncheckedCreateWithoutParentInput> | GroupCreateWithoutParentInput[] | GroupUncheckedCreateWithoutParentInput[]
-    connectOrCreate?: GroupCreateOrConnectWithoutParentInput | GroupCreateOrConnectWithoutParentInput[]
-    upsert?: GroupUpsertWithWhereUniqueWithoutParentInput | GroupUpsertWithWhereUniqueWithoutParentInput[]
-    createMany?: GroupCreateManyParentInputEnvelope
-    set?: GroupWhereUniqueInput | GroupWhereUniqueInput[]
-    disconnect?: GroupWhereUniqueInput | GroupWhereUniqueInput[]
-    delete?: GroupWhereUniqueInput | GroupWhereUniqueInput[]
-    connect?: GroupWhereUniqueInput | GroupWhereUniqueInput[]
-    update?: GroupUpdateWithWhereUniqueWithoutParentInput | GroupUpdateWithWhereUniqueWithoutParentInput[]
-    updateMany?: GroupUpdateManyWithWhereWithoutParentInput | GroupUpdateManyWithWhereWithoutParentInput[]
-    deleteMany?: GroupScalarWhereInput | GroupScalarWhereInput[]
-  }
-
   export type CollectionUpdateManyWithoutGroupNestedInput = {
     create?: XOR<CollectionCreateWithoutGroupInput, CollectionUncheckedCreateWithoutGroupInput> | CollectionCreateWithoutGroupInput[] | CollectionUncheckedCreateWithoutGroupInput[]
     connectOrCreate?: CollectionCreateOrConnectWithoutGroupInput | CollectionCreateOrConnectWithoutGroupInput[]
@@ -20718,20 +23095,6 @@ export namespace Prisma {
     update?: CollectionUpdateWithWhereUniqueWithoutGroupInput | CollectionUpdateWithWhereUniqueWithoutGroupInput[]
     updateMany?: CollectionUpdateManyWithWhereWithoutGroupInput | CollectionUpdateManyWithWhereWithoutGroupInput[]
     deleteMany?: CollectionScalarWhereInput | CollectionScalarWhereInput[]
-  }
-
-  export type GroupUncheckedUpdateManyWithoutParentNestedInput = {
-    create?: XOR<GroupCreateWithoutParentInput, GroupUncheckedCreateWithoutParentInput> | GroupCreateWithoutParentInput[] | GroupUncheckedCreateWithoutParentInput[]
-    connectOrCreate?: GroupCreateOrConnectWithoutParentInput | GroupCreateOrConnectWithoutParentInput[]
-    upsert?: GroupUpsertWithWhereUniqueWithoutParentInput | GroupUpsertWithWhereUniqueWithoutParentInput[]
-    createMany?: GroupCreateManyParentInputEnvelope
-    set?: GroupWhereUniqueInput | GroupWhereUniqueInput[]
-    disconnect?: GroupWhereUniqueInput | GroupWhereUniqueInput[]
-    delete?: GroupWhereUniqueInput | GroupWhereUniqueInput[]
-    connect?: GroupWhereUniqueInput | GroupWhereUniqueInput[]
-    update?: GroupUpdateWithWhereUniqueWithoutParentInput | GroupUpdateWithWhereUniqueWithoutParentInput[]
-    updateMany?: GroupUpdateManyWithWhereWithoutParentInput | GroupUpdateManyWithWhereWithoutParentInput[]
-    deleteMany?: GroupScalarWhereInput | GroupScalarWhereInput[]
   }
 
   export type CollectionUncheckedUpdateManyWithoutGroupNestedInput = {
@@ -20761,6 +23124,13 @@ export namespace Prisma {
     connect?: CollectionOnItemWhereUniqueInput | CollectionOnItemWhereUniqueInput[]
   }
 
+  export type CollectionOnPersonCreateNestedManyWithoutCollectionInput = {
+    create?: XOR<CollectionOnPersonCreateWithoutCollectionInput, CollectionOnPersonUncheckedCreateWithoutCollectionInput> | CollectionOnPersonCreateWithoutCollectionInput[] | CollectionOnPersonUncheckedCreateWithoutCollectionInput[]
+    connectOrCreate?: CollectionOnPersonCreateOrConnectWithoutCollectionInput | CollectionOnPersonCreateOrConnectWithoutCollectionInput[]
+    createMany?: CollectionOnPersonCreateManyCollectionInputEnvelope
+    connect?: CollectionOnPersonWhereUniqueInput | CollectionOnPersonWhereUniqueInput[]
+  }
+
   export type CollectionOnItemUncheckedCreateNestedManyWithoutCollectionInput = {
     create?: XOR<CollectionOnItemCreateWithoutCollectionInput, CollectionOnItemUncheckedCreateWithoutCollectionInput> | CollectionOnItemCreateWithoutCollectionInput[] | CollectionOnItemUncheckedCreateWithoutCollectionInput[]
     connectOrCreate?: CollectionOnItemCreateOrConnectWithoutCollectionInput | CollectionOnItemCreateOrConnectWithoutCollectionInput[]
@@ -20768,8 +23138,19 @@ export namespace Prisma {
     connect?: CollectionOnItemWhereUniqueInput | CollectionOnItemWhereUniqueInput[]
   }
 
+  export type CollectionOnPersonUncheckedCreateNestedManyWithoutCollectionInput = {
+    create?: XOR<CollectionOnPersonCreateWithoutCollectionInput, CollectionOnPersonUncheckedCreateWithoutCollectionInput> | CollectionOnPersonCreateWithoutCollectionInput[] | CollectionOnPersonUncheckedCreateWithoutCollectionInput[]
+    connectOrCreate?: CollectionOnPersonCreateOrConnectWithoutCollectionInput | CollectionOnPersonCreateOrConnectWithoutCollectionInput[]
+    createMany?: CollectionOnPersonCreateManyCollectionInputEnvelope
+    connect?: CollectionOnPersonWhereUniqueInput | CollectionOnPersonWhereUniqueInput[]
+  }
+
   export type NullableDateTimeFieldUpdateOperationsInput = {
     set?: Date | string | null
+  }
+
+  export type EnumCollectionKindFieldUpdateOperationsInput = {
+    set?: $Enums.CollectionKind
   }
 
   export type EnumPublishStatusFieldUpdateOperationsInput = {
@@ -20800,6 +23181,20 @@ export namespace Prisma {
     deleteMany?: CollectionOnItemScalarWhereInput | CollectionOnItemScalarWhereInput[]
   }
 
+  export type CollectionOnPersonUpdateManyWithoutCollectionNestedInput = {
+    create?: XOR<CollectionOnPersonCreateWithoutCollectionInput, CollectionOnPersonUncheckedCreateWithoutCollectionInput> | CollectionOnPersonCreateWithoutCollectionInput[] | CollectionOnPersonUncheckedCreateWithoutCollectionInput[]
+    connectOrCreate?: CollectionOnPersonCreateOrConnectWithoutCollectionInput | CollectionOnPersonCreateOrConnectWithoutCollectionInput[]
+    upsert?: CollectionOnPersonUpsertWithWhereUniqueWithoutCollectionInput | CollectionOnPersonUpsertWithWhereUniqueWithoutCollectionInput[]
+    createMany?: CollectionOnPersonCreateManyCollectionInputEnvelope
+    set?: CollectionOnPersonWhereUniqueInput | CollectionOnPersonWhereUniqueInput[]
+    disconnect?: CollectionOnPersonWhereUniqueInput | CollectionOnPersonWhereUniqueInput[]
+    delete?: CollectionOnPersonWhereUniqueInput | CollectionOnPersonWhereUniqueInput[]
+    connect?: CollectionOnPersonWhereUniqueInput | CollectionOnPersonWhereUniqueInput[]
+    update?: CollectionOnPersonUpdateWithWhereUniqueWithoutCollectionInput | CollectionOnPersonUpdateWithWhereUniqueWithoutCollectionInput[]
+    updateMany?: CollectionOnPersonUpdateManyWithWhereWithoutCollectionInput | CollectionOnPersonUpdateManyWithWhereWithoutCollectionInput[]
+    deleteMany?: CollectionOnPersonScalarWhereInput | CollectionOnPersonScalarWhereInput[]
+  }
+
   export type CollectionOnItemUncheckedUpdateManyWithoutCollectionNestedInput = {
     create?: XOR<CollectionOnItemCreateWithoutCollectionInput, CollectionOnItemUncheckedCreateWithoutCollectionInput> | CollectionOnItemCreateWithoutCollectionInput[] | CollectionOnItemUncheckedCreateWithoutCollectionInput[]
     connectOrCreate?: CollectionOnItemCreateOrConnectWithoutCollectionInput | CollectionOnItemCreateOrConnectWithoutCollectionInput[]
@@ -20812,6 +23207,48 @@ export namespace Prisma {
     update?: CollectionOnItemUpdateWithWhereUniqueWithoutCollectionInput | CollectionOnItemUpdateWithWhereUniqueWithoutCollectionInput[]
     updateMany?: CollectionOnItemUpdateManyWithWhereWithoutCollectionInput | CollectionOnItemUpdateManyWithWhereWithoutCollectionInput[]
     deleteMany?: CollectionOnItemScalarWhereInput | CollectionOnItemScalarWhereInput[]
+  }
+
+  export type CollectionOnPersonUncheckedUpdateManyWithoutCollectionNestedInput = {
+    create?: XOR<CollectionOnPersonCreateWithoutCollectionInput, CollectionOnPersonUncheckedCreateWithoutCollectionInput> | CollectionOnPersonCreateWithoutCollectionInput[] | CollectionOnPersonUncheckedCreateWithoutCollectionInput[]
+    connectOrCreate?: CollectionOnPersonCreateOrConnectWithoutCollectionInput | CollectionOnPersonCreateOrConnectWithoutCollectionInput[]
+    upsert?: CollectionOnPersonUpsertWithWhereUniqueWithoutCollectionInput | CollectionOnPersonUpsertWithWhereUniqueWithoutCollectionInput[]
+    createMany?: CollectionOnPersonCreateManyCollectionInputEnvelope
+    set?: CollectionOnPersonWhereUniqueInput | CollectionOnPersonWhereUniqueInput[]
+    disconnect?: CollectionOnPersonWhereUniqueInput | CollectionOnPersonWhereUniqueInput[]
+    delete?: CollectionOnPersonWhereUniqueInput | CollectionOnPersonWhereUniqueInput[]
+    connect?: CollectionOnPersonWhereUniqueInput | CollectionOnPersonWhereUniqueInput[]
+    update?: CollectionOnPersonUpdateWithWhereUniqueWithoutCollectionInput | CollectionOnPersonUpdateWithWhereUniqueWithoutCollectionInput[]
+    updateMany?: CollectionOnPersonUpdateManyWithWhereWithoutCollectionInput | CollectionOnPersonUpdateManyWithWhereWithoutCollectionInput[]
+    deleteMany?: CollectionOnPersonScalarWhereInput | CollectionOnPersonScalarWhereInput[]
+  }
+
+  export type CollectionCreateNestedOneWithoutPeopleInput = {
+    create?: XOR<CollectionCreateWithoutPeopleInput, CollectionUncheckedCreateWithoutPeopleInput>
+    connectOrCreate?: CollectionCreateOrConnectWithoutPeopleInput
+    connect?: CollectionWhereUniqueInput
+  }
+
+  export type PersonCreateNestedOneWithoutCollectionsInput = {
+    create?: XOR<PersonCreateWithoutCollectionsInput, PersonUncheckedCreateWithoutCollectionsInput>
+    connectOrCreate?: PersonCreateOrConnectWithoutCollectionsInput
+    connect?: PersonWhereUniqueInput
+  }
+
+  export type CollectionUpdateOneRequiredWithoutPeopleNestedInput = {
+    create?: XOR<CollectionCreateWithoutPeopleInput, CollectionUncheckedCreateWithoutPeopleInput>
+    connectOrCreate?: CollectionCreateOrConnectWithoutPeopleInput
+    upsert?: CollectionUpsertWithoutPeopleInput
+    connect?: CollectionWhereUniqueInput
+    update?: XOR<XOR<CollectionUpdateToOneWithWhereWithoutPeopleInput, CollectionUpdateWithoutPeopleInput>, CollectionUncheckedUpdateWithoutPeopleInput>
+  }
+
+  export type PersonUpdateOneRequiredWithoutCollectionsNestedInput = {
+    create?: XOR<PersonCreateWithoutCollectionsInput, PersonUncheckedCreateWithoutCollectionsInput>
+    connectOrCreate?: PersonCreateOrConnectWithoutCollectionsInput
+    upsert?: PersonUpsertWithoutCollectionsInput
+    connect?: PersonWhereUniqueInput
+    update?: XOR<XOR<PersonUpdateToOneWithWhereWithoutCollectionsInput, PersonUpdateWithoutCollectionsInput>, PersonUncheckedUpdateWithoutCollectionsInput>
   }
 
   export type EventCreateNestedOneWithoutItemsInput = {
@@ -21048,6 +23485,13 @@ export namespace Prisma {
     connect?: PersonAlbumImageWhereUniqueInput | PersonAlbumImageWhereUniqueInput[]
   }
 
+  export type CollectionOnPersonCreateNestedManyWithoutPersonInput = {
+    create?: XOR<CollectionOnPersonCreateWithoutPersonInput, CollectionOnPersonUncheckedCreateWithoutPersonInput> | CollectionOnPersonCreateWithoutPersonInput[] | CollectionOnPersonUncheckedCreateWithoutPersonInput[]
+    connectOrCreate?: CollectionOnPersonCreateOrConnectWithoutPersonInput | CollectionOnPersonCreateOrConnectWithoutPersonInput[]
+    createMany?: CollectionOnPersonCreateManyPersonInputEnvelope
+    connect?: CollectionOnPersonWhereUniqueInput | CollectionOnPersonWhereUniqueInput[]
+  }
+
   export type PersonOnItemUncheckedCreateNestedManyWithoutPersonInput = {
     create?: XOR<PersonOnItemCreateWithoutPersonInput, PersonOnItemUncheckedCreateWithoutPersonInput> | PersonOnItemCreateWithoutPersonInput[] | PersonOnItemUncheckedCreateWithoutPersonInput[]
     connectOrCreate?: PersonOnItemCreateOrConnectWithoutPersonInput | PersonOnItemCreateOrConnectWithoutPersonInput[]
@@ -21060,6 +23504,13 @@ export namespace Prisma {
     connectOrCreate?: PersonAlbumImageCreateOrConnectWithoutPersonInput | PersonAlbumImageCreateOrConnectWithoutPersonInput[]
     createMany?: PersonAlbumImageCreateManyPersonInputEnvelope
     connect?: PersonAlbumImageWhereUniqueInput | PersonAlbumImageWhereUniqueInput[]
+  }
+
+  export type CollectionOnPersonUncheckedCreateNestedManyWithoutPersonInput = {
+    create?: XOR<CollectionOnPersonCreateWithoutPersonInput, CollectionOnPersonUncheckedCreateWithoutPersonInput> | CollectionOnPersonCreateWithoutPersonInput[] | CollectionOnPersonUncheckedCreateWithoutPersonInput[]
+    connectOrCreate?: CollectionOnPersonCreateOrConnectWithoutPersonInput | CollectionOnPersonCreateOrConnectWithoutPersonInput[]
+    createMany?: CollectionOnPersonCreateManyPersonInputEnvelope
+    connect?: CollectionOnPersonWhereUniqueInput | CollectionOnPersonWhereUniqueInput[]
   }
 
   export type PersonOnItemUpdateManyWithoutPersonNestedInput = {
@@ -21090,6 +23541,20 @@ export namespace Prisma {
     deleteMany?: PersonAlbumImageScalarWhereInput | PersonAlbumImageScalarWhereInput[]
   }
 
+  export type CollectionOnPersonUpdateManyWithoutPersonNestedInput = {
+    create?: XOR<CollectionOnPersonCreateWithoutPersonInput, CollectionOnPersonUncheckedCreateWithoutPersonInput> | CollectionOnPersonCreateWithoutPersonInput[] | CollectionOnPersonUncheckedCreateWithoutPersonInput[]
+    connectOrCreate?: CollectionOnPersonCreateOrConnectWithoutPersonInput | CollectionOnPersonCreateOrConnectWithoutPersonInput[]
+    upsert?: CollectionOnPersonUpsertWithWhereUniqueWithoutPersonInput | CollectionOnPersonUpsertWithWhereUniqueWithoutPersonInput[]
+    createMany?: CollectionOnPersonCreateManyPersonInputEnvelope
+    set?: CollectionOnPersonWhereUniqueInput | CollectionOnPersonWhereUniqueInput[]
+    disconnect?: CollectionOnPersonWhereUniqueInput | CollectionOnPersonWhereUniqueInput[]
+    delete?: CollectionOnPersonWhereUniqueInput | CollectionOnPersonWhereUniqueInput[]
+    connect?: CollectionOnPersonWhereUniqueInput | CollectionOnPersonWhereUniqueInput[]
+    update?: CollectionOnPersonUpdateWithWhereUniqueWithoutPersonInput | CollectionOnPersonUpdateWithWhereUniqueWithoutPersonInput[]
+    updateMany?: CollectionOnPersonUpdateManyWithWhereWithoutPersonInput | CollectionOnPersonUpdateManyWithWhereWithoutPersonInput[]
+    deleteMany?: CollectionOnPersonScalarWhereInput | CollectionOnPersonScalarWhereInput[]
+  }
+
   export type PersonOnItemUncheckedUpdateManyWithoutPersonNestedInput = {
     create?: XOR<PersonOnItemCreateWithoutPersonInput, PersonOnItemUncheckedCreateWithoutPersonInput> | PersonOnItemCreateWithoutPersonInput[] | PersonOnItemUncheckedCreateWithoutPersonInput[]
     connectOrCreate?: PersonOnItemCreateOrConnectWithoutPersonInput | PersonOnItemCreateOrConnectWithoutPersonInput[]
@@ -21116,6 +23581,20 @@ export namespace Prisma {
     update?: PersonAlbumImageUpdateWithWhereUniqueWithoutPersonInput | PersonAlbumImageUpdateWithWhereUniqueWithoutPersonInput[]
     updateMany?: PersonAlbumImageUpdateManyWithWhereWithoutPersonInput | PersonAlbumImageUpdateManyWithWhereWithoutPersonInput[]
     deleteMany?: PersonAlbumImageScalarWhereInput | PersonAlbumImageScalarWhereInput[]
+  }
+
+  export type CollectionOnPersonUncheckedUpdateManyWithoutPersonNestedInput = {
+    create?: XOR<CollectionOnPersonCreateWithoutPersonInput, CollectionOnPersonUncheckedCreateWithoutPersonInput> | CollectionOnPersonCreateWithoutPersonInput[] | CollectionOnPersonUncheckedCreateWithoutPersonInput[]
+    connectOrCreate?: CollectionOnPersonCreateOrConnectWithoutPersonInput | CollectionOnPersonCreateOrConnectWithoutPersonInput[]
+    upsert?: CollectionOnPersonUpsertWithWhereUniqueWithoutPersonInput | CollectionOnPersonUpsertWithWhereUniqueWithoutPersonInput[]
+    createMany?: CollectionOnPersonCreateManyPersonInputEnvelope
+    set?: CollectionOnPersonWhereUniqueInput | CollectionOnPersonWhereUniqueInput[]
+    disconnect?: CollectionOnPersonWhereUniqueInput | CollectionOnPersonWhereUniqueInput[]
+    delete?: CollectionOnPersonWhereUniqueInput | CollectionOnPersonWhereUniqueInput[]
+    connect?: CollectionOnPersonWhereUniqueInput | CollectionOnPersonWhereUniqueInput[]
+    update?: CollectionOnPersonUpdateWithWhereUniqueWithoutPersonInput | CollectionOnPersonUpdateWithWhereUniqueWithoutPersonInput[]
+    updateMany?: CollectionOnPersonUpdateManyWithWhereWithoutPersonInput | CollectionOnPersonUpdateManyWithWhereWithoutPersonInput[]
+    deleteMany?: CollectionOnPersonScalarWhereInput | CollectionOnPersonScalarWhereInput[]
   }
 
   export type PersonCreateNestedOneWithoutAlbumImagesInput = {
@@ -21516,6 +23995,13 @@ export namespace Prisma {
     not?: NestedDateTimeNullableFilter<$PrismaModel> | Date | string | null
   }
 
+  export type NestedEnumCollectionKindFilter<$PrismaModel = never> = {
+    equals?: $Enums.CollectionKind | EnumCollectionKindFieldRefInput<$PrismaModel>
+    in?: $Enums.CollectionKind[] | ListEnumCollectionKindFieldRefInput<$PrismaModel>
+    notIn?: $Enums.CollectionKind[] | ListEnumCollectionKindFieldRefInput<$PrismaModel>
+    not?: NestedEnumCollectionKindFilter<$PrismaModel> | $Enums.CollectionKind
+  }
+
   export type NestedEnumPublishStatusFilter<$PrismaModel = never> = {
     equals?: $Enums.PublishStatus | EnumPublishStatusFieldRefInput<$PrismaModel>
     in?: $Enums.PublishStatus[] | ListEnumPublishStatusFieldRefInput<$PrismaModel>
@@ -21535,6 +24021,16 @@ export namespace Prisma {
     _count?: NestedIntNullableFilter<$PrismaModel>
     _min?: NestedDateTimeNullableFilter<$PrismaModel>
     _max?: NestedDateTimeNullableFilter<$PrismaModel>
+  }
+
+  export type NestedEnumCollectionKindWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.CollectionKind | EnumCollectionKindFieldRefInput<$PrismaModel>
+    in?: $Enums.CollectionKind[] | ListEnumCollectionKindFieldRefInput<$PrismaModel>
+    notIn?: $Enums.CollectionKind[] | ListEnumCollectionKindFieldRefInput<$PrismaModel>
+    not?: NestedEnumCollectionKindWithAggregatesFilter<$PrismaModel> | $Enums.CollectionKind
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumCollectionKindFilter<$PrismaModel>
+    _max?: NestedEnumCollectionKindFilter<$PrismaModel>
   }
 
   export type NestedEnumPublishStatusWithAggregatesFilter<$PrismaModel = never> = {
@@ -21647,80 +24143,28 @@ export namespace Prisma {
     gte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
     not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
   }
+  export type NestedJsonFilter<$PrismaModel = never> =
+    | PatchUndefined<
+        Either<Required<NestedJsonFilterBase<$PrismaModel>>, Exclude<keyof Required<NestedJsonFilterBase<$PrismaModel>>, 'path'>>,
+        Required<NestedJsonFilterBase<$PrismaModel>>
+      >
+    | OptionalFlat<Omit<Required<NestedJsonFilterBase<$PrismaModel>>, 'path'>>
 
-  export type GroupCreateWithoutChildrenInput = {
-    id?: string
-    slug: string
-    name: string
-    description?: string | null
-    coverUrl?: string | null
-    eyebrow?: string | null
-    position?: number
-    featured?: boolean
-    createdAt?: Date | string
-    updatedAt?: Date | string
-    parent?: GroupCreateNestedOneWithoutChildrenInput
-    collections?: CollectionCreateNestedManyWithoutGroupInput
-  }
-
-  export type GroupUncheckedCreateWithoutChildrenInput = {
-    id?: string
-    slug: string
-    name: string
-    description?: string | null
-    coverUrl?: string | null
-    eyebrow?: string | null
-    position?: number
-    featured?: boolean
-    parentId?: string | null
-    createdAt?: Date | string
-    updatedAt?: Date | string
-    collections?: CollectionUncheckedCreateNestedManyWithoutGroupInput
-  }
-
-  export type GroupCreateOrConnectWithoutChildrenInput = {
-    where: GroupWhereUniqueInput
-    create: XOR<GroupCreateWithoutChildrenInput, GroupUncheckedCreateWithoutChildrenInput>
-  }
-
-  export type GroupCreateWithoutParentInput = {
-    id?: string
-    slug: string
-    name: string
-    description?: string | null
-    coverUrl?: string | null
-    eyebrow?: string | null
-    position?: number
-    featured?: boolean
-    createdAt?: Date | string
-    updatedAt?: Date | string
-    children?: GroupCreateNestedManyWithoutParentInput
-    collections?: CollectionCreateNestedManyWithoutGroupInput
-  }
-
-  export type GroupUncheckedCreateWithoutParentInput = {
-    id?: string
-    slug: string
-    name: string
-    description?: string | null
-    coverUrl?: string | null
-    eyebrow?: string | null
-    position?: number
-    featured?: boolean
-    createdAt?: Date | string
-    updatedAt?: Date | string
-    children?: GroupUncheckedCreateNestedManyWithoutParentInput
-    collections?: CollectionUncheckedCreateNestedManyWithoutGroupInput
-  }
-
-  export type GroupCreateOrConnectWithoutParentInput = {
-    where: GroupWhereUniqueInput
-    create: XOR<GroupCreateWithoutParentInput, GroupUncheckedCreateWithoutParentInput>
-  }
-
-  export type GroupCreateManyParentInputEnvelope = {
-    data: GroupCreateManyParentInput | GroupCreateManyParentInput[]
-    skipDuplicates?: boolean
+  export type NestedJsonFilterBase<$PrismaModel = never> = {
+    equals?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+    path?: string[]
+    mode?: QueryMode | EnumQueryModeFieldRefInput<$PrismaModel>
+    string_contains?: string | StringFieldRefInput<$PrismaModel>
+    string_starts_with?: string | StringFieldRefInput<$PrismaModel>
+    string_ends_with?: string | StringFieldRefInput<$PrismaModel>
+    array_starts_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_ends_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_contains?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    lt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    lte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
   }
 
   export type CollectionCreateWithoutGroupInput = {
@@ -21733,11 +24177,13 @@ export namespace Prisma {
     position?: number
     featured?: boolean
     referenceDate?: Date | string | null
+    kind?: $Enums.CollectionKind
     status?: $Enums.PublishStatus
     publishedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: CollectionOnItemCreateNestedManyWithoutCollectionInput
+    people?: CollectionOnPersonCreateNestedManyWithoutCollectionInput
   }
 
   export type CollectionUncheckedCreateWithoutGroupInput = {
@@ -21750,11 +24196,13 @@ export namespace Prisma {
     position?: number
     featured?: boolean
     referenceDate?: Date | string | null
+    kind?: $Enums.CollectionKind
     status?: $Enums.PublishStatus
     publishedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: CollectionOnItemUncheckedCreateNestedManyWithoutCollectionInput
+    people?: CollectionOnPersonUncheckedCreateNestedManyWithoutCollectionInput
   }
 
   export type CollectionCreateOrConnectWithoutGroupInput = {
@@ -21765,80 +24213,6 @@ export namespace Prisma {
   export type CollectionCreateManyGroupInputEnvelope = {
     data: CollectionCreateManyGroupInput | CollectionCreateManyGroupInput[]
     skipDuplicates?: boolean
-  }
-
-  export type GroupUpsertWithoutChildrenInput = {
-    update: XOR<GroupUpdateWithoutChildrenInput, GroupUncheckedUpdateWithoutChildrenInput>
-    create: XOR<GroupCreateWithoutChildrenInput, GroupUncheckedCreateWithoutChildrenInput>
-    where?: GroupWhereInput
-  }
-
-  export type GroupUpdateToOneWithWhereWithoutChildrenInput = {
-    where?: GroupWhereInput
-    data: XOR<GroupUpdateWithoutChildrenInput, GroupUncheckedUpdateWithoutChildrenInput>
-  }
-
-  export type GroupUpdateWithoutChildrenInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    slug?: StringFieldUpdateOperationsInput | string
-    name?: StringFieldUpdateOperationsInput | string
-    description?: NullableStringFieldUpdateOperationsInput | string | null
-    coverUrl?: NullableStringFieldUpdateOperationsInput | string | null
-    eyebrow?: NullableStringFieldUpdateOperationsInput | string | null
-    position?: IntFieldUpdateOperationsInput | number
-    featured?: BoolFieldUpdateOperationsInput | boolean
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    parent?: GroupUpdateOneWithoutChildrenNestedInput
-    collections?: CollectionUpdateManyWithoutGroupNestedInput
-  }
-
-  export type GroupUncheckedUpdateWithoutChildrenInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    slug?: StringFieldUpdateOperationsInput | string
-    name?: StringFieldUpdateOperationsInput | string
-    description?: NullableStringFieldUpdateOperationsInput | string | null
-    coverUrl?: NullableStringFieldUpdateOperationsInput | string | null
-    eyebrow?: NullableStringFieldUpdateOperationsInput | string | null
-    position?: IntFieldUpdateOperationsInput | number
-    featured?: BoolFieldUpdateOperationsInput | boolean
-    parentId?: NullableStringFieldUpdateOperationsInput | string | null
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    collections?: CollectionUncheckedUpdateManyWithoutGroupNestedInput
-  }
-
-  export type GroupUpsertWithWhereUniqueWithoutParentInput = {
-    where: GroupWhereUniqueInput
-    update: XOR<GroupUpdateWithoutParentInput, GroupUncheckedUpdateWithoutParentInput>
-    create: XOR<GroupCreateWithoutParentInput, GroupUncheckedCreateWithoutParentInput>
-  }
-
-  export type GroupUpdateWithWhereUniqueWithoutParentInput = {
-    where: GroupWhereUniqueInput
-    data: XOR<GroupUpdateWithoutParentInput, GroupUncheckedUpdateWithoutParentInput>
-  }
-
-  export type GroupUpdateManyWithWhereWithoutParentInput = {
-    where: GroupScalarWhereInput
-    data: XOR<GroupUpdateManyMutationInput, GroupUncheckedUpdateManyWithoutParentInput>
-  }
-
-  export type GroupScalarWhereInput = {
-    AND?: GroupScalarWhereInput | GroupScalarWhereInput[]
-    OR?: GroupScalarWhereInput[]
-    NOT?: GroupScalarWhereInput | GroupScalarWhereInput[]
-    id?: StringFilter<"Group"> | string
-    slug?: StringFilter<"Group"> | string
-    name?: StringFilter<"Group"> | string
-    description?: StringNullableFilter<"Group"> | string | null
-    coverUrl?: StringNullableFilter<"Group"> | string | null
-    eyebrow?: StringNullableFilter<"Group"> | string | null
-    position?: IntFilter<"Group"> | number
-    featured?: BoolFilter<"Group"> | boolean
-    parentId?: StringNullableFilter<"Group"> | string | null
-    createdAt?: DateTimeFilter<"Group"> | Date | string
-    updatedAt?: DateTimeFilter<"Group"> | Date | string
   }
 
   export type CollectionUpsertWithWhereUniqueWithoutGroupInput = {
@@ -21870,6 +24244,7 @@ export namespace Prisma {
     position?: IntFilter<"Collection"> | number
     featured?: BoolFilter<"Collection"> | boolean
     referenceDate?: DateTimeNullableFilter<"Collection"> | Date | string | null
+    kind?: EnumCollectionKindFilter<"Collection"> | $Enums.CollectionKind
     status?: EnumPublishStatusFilter<"Collection"> | $Enums.PublishStatus
     publishedAt?: DateTimeNullableFilter<"Collection"> | Date | string | null
     groupId?: StringNullableFilter<"Collection"> | string | null
@@ -21888,8 +24263,6 @@ export namespace Prisma {
     featured?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
-    parent?: GroupCreateNestedOneWithoutChildrenInput
-    children?: GroupCreateNestedManyWithoutParentInput
   }
 
   export type GroupUncheckedCreateWithoutCollectionsInput = {
@@ -21901,10 +24274,8 @@ export namespace Prisma {
     eyebrow?: string | null
     position?: number
     featured?: boolean
-    parentId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
-    children?: GroupUncheckedCreateNestedManyWithoutParentInput
   }
 
   export type GroupCreateOrConnectWithoutCollectionsInput = {
@@ -21932,6 +24303,24 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
+  export type CollectionOnPersonCreateWithoutCollectionInput = {
+    person: PersonCreateNestedOneWithoutCollectionsInput
+  }
+
+  export type CollectionOnPersonUncheckedCreateWithoutCollectionInput = {
+    personId: string
+  }
+
+  export type CollectionOnPersonCreateOrConnectWithoutCollectionInput = {
+    where: CollectionOnPersonWhereUniqueInput
+    create: XOR<CollectionOnPersonCreateWithoutCollectionInput, CollectionOnPersonUncheckedCreateWithoutCollectionInput>
+  }
+
+  export type CollectionOnPersonCreateManyCollectionInputEnvelope = {
+    data: CollectionOnPersonCreateManyCollectionInput | CollectionOnPersonCreateManyCollectionInput[]
+    skipDuplicates?: boolean
+  }
+
   export type GroupUpsertWithoutCollectionsInput = {
     update: XOR<GroupUpdateWithoutCollectionsInput, GroupUncheckedUpdateWithoutCollectionsInput>
     create: XOR<GroupCreateWithoutCollectionsInput, GroupUncheckedCreateWithoutCollectionsInput>
@@ -21954,8 +24343,6 @@ export namespace Prisma {
     featured?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    parent?: GroupUpdateOneWithoutChildrenNestedInput
-    children?: GroupUpdateManyWithoutParentNestedInput
   }
 
   export type GroupUncheckedUpdateWithoutCollectionsInput = {
@@ -21967,10 +24354,8 @@ export namespace Prisma {
     eyebrow?: NullableStringFieldUpdateOperationsInput | string | null
     position?: IntFieldUpdateOperationsInput | number
     featured?: BoolFieldUpdateOperationsInput | boolean
-    parentId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    children?: GroupUncheckedUpdateManyWithoutParentNestedInput
   }
 
   export type CollectionOnItemUpsertWithWhereUniqueWithoutCollectionInput = {
@@ -21996,6 +24381,206 @@ export namespace Prisma {
     itemId?: StringFilter<"CollectionOnItem"> | string
     collectionId?: StringFilter<"CollectionOnItem"> | string
     position?: IntFilter<"CollectionOnItem"> | number
+  }
+
+  export type CollectionOnPersonUpsertWithWhereUniqueWithoutCollectionInput = {
+    where: CollectionOnPersonWhereUniqueInput
+    update: XOR<CollectionOnPersonUpdateWithoutCollectionInput, CollectionOnPersonUncheckedUpdateWithoutCollectionInput>
+    create: XOR<CollectionOnPersonCreateWithoutCollectionInput, CollectionOnPersonUncheckedCreateWithoutCollectionInput>
+  }
+
+  export type CollectionOnPersonUpdateWithWhereUniqueWithoutCollectionInput = {
+    where: CollectionOnPersonWhereUniqueInput
+    data: XOR<CollectionOnPersonUpdateWithoutCollectionInput, CollectionOnPersonUncheckedUpdateWithoutCollectionInput>
+  }
+
+  export type CollectionOnPersonUpdateManyWithWhereWithoutCollectionInput = {
+    where: CollectionOnPersonScalarWhereInput
+    data: XOR<CollectionOnPersonUpdateManyMutationInput, CollectionOnPersonUncheckedUpdateManyWithoutCollectionInput>
+  }
+
+  export type CollectionOnPersonScalarWhereInput = {
+    AND?: CollectionOnPersonScalarWhereInput | CollectionOnPersonScalarWhereInput[]
+    OR?: CollectionOnPersonScalarWhereInput[]
+    NOT?: CollectionOnPersonScalarWhereInput | CollectionOnPersonScalarWhereInput[]
+    collectionId?: StringFilter<"CollectionOnPerson"> | string
+    personId?: StringFilter<"CollectionOnPerson"> | string
+  }
+
+  export type CollectionCreateWithoutPeopleInput = {
+    id?: string
+    slug: string
+    title: string
+    description?: string | null
+    coverUrl?: string | null
+    eyebrow?: string | null
+    position?: number
+    featured?: boolean
+    referenceDate?: Date | string | null
+    kind?: $Enums.CollectionKind
+    status?: $Enums.PublishStatus
+    publishedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    group?: GroupCreateNestedOneWithoutCollectionsInput
+    items?: CollectionOnItemCreateNestedManyWithoutCollectionInput
+  }
+
+  export type CollectionUncheckedCreateWithoutPeopleInput = {
+    id?: string
+    slug: string
+    title: string
+    description?: string | null
+    coverUrl?: string | null
+    eyebrow?: string | null
+    position?: number
+    featured?: boolean
+    referenceDate?: Date | string | null
+    kind?: $Enums.CollectionKind
+    status?: $Enums.PublishStatus
+    publishedAt?: Date | string | null
+    groupId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    items?: CollectionOnItemUncheckedCreateNestedManyWithoutCollectionInput
+  }
+
+  export type CollectionCreateOrConnectWithoutPeopleInput = {
+    where: CollectionWhereUniqueInput
+    create: XOR<CollectionCreateWithoutPeopleInput, CollectionUncheckedCreateWithoutPeopleInput>
+  }
+
+  export type PersonCreateWithoutCollectionsInput = {
+    id?: string
+    slug: string
+    name: string
+    biography?: string | null
+    coverUrl?: string | null
+    role?: string | null
+    birthDate?: Date | string | null
+    deathDate?: Date | string | null
+    status?: $Enums.PublishStatus
+    featured?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    items?: PersonOnItemCreateNestedManyWithoutPersonInput
+    albumImages?: PersonAlbumImageCreateNestedManyWithoutPersonInput
+  }
+
+  export type PersonUncheckedCreateWithoutCollectionsInput = {
+    id?: string
+    slug: string
+    name: string
+    biography?: string | null
+    coverUrl?: string | null
+    role?: string | null
+    birthDate?: Date | string | null
+    deathDate?: Date | string | null
+    status?: $Enums.PublishStatus
+    featured?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    items?: PersonOnItemUncheckedCreateNestedManyWithoutPersonInput
+    albumImages?: PersonAlbumImageUncheckedCreateNestedManyWithoutPersonInput
+  }
+
+  export type PersonCreateOrConnectWithoutCollectionsInput = {
+    where: PersonWhereUniqueInput
+    create: XOR<PersonCreateWithoutCollectionsInput, PersonUncheckedCreateWithoutCollectionsInput>
+  }
+
+  export type CollectionUpsertWithoutPeopleInput = {
+    update: XOR<CollectionUpdateWithoutPeopleInput, CollectionUncheckedUpdateWithoutPeopleInput>
+    create: XOR<CollectionCreateWithoutPeopleInput, CollectionUncheckedCreateWithoutPeopleInput>
+    where?: CollectionWhereInput
+  }
+
+  export type CollectionUpdateToOneWithWhereWithoutPeopleInput = {
+    where?: CollectionWhereInput
+    data: XOR<CollectionUpdateWithoutPeopleInput, CollectionUncheckedUpdateWithoutPeopleInput>
+  }
+
+  export type CollectionUpdateWithoutPeopleInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    slug?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    coverUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    eyebrow?: NullableStringFieldUpdateOperationsInput | string | null
+    position?: IntFieldUpdateOperationsInput | number
+    featured?: BoolFieldUpdateOperationsInput | boolean
+    referenceDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    kind?: EnumCollectionKindFieldUpdateOperationsInput | $Enums.CollectionKind
+    status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
+    publishedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    group?: GroupUpdateOneWithoutCollectionsNestedInput
+    items?: CollectionOnItemUpdateManyWithoutCollectionNestedInput
+  }
+
+  export type CollectionUncheckedUpdateWithoutPeopleInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    slug?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    coverUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    eyebrow?: NullableStringFieldUpdateOperationsInput | string | null
+    position?: IntFieldUpdateOperationsInput | number
+    featured?: BoolFieldUpdateOperationsInput | boolean
+    referenceDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    kind?: EnumCollectionKindFieldUpdateOperationsInput | $Enums.CollectionKind
+    status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
+    publishedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    groupId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    items?: CollectionOnItemUncheckedUpdateManyWithoutCollectionNestedInput
+  }
+
+  export type PersonUpsertWithoutCollectionsInput = {
+    update: XOR<PersonUpdateWithoutCollectionsInput, PersonUncheckedUpdateWithoutCollectionsInput>
+    create: XOR<PersonCreateWithoutCollectionsInput, PersonUncheckedCreateWithoutCollectionsInput>
+    where?: PersonWhereInput
+  }
+
+  export type PersonUpdateToOneWithWhereWithoutCollectionsInput = {
+    where?: PersonWhereInput
+    data: XOR<PersonUpdateWithoutCollectionsInput, PersonUncheckedUpdateWithoutCollectionsInput>
+  }
+
+  export type PersonUpdateWithoutCollectionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    slug?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    biography?: NullableStringFieldUpdateOperationsInput | string | null
+    coverUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: NullableStringFieldUpdateOperationsInput | string | null
+    birthDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    deathDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
+    featured?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    items?: PersonOnItemUpdateManyWithoutPersonNestedInput
+    albumImages?: PersonAlbumImageUpdateManyWithoutPersonNestedInput
+  }
+
+  export type PersonUncheckedUpdateWithoutCollectionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    slug?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    biography?: NullableStringFieldUpdateOperationsInput | string | null
+    coverUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: NullableStringFieldUpdateOperationsInput | string | null
+    birthDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    deathDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
+    featured?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    items?: PersonOnItemUncheckedUpdateManyWithoutPersonNestedInput
+    albumImages?: PersonAlbumImageUncheckedUpdateManyWithoutPersonNestedInput
   }
 
   export type EventCreateWithoutItemsInput = {
@@ -22061,11 +24646,8 @@ export namespace Prisma {
     fileName: string
     mimeType: string
     sizeBytes?: number | null
-    width?: number | null
-    height?: number | null
-    duration?: number | null
     position?: number
-    ocrText?: string | null
+    caption?: string | null
     thumbnailUrl?: string | null
     createdAt?: Date | string
   }
@@ -22076,11 +24658,8 @@ export namespace Prisma {
     fileName: string
     mimeType: string
     sizeBytes?: number | null
-    width?: number | null
-    height?: number | null
-    duration?: number | null
     position?: number
-    ocrText?: string | null
+    caption?: string | null
     thumbnailUrl?: string | null
     createdAt?: Date | string
   }
@@ -22204,11 +24783,8 @@ export namespace Prisma {
     fileName?: StringFilter<"MediaFile"> | string
     mimeType?: StringFilter<"MediaFile"> | string
     sizeBytes?: IntNullableFilter<"MediaFile"> | number | null
-    width?: IntNullableFilter<"MediaFile"> | number | null
-    height?: IntNullableFilter<"MediaFile"> | number | null
-    duration?: IntNullableFilter<"MediaFile"> | number | null
     position?: IntFilter<"MediaFile"> | number
-    ocrText?: StringNullableFilter<"MediaFile"> | string | null
+    caption?: StringNullableFilter<"MediaFile"> | string | null
     thumbnailUrl?: StringNullableFilter<"MediaFile"> | string | null
     createdAt?: DateTimeFilter<"MediaFile"> | Date | string
   }
@@ -22302,11 +24878,13 @@ export namespace Prisma {
     position?: number
     featured?: boolean
     referenceDate?: Date | string | null
+    kind?: $Enums.CollectionKind
     status?: $Enums.PublishStatus
     publishedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     group?: GroupCreateNestedOneWithoutCollectionsInput
+    people?: CollectionOnPersonCreateNestedManyWithoutCollectionInput
   }
 
   export type CollectionUncheckedCreateWithoutItemsInput = {
@@ -22319,11 +24897,13 @@ export namespace Prisma {
     position?: number
     featured?: boolean
     referenceDate?: Date | string | null
+    kind?: $Enums.CollectionKind
     status?: $Enums.PublishStatus
     publishedAt?: Date | string | null
     groupId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
+    people?: CollectionOnPersonUncheckedCreateNestedManyWithoutCollectionInput
   }
 
   export type CollectionCreateOrConnectWithoutItemsInput = {
@@ -22413,11 +24993,13 @@ export namespace Prisma {
     position?: IntFieldUpdateOperationsInput | number
     featured?: BoolFieldUpdateOperationsInput | boolean
     referenceDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    kind?: EnumCollectionKindFieldUpdateOperationsInput | $Enums.CollectionKind
     status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
     publishedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     group?: GroupUpdateOneWithoutCollectionsNestedInput
+    people?: CollectionOnPersonUpdateManyWithoutCollectionNestedInput
   }
 
   export type CollectionUncheckedUpdateWithoutItemsInput = {
@@ -22430,11 +25012,13 @@ export namespace Prisma {
     position?: IntFieldUpdateOperationsInput | number
     featured?: BoolFieldUpdateOperationsInput | boolean
     referenceDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    kind?: EnumCollectionKindFieldUpdateOperationsInput | $Enums.CollectionKind
     status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
     publishedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     groupId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    people?: CollectionOnPersonUncheckedUpdateManyWithoutCollectionNestedInput
   }
 
   export type PersonOnItemCreateWithoutPersonInput = {
@@ -22478,6 +25062,24 @@ export namespace Prisma {
 
   export type PersonAlbumImageCreateManyPersonInputEnvelope = {
     data: PersonAlbumImageCreateManyPersonInput | PersonAlbumImageCreateManyPersonInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type CollectionOnPersonCreateWithoutPersonInput = {
+    collection: CollectionCreateNestedOneWithoutPeopleInput
+  }
+
+  export type CollectionOnPersonUncheckedCreateWithoutPersonInput = {
+    collectionId: string
+  }
+
+  export type CollectionOnPersonCreateOrConnectWithoutPersonInput = {
+    where: CollectionOnPersonWhereUniqueInput
+    create: XOR<CollectionOnPersonCreateWithoutPersonInput, CollectionOnPersonUncheckedCreateWithoutPersonInput>
+  }
+
+  export type CollectionOnPersonCreateManyPersonInputEnvelope = {
+    data: CollectionOnPersonCreateManyPersonInput | CollectionOnPersonCreateManyPersonInput[]
     skipDuplicates?: boolean
   }
 
@@ -22525,6 +25127,22 @@ export namespace Prisma {
     createdAt?: DateTimeFilter<"PersonAlbumImage"> | Date | string
   }
 
+  export type CollectionOnPersonUpsertWithWhereUniqueWithoutPersonInput = {
+    where: CollectionOnPersonWhereUniqueInput
+    update: XOR<CollectionOnPersonUpdateWithoutPersonInput, CollectionOnPersonUncheckedUpdateWithoutPersonInput>
+    create: XOR<CollectionOnPersonCreateWithoutPersonInput, CollectionOnPersonUncheckedCreateWithoutPersonInput>
+  }
+
+  export type CollectionOnPersonUpdateWithWhereUniqueWithoutPersonInput = {
+    where: CollectionOnPersonWhereUniqueInput
+    data: XOR<CollectionOnPersonUpdateWithoutPersonInput, CollectionOnPersonUncheckedUpdateWithoutPersonInput>
+  }
+
+  export type CollectionOnPersonUpdateManyWithWhereWithoutPersonInput = {
+    where: CollectionOnPersonScalarWhereInput
+    data: XOR<CollectionOnPersonUpdateManyMutationInput, CollectionOnPersonUncheckedUpdateManyWithoutPersonInput>
+  }
+
   export type PersonCreateWithoutAlbumImagesInput = {
     id?: string
     slug: string
@@ -22539,6 +25157,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: PersonOnItemCreateNestedManyWithoutPersonInput
+    collections?: CollectionOnPersonCreateNestedManyWithoutPersonInput
   }
 
   export type PersonUncheckedCreateWithoutAlbumImagesInput = {
@@ -22555,6 +25174,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: PersonOnItemUncheckedCreateNestedManyWithoutPersonInput
+    collections?: CollectionOnPersonUncheckedCreateNestedManyWithoutPersonInput
   }
 
   export type PersonCreateOrConnectWithoutAlbumImagesInput = {
@@ -22587,6 +25207,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: PersonOnItemUpdateManyWithoutPersonNestedInput
+    collections?: CollectionOnPersonUpdateManyWithoutPersonNestedInput
   }
 
   export type PersonUncheckedUpdateWithoutAlbumImagesInput = {
@@ -22603,6 +25224,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: PersonOnItemUncheckedUpdateManyWithoutPersonNestedInput
+    collections?: CollectionOnPersonUncheckedUpdateManyWithoutPersonNestedInput
   }
 
   export type ItemCreateWithoutPeopleInput = {
@@ -22674,6 +25296,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     albumImages?: PersonAlbumImageCreateNestedManyWithoutPersonInput
+    collections?: CollectionOnPersonCreateNestedManyWithoutPersonInput
   }
 
   export type PersonUncheckedCreateWithoutItemsInput = {
@@ -22690,6 +25313,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     albumImages?: PersonAlbumImageUncheckedCreateNestedManyWithoutPersonInput
+    collections?: CollectionOnPersonUncheckedCreateNestedManyWithoutPersonInput
   }
 
   export type PersonCreateOrConnectWithoutItemsInput = {
@@ -22783,6 +25407,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     albumImages?: PersonAlbumImageUpdateManyWithoutPersonNestedInput
+    collections?: CollectionOnPersonUpdateManyWithoutPersonNestedInput
   }
 
   export type PersonUncheckedUpdateWithoutItemsInput = {
@@ -22799,6 +25424,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     albumImages?: PersonAlbumImageUncheckedUpdateManyWithoutPersonNestedInput
+    collections?: CollectionOnPersonUncheckedUpdateManyWithoutPersonNestedInput
   }
 
   export type ItemCreateWithoutEventInput = {
@@ -23328,19 +25954,6 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
-  export type GroupCreateManyParentInput = {
-    id?: string
-    slug: string
-    name: string
-    description?: string | null
-    coverUrl?: string | null
-    eyebrow?: string | null
-    position?: number
-    featured?: boolean
-    createdAt?: Date | string
-    updatedAt?: Date | string
-  }
-
   export type CollectionCreateManyGroupInput = {
     id?: string
     slug: string
@@ -23351,53 +25964,11 @@ export namespace Prisma {
     position?: number
     featured?: boolean
     referenceDate?: Date | string | null
+    kind?: $Enums.CollectionKind
     status?: $Enums.PublishStatus
     publishedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
-  }
-
-  export type GroupUpdateWithoutParentInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    slug?: StringFieldUpdateOperationsInput | string
-    name?: StringFieldUpdateOperationsInput | string
-    description?: NullableStringFieldUpdateOperationsInput | string | null
-    coverUrl?: NullableStringFieldUpdateOperationsInput | string | null
-    eyebrow?: NullableStringFieldUpdateOperationsInput | string | null
-    position?: IntFieldUpdateOperationsInput | number
-    featured?: BoolFieldUpdateOperationsInput | boolean
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    children?: GroupUpdateManyWithoutParentNestedInput
-    collections?: CollectionUpdateManyWithoutGroupNestedInput
-  }
-
-  export type GroupUncheckedUpdateWithoutParentInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    slug?: StringFieldUpdateOperationsInput | string
-    name?: StringFieldUpdateOperationsInput | string
-    description?: NullableStringFieldUpdateOperationsInput | string | null
-    coverUrl?: NullableStringFieldUpdateOperationsInput | string | null
-    eyebrow?: NullableStringFieldUpdateOperationsInput | string | null
-    position?: IntFieldUpdateOperationsInput | number
-    featured?: BoolFieldUpdateOperationsInput | boolean
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    children?: GroupUncheckedUpdateManyWithoutParentNestedInput
-    collections?: CollectionUncheckedUpdateManyWithoutGroupNestedInput
-  }
-
-  export type GroupUncheckedUpdateManyWithoutParentInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    slug?: StringFieldUpdateOperationsInput | string
-    name?: StringFieldUpdateOperationsInput | string
-    description?: NullableStringFieldUpdateOperationsInput | string | null
-    coverUrl?: NullableStringFieldUpdateOperationsInput | string | null
-    eyebrow?: NullableStringFieldUpdateOperationsInput | string | null
-    position?: IntFieldUpdateOperationsInput | number
-    featured?: BoolFieldUpdateOperationsInput | boolean
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type CollectionUpdateWithoutGroupInput = {
@@ -23410,11 +25981,13 @@ export namespace Prisma {
     position?: IntFieldUpdateOperationsInput | number
     featured?: BoolFieldUpdateOperationsInput | boolean
     referenceDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    kind?: EnumCollectionKindFieldUpdateOperationsInput | $Enums.CollectionKind
     status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
     publishedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: CollectionOnItemUpdateManyWithoutCollectionNestedInput
+    people?: CollectionOnPersonUpdateManyWithoutCollectionNestedInput
   }
 
   export type CollectionUncheckedUpdateWithoutGroupInput = {
@@ -23427,11 +26000,13 @@ export namespace Prisma {
     position?: IntFieldUpdateOperationsInput | number
     featured?: BoolFieldUpdateOperationsInput | boolean
     referenceDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    kind?: EnumCollectionKindFieldUpdateOperationsInput | $Enums.CollectionKind
     status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
     publishedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: CollectionOnItemUncheckedUpdateManyWithoutCollectionNestedInput
+    people?: CollectionOnPersonUncheckedUpdateManyWithoutCollectionNestedInput
   }
 
   export type CollectionUncheckedUpdateManyWithoutGroupInput = {
@@ -23444,6 +26019,7 @@ export namespace Prisma {
     position?: IntFieldUpdateOperationsInput | number
     featured?: BoolFieldUpdateOperationsInput | boolean
     referenceDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    kind?: EnumCollectionKindFieldUpdateOperationsInput | $Enums.CollectionKind
     status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
     publishedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -23453,6 +26029,10 @@ export namespace Prisma {
   export type CollectionOnItemCreateManyCollectionInput = {
     itemId: string
     position?: number
+  }
+
+  export type CollectionOnPersonCreateManyCollectionInput = {
+    personId: string
   }
 
   export type CollectionOnItemUpdateWithoutCollectionInput = {
@@ -23470,6 +26050,18 @@ export namespace Prisma {
     position?: IntFieldUpdateOperationsInput | number
   }
 
+  export type CollectionOnPersonUpdateWithoutCollectionInput = {
+    person?: PersonUpdateOneRequiredWithoutCollectionsNestedInput
+  }
+
+  export type CollectionOnPersonUncheckedUpdateWithoutCollectionInput = {
+    personId?: StringFieldUpdateOperationsInput | string
+  }
+
+  export type CollectionOnPersonUncheckedUpdateManyWithoutCollectionInput = {
+    personId?: StringFieldUpdateOperationsInput | string
+  }
+
   export type CollectionOnItemCreateManyItemInput = {
     collectionId: string
     position?: number
@@ -23485,11 +26077,8 @@ export namespace Prisma {
     fileName: string
     mimeType: string
     sizeBytes?: number | null
-    width?: number | null
-    height?: number | null
-    duration?: number | null
     position?: number
-    ocrText?: string | null
+    caption?: string | null
     thumbnailUrl?: string | null
     createdAt?: Date | string
   }
@@ -23531,11 +26120,8 @@ export namespace Prisma {
     fileName?: StringFieldUpdateOperationsInput | string
     mimeType?: StringFieldUpdateOperationsInput | string
     sizeBytes?: NullableIntFieldUpdateOperationsInput | number | null
-    width?: NullableIntFieldUpdateOperationsInput | number | null
-    height?: NullableIntFieldUpdateOperationsInput | number | null
-    duration?: NullableIntFieldUpdateOperationsInput | number | null
     position?: IntFieldUpdateOperationsInput | number
-    ocrText?: NullableStringFieldUpdateOperationsInput | string | null
+    caption?: NullableStringFieldUpdateOperationsInput | string | null
     thumbnailUrl?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -23546,11 +26132,8 @@ export namespace Prisma {
     fileName?: StringFieldUpdateOperationsInput | string
     mimeType?: StringFieldUpdateOperationsInput | string
     sizeBytes?: NullableIntFieldUpdateOperationsInput | number | null
-    width?: NullableIntFieldUpdateOperationsInput | number | null
-    height?: NullableIntFieldUpdateOperationsInput | number | null
-    duration?: NullableIntFieldUpdateOperationsInput | number | null
     position?: IntFieldUpdateOperationsInput | number
-    ocrText?: NullableStringFieldUpdateOperationsInput | string | null
+    caption?: NullableStringFieldUpdateOperationsInput | string | null
     thumbnailUrl?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -23561,11 +26144,8 @@ export namespace Prisma {
     fileName?: StringFieldUpdateOperationsInput | string
     mimeType?: StringFieldUpdateOperationsInput | string
     sizeBytes?: NullableIntFieldUpdateOperationsInput | number | null
-    width?: NullableIntFieldUpdateOperationsInput | number | null
-    height?: NullableIntFieldUpdateOperationsInput | number | null
-    duration?: NullableIntFieldUpdateOperationsInput | number | null
     position?: IntFieldUpdateOperationsInput | number
-    ocrText?: NullableStringFieldUpdateOperationsInput | string | null
+    caption?: NullableStringFieldUpdateOperationsInput | string | null
     thumbnailUrl?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -23592,6 +26172,10 @@ export namespace Prisma {
     caption?: string | null
     position?: number
     createdAt?: Date | string
+  }
+
+  export type CollectionOnPersonCreateManyPersonInput = {
+    collectionId: string
   }
 
   export type PersonOnItemUpdateWithoutPersonInput = {
@@ -23628,6 +26212,18 @@ export namespace Prisma {
     caption?: NullableStringFieldUpdateOperationsInput | string | null
     position?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type CollectionOnPersonUpdateWithoutPersonInput = {
+    collection?: CollectionUpdateOneRequiredWithoutPeopleNestedInput
+  }
+
+  export type CollectionOnPersonUncheckedUpdateWithoutPersonInput = {
+    collectionId?: StringFieldUpdateOperationsInput | string
+  }
+
+  export type CollectionOnPersonUncheckedUpdateManyWithoutPersonInput = {
+    collectionId?: StringFieldUpdateOperationsInput | string
   }
 
   export type ItemCreateManyEventInput = {

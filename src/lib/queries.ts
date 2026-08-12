@@ -4,21 +4,39 @@ import { prisma } from '@/lib/db';
 /** Só conteúdo publicado chega ao visitante. Rascunho é assunto da curadoria. */
 const PUBLICADO = { status: 'PUBLICADO' as const };
 
+/**
+ * Coleção que aparece nas vitrines.
+ *
+ * A de personalidade fica de fora: ela existe para reunir o acervo de uma
+ * pessoa e se chega a ela pelo verbete. Numa listagem geral, trinta coleções de
+ * nomes próprios afogam a taxonomia que o visitante veio procurar.
+ */
+const LISTAVEL = { ...PUBLICADO, kind: 'PADRAO' as const };
+
 export async function getFeaturedCollections(limit = 6, slugs?: string[]) {
   return prisma.collection.findMany({
-    where: slugs?.length ? { slug: { in: slugs }, ...PUBLICADO } : { featured: true, ...PUBLICADO },
+    // Com `slugs` explícitos a configuração mandou buscar aquilo — inclusive
+    // uma coleção de personalidade, se foi o que o cliente pediu na home.
+    where: slugs?.length ? { slug: { in: slugs }, ...PUBLICADO } : { featured: true, ...LISTAVEL },
     orderBy: [{ position: 'asc' }, { createdAt: 'desc' }],
     take: limit,
     include: { _count: { select: { items: true } } },
   });
 }
 
+/**
+ * Grupo com as coleções que o visitante vê.
+ *
+ * `LISTAVEL`, e não só `PUBLICADO`: a página do grupo é vitrine, e uma coleção
+ * de personalidade publicada dentro dele apareceria aqui mesmo estando fora de
+ * todas as outras listagens. Era a única vitrine que ainda escapava do filtro.
+ */
 export async function getGroupWithCollections(slug: string) {
   return prisma.group.findUnique({
     where: { slug },
     include: {
       collections: {
-        where: PUBLICADO,
+        where: LISTAVEL,
         orderBy: [{ position: 'asc' }, { referenceDate: 'desc' }],
         include: { _count: { select: { items: true } } },
       },
@@ -28,10 +46,37 @@ export async function getGroupWithCollections(slug: string) {
 
 export async function getCollectionsOfGroup(groupSlug: string, limit = 6) {
   return prisma.collection.findMany({
-    where: { group: { slug: groupSlug }, ...PUBLICADO },
+    where: { group: { slug: groupSlug }, ...LISTAVEL },
     orderBy: [{ position: 'asc' }, { referenceDate: 'desc' }],
     take: limit,
     include: { _count: { select: { items: true } } },
+  });
+}
+
+/**
+ * Coleções de um grupo, cada uma já com os primeiros itens.
+ *
+ * Serve às faixas da home (uma linha por coleção). Uma consulta só: o padrão
+ * "busca coleções e depois um `findMany` por coleção" multiplica ida ao banco
+ * por linha renderizada e é o que derruba o tempo de resposta da home.
+ */
+export async function getGroupCollectionsWithItems(
+  groupSlug: string,
+  limitCollections = 6,
+  limitItems = 12,
+) {
+  return prisma.collection.findMany({
+    where: { group: { slug: groupSlug }, ...LISTAVEL },
+    orderBy: [{ position: 'asc' }, { referenceDate: 'desc' }],
+    take: limitCollections,
+    include: {
+      items: {
+        where: { item: PUBLICADO },
+        orderBy: [{ position: 'asc' }, { item: { dateStart: 'desc' } }],
+        take: limitItems,
+        include: { item: { include: { files: { orderBy: { position: 'asc' }, take: 1 } } } },
+      },
+    },
   });
 }
 
@@ -40,10 +85,49 @@ export async function getCollection(slug: string) {
     where: { slug },
     include: {
       group: true,
+      // Só as personalidades já publicadas. Uma pessoa em rascunho ainda não
+      // tem verbete conferido, e citá-la aqui publica o nome dela pela porta
+      // dos fundos — sem ninguém ter aprovado a ficha.
+      people: {
+        where: { person: PUBLICADO },
+        orderBy: { person: { name: 'asc' } },
+        include: { person: { select: { slug: true, name: true, role: true, coverUrl: true } } },
+      },
       items: {
         where: { item: PUBLICADO },
         orderBy: [{ position: 'asc' }, { item: { dateStart: 'desc' } }],
         include: { item: { include: { files: { orderBy: { position: 'asc' }, take: 1 } } } },
+      },
+    },
+  });
+}
+
+/**
+ * Verbete público de uma personalidade.
+ *
+ * Reúne as três pontas que apontam para a mesma pessoa: o álbum curado, os
+ * itens em que ela aparece e as coleções que se referem a ela. É a consulta
+ * "ver tudo sobre esta pessoa" que o comentário do modelo `Person` já
+ * nomeava — e é o que torna `kind: PERSONALIDADE` navegável, em vez de
+ * esconder a coleção sem dar caminho nenhum até ela.
+ */
+export async function getPerson(slug: string) {
+  return prisma.person.findUnique({
+    where: { slug },
+    include: {
+      albumImages: { orderBy: { position: 'asc' } },
+      items: {
+        where: { item: PUBLICADO },
+        include: { item: { include: { files: { orderBy: { position: 'asc' }, take: 1 } } } },
+      },
+      // Aqui não vale `LISTAVEL`: a coleção de personalidade é exatamente o
+      // que esta página existe para mostrar. O filtro que a esconde é o das
+      // vitrines gerais, não o do verbete dela.
+      collections: {
+        where: { collection: PUBLICADO },
+        include: {
+          collection: { include: { _count: { select: { items: true } } } },
+        },
       },
     },
   });
@@ -62,10 +146,21 @@ export async function getItem(slug: string) {
   });
 }
 
+/**
+ * Últimas entradas no acervo público.
+ *
+ * Ordena por `publishedAt`, e não por `createdAt`: o que interessa ao
+ * visitante é quando o item ficou visível, não quando o curador começou a
+ * ficha. Um item catalogado em janeiro e publicado em agosto é novidade de
+ * agosto — por `createdAt` ele nasceria velho e nunca apareceria aqui.
+ *
+ * É também o que faz o índice `[status, publishedAt]` servir para alguma coisa.
+ * O `createdAt` fica como desempate para as linhas anteriores a este campo.
+ */
 export async function getRecentItems(limit = 8) {
   return prisma.item.findMany({
     where: PUBLICADO,
-    orderBy: { createdAt: 'desc' },
+    orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }],
     take: limit,
     include: { files: { orderBy: { position: 'asc' }, take: 1 } },
   });

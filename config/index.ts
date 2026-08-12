@@ -13,12 +13,21 @@
 import type { MemoriaConfig } from '@/lib/brand/contract';
 import { compileTheme, type CompiledTheme } from '@/lib/brand/compile';
 import { skinOf, type SkinPreset } from '@/lib/brand/skins';
+import { resolveVocabulary, type Vocabulary } from '@/lib/brand/vocabulary';
 import { fundacaoDemo } from './clients/fundacao-demo';
 import { arquivoDemo } from './clients/arquivo-demo';
+import { template } from './clients/template';
 
 export const CLIENTS: Record<string, MemoriaConfig> = {
   'fundacao-demo': fundacaoDemo,
   'arquivo-demo': arquivoDemo,
+  /**
+   * Ponto de partida de uma implantação nova: `config/clients/template.ts`.
+   * Fica registrado para poder rodar (`MEMORIA_CLIENT=template npm run dev`) e
+   * ser conferido antes de virar cliente. Copie o arquivo — não edite o
+   * original, ele é a referência.
+   */
+  template,
 };
 
 export const DEFAULT_CLIENT = 'fundacao-demo';
@@ -40,6 +49,18 @@ const resolved = resolveClient();
 export const CLIENT_KEY = resolved.key;
 export const config: MemoriaConfig = resolved.config;
 export const skin: SkinPreset = skinOf(config.skin);
+
+/**
+ * Vocabulário resolvido, com os padrões já aplicados.
+ *
+ * Resolve-se aqui e não em cada tela para que nenhum componente precise
+ * conhecer `VocabularyConfig`, que é parcial. Quem consome vê tudo preenchido.
+ *
+ * Isto é módulo de servidor: lê `MEMORIA_CLIENT` do ambiente. Componente
+ * cliente recebe o vocabulário por prop — importar daqui pegaria o cliente
+ * padrão em toda instalação, e o erro seria silencioso.
+ */
+export const vocabulary: Vocabulary = resolveVocabulary(config.vocabulary);
 
 /**
  * Tema compilado uma única vez por processo. Em produção o valor é constante;

@@ -129,7 +129,6 @@ exports.Prisma.GroupScalarFieldEnum = {
   eyebrow: 'eyebrow',
   position: 'position',
   featured: 'featured',
-  parentId: 'parentId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -144,11 +143,17 @@ exports.Prisma.CollectionScalarFieldEnum = {
   position: 'position',
   featured: 'featured',
   referenceDate: 'referenceDate',
+  kind: 'kind',
   status: 'status',
   publishedAt: 'publishedAt',
   groupId: 'groupId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
+};
+
+exports.Prisma.CollectionOnPersonScalarFieldEnum = {
+  collectionId: 'collectionId',
+  personId: 'personId'
 };
 
 exports.Prisma.ItemScalarFieldEnum = {
@@ -222,11 +227,8 @@ exports.Prisma.MediaFileScalarFieldEnum = {
   fileName: 'fileName',
   mimeType: 'mimeType',
   sizeBytes: 'sizeBytes',
-  width: 'width',
-  height: 'height',
-  duration: 'duration',
   position: 'position',
-  ocrText: 'ocrText',
+  caption: 'caption',
   thumbnailUrl: 'thumbnailUrl',
   createdAt: 'createdAt'
 };
@@ -264,6 +266,12 @@ exports.Prisma.AuditLogScalarFieldEnum = {
   createdAt: 'createdAt'
 };
 
+exports.Prisma.SystemSettingScalarFieldEnum = {
+  key: 'key',
+  value: 'value',
+  updatedAt: 'updatedAt'
+};
+
 exports.Prisma.SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -271,6 +279,10 @@ exports.Prisma.SortOrder = {
 
 exports.Prisma.NullableJsonNullValueInput = {
   DbNull: Prisma.DbNull,
+  JsonNull: Prisma.JsonNull
+};
+
+exports.Prisma.JsonNullValueInput = {
   JsonNull: Prisma.JsonNull
 };
 
@@ -289,6 +301,11 @@ exports.Prisma.JsonNullValueFilter = {
   JsonNull: Prisma.JsonNull,
   AnyNull: Prisma.AnyNull
 };
+exports.CollectionKind = exports.$Enums.CollectionKind = {
+  PADRAO: 'PADRAO',
+  PERSONALIDADE: 'PERSONALIDADE'
+};
+
 exports.PublishStatus = exports.$Enums.PublishStatus = {
   RASCUNHO: 'RASCUNHO',
   EM_REVISAO: 'EM_REVISAO',
@@ -323,6 +340,7 @@ exports.Role = exports.$Enums.Role = {
 exports.Prisma.ModelName = {
   Group: 'Group',
   Collection: 'Collection',
+  CollectionOnPerson: 'CollectionOnPerson',
   Item: 'Item',
   CollectionOnItem: 'CollectionOnItem',
   Person: 'Person',
@@ -333,7 +351,8 @@ exports.Prisma.ModelName = {
   Tag: 'Tag',
   TagOnItem: 'TagOnItem',
   User: 'User',
-  AuditLog: 'AuditLog'
+  AuditLog: 'AuditLog',
+  SystemSetting: 'SystemSetting'
 };
 
 /**

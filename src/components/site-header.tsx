@@ -31,15 +31,14 @@ function CleanHeader() {
       <div
         aria-hidden
         className="h-[3px] w-full"
-        style={{
-          background:
-            'linear-gradient(90deg, var(--t-action-primary-bg) 0%, var(--t-accent-500) 55%, var(--t-brand-400) 100%)',
-        }}
+        style={{ background: 'var(--t-action-primary-bg)' }}
       />
 
       <div className="border-b border-line-subtle bg-raised/85 backdrop-blur-xl supports-[backdrop-filter]:bg-raised/70">
-        <div className="container-memo flex h-16 items-center gap-6">
-          <Link href="/" className="shrink-0" aria-label={`${config.institution.name} — início`}>
+        <div className="container-memo flex h-20 items-center gap-4 md:h-28 md:gap-6">
+          {/* `min-w-0` em vez de `shrink-0`: quem cede espaço aqui é o nome,
+              truncando, e não o botão de entrar, saindo da tela. */}
+          <Link href="/" className="min-w-0" aria-label={`${config.institution.name} — início`}>
             <Logo />
           </Link>
 
@@ -70,7 +69,7 @@ function CleanHeader() {
 
         {/* Abaixo de lg a navegação desce para uma faixa rolável própria. */}
         <nav aria-label="Navegação principal" className="lg:hidden">
-          <ul className="container-memo flex items-center gap-1 overflow-x-auto pb-2">
+          <ul className="carousel-track container-memo flex items-center gap-1 overflow-x-auto pb-2">
             {config.navigation.map((entry) => (
               <li key={entry.href + entry.label} className="shrink-0">
                 <Link
@@ -125,8 +124,8 @@ function BandHeader() {
   return (
     <header className={sticky ? 'sticky top-0 z-40' : 'relative z-40'}>
       <div className="bg-action text-on-action">
-        <div className="container-memo flex items-center gap-4 py-3">
-          <Link href="/" className="shrink-0" aria-label={`${config.institution.name} — início`}>
+        <div className="container-memo flex items-center gap-4 py-4">
+          <Link href="/" className="min-w-0" aria-label={`${config.institution.name} — início`}>
             <Logo tone="on-action" compact={!editorial} />
           </Link>
           <div className="ml-auto hidden w-full max-w-sm md:block">
@@ -144,7 +143,7 @@ function BandHeader() {
 
       {editorial && (
         <div className="border-b border-line-subtle bg-raised">
-          <div className="container-memo flex items-center justify-center py-6">
+          <div className="container-memo flex items-center justify-center py-8">
             <Link href="/" aria-label="Início">
               <Logo />
             </Link>
@@ -156,7 +155,7 @@ function BandHeader() {
         aria-label="Navegação principal"
         className="border-b border-line-subtle bg-raised/95 backdrop-blur supports-[backdrop-filter]:bg-raised/80"
       >
-        <ul className="container-memo flex items-stretch gap-1 overflow-x-auto">
+        <ul className="carousel-track container-memo flex items-stretch gap-1 overflow-x-auto">
           {config.navigation.map((entry) => (
             <BandNavEntry key={entry.href + entry.label} item={entry} />
           ))}
@@ -175,7 +174,7 @@ function BandNavEntry({ item }: { item: NavItem }) {
         href={item.href}
         target={item.external ? '_blank' : undefined}
         rel={item.external ? 'noreferrer' : undefined}
-        className="flex items-center gap-1.5 px-3 py-3.5 text-sm font-semibold tracking-wide whitespace-nowrap text-ink-2 uppercase transition-colors hover:text-link"
+        className="flex items-center gap-1.5 px-4 py-4 text-sm font-semibold tracking-wide whitespace-nowrap text-ink-2 uppercase transition-colors hover:text-link"
       >
         {item.label}
         {hasChildren && (

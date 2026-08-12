@@ -1,0 +1,361 @@
+'use client';
+
+import { ArrowDown, ArrowUp, Clock, LayoutGrid, List, Plus, Rows3, Sparkles, Trash2 } from 'lucide-react';
+import type { HighlightCard } from '@/lib/brand/contract';
+import type { BlockDefinition } from './types';
+import { AlignField, NumberField, RichField, SelectField, TextField } from './fields';
+import { CardGridPreview, PreviewBand, PreviewHeading, PreviewMissing } from './previews';
+import { CollectionsPicker, GroupPicker } from './pickers';
+
+/**
+ * Blocos alimentados pelo acervo.
+ *
+ * A prévia mostra esqueleto, não conteúdo: o que preenche estas seções vem do
+ * banco por componente de servidor, e trazer isso para o editor levaria o
+ * Prisma para o pacote do navegador. O que o curador confere aqui é o
+ * enquadramento — título, alinhamento, quantidade —, não o acervo.
+ */
+
+const columnsField = (
+  value: 2 | 3 | 4 | undefined,
+  onChange: (columns: 2 | 3 | 4) => void,
+) => (
+  <SelectField
+    label="Colunas"
+    value={String(value ?? 4) as '2' | '3' | '4'}
+    onChange={(v) => onChange(Number(v) as 2 | 3 | 4)}
+    options={[
+      { value: '2', label: '2 colunas' },
+      { value: '3', label: '3 colunas' },
+      { value: '4', label: '4 colunas' },
+    ]}
+  />
+);
+
+export const featuredCollectionsBlock: BlockDefinition<'featured-collections'> = {
+  label: 'Grade de coleções',
+  icon: LayoutGrid,
+  create: () => ({ type: 'featured-collections', title: 'Destaques' }),
+
+  Editor: ({ section, onChange }) => (
+    <>
+      <TextField label="Título" value={section.title} onChange={(title) => onChange({ title })} />
+      <RichField
+        label="Descrição"
+        value={section.description}
+        onChange={(description) => onChange({ description })}
+      />
+      <AlignField value={section.align} onChange={(align) => onChange({ align })} />
+      <NumberField
+        label="Quantidade"
+        value={section.limit}
+        onChange={(limit) => onChange({ limit })}
+        help="Em branco, usa o padrão da seção."
+      />
+      {columnsField(section.columns, (columns) => onChange({ columns }))}
+      <CollectionsPicker
+        slugs={section.slugs ?? []}
+        onChange={(slugs) => onChange({ slugs: slugs?.length ? slugs : undefined })}
+      />
+    </>
+  ),
+
+  Preview: ({ section }) => (
+    <PreviewBand>
+      <PreviewHeading
+        title={section.title}
+        description={section.description}
+        align={section.align}
+      />
+      <CardGridPreview count={section.limit ?? 4} columns={section.columns} />
+    </PreviewBand>
+  ),
+};
+
+export const groupShowcaseBlock: BlockDefinition<'group-showcase'> = {
+  label: 'Vitrine de um grupo',
+  icon: Sparkles,
+  create: () => ({ type: 'group-showcase', title: 'Nova vitrine', groupSlug: '' }),
+
+  Editor: ({ section, onChange }) => (
+    <>
+      <TextField label="Título" value={section.title} onChange={(title) => onChange({ title })} />
+      <RichField
+        label="Descrição"
+        value={section.description}
+        onChange={(description) => onChange({ description })}
+      />
+      <AlignField value={section.align} onChange={(align) => onChange({ align })} />
+      <NumberField label="Quantidade" value={section.limit} onChange={(limit) => onChange({ limit })} />
+      {columnsField(section.columns, (columns) => onChange({ columns }))}
+      <GroupPicker slug={section.groupSlug} onChange={(groupSlug) => onChange({ groupSlug })} />
+    </>
+  ),
+
+  Preview: ({ section }) =>
+    section.groupSlug ? (
+      <PreviewBand>
+        <PreviewHeading
+          title={section.title}
+          description={section.description}
+          align={section.align}
+        />
+        <CardGridPreview count={section.limit ?? 4} columns={section.columns} />
+      </PreviewBand>
+    ) : (
+      <PreviewMissing>Vitrine sem grupo escolhido — não vai aparecer na home.</PreviewMissing>
+    ),
+};
+
+export const collectionRowsBlock: BlockDefinition<'collection-rows'> = {
+  label: 'Linhas por coleção',
+  icon: List,
+  create: () => ({ type: 'collection-rows', title: 'Novas faixas', groupSlug: '' }),
+
+  Editor: ({ section, onChange }) => (
+    <>
+      <TextField label="Título" value={section.title} onChange={(title) => onChange({ title })} />
+      <RichField
+        label="Descrição"
+        value={section.description}
+        onChange={(description) => onChange({ description })}
+      />
+      <AlignField value={section.align} onChange={(align) => onChange({ align })} />
+      <NumberField
+        label="Faixas"
+        value={section.limit}
+        onChange={(limit) => onChange({ limit })}
+        help="Quantas coleções do grupo viram faixa."
+      />
+      <NumberField
+        label="Itens por faixa"
+        value={section.itemsPerRow}
+        onChange={(itemsPerRow) => onChange({ itemsPerRow })}
+      />
+      <GroupPicker slug={section.groupSlug} onChange={(groupSlug) => onChange({ groupSlug })} />
+    </>
+  ),
+
+  Preview: ({ section }) =>
+    section.groupSlug ? (
+      <PreviewBand>
+        <PreviewHeading
+          title={section.title}
+          description={section.description}
+          align={section.align}
+        />
+        <div className="flex flex-col gap-8">
+          {Array.from({ length: Math.min(section.limit ?? 2, 3) }).map((_, row) => (
+            <div key={row}>
+              <div className="mb-3 h-4 w-40 rounded bg-line-subtle" />
+              <CardGridPreview count={section.itemsPerRow ?? 4} />
+            </div>
+          ))}
+        </div>
+      </PreviewBand>
+    ) : (
+      <PreviewMissing>Faixas sem grupo escolhido — não vão aparecer na home.</PreviewMissing>
+    ),
+};
+
+export const recentItemsBlock: BlockDefinition<'recent-items'> = {
+  label: 'Itens recentes',
+  icon: Clock,
+  create: () => ({ type: 'recent-items', title: 'Adições recentes' }),
+
+  Editor: ({ section, onChange }) => (
+    <>
+      <TextField label="Título" value={section.title} onChange={(title) => onChange({ title })} />
+      <AlignField value={section.align} onChange={(align) => onChange({ align })} />
+      <NumberField label="Quantidade" value={section.limit} onChange={(limit) => onChange({ limit })} />
+    </>
+  ),
+
+  Preview: ({ section }) => (
+    <PreviewBand>
+      <PreviewHeading title={section.title} align={section.align} />
+      <CardGridPreview count={section.limit ?? 4} />
+    </PreviewBand>
+  ),
+};
+
+/**
+ * `highlights` é o único bloco cujo conteúdo é escrito à mão, e não consultado
+ * no acervo: cada cartão tem destino livre — um grupo, uma busca filtrada, um
+ * site externo. É como a home de um centro de memória costuma abrir, e é por
+ * isso que os cartões precisam de editor próprio em vez de viverem só no
+ * arquivo do cliente.
+ */
+export const highlightsBlock: BlockDefinition<'highlights'> = {
+  label: 'Destaques com destino livre',
+  icon: Rows3,
+  create: () => ({ type: 'highlights', title: 'Destaques', cards: [] }),
+
+  Editor: ({ section, onChange }) => (
+    <>
+      <TextField label="Título" value={section.title} onChange={(title) => onChange({ title })} />
+      <RichField
+        label="Descrição"
+        value={section.description}
+        onChange={(description) => onChange({ description })}
+      />
+      <AlignField value={section.align} onChange={(align) => onChange({ align })} />
+      {/* O contrato deste bloco aceita 3 a 5 colunas, não 2 a 4 como os do acervo. */}
+      <SelectField
+        label="Colunas"
+        value={String(section.columns ?? 3) as '3' | '4' | '5'}
+        onChange={(v) => onChange({ columns: Number(v) as 3 | 4 | 5 })}
+        options={[
+          { value: '3', label: '3 colunas' },
+          { value: '4', label: '4 colunas' },
+          { value: '5', label: '5 colunas' },
+        ]}
+      />
+      <HighlightCardsEditor
+        cards={section.cards}
+        onChange={(cards) => onChange({ cards })}
+      />
+    </>
+  ),
+
+  Preview: ({ section }) => (
+    <PreviewBand bordered={false}>
+      <PreviewHeading
+        title={section.title}
+        description={section.description}
+        align={section.align}
+      />
+      <CardGridPreview count={section.cards.length || 3} columns={section.columns ?? 3} />
+    </PreviewBand>
+  ),
+};
+
+/**
+ * Cartões do bloco de destaques.
+ *
+ * Cada um é título, destino e imagem opcional. O destino é texto livre de
+ * propósito: pode ser `/g/fundos`, `/busca?tipo=VIDEO` ou um site de outra
+ * instituição — restringir a uma lista de coleções tiraria justamente o que
+ * distingue este bloco da grade de coleções.
+ */
+function HighlightCardsEditor({
+  cards,
+  onChange,
+}: {
+  cards: HighlightCard[];
+  onChange: (cards: HighlightCard[]) => void;
+}) {
+  function patch(index: number, changes: Partial<HighlightCard>) {
+    onChange(cards.map((card, i) => (i === index ? { ...card, ...changes } : card)));
+  }
+
+  function move(index: number, delta: number) {
+    const target = index + delta;
+    if (target < 0 || target >= cards.length) return;
+    const next = [...cards];
+    [next[index], next[target]] = [next[target], next[index]];
+    onChange(next);
+  }
+
+  return (
+    <div className="rounded-md border border-line-subtle bg-surface p-3">
+      <label className="mb-2 block text-xs font-semibold text-ink-2">
+        Cartões {cards.length > 0 && <span className="text-ink-muted">({cards.length})</span>}
+      </label>
+
+      {cards.length === 0 && (
+        <p className="mb-2 text-[10px] text-ink-muted">
+          Nenhum cartão ainda. Sem pelo menos um, o bloco não aparece na home.
+        </p>
+      )}
+
+      <ul className="flex flex-col gap-3">
+        {cards.map((card, index) => (
+          <li key={index} className="rounded-sm border border-line-subtle bg-surface-2 p-2.5">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <span className="text-[10px] font-bold tracking-wide text-ink-muted uppercase">
+                Cartão {index + 1}
+              </span>
+              <span className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => move(index, -1)}
+                  disabled={index === 0}
+                  aria-label="Mover para cima"
+                  className="rounded-sm p-1 text-ink-muted hover:bg-surface hover:text-ink disabled:opacity-30"
+                >
+                  <ArrowUp size={12} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => move(index, 1)}
+                  disabled={index === cards.length - 1}
+                  aria-label="Mover para baixo"
+                  className="rounded-sm p-1 text-ink-muted hover:bg-surface hover:text-ink disabled:opacity-30"
+                >
+                  <ArrowDown size={12} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onChange(cards.filter((_, i) => i !== index))}
+                  aria-label="Remover cartão"
+                  className="rounded-sm p-1 text-danger-ink hover:bg-danger"
+                >
+                  <Trash2 size={12} />
+                </button>
+              </span>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <TextField
+                label="Título"
+                value={card.title}
+                onChange={(title) => patch(index, { title })}
+              />
+              <TextField
+                label="Destino"
+                value={card.href}
+                onChange={(href) => patch(index, { href })}
+                placeholder="/g/fundos, /busca?tipo=VIDEO ou https://…"
+                help={
+                  card.href?.startsWith('http')
+                    ? 'Endereço externo — abre em outra aba.'
+                    : undefined
+                }
+              />
+              <TextField
+                label="Descrição"
+                value={card.description}
+                onChange={(description) => patch(index, { description })}
+              />
+              <TextField
+                label="Imagem (URL)"
+                value={card.image?.src}
+                onChange={(src) =>
+                  patch(index, { image: src ? { src, alt: card.image?.alt ?? '' } : undefined })
+                }
+              />
+              {card.image?.src && (
+                <TextField
+                  label="Texto alternativo"
+                  value={card.image.alt}
+                  onChange={(alt) => patch(index, { image: { src: card.image!.src, alt } })}
+                  help="Obrigatório quando há imagem — é o que o leitor de tela anuncia."
+                />
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      <button
+        type="button"
+        onClick={() => onChange([...cards, { title: 'Novo destaque', href: '/' }])}
+        className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-sm border border-dashed border-line py-2 text-xs font-semibold text-ink-2 hover:bg-surface-2"
+      >
+        <Plus size={13} />
+        Acrescentar cartão
+      </button>
+    </div>
+  );
+}

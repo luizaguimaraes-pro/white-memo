@@ -4,6 +4,8 @@ import { prisma } from '@/lib/db';
 import { can, CAN_PUBLISH, requireRole, CAN_EDIT } from '@/lib/auth';
 import { ACCEPT_ATTRIBUTE, MAX_FILE_BYTES } from '@/lib/uploads';
 import { ItemForm, type ItemFormData, type ExistingFile } from './item-form';
+import { vocabulary } from '@config/index';
+import { itemsOfArchive } from '@/lib/brand/vocabulary';
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -78,13 +80,14 @@ export default async function ItemEditorPage({ params, searchParams }: Props) {
       fileName: file.fileName,
       mimeType: file.mimeType,
       sizeBytes: file.sizeBytes,
+      caption: file.caption,
     })) ?? [];
 
   return (
     <div className="container-memo py-10">
       <nav className="mb-4 text-sm">
         <Link href="/admin/itens" className="text-ink-muted hover:text-link">
-          ← Itens do acervo
+          ← {itemsOfArchive(vocabulary)}
         </Link>
       </nav>
 

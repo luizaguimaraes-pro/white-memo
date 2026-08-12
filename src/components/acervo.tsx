@@ -54,7 +54,7 @@ export function SectionHeading({
       <div>
         <span aria-hidden className="mb-3 block h-1 w-10 rounded-pill bg-action" />
         <h2 className="text-2xl font-bold tracking-tight">{title}</h2>
-        {description && <p className="mt-2 max-w-2xl text-ink-muted">{description}</p>}
+        {description && <div className="mt-2 max-w-2xl text-ink-muted prose prose-sm max-w-none prose-p:my-1" dangerouslySetInnerHTML={{ __html: description }} />}
       </div>
       {action && (
         <Link
@@ -119,7 +119,7 @@ export function CollectionCard({
   return (
     <article
       style={MOTION}
-      className="group relative flex flex-col overflow-hidden rounded-card border border-line-subtle bg-raised shadow-raised transition-all ease-out hover:-translate-y-0.5 hover:border-line hover:shadow-overlay"
+      className="group relative flex flex-col overflow-hidden rounded-3xl bg-raised shadow-sm ring-1 ring-black/5 transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-lg hover:ring-black/10"
     >
       <Cover coverUrl={coverUrl} title={title} />
       <div className="flex flex-1 flex-col gap-3 p-gutter">
@@ -187,7 +187,7 @@ export function ItemCard({
   return (
     <article
       style={MOTION}
-      className="group relative flex flex-col overflow-hidden rounded-card border border-line-subtle bg-raised shadow-raised transition-all ease-out hover:-translate-y-0.5 hover:border-line hover:shadow-overlay"
+      className="group relative flex flex-col overflow-hidden rounded-3xl bg-raised shadow-sm ring-1 ring-black/5 transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-lg hover:ring-black/10"
     >
       <Cover coverUrl={coverUrl} title={title} type={type} />
       <div className="flex flex-1 flex-col gap-2.5 p-gutter">

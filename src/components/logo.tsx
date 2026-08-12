@@ -31,7 +31,11 @@ export function Logo({ tone = 'on-page', compact = false }: { tone?: Tone; compa
   const mutedClass = tone === 'on-action' ? 'text-on-action/75' : 'text-ink-muted';
 
   return (
-    <span className="flex items-center gap-2.5">
+    // `min-w-0` no conjunto e `truncate` no texto: sem os dois, o nome da
+    // instituição não cede espaço nenhum e empurra o que vem depois para fora
+    // da tela em telefone. Nome comprido é a regra neste produto — "Centro de
+    // Memória Institucional" já não cabe em 375px ao lado de um botão.
+    <span className="flex min-w-0 items-center gap-2.5">
       <span
         aria-hidden
         className="grid size-9 shrink-0 place-items-center rounded-[10px] text-sm font-bold tracking-tight text-on-action"
@@ -41,20 +45,23 @@ export function Logo({ tone = 'on-page', compact = false }: { tone?: Tone; compa
             : {
                 // Degradê curto entre marca e apoio: dá profundidade ao símbolo
                 // sem depender de um arquivo de logo que o cliente ainda não enviou.
-                background:
-                  'linear-gradient(135deg, var(--t-action-primary-bg) 0%, var(--t-accent-600) 100%)',
+                background: 'var(--t-action-primary-bg)',
                 boxShadow: '0 1px 2px rgb(0 0 0 / 0.12)',
               }
         }
       >
         {initials(institution.name)}
       </span>
-      <span className="flex flex-col leading-tight">
-        <span className={`font-display text-[15px] font-bold tracking-tight ${inkClass}`}>
+      <span className="flex min-w-0 flex-col leading-tight">
+        <span className={`font-display truncate text-[15px] font-bold tracking-tight ${inkClass}`}>
           {compact ? institution.shortName : institution.name}
         </span>
         {!compact && (
-          <span className={`text-[11px] font-medium tracking-wide uppercase ${mutedClass}`}>
+          // A mantenedora some no telefone: é a informação menos essencial do
+          // lockup e a primeira a roubar linha de um nome já comprido.
+          <span
+            className={`hidden truncate text-[11px] font-medium tracking-wide uppercase sm:block ${mutedClass}`}
+          >
             {institution.organization}
           </span>
         )}

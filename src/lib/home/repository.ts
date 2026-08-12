@@ -1,0 +1,122 @@
+import type { MediaType } from '@/generated/prisma';
+import {
+  getFeaturedCollections,
+  getCollectionsOfGroup,
+  getGroupCollectionsWithItems,
+  getRecentItems,
+} from '@/lib/queries';
+import { formatItemDate } from '@/lib/acervo';
+
+/**
+ * Porta de dados da home (inversão de dependência).
+ *
+ * As seções dependem desta interface, não do Prisma. Duas consequências
+ * práticas: um cliente pode trocar a origem do acervo (outro banco, uma API
+ * legada da instituição, um cache) sem tocar em nenhum componente; e a home
+ * pode ser exercitada com um repositório de teste, sem banco.
+ *
+ * Os tipos abaixo são modelos de apresentação, não linhas de tabela: já vêm
+ * com `itemCount` e `dateLabel` prontos. Formatação de data em componente é o
+ * caminho conhecido para o mesmo campo aparecer em dois formatos na página.
+ */
+export interface CollectionSummary {
+  id: string;
+  slug: string;
+  title: string;
+  description: string | null;
+  eyebrow: string | null;
+  coverUrl: string | null;
+  itemCount: number;
+}
+
+export interface ItemSummary {
+  id: string;
+  slug: string;
+  title: string;
+  description: string | null;
+  type: MediaType;
+  dateLabel: string | null;
+  coverUrl: string | null;
+}
+
+/** Uma coleção do grupo com os primeiros itens — a faixa de `collection-rows`. */
+export interface CollectionRow extends CollectionSummary {
+  items: ItemSummary[];
+}
+
+export interface HomeRepository {
+  featuredCollections(limit: number, slugs?: string[]): Promise<CollectionSummary[]>;
+  collectionsOfGroup(groupSlug: string, limit: number): Promise<CollectionSummary[]>;
+  collectionRows(groupSlug: string, limit: number, itemsPerRow: number): Promise<CollectionRow[]>;
+  recentItems(limit: number): Promise<ItemSummary[]>;
+}
+
+/* ── Implementação sobre o acervo do produto ── */
+
+interface CollectionLike {
+  id: string;
+  slug: string;
+  title: string;
+  description: string | null;
+  eyebrow: string | null;
+  coverUrl: string | null;
+  _count: { items: number };
+}
+
+function toCollection(collection: CollectionLike): CollectionSummary {
+  return {
+    id: collection.id,
+    slug: collection.slug,
+    title: collection.title,
+    description: collection.description,
+    eyebrow: collection.eyebrow,
+    coverUrl: collection.coverUrl,
+    itemCount: collection._count.items,
+  };
+}
+
+interface ItemLike {
+  id: string;
+  slug: string;
+  title: string;
+  description: string | null;
+  type: MediaType;
+  datePrecision: Parameters<typeof formatItemDate>[0];
+  dateStart: Date | null;
+  dateEnd: Date | null;
+  files: Array<{ url: string; thumbnailUrl: string | null }>;
+}
+
+function toItem(item: ItemLike): ItemSummary {
+  return {
+    id: item.id,
+    slug: item.slug,
+    title: item.title,
+    description: item.description,
+    type: item.type,
+    dateLabel: formatItemDate(item.datePrecision, item.dateStart, item.dateEnd),
+    coverUrl: item.files[0]?.thumbnailUrl ?? item.files[0]?.url ?? null,
+  };
+}
+
+export const acervoRepository: HomeRepository = {
+  async featuredCollections(limit, slugs) {
+    return (await getFeaturedCollections(limit, slugs)).map(toCollection);
+  },
+
+  async collectionsOfGroup(groupSlug, limit) {
+    return (await getCollectionsOfGroup(groupSlug, limit)).map(toCollection);
+  },
+
+  async collectionRows(groupSlug, limit, itemsPerRow) {
+    const collections = await getGroupCollectionsWithItems(groupSlug, limit, itemsPerRow);
+    return collections.map((collection) => ({
+      ...toCollection({ ...collection, _count: { items: collection.items.length } }),
+      items: collection.items.map((link) => toItem(link.item)),
+    }));
+  },
+
+  async recentItems(limit) {
+    return (await getRecentItems(limit)).map(toItem);
+  },
+};

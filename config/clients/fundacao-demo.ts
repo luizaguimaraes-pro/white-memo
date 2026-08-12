@@ -13,7 +13,7 @@
 import type { MemoriaConfig } from '@/lib/brand/contract';
 import { skinOf } from '@/lib/brand/skins';
 
-const skin = skinOf('institucional-moderno');
+const skin = skinOf('museu-contemporaneo');
 
 export const fundacaoDemo: MemoriaConfig = {
   institution: {
@@ -35,8 +35,8 @@ export const fundacaoDemo: MemoriaConfig = {
   appearance: 'light',
 
   brand: {
-    primary: '#1D4ED8',
-    secondary: '#0EA5E9',
+    primary: '#6366F1', // Indigo vibrante
+    secondary: '#EC4899', // Pink neon
     // Neutros com uma pitada de azul: cinza puro ao lado de azul saturado
     // parece sujo, e o branco frio é o que dá a sensação de superfície limpa.
     neutralTint: 'cool',
@@ -48,7 +48,7 @@ export const fundacaoDemo: MemoriaConfig = {
       'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap',
   },
 
-  form: skin.form,
+  form: { ...skin.form, radius: 'round', elevation: 'layered' },
   motion: skin.motion,
 
   // Taxonomia — aponta para grupos e coleções do banco, nunca para rotas fixas.

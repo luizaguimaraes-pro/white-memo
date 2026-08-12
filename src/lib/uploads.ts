@@ -76,11 +76,79 @@ export interface StoredFile {
   mimeType: string;
   sizeBytes: number;
   mediaType: MediaType;
+  /**
+   * Posição do arquivo na lista recebida.
+   *
+   * Existe porque um lote parcialmente recusado quebra o alinhamento por
+   * índice: quem chama tem uma legenda por arquivo enviado, e sem isto a
+   * legenda do terceiro arquivo iria parar no quarto quando o segundo é
+   * recusado. Casar por nome também não serve — dois arquivos podem ter o
+   * mesmo nome.
+   */
+  index: number;
 }
 
 export interface UploadRejection {
   fileName: string;
   reason: string;
+}
+
+/**
+ * Assinaturas de arquivo, para não acreditar no tipo que o navegador declara.
+ *
+ * O `file.type` vem do cliente e costuma ser adivinhado pela extensão. Um HEIC
+ * renomeado para `.jpg` chega anunciado como `image/jpeg`, passa pelo
+ * `ACCEPTED`, é gravado com extensão `.jpg` — e não abre em navegador nenhum.
+ * Já aconteceu neste projeto: havia dois assim em `public/uploads`.
+ *
+ * A checagem é dos primeiros bytes, que é o que o formato realmente é.
+ * Formatos fora desta tabela passam sem conferência: aqui o objetivo é pegar a
+ * troca silenciosa de imagem, não validar todo tipo aceito.
+ */
+const SIGNATURES: Array<{ mimeType: string; matches: (bytes: Uint8Array) => boolean }> = [
+  { mimeType: 'image/jpeg', matches: (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff },
+  {
+    mimeType: 'image/png',
+    matches: (b) => b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47,
+  },
+  {
+    mimeType: 'image/gif',
+    matches: (b) => b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46,
+  },
+  {
+    mimeType: 'image/webp',
+    matches: (b) =>
+      b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 &&
+      b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50,
+  },
+  {
+    // `ftyp` no offset 4 cobre HEIC, HEIF e AVIF — a família ISO-BMFF.
+    mimeType: 'image/heic',
+    matches: (b) =>
+      b[4] === 0x66 && b[5] === 0x74 && b[6] === 0x79 && b[7] === 0x70 &&
+      ['heic', 'heix', 'hevc', 'mif1', 'msf1', 'heim'].includes(
+        String.fromCharCode(b[8], b[9], b[10], b[11]),
+      ),
+  },
+  { mimeType: 'application/pdf', matches: (b) => b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 },
+];
+
+/**
+ * Confere o conteúdo contra o tipo declarado.
+ *
+ * Devolve o motivo da recusa, ou `null` quando está tudo certo — inclusive
+ * quando o formato não tem assinatura nesta tabela.
+ */
+function signatureMismatch(declared: string, bytes: Uint8Array): string | null {
+  const expected = SIGNATURES.find((s) => s.mimeType === declared);
+  if (!expected) return null;
+  if (expected.matches(bytes)) return null;
+
+  const actual = SIGNATURES.find((s) => s.matches(bytes));
+  if (actual?.mimeType === 'image/heic') {
+    return 'o arquivo é HEIC com extensão trocada — exporte como JPEG antes de enviar';
+  }
+  return `o conteúdo não corresponde a ${declared}${actual ? ` (parece ${actual.mimeType})` : ''}`;
 }
 
 /**
@@ -100,7 +168,7 @@ export async function storeFiles(files: File[]): Promise<{
   const now = new Date();
   const folder = path.join(UPLOAD_ROOT, String(now.getFullYear()), String(now.getMonth() + 1).padStart(2, '0'));
 
-  for (const file of files) {
+  for (const [index, file] of files.entries()) {
     if (!file || file.size === 0) continue;
 
     const mediaType = mediaTypeOf(file.type);
@@ -114,13 +182,23 @@ export async function storeFiles(files: File[]): Promise<{
       continue;
     }
 
+    const bytes = Buffer.from(await file.arrayBuffer());
+
+    // Conferência de conteúdo antes de gravar: o tipo declarado pelo navegador
+    // não basta, e um arquivo que não abre é pior que um recusado — ele entra
+    // no acervo e só aparece quebrado meses depois, na página pública.
+    const mismatch = signatureMismatch(file.type, bytes);
+    if (mismatch) {
+      rejected.push({ fileName: file.name, reason: mismatch });
+      continue;
+    }
+
     await mkdir(folder, { recursive: true });
 
     // O nome no disco é gerado: o nome original vai para o banco, exibido ao
     // curador. Assim acento, espaço e barra no nome enviado não viram caminho
     // de arquivo — nem risco de escrita fora da pasta.
     const diskName = `${randomUUID()}.${EXTENSION[file.type] ?? 'bin'}`;
-    const bytes = Buffer.from(await file.arrayBuffer());
     await writeFile(path.join(folder, diskName), bytes);
 
     stored.push({
@@ -129,6 +207,7 @@ export async function storeFiles(files: File[]): Promise<{
       mimeType: file.type,
       sizeBytes: file.size,
       mediaType,
+      index,
     });
   }
 

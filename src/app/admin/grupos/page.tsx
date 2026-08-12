@@ -3,16 +3,28 @@ import { Plus, ImageIcon, Pencil } from 'lucide-react';
 import { prisma } from '@/lib/db';
 import { deleteGroup } from '@/app/admin/actions';
 import { DeleteForm } from '@/components/admin/ui';
+import { vocabulary } from '@config/index';
+import { agree, newLabel, noneLabel, withArticle } from '@/lib/brand/vocabulary';
+import { AdminSearch, ResultCount } from '@/components/admin/search-field';
+import { AdminRow, FeaturedBadge, RowThumb } from '@/components/admin/admin-row';
+import { ReorderButton } from '@/components/admin/reorder-button';
+import { getGroupsForReorder, reorderGroups } from '@/app/admin/actions';
 
-export const metadata = { title: 'Grupos' };
+export const metadata = { title: vocabulary.group.many };
 
-type Props = { searchParams: Promise<{ salvo?: string }> };
+type Props = { searchParams: Promise<{ salvo?: string; q?: string }> };
+
+/** Teto da listagem. Acima disso o caminho é a busca, não a rolagem. */
+const LIMIT = 100;
 
 export default async function GroupsPage({ searchParams }: Props) {
-  const { salvo } = await searchParams;
+  const { salvo, q } = await searchParams;
+  const term = q?.trim() ?? '';
 
   const groups = await prisma.group.findMany({
+    where: term ? { name: { contains: term, mode: 'insensitive' as const } } : {},
     orderBy: { position: 'asc' },
+    take: LIMIT,
     include: { _count: { select: { collections: true } } },
   });
 
@@ -20,97 +32,82 @@ export default async function GroupsPage({ searchParams }: Props) {
     <div className="container-memo py-10">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="bg-gradient-to-r from-ink to-ink-muted bg-clip-text text-3xl font-extrabold tracking-tight text-transparent">
-            Grupos
+          <h1 className="bg-gradient-to-r from-ink to-ink-muted bg-clip-text text-2xl font-extrabold tracking-tight break-words text-transparent sm:text-3xl">
+            {vocabulary.group.many}
           </h1>
-          <p className="mt-1 text-sm font-medium text-ink-muted">
-            Primeiro nível da navegação. É aqui que a taxonomia da instituição é definida — sem
-            tocar em código.
-          </p>
+          <ResultCount
+            shown={groups.length}
+            limit={LIMIT}
+            term={term}
+            singular={vocabulary.group.one.toLowerCase()}
+            plural={vocabulary.group.many.toLowerCase()}
+          />
         </div>
-        <Link
-          href="/admin/grupos/novo"
-          className="flex items-center gap-2 rounded-pill bg-action px-5 py-2.5 text-sm font-semibold text-on-action shadow-md shadow-action/20 transition-all hover:-translate-y-0.5 hover:bg-action-hover hover:shadow-lg"
-        >
-          <Plus size={16} />
-          Novo grupo
-        </Link>
+        <div className="flex items-center gap-3">
+          <ReorderButton
+            label={vocabulary.group.many.toLowerCase()}
+            fetchItems={getGroupsForReorder}
+            onSave={reorderGroups}
+          />
+          <Link
+            href="/admin/grupos/novo"
+            className="flex items-center gap-2 rounded-pill bg-action px-5 py-2.5 text-sm font-semibold text-on-action shadow-md shadow-action/20 transition-all hover:-translate-y-0.5 hover:bg-action-hover hover:shadow-lg"
+          >
+            <Plus size={16} />
+            {newLabel(vocabulary.group)}
+          </Link>
+        </div>
       </div>
 
       {salvo && (
         <p className="mt-4 rounded-sm border border-success-ink/20 bg-success px-4 py-2.5 text-sm font-medium text-success-ink">
-          Grupo salvo.
+          {agree(vocabulary.group, 'salv')}.
         </p>
       )}
 
+      <AdminSearch placeholder="Filtrar por nome…" defaultValue={term} />
+
       {groups.length === 0 ? (
         <p className="mt-8 rounded-card border border-dashed border-line bg-raised p-12 text-center text-sm text-ink-muted">
-          Nenhum grupo cadastrado.
+          {term
+            ? `Nada encontrado para “${term}”.`
+            : `${noneLabel(vocabulary.group, 'cadastrad')}.`}
         </p>
       ) : (
         <div className="mt-6 flex flex-col gap-3">
           {groups.map((group) => (
-            <div
+            <AdminRow
               key={group.id}
-              className="group relative flex items-center gap-4 rounded-card border border-line-subtle bg-raised p-3 shadow-sm transition-all hover:-translate-y-0.5 hover:border-line hover:shadow-md"
-            >
-              <div className="flex w-36 shrink-0 items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-ink text-[11px] font-bold text-page shadow-sm">
-                  {group.position}
-                </span>
-                {group.featured && (
-                  <span className="rounded-pill bg-brand-soft px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-link shadow-sm">
-                    Destaque
+              href={`/admin/grupos/${group.id}`}
+              title={group.name}
+              subtitle={`/g/${group.slug}`}
+              badges={
+                <>
+                  <span className="flex size-6 items-center justify-center rounded-full bg-ink text-[11px] font-bold text-page shadow-sm">
+                    {group.position}
                   </span>
-                )}
-              </div>
-
-              <div className="relative size-12 shrink-0 overflow-hidden rounded bg-sunken">
-                {group.coverUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={group.coverUrl}
-                    alt=""
-                    className="size-full object-cover transition-transform duration-500 group-hover:scale-110"
-                  />
-                ) : (
-                  <div className="flex size-full items-center justify-center bg-surface-2 text-line-strong">
-                    <ImageIcon size={16} />
-                  </div>
-                )}
-              </div>
-
-              <div className="flex min-w-0 flex-1 flex-col justify-center">
-                <Link
-                  href={`/admin/grupos/${group.id}`}
-                  className="truncate text-base font-bold text-ink transition-colors group-hover:text-action before:absolute before:inset-0"
-                >
-                  {group.name}
-                </Link>
-                <code className="truncate text-[11px] text-ink-muted">/g/{group.slug}</code>
-              </div>
-
-              <div className="relative z-10 flex shrink-0 items-center gap-6 px-2">
-                <span className="hidden text-xs font-medium text-ink-muted md:block">
-                  {group._count.collections}{' '}
-                  {group._count.collections === 1 ? 'coleção' : 'coleções'}
-                </span>
-                <div className="flex items-center gap-2">
+                  {group.featured && <FeaturedBadge />}
+                </>
+              }
+              thumb={<RowThumb url={group.coverUrl} fallback={<ImageIcon size={16} />} />}
+              meta={`${group._count.collections} ${(group._count.collections === 1 ? vocabulary.collection.one : vocabulary.collection.many).toLowerCase()}`}
+              actions={
+                <>
                   <Link
                     href={`/admin/grupos/${group.id}`}
                     className="flex h-8 items-center gap-1.5 rounded-sm px-2 text-xs font-semibold text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink"
                   >
                     <Pencil size={14} />
-                    <span className="hidden sm:inline">Editar</span>
+                    <span className="hidden lg:inline">Editar</span>
                   </Link>
                   <DeleteForm
                     action={deleteGroup}
                     id={group.id}
-                    itemName={`o grupo "${group.name}"`}
+                    itemName={withArticle(vocabulary.group, group.name)}
                   />
-                </div>
-              </div>
-            </div>
+                </>
+              }
+            />
           ))}
         </div>
       )}

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { config } from '@config/index';
 import { Logo } from '@/components/logo';
+import { vocabulary } from '@config/index';
 
 export function SiteFooter() {
   const { institution, contact, features } = config;
@@ -15,7 +16,7 @@ export function SiteFooter() {
         </div>
 
         <nav aria-label="Navegação do rodapé">
-          <h2 className="text-xs font-bold tracking-wider text-ink-muted uppercase">Acervo</h2>
+          <h2 className="text-xs font-bold tracking-wider text-ink-muted uppercase">{vocabulary.archive.one}</h2>
           <ul className="mt-3 space-y-2 text-sm">
             {config.navigation.slice(0, 5).map((item) => (
               <li key={item.href + item.label}>

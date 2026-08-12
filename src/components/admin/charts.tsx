@@ -52,8 +52,6 @@ export function DistribuicaoTipoChart({ data }: { data: DistribucaoType[] }) {
 }
 
 export function StatusAcervoChart({ data }: { data: StatusType[] }) {
-  const incompletos = data.find(d => d.name === 'Incompletos')?.value || 0;
-
   return (
     <div className="flex h-64 items-center justify-center relative">
       <ResponsiveContainer width="100%" height="100%">

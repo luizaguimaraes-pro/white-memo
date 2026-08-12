@@ -16,8 +16,16 @@ datasource db {
 
 // ─── Acervo ──────────────────────────────────────────────────────────────
 
-/// Agrupamento de primeiro nível da navegação. Na FJM vira "Congressos";
-/// num arquivo público vira "Fundos"; num museu, "Exposições".
+/// Agrupamento de primeiro nível da navegação. O rótulo é do cliente, não do
+/// modelo: num arquivo público vira "Fundos"; num museu, "Exposições". Ver
+/// `VocabularyConfig` em `src/lib/brand/contract.ts`.
+///
+/// A hierarquia é fixa em três níveis: Grupo → Coleção → Item. Houve uma
+/// coluna `parentId` para grupo dentro de grupo, removida em 11/08/2026 sem
+/// nunca ter sido usada por tela nenhuma — árvore de profundidade livre
+/// obriga trilha, listagem e consulta a virarem recursivas, e o produto não
+/// tem cliente que peça isso. Voltar atrás é decisão de roadmap, não de
+/// schema.
 model Group {
   id          String  @id @default(cuid())
   slug        String  @unique
@@ -29,16 +37,12 @@ model Group {
   position    Int     @default(0)
   featured    Boolean @default(false)
 
-  parentId String?
-  parent   Group?  @relation("GroupTree", fields: [parentId], references: [id], onDelete: SetNull)
-  children Group[] @relation("GroupTree")
-
   collections Collection[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@index([parentId, position])
+  @@index([position])
 }
 
 /// Conjunto curado de itens. É a unidade que o visitante navega.
@@ -56,19 +60,39 @@ model Collection {
   /// Data de referência do conjunto — usada nas visões de linha do tempo.
   referenceDate DateTime?
 
+  /// Natureza da coleção. `PERSONALIDADE` reúne o acervo de uma pessoa e fica
+  /// fora das listagens gerais — o visitante chega a ela pelo verbete, não por
+  /// uma vitrine com trinta coleções de nomes próprios.
+  kind CollectionKind @default(PADRAO)
+
   status      PublishStatus @default(RASCUNHO)
   publishedAt DateTime?
 
   groupId String?
   group   Group?  @relation(fields: [groupId], references: [id], onDelete: SetNull)
 
-  items CollectionOnItem[]
+  items  CollectionOnItem[]
+  people CollectionOnPerson[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([groupId, position])
   @@index([status, publishedAt])
+  @@index([kind, status])
+}
+
+/// Personalidades a que a coleção se refere. É lista, e não campo único, porque
+/// um acervo de correspondência pertence às duas pontas da troca.
+model CollectionOnPerson {
+  collectionId String
+  personId     String
+
+  collection Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  person     Person     @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@id([collectionId, personId])
+  @@index([personId])
 }
 
 /// Item de acervo. O núcleo é fixo — é o que sustenta busca e exportação.
@@ -173,6 +197,7 @@ model Person {
 
   items       PersonOnItem[]
   albumImages PersonAlbumImage[]
+  collections CollectionOnPerson[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
@@ -222,16 +247,23 @@ model MediaFile {
   fileName  String
   mimeType  String
   sizeBytes Int?
-  width     Int?
-  height    Int?
-  /// Duração em segundos, para áudio e vídeo.
-  duration  Int?
   position  Int    @default(0)
 
-  /// Texto extraído por OCR. Alimenta a busca sem poluir a descrição curatorial.
-  ocrText      String?
-  /// Miniatura gerada no processamento.
+  /// Legenda da peça, escrita pelo curador. É de cada arquivo, e não do item:
+  /// um item com trinta digitalizações precisa dizer "verso da folha 3" numa
+  /// e "carimbo do cartório" noutra — a descrição do item não tem onde pôr
+  /// isso, e sem legenda a galeria vira uma pilha de imagens sem referência.
+  caption String?
+
+  /// Miniatura da peça. Hoje é a própria imagem; existe como campo separado
+  /// para um dia apontar para uma versão reduzida sem mexer em quem lê.
   thumbnailUrl String?
+  ///
+  /// Havia aqui `ocrText`, `width`, `height` e `duration`, removidos em
+  /// 11/08/2026: nenhum era escrito por nada, porque o processamento de mídia
+  /// que os preencheria nunca existiu. Coluna que só um pipeline futuro
+  /// preencheria é peso morto que engana quem lê o schema. Voltam junto com o
+  /// pipeline, não antes.
 
   createdAt DateTime @default(now())
 
@@ -309,6 +341,12 @@ enum DatePrecision {
   PERIODO
 }
 
+/// Natureza da coleção — ver `Collection.kind`.
+enum CollectionKind {
+  PADRAO
+  PERSONALIDADE
+}
+
 enum PublishStatus {
   RASCUNHO
   EM_REVISAO
@@ -325,4 +363,13 @@ enum Role {
   REVISOR
   COLABORADOR
   CONSULTA
+}
+
+// ─── Configurações Dinâmicas ─────────────────────────────────────────────
+
+/// Armazena configurações dinâmicas do sistema (ex: seções da home).
+model SystemSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
 }

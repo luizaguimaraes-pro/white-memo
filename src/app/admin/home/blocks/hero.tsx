@@ -1,0 +1,108 @@
+'use client';
+
+import { Image as ImageIcon } from 'lucide-react';
+import { config, skin } from '@config/index';
+import type { BlockDefinition } from './types';
+import { AlignField, TextField, AreaField } from './fields';
+
+export const heroBlock: BlockDefinition<'hero'> = {
+  label: 'Hero (banner principal)',
+  icon: ImageIcon,
+
+  create: () => ({ type: 'hero', title: 'Novo banner principal', align: 'center' }),
+
+  Editor: ({ section, onChange }) => (
+    <>
+      <TextField
+        label="Título"
+        value={section.title}
+        onChange={(title) => onChange({ title })}
+        help={`Em branco, usa o nome da instituição: “${config.institution.name}”.`}
+      />
+      <AreaField
+        label="Subtítulo"
+        value={section.subtitle}
+        onChange={(subtitle) => onChange({ subtitle })}
+        help={`Em branco, usa a assinatura: “${config.institution.tagline}”.`}
+      />
+      <AlignField value={section.align} onChange={(align) => onChange({ align })} />
+      <TextField
+        label="Imagem de fundo (URL)"
+        value={section.image?.src}
+        onChange={(src) => onChange({ image: src ? { src, alt: '' } : undefined })}
+        help="Decorativa: o texto por cima é que carrega a informação, então ela não recebe texto alternativo."
+      />
+    </>
+  ),
+
+  Preview: ({ section }) => {
+    const fullBleed = skin.layout.hero === 'full-bleed';
+    const compact = skin.layout.hero === 'compact';
+    const centered = section.align === 'center' || (fullBleed && section.align !== 'left');
+    const hasImage = Boolean(section.image?.src);
+
+    return (
+      <section
+        className={
+          fullBleed
+            ? 'relative isolate flex min-h-[60vh] flex-col justify-center overflow-hidden border-b border-line-subtle py-20'
+            : `relative isolate overflow-hidden border-b border-line-subtle ${compact ? 'py-12' : 'py-20 md:py-24'}`
+        }
+      >
+        {hasImage && (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={section.image!.src}
+              alt=""
+              aria-hidden
+              className="absolute inset-0 -z-20 size-full object-cover"
+            />
+            <div aria-hidden className="absolute inset-0 -z-10 bg-ink/70" />
+          </>
+        )}
+
+        <div className={`container-memo ${centered ? 'flex flex-col items-center text-center' : ''}`}>
+          <span
+            className={`mb-6 inline-flex items-center gap-2 rounded-pill px-3 py-1 text-xs font-semibold tracking-wide backdrop-blur ${
+              hasImage
+                ? 'border border-white/20 bg-black/40 text-white'
+                : 'border border-line-subtle bg-raised/70 text-ink-2'
+            }`}
+          >
+            <span aria-hidden className={`size-1.5 rounded-pill ${hasImage ? 'bg-white' : 'bg-accent'}`} />
+            {config.institution.organization}
+          </span>
+
+          <h1
+            className={`font-display font-extrabold tracking-tight text-balance ${
+              hasImage ? 'text-white' : ''
+            } ${fullBleed ? 'text-5xl md:text-7xl lg:max-w-4xl' : compact ? 'text-3xl' : 'text-5xl md:text-6xl'}`}
+          >
+            {section.title || config.institution.name}
+          </h1>
+
+          {(section.subtitle || config.institution.tagline) && (
+            <p
+              className={`mt-6 text-lg leading-relaxed ${hasImage ? 'text-white/90' : 'text-ink-2'} ${
+                fullBleed ? 'max-w-3xl md:text-xl' : 'max-w-2xl'
+              }`}
+            >
+              {section.subtitle || config.institution.tagline}
+            </p>
+          )}
+
+          {section.cta && (
+            <div
+              className={`mt-8 inline-flex items-center rounded-pill px-8 py-4 text-sm font-semibold tracking-wide shadow-raised ${
+                hasImage ? 'bg-white text-ink' : 'bg-action text-on-action'
+              }`}
+            >
+              {section.cta.label}
+            </div>
+          )}
+        </div>
+      </section>
+    );
+  },
+};

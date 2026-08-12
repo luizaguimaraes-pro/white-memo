@@ -4,6 +4,7 @@ import { prisma } from '@/lib/db';
 import { CAN_EDIT, requireRole } from '@/lib/auth';
 import { ACCEPT_ATTRIBUTE, MAX_FILE_BYTES } from '@/lib/uploads';
 import { GroupForm, type GroupFormData } from './group-form';
+import { vocabulary } from '@config/index';
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -39,7 +40,7 @@ export default async function GroupEditorPage({ params }: Props) {
     <div className="container-memo py-10">
       <nav className="mb-4 text-sm">
         <Link href="/admin/grupos" className="text-ink-muted hover:text-link">
-          ← Grupos
+          ← {vocabulary.group.many}
         </Link>
       </nav>
 

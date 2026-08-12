@@ -4,6 +4,7 @@ import { prisma } from '@/lib/db';
 import { can, CAN_EDIT, CAN_PUBLISH, requireRole } from '@/lib/auth';
 import { ACCEPT_ATTRIBUTE, MAX_FILE_BYTES } from '@/lib/uploads';
 import { PersonForm, type PersonFormData } from './person-form';
+import { vocabulary } from '@config/index';
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -55,7 +56,7 @@ export default async function PersonEditorPage({ params }: Props) {
     <div className="container-memo py-10">
       <nav className="mb-4 text-sm">
         <Link href="/admin/personalidades" className="text-ink-muted hover:text-link">
-          ← Personalidades
+          ← {vocabulary.person.many}
         </Link>
       </nav>
 

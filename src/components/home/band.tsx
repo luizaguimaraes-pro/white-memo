@@ -1,0 +1,81 @@
+import Link from 'next/link';
+import type { HomeSection } from '@/lib/brand/contract';
+import { SectionHeading } from '@/components/acervo';
+
+/**
+ * Casca da seção: âncora, fundo e respiro.
+ *
+ * Existe para que `id` e `tone` valham para qualquer tipo sem que cada
+ * renderizador repita a mesma `<section>`. O fundo `muted` cobre a largura da
+ * tela e o conteúdo continua no container — é o que separa blocos temáticos
+ * numa home longa sem inventar cor fora do tema.
+ */
+export function Band({
+  section,
+  children,
+  className = 'py-12',
+}: {
+  section: HomeSection;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  const muted = section.tone === 'muted';
+
+  return (
+    <section
+      id={section.id}
+      className={`${muted ? 'border-y border-line-subtle bg-sunken' : ''} ${
+        section.id ? 'scroll-mt-24' : ''
+      } ${className}`}
+    >
+      <div className="container-memo">{children}</div>
+    </section>
+  );
+}
+
+/**
+ * Cabeçalho de seção com alinhamento configurável.
+ *
+ * Alinhado à esquerda reaproveita `SectionHeading`, que é o padrão do acervo
+ * inteiro; centralizado é a variante de home institucional. Duas formas do
+ * mesmo elemento, não dois elementos.
+ */
+export function SectionHeader({
+  title,
+  description,
+  align,
+  action,
+}: {
+  title: string;
+  description?: string;
+  align?: 'left' | 'center';
+  action?: { label: string; href: string };
+}) {
+  if (align !== 'center') {
+    return <SectionHeading title={title} description={description} action={action} />;
+  }
+
+  return (
+    <div className="mb-8 flex flex-col items-center text-center">
+      <span aria-hidden className="mb-3 block h-1 w-10 rounded-pill bg-action" />
+      <h2 className="font-display text-3xl font-extrabold tracking-tight md:text-4xl">{title}</h2>
+      {description && <div className="mt-3 max-w-2xl text-ink-muted prose prose-sm sm:prose-base max-w-none prose-p:my-1" dangerouslySetInnerHTML={{ __html: description }} />}
+      {action && (
+        <Link
+          href={action.href}
+          className="mt-4 text-sm font-semibold text-link underline-offset-4 hover:underline"
+        >
+          {action.label} →
+        </Link>
+      )}
+    </div>
+  );
+}
+
+/** Colunas da grade por quantidade pedida na configuração. */
+export const GRID_COLUMNS: Record<number, string> = {
+  2: 'sm:grid-cols-2',
+  3: 'sm:grid-cols-2 lg:grid-cols-3',
+  4: 'sm:grid-cols-2 lg:grid-cols-4',
+  5: 'sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5',
+};

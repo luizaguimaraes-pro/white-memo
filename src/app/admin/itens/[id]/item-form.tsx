@@ -3,8 +3,9 @@
 import { useActionState } from 'react';
 import Link from 'next/link';
 import { saveItem, deleteItem, type FormState } from '@/app/admin/actions';
-import { Field, TextArea, Select, SubmitButton, FormError, formatBytes } from '@/components/admin/ui';
+import { Field, TextArea, Select, SubmitButton, FormError } from '@/components/admin/ui';
 import { FileDrop } from '@/components/admin/file-drop';
+import { MediaList } from '@/components/admin/media-list';
 import { DateField, type DateFieldValue } from '@/components/admin/date-field';
 import { CollectionPicker } from '@/components/admin/collection-picker';
 import { StatePicker } from '@/components/admin/state-picker';
@@ -16,6 +17,7 @@ export interface ExistingFile {
   fileName: string;
   mimeType: string;
   sizeBytes: number | null;
+  caption: string | null;
 }
 
 export interface ItemFormData {
@@ -69,23 +71,25 @@ export function ItemForm({
               title="Arquivos"
               hint={
                 files.length > 1
-                  ? 'Marque qual arquivo é a capa do item. Sem marcação, vale o primeiro da lista.'
+                  ? 'Arraste para ordenar e marque qual arquivo é a capa. Sem marcação, vale o primeiro da lista.'
                   : 'A primeira imagem enviada vira a capa do item.'
               }
             >
-              {files.length > 0 && (
-                <ul className="mb-4 flex flex-col gap-2">
-                  {files.map((file, index) => (
-                    <ExistingFileRow
-                      key={file.id}
-                      file={file}
-                      isCover={index === 0}
-                      showCoverChoice={files.length > 1}
-                    />
-                  ))}
-                </ul>
-              )}
-              <FileDrop name="arquivos" accept={accept} maxBytes={maxBytes} />
+              <MediaList
+                items={files}
+                orderName="ordemArquivos"
+                captionPrefix="legenda:"
+                removeName="removerArquivo"
+                coverName="capaArquivo"
+                captionPlaceholder="Legenda (opcional) — ex.: verso da folha 3"
+              />
+              <FileDrop 
+                name="arquivos" 
+                accept={accept} 
+                maxBytes={maxBytes} 
+                captionName="captions" 
+                hasExistingFiles={files.length > 0} 
+              />
 
               <Field
                 label="Ou link de vídeo"
@@ -260,72 +264,6 @@ function Card({
       <h2 className="px-6 py-4 text-sm font-bold tracking-wide text-ink-2 uppercase">{title}</h2>
       {body}
     </section>
-  );
-}
-
-function ExistingFileRow({
-  file,
-  isCover,
-  showCoverChoice,
-}: {
-  file: ExistingFile;
-  isCover: boolean;
-  showCoverChoice: boolean;
-}) {
-  const isImage = file.mimeType.startsWith('image/');
-
-  return (
-    <li className="flex items-center gap-3 rounded-sm border border-line-subtle bg-page px-3 py-2">
-      {isImage ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={file.url} alt="" className="size-10 shrink-0 rounded-sm object-cover" />
-      ) : (
-        <span
-          aria-hidden
-          className="grid size-10 shrink-0 place-items-center rounded-sm bg-sunken text-[10px] font-bold text-ink-muted"
-        >
-          {(file.fileName.split('.').pop() ?? '?').slice(0, 4).toUpperCase()}
-        </span>
-      )}
-
-      <a
-        href={file.url}
-        target="_blank"
-        rel="noreferrer"
-        className="min-w-0 flex-1 truncate text-sm hover:text-link"
-      >
-        {file.fileName}
-      </a>
-
-      {file.sizeBytes !== null && (
-        <span className="shrink-0 text-xs text-ink-muted tabular-nums">
-          {formatBytes(file.sizeBytes)}
-        </span>
-      )}
-
-      {showCoverChoice && (
-        <label className="flex shrink-0 items-center gap-1.5 text-xs font-semibold text-ink-2">
-          <input
-            type="radio"
-            name="capaArquivo"
-            value={file.id}
-            defaultChecked={isCover}
-            className="size-3.5 accent-[var(--t-action-primary-bg)]"
-          />
-          Capa
-        </label>
-      )}
-
-      <label className="flex shrink-0 items-center gap-1.5 text-xs font-semibold text-danger-ink">
-        <input
-          type="checkbox"
-          name="removerArquivo"
-          value={file.id}
-          className="size-3.5 accent-[var(--t-status-danger-fg)]"
-        />
-        Remover
-      </label>
-    </li>
   );
 }
 

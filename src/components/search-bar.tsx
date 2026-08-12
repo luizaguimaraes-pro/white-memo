@@ -58,7 +58,7 @@ export function SearchBar({
         value={term}
         onChange={(event) => setTerm(event.target.value)}
         placeholder={placeholder}
-        className={`w-full rounded-pill border border-line bg-raised text-ink placeholder:text-ink-muted ${dimensions}`}
+        className={`w-full rounded-pill border border-line bg-raised text-ink placeholder:text-ink-muted transition-all duration-300 hover:shadow-raised hover:border-link focus:border-link focus:bg-page focus:shadow-[0_0_0_4px_var(--color-brand-soft)] outline-none ${dimensions}`}
         style={{ borderWidth: 'var(--t-border-width)' }}
       />
     </form>

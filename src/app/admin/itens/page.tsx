@@ -1,13 +1,20 @@
 import Link from 'next/link';
-import { Search, Plus, ExternalLink, ImageIcon, Pencil } from 'lucide-react';
+import { Plus, ExternalLink, ImageIcon, Pencil } from 'lucide-react';
 import { prisma } from '@/lib/db';
 import { deleteItem } from '@/app/admin/actions';
 import { DeleteForm, StatusBadge } from '@/components/admin/ui';
 import { MediaBadge } from '@/components/acervo';
 import type { PublishStatus, MediaType } from '@/generated/prisma';
 import { STATUS_LABEL } from '@/lib/acervo';
+import { vocabulary } from '@config/index';
+import { itemsOfArchive, newLabel, withArticle } from '@/lib/brand/vocabulary';
+import { AdminSearch, ResultCount } from '@/components/admin/search-field';
+import { AdminRow, RowThumb } from '@/components/admin/admin-row';
 
-export const metadata = { title: 'Itens do acervo' };
+export const metadata = { title: itemsOfArchive(vocabulary) };
+
+/** Teto da listagem. Acima disso o caminho é a busca, não a rolagem. */
+const LIMIT = 100;
 
 const STATUSES: PublishStatus[] = ['RASCUNHO', 'EM_REVISAO', 'APROVADO', 'PUBLICADO', 'ARQUIVADO'];
 
@@ -30,7 +37,7 @@ export default async function ItemsPage({ searchParams }: Props) {
       ...(term ? { title: { contains: term, mode: 'insensitive' as const } } : {}),
     },
     orderBy: { updatedAt: 'desc' },
-    take: 100,
+    take: LIMIT,
     include: {
       collections: { take: 1, orderBy: { position: 'asc' }, include: { collection: { select: { title: true } } } },
       files: { take: 1, orderBy: { position: 'asc' }, select: { thumbnailUrl: true, url: true, mimeType: true } },
@@ -45,45 +52,34 @@ export default async function ItemsPage({ searchParams }: Props) {
     <div className="container-memo py-10">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="bg-gradient-to-r from-ink to-ink-muted bg-clip-text text-3xl font-extrabold tracking-tight text-transparent">
-            Itens do acervo
+          <h1 className="bg-gradient-to-r from-ink to-ink-muted bg-clip-text text-2xl font-extrabold tracking-tight break-words text-transparent sm:text-3xl">
+            {itemsOfArchive(vocabulary)}
           </h1>
-          <p className="mt-1 text-sm font-medium text-ink-muted">
-            {items.length === 100 ? 'Mostrando os 100 mais recentes' : `${items.length} item(ns)`}
-          </p>
+          <ResultCount
+            shown={items.length}
+            limit={LIMIT}
+            term={term}
+            singular={vocabulary.item.one.toLowerCase()}
+            plural={vocabulary.item.many.toLowerCase()}
+          />
         </div>
         <Link
           href="/admin/itens/novo"
           className="flex items-center gap-2 rounded-pill bg-action px-5 py-2.5 text-sm font-semibold text-on-action shadow-md shadow-action/20 transition-all hover:-translate-y-0.5 hover:bg-action-hover hover:shadow-lg"
         >
           <Plus size={16} />
-          Novo item
+          {newLabel(vocabulary.item)}
         </Link>
       </div>
 
       {params.salvo && <Toast>Item salvo.</Toast>}
       {params.excluido && <Toast>Item excluído.</Toast>}
 
-      <form className="mt-8 flex flex-wrap items-center gap-3">
-        <div className="relative w-full max-w-sm">
-          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-ink-muted">
-            <Search size={16} />
-          </div>
-          <input
-            name="q"
-            defaultValue={term}
-            placeholder="Filtrar por título…"
-            className="h-10 w-full rounded-pill border border-line bg-page py-2 pl-10 pr-4 text-sm transition-all focus:border-action focus:ring-2 focus:ring-action/20"
-            style={{ borderWidth: 'var(--t-border-width)' }}
-          />
-        </div>
-        <button
-          type="submit"
-          className="h-10 rounded-pill border border-line bg-raised px-5 text-sm font-semibold text-ink-2 transition-all hover:bg-surface-2-hover hover:text-ink"
-        >
-          Buscar
-        </button>
-      </form>
+      <AdminSearch
+        placeholder="Filtrar por título…"
+        defaultValue={term}
+        keep={{ status: status ?? undefined }}
+      />
 
       <div className="mt-6 flex flex-wrap items-center gap-2 rounded-card border border-line-subtle bg-raised p-1 shadow-sm">
         <Chip href="/admin/itens" active={!status}>
@@ -98,66 +94,51 @@ export default async function ItemsPage({ searchParams }: Props) {
 
       {items.length === 0 ? (
         <p className="mt-8 rounded-card border border-dashed border-line bg-raised p-12 text-center text-sm text-ink-muted">
-          Nenhum item encontrado com esse filtro.
+          {`Nenhum${vocabulary.item.gender === 'f' ? 'a' : ''} ${vocabulary.item.one.toLowerCase()} encontrad${vocabulary.item.gender === 'f' ? 'a' : 'o'} com esse filtro.`}
         </p>
       ) : (
         <div className="mt-6 flex flex-col gap-3">
           {items.map((item) => {
             const cover = item.files[0];
+            const isImage = cover?.mimeType.startsWith('image/');
             return (
-              <div
+              <AdminRow
                 key={item.id}
-                className="group relative flex items-center gap-4 rounded-card border border-line-subtle bg-raised p-3 shadow-sm transition-all hover:-translate-y-0.5 hover:border-line hover:shadow-md"
-              >
-                <div className="flex w-48 shrink-0 items-center gap-2">
-                  <StatusBadge status={item.status} />
-                  <MediaBadge type={item.type as MediaType} />
-                </div>
-
-                <div className="relative size-12 shrink-0 overflow-hidden rounded bg-sunken">
-                  {cover ? (
-                    cover.mimeType.startsWith('image/') ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={cover.thumbnailUrl || cover.url}
-                        alt=""
-                        className="size-full object-cover transition-transform duration-500 group-hover:scale-110"
-                      />
-                    ) : (
-                      <div className="flex size-full items-center justify-center bg-surface-2 text-ink-muted">
-                        <span className="text-[10px] font-bold uppercase">{cover.mimeType.split('/')[0]}</span>
-                      </div>
-                    )
-                  ) : (
-                    <div className="flex size-full items-center justify-center bg-surface-2 text-line-strong">
-                      <ImageIcon size={16} />
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex min-w-0 flex-1 flex-col justify-center">
-                  <Link
-                    href={`/admin/itens/${item.id}`}
-                    className="truncate text-base font-bold text-ink transition-colors group-hover:text-action before:absolute before:inset-0"
-                  >
-                    {item.title}
-                  </Link>
-                  <p className="truncate text-sm font-medium text-ink-muted">
-                    {item.collections[0]?.collection.title ?? 'Sem coleção'}
-                  </p>
-                </div>
-
-                <div className="relative z-10 flex shrink-0 items-center gap-6 px-2">
-                  <span className="hidden text-xs font-medium text-ink-muted md:block">
-                    {item.updatedAt.toLocaleDateString('pt-BR')}
-                  </span>
-                  <div className="flex items-center gap-2">
+                href={`/admin/itens/${item.id}`}
+                title={item.title}
+                subtitle={
+                  item.collections[0]?.collection.title ??
+                  `Sem ${vocabulary.collection.one.toLowerCase()}`
+                }
+                badges={
+                  <>
+                    <StatusBadge status={item.status} />
+                    <MediaBadge type={item.type as MediaType} />
+                  </>
+                }
+                thumb={
+                  <RowThumb
+                    url={isImage ? (cover.thumbnailUrl ?? cover.url) : null}
+                    fallback={
+                      cover ? (
+                        <span className="text-[10px] font-bold uppercase">
+                          {cover.mimeType.split('/')[0]}
+                        </span>
+                      ) : (
+                        <ImageIcon size={16} />
+                      )
+                    }
+                  />
+                }
+                meta={item.updatedAt.toLocaleDateString('pt-BR')}
+                actions={
+                  <>
                     <Link
                       href={`/admin/itens/${item.id}`}
                       className="flex h-8 items-center gap-1.5 rounded-sm px-2 text-xs font-semibold text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink"
                     >
                       <Pencil size={14} />
-                      <span className="hidden sm:inline">Editar</span>
+                      <span className="hidden lg:inline">Editar</span>
                     </Link>
                     {item.status === 'PUBLICADO' && (
                       <Link
@@ -167,13 +148,17 @@ export default async function ItemsPage({ searchParams }: Props) {
                         className="flex h-8 items-center gap-1.5 rounded-sm px-2 text-xs font-semibold text-ink-muted transition-colors hover:bg-link/10 hover:text-link"
                       >
                         <ExternalLink size={14} />
-                        <span className="hidden sm:inline">Ver</span>
+                        <span className="hidden lg:inline">Ver</span>
                       </Link>
                     )}
-                    <DeleteForm action={deleteItem} id={item.id} itemName={`o item "${item.title}"`} />
-                  </div>
-                </div>
-              </div>
+                    <DeleteForm
+                      action={deleteItem}
+                      id={item.id}
+                      itemName={withArticle(vocabulary.item, item.title)}
+                    />
+                  </>
+                }
+              />
             );
           })}
         </div>

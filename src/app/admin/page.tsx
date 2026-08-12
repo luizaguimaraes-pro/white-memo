@@ -131,8 +131,13 @@ export default async function AdminDashboard({ searchParams }: Props) {
       </div>
 
       {/* CHARTS GRID */}
+      {/*
+        `min-w-0` nos cartões: item de grade não encolhe abaixo do conteúdo por
+        padrão, e o gráfico do Recharts reporta uma largura que estica a célula
+        e transborda a página no telefone.
+      */}
       <div className="mt-8 grid gap-4 lg:grid-cols-2">
-        <div className="rounded-card border border-line-subtle bg-raised p-6 shadow-sm">
+        <div className="min-w-0 rounded-card border border-line-subtle bg-raised p-6 shadow-sm">
           <div className="mb-6">
             <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
               <span className="h-5 w-1 rounded-full bg-action"></span>
@@ -151,7 +156,7 @@ export default async function AdminDashboard({ searchParams }: Props) {
           </div>
         </div>
 
-        <div className="rounded-card border border-line-subtle bg-raised p-6 shadow-sm">
+        <div className="min-w-0 rounded-card border border-line-subtle bg-raised p-6 shadow-sm">
           <div className="mb-6 flex items-start justify-between">
             <div>
               <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
@@ -175,7 +180,7 @@ export default async function AdminDashboard({ searchParams }: Props) {
           </div>
         </div>
 
-        <div className="rounded-card border border-line-subtle bg-raised p-6 shadow-sm">
+        <div className="min-w-0 rounded-card border border-line-subtle bg-raised p-6 shadow-sm">
           <div className="mb-6">
             <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
               <span className="h-5 w-1 rounded-full bg-action"></span>
@@ -185,7 +190,7 @@ export default async function AdminDashboard({ searchParams }: Props) {
           <CrescimentoChart data={crescimentoData} />
         </div>
 
-        <div className="rounded-card border border-line-subtle bg-raised p-6 shadow-sm">
+        <div className="min-w-0 rounded-card border border-line-subtle bg-raised p-6 shadow-sm">
           <div className="mb-6">
             <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
               <span className="h-5 w-1 rounded-full bg-action"></span>
@@ -237,11 +242,18 @@ export default async function AdminDashboard({ searchParams }: Props) {
                 <Link
                   key={item.id}
                   href={`/admin/itens/${item.id}`}
-                  className="group flex flex-col gap-3 rounded-card border border-line-subtle bg-raised p-4 transition-all hover:border-line hover:shadow-md sm:flex-row sm:items-center"
+                  className="group flex min-w-0 flex-col gap-3 rounded-card border border-line-subtle bg-raised p-4 transition-all hover:border-line hover:shadow-md sm:flex-row sm:items-center"
                 >
                   <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-sunken">
                     {cover ? (
                       cover.mimeType.startsWith('image/') ? (
+                        /*
+                          Miniatura de 64px vinda de `public/uploads`. O
+                          otimizador do next/image não ajuda num quadrado
+                          desses e o painel é interno, sem métrica de LCP a
+                          defender.
+                        */
+                        // eslint-disable-next-line @next/next/no-img-element
                         <img
                           src={cover.thumbnailUrl || cover.url}
                           alt=""

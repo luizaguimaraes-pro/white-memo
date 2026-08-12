@@ -4,10 +4,11 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { prisma } from '@/lib/db';
+import { Prisma } from '@/generated/prisma';
 import { audit, can, CAN_EDIT, CAN_PUBLISH, getCurrentUser } from '@/lib/auth';
-import { storeFiles, deleteStoredFile, MAX_FILE_BYTES } from '@/lib/uploads';
-import { toEmbedUrl } from '@/lib/acervo';
-import type { Role, PublishStatus } from '@/generated/prisma';
+import { storeFiles, deleteStoredFile } from '@/lib/uploads';
+import { toEmbedUrl, STATUS_LABEL } from '@/lib/acervo';
+import type { Role, PublishStatus, CollectionKind } from '@/generated/prisma';
 
 export interface FormState {
   error?: string;
@@ -65,6 +66,20 @@ async function uniqueSlug(
 function text(form: FormData, key: string): string | null {
   const value = String(form.get(key) ?? '').trim();
   return value.length > 0 ? value : null;
+}
+
+/**
+ * Data da **primeira** publicação, preservada.
+ *
+ * Recalcular `new Date()` a cada salvamento — que é o que este projeto fazia —
+ * transforma "publicado em" em "mexido pela última vez em", e uma correção de
+ * vírgula num item de 2019 o joga para o topo de qualquer lista cronológica.
+ * Despublicar limpa: o registro voltou a não ser público, e guardar a data
+ * antiga faria a próxima publicação parecer retroativa.
+ */
+function publicationDate(status: PublishStatus, current: Date | null | undefined): Date | null {
+  if (status !== 'PUBLICADO') return null;
+  return current ?? new Date();
 }
 
 /* ── Itens ────────────────────────────────────────────────────────────── */
@@ -207,6 +222,9 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
   const id = text(form, 'id');
   const slug = await uniqueSlug('item', slugify(text(form, 'slug') ?? title), id ?? undefined);
 
+  // Lido antes de montar `data`: a data da primeira publicação vem daqui.
+  const before = id ? await prisma.item.findUnique({ where: { id } }) : null;
+
   const data = {
     slug,
     title,
@@ -220,7 +238,7 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
     locationCity: text(form, 'locationState') ? text(form, 'locationCity') : null,
     eventId: event?.id ?? null,
     status,
-    publishedAt: status === 'PUBLICADO' ? new Date() : null,
+    publishedAt: publicationDate(status, before?.publishedAt),
   };
 
   // Pessoas, evento e localização entram no índice de busca: sem isso,
@@ -232,8 +250,6 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
   const searchText = [...peopleNames, eventName, data.locationCity, data.locationState]
     .filter(Boolean)
     .join(' ');
-
-  const before = id ? await prisma.item.findUnique({ where: { id } }) : null;
 
   let saved = id
     ? await prisma.item.update({ where: { id }, data: { ...data, searchText } })
@@ -284,6 +300,9 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
     });
     let position = (last?.position ?? -1) + 1;
 
+    // Uma legenda por arquivo escolhido, na ordem em que aparecem no FileDrop.
+    const captions = form.getAll('captions').map(String);
+
     await prisma.mediaFile.createMany({
       data: stored.map((file) => ({
         itemId: saved.id,
@@ -293,6 +312,12 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
         mimeType: file.mimeType,
         sizeBytes: file.sizeBytes,
         position: position++,
+        // Casa pelo índice na lista ENVIADA (`file.index`), não pela posição
+        // em `stored`. Um arquivo recusado no meio do lote — formato inválido
+        // ou acima do limite — não entra em `stored`, e usar o índice daqui
+        // deslocaria todas as legendas seguintes para o arquivo errado. Em
+        // silêncio: ninguém percebe até ver "verso da folha 3" sob a capa.
+        caption: captions[file.index]?.trim() || null,
       })),
     });
 
@@ -305,23 +330,62 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
     }
   }
 
+  /* ── Legendas dos arquivos já enviados ── */
+
+  // O campo se chama `legenda:<id>`, então não há lista paralela para
+  // desalinhar: cada valor já vem sabendo a que arquivo pertence.
+  const editedCaptions = new Map<string, string | null>();
+  for (const [key, value] of form.entries()) {
+    if (!key.startsWith('legenda:')) continue;
+    const trimmed = String(value).trim();
+    editedCaptions.set(key.slice('legenda:'.length), trimmed || null);
+  }
+
+  if (editedCaptions.size > 0) {
+    // `updateMany` com o `itemId` no filtro, e não `update` por id: sem esse
+    // escopo, um envio forjado com o id de um arquivo de outro item
+    // reescreveria a legenda alheia.
+    await Promise.all(
+      [...editedCaptions].map(([fileId, caption]) =>
+        prisma.mediaFile.updateMany({
+          where: { id: fileId, itemId: saved.id },
+          data: { caption },
+        }),
+      ),
+    );
+  }
+
+  /* ── Ordem dos arquivos ── */
+
   // Capa do item: o acervo público usa sempre o primeiro arquivo, então
   // "definir como capa" é reordenar — não há um segundo conceito de imagem
   // principal para manter em sincronia.
   const coverFileId = text(form, 'capaArquivo');
-  if (coverFileId) {
+  const requestedOrder = (text(form, 'ordemArquivos') ?? '').split(',').filter(Boolean);
+
+  if (coverFileId || requestedOrder.length > 0) {
     const remaining = await prisma.mediaFile.findMany({
       where: { itemId: saved.id },
       orderBy: { position: 'asc' },
       select: { id: true },
     });
-    const ordered = [
-      ...remaining.filter((file) => file.id === coverFileId),
-      ...remaining.filter((file) => file.id !== coverFileId),
+    const present = new Set(remaining.map((file) => file.id));
+
+    // A ordem pedida manda, mas só sobre o que ainda existe: arquivos
+    // removidos neste mesmo envio saíram da tabela e não podem reaparecer, e
+    // os recém-enviados não estavam na tela quando a lista foi montada.
+    const sorted = [
+      ...requestedOrder.filter((id) => present.has(id)),
+      ...remaining.map((file) => file.id).filter((id) => !requestedOrder.includes(id)),
     ];
-    await Promise.all(
-      ordered.map((file, index) =>
-        prisma.mediaFile.update({ where: { id: file.id }, data: { position: index } }),
+
+    const ordered = coverFileId
+      ? [...sorted.filter((id) => id === coverFileId), ...sorted.filter((id) => id !== coverFileId)]
+      : sorted;
+
+    await prisma.$transaction(
+      ordered.map((fileId, index) =>
+        prisma.mediaFile.update({ where: { id: fileId }, data: { position: index } }),
       ),
     );
   }
@@ -396,6 +460,10 @@ export async function saveCollection(_state: FormState, form: FormData): Promise
   const slug = await uniqueSlug('collection', slugify(text(form, 'slug') ?? title), id ?? undefined);
   const referenceRaw = text(form, 'referenceDate');
 
+  // Só o que o formulário oferece. Um valor inventado no envio cairia no
+  // padrão em vez de derrubar a gravação inteira.
+  const kind: CollectionKind = form.get('kind') === 'PERSONALIDADE' ? 'PERSONALIDADE' : 'PADRAO';
+
   const data = {
     coverUrl: cover.url,
     slug,
@@ -406,13 +474,26 @@ export async function saveCollection(_state: FormState, form: FormData): Promise
     featured: form.get('featured') === 'on',
     position: Number(form.get('position') ?? 0) || 0,
     referenceDate: referenceRaw ? new Date(referenceRaw) : null,
+    kind,
     status,
-    publishedAt: status === 'PUBLICADO' ? new Date() : null,
+    publishedAt: publicationDate(status, before?.publishedAt),
   };
 
   const saved = id
     ? await prisma.collection.update({ where: { id }, data })
     : await prisma.collection.create({ data });
+
+  /* ── Personalidades ── */
+
+  // A seleção da tela é a verdade: apaga os vínculos e regrava. São poucas
+  // linhas por coleção, e reconciliar diferença aqui só traria caso de borda.
+  const personIds = [...new Set(form.getAll('personIds').map(String).filter(Boolean))];
+  await prisma.collectionOnPerson.deleteMany({ where: { collectionId: saved.id } });
+  if (personIds.length > 0) {
+    await prisma.collectionOnPerson.createMany({
+      data: personIds.map((personId) => ({ collectionId: saved.id, personId })),
+    });
+  }
 
   await audit({
     userId: user.id,
@@ -511,110 +592,158 @@ export async function deleteCollection(form: FormData) {
 
 export async function savePerson(_state: FormState, form: FormData): Promise<FormState> {
   const user = await authorize(CAN_EDIT);
-  if (!user) return { error: 'Sem permissão' };
+  if (!user) return { error: 'Você não tem permissão para editar o acervo.' };
 
-  const id = form.get('id') as string | null;
-  const name = String(form.get('name')).trim();
-  const slugCandidate = String(form.get('slug')).trim() || name;
-  const slug = await uniqueSlug('person', slugify(slugCandidate), id ?? undefined);
-  
-  const biography = String(form.get('biography')).trim() || null;
-  const role = String(form.get('role')).trim() || null;
-  const birthDateRaw = form.get('birthDate') as string | null;
-  const deathDateRaw = form.get('deathDate') as string | null;
-  const featured = form.get('featured') === 'on';
-  let status = form.get('status') as PublishStatus | null;
+  const name = text(form, 'name');
+  if (!name || name.length < 2) return { error: 'O nome precisa de pelo menos 2 caracteres.' };
 
-  if (!name) return { error: 'Nome é obrigatório.' };
-  if (status && !can(user, CAN_PUBLISH) && (status === 'APROVADO' || status === 'PUBLICADO')) {
-    status = 'EM_REVISAO';
+  const status = String(form.get('status') ?? 'RASCUNHO') as PublishStatus;
+
+  // Recusa em vez de rebaixar em silêncio. Rebaixar para EM_REVISAO — que era
+  // o que esta action fazia — devolve a tela dizendo "salvo" com um estado
+  // diferente do escolhido, e o curador só descobre revisitando o registro.
+  if (['APROVADO', 'PUBLICADO'].includes(status) && !can(user, CAN_PUBLISH)) {
+    return { error: 'Seu papel permite editar, mas não aprovar ou publicar.' };
   }
 
-  const birthDate = birthDateRaw ? new Date(`${birthDateRaw}T12:00:00Z`) : null;
-  const deathDate = deathDateRaw ? new Date(`${deathDateRaw}T12:00:00Z`) : null;
+  const id = text(form, 'id');
+  const before = id
+    ? await prisma.person.findUnique({ where: { id }, include: { albumImages: true } })
+    : null;
+  if (id && !before) return { error: 'Personalidade não encontrada.' };
 
-  let coverUrl = undefined;
-  const capaFile = form.get('capa') as File | null;
-  if (capaFile && capaFile.size > 0) {
-    if (capaFile.size > MAX_FILE_BYTES) return { error: 'Foto muito grande (máx 15MB).' };
-    const { stored } = await storeFiles([capaFile]);
-    if (stored[0]) coverUrl = stored[0].url;
-  }
+  const cover = await resolveCover(form, before?.coverUrl ?? null);
+  if (cover.error) return { error: cover.error };
+
+  const slug = await uniqueSlug('person', slugify(text(form, 'slug') ?? name), id ?? undefined);
+  const birth = text(form, 'birthDate');
+  const death = text(form, 'deathDate');
 
   const data = {
     name,
     slug,
-    biography,
-    role,
-    birthDate,
-    deathDate,
-    featured,
-    ...(status && { status }),
-    ...(coverUrl && { coverUrl }),
+    biography: text(form, 'biography'),
+    role: text(form, 'role'),
+    // Meio-dia UTC: a data de nascimento não pode recuar um dia em fuso negativo.
+    birthDate: birth ? new Date(`${birth}T12:00:00.000Z`) : null,
+    deathDate: death ? new Date(`${death}T12:00:00.000Z`) : null,
+    featured: form.get('featured') === 'on',
+    status,
+    coverUrl: cover.url,
   };
 
-  let personId = id;
-
+  let saved;
   try {
-    if (personId) {
-      const before = await prisma.person.findUnique({ where: { id: personId } });
-      await prisma.person.update({ where: { id: personId }, data });
-      if (coverUrl && before?.coverUrl) await deleteStoredFile(before.coverUrl);
-      await audit({ userId: user.id, action: 'PESSOA_EDITADA', entity: 'Person', entityId: personId });
-    } else {
-      const created = await prisma.person.create({ data });
-      personId = created.id;
-      await audit({ userId: user.id, action: 'PESSOA_CRIADA', entity: 'Person', entityId: personId });
+    saved = id
+      ? await prisma.person.update({ where: { id }, data })
+      : await prisma.person.create({ data });
+  } catch (failure) {
+    // P2002 é violação de unicidade — aqui só o slug é único, então a
+    // mensagem pode ser específica sem adivinhar qual campo colidiu.
+    if (failure instanceof Prisma.PrismaClientKnownRequestError && failure.code === 'P2002') {
+      return { error: 'Este endereço (slug) já está em uso por outra personalidade.' };
     }
-
-    // Processar Álbum
-    const existingIds = form.getAll('existingAlbumImageIds').map(String);
-    if (personId) {
-      // Remover imagens que não vieram no payload (se futuramente tivermos botão de remover na UI)
-      const toDelete = await prisma.personAlbumImage.findMany({
-        where: { personId, id: { notIn: existingIds } }
-      });
-      for (const img of toDelete) {
-        await deleteStoredFile(img.url);
-      }
-      if (toDelete.length > 0) {
-        await prisma.personAlbumImage.deleteMany({
-          where: { id: { in: toDelete.map(i => i.id) } }
-        });
-      }
-
-      // Adicionar novas imagens
-      const albumFiles = form.getAll('albumFiles') as File[];
-      const validAlbumFiles = albumFiles.filter(f => f && f.size > 0 && f.size <= MAX_FILE_BYTES);
-      if (validAlbumFiles.length > 0) {
-        const { stored } = await storeFiles(validAlbumFiles);
-        
-        // Posição máxima atual
-        const maxPos = await prisma.personAlbumImage.findFirst({
-          where: { personId },
-          orderBy: { position: 'desc' },
-          select: { position: true }
-        });
-        let nextPos = (maxPos?.position ?? 0) + 1;
-
-        await prisma.personAlbumImage.createMany({
-          data: stored.map(s => ({
-            personId: personId as string,
-            url: s.url,
-            position: nextPos++
-          }))
-        });
-      }
-    }
-  } catch (err: any) {
-    if (err.code === 'P2002') return { error: 'Este slug já está em uso.' };
-    return { error: 'Erro ao salvar. Verifique os campos.' };
+    throw failure;
   }
+
+  /* ── Álbum ── */
+
+  // Remoção explícita, por caixa marcada. A versão anterior apagava tudo que
+  // não viesse no envio, o que transformava qualquer formulário submetido sem
+  // o campo — um erro de marcação, um bloqueio de JavaScript — num apagamento
+  // silencioso do álbum inteiro.
+  const removeAlbum = form.getAll('removerAlbum').map(String).filter(Boolean);
+  if (removeAlbum.length > 0) {
+    const going = await prisma.personAlbumImage.findMany({
+      where: { id: { in: removeAlbum }, personId: saved.id },
+    });
+    await prisma.personAlbumImage.deleteMany({ where: { id: { in: going.map((i) => i.id) } } });
+    await Promise.all(going.map((image) => deleteStoredFile(image.url)));
+  }
+
+  // Legendas das imagens que já estavam lá. O id vai no nome do campo, então
+  // não há lista paralela para desalinhar.
+  const albumCaptions = new Map<string, string | null>();
+  for (const [key, value] of form.entries()) {
+    if (!key.startsWith('albumLegenda:')) continue;
+    albumCaptions.set(key.slice('albumLegenda:'.length), String(value).trim() || null);
+  }
+  await Promise.all(
+    [...albumCaptions].map(([imageId, caption]) =>
+      // `updateMany` com `personId` no filtro: sem o escopo, um envio forjado
+      // reescreveria a legenda do álbum de outra pessoa.
+      prisma.personAlbumImage.updateMany({
+        where: { id: imageId, personId: saved.id },
+        data: { caption },
+      }),
+    ),
+  );
+
+  const albumFiles = form.getAll('albumFiles').filter((e): e is File => e instanceof File);
+  const albumNewCaptions = form.getAll('albumLegendasNovas').map(String);
+  const { stored: albumStored, rejected: albumRejected } = await storeFiles(albumFiles);
+
+  if (albumStored.length > 0) {
+    const last = await prisma.personAlbumImage.findFirst({
+      where: { personId: saved.id },
+      orderBy: { position: 'desc' },
+      select: { position: true },
+    });
+    let position = (last?.position ?? -1) + 1;
+
+    await prisma.personAlbumImage.createMany({
+      data: albumStored.map((file) => ({
+        personId: saved.id,
+        url: file.url,
+        // Pelo índice no lote ENVIADO: um arquivo recusado no meio deslocaria
+        // as legendas seguintes para a imagem errada.
+        caption: albumNewCaptions[file.index]?.trim() || null,
+        position: position++,
+      })),
+    });
+  }
+
+  // Ordem final, do jeito que ficou na tela.
+  const albumOrder = (text(form, 'ordemAlbum') ?? '').split(',').filter(Boolean);
+  if (albumOrder.length > 0) {
+    const present = await prisma.personAlbumImage.findMany({
+      where: { personId: saved.id },
+      orderBy: { position: 'asc' },
+      select: { id: true },
+    });
+    const ids = new Set(present.map((i) => i.id));
+    const ordered = [
+      ...albumOrder.filter((imageId) => ids.has(imageId)),
+      ...present.map((i) => i.id).filter((imageId) => !albumOrder.includes(imageId)),
+    ];
+    await prisma.$transaction(
+      ordered.map((imageId, index) =>
+        prisma.personAlbumImage.update({ where: { id: imageId }, data: { position: index } }),
+      ),
+    );
+  }
+
+  await audit({
+    userId: user.id,
+    action: id ? 'PESSOA_EDITADA' : 'PESSOA_CRIADA',
+    entity: 'Person',
+    entityId: saved.id,
+    before,
+    after: saved,
+  });
 
   revalidatePath('/admin/personalidades');
   revalidatePath('/');
+  revalidatePath(`/p/${saved.slug}`);
+
+  if (albumRejected.length > 0) {
+    const detalhe = albumRejected.map((r) => `${r.fileName} (${r.reason})`).join('; ');
+    redirect(`/admin/personalidades/${saved.id}?recusados=${encodeURIComponent(detalhe)}`);
+  }
+
   redirect('/admin/personalidades?salvo=1');
 }
+
 
 export async function deletePerson(form: FormData) {
   const user = await authorize(CAN_PUBLISH);
@@ -639,5 +768,134 @@ export async function deletePerson(form: FormData) {
 
   revalidatePath('/admin/personalidades');
   revalidatePath('/');
-  redirect('/admin/personalidades?removido=1');
+  redirect('/admin/personalidades?excluido=1');
+}
+
+/* ── Reordenação ──────────────────────────────────────────────────────── */
+
+export async function reorderGroups(orderedIds: string[]) {
+  const user = await authorize(CAN_PUBLISH);
+  if (!user) throw new Error('Não autorizado');
+
+  await prisma.$transaction(
+    orderedIds.map((id, index) =>
+      prisma.group.update({
+        where: { id },
+        data: { position: index },
+      })
+    )
+  );
+
+  revalidatePath('/admin/grupos');
+  revalidatePath('/');
+}
+
+export async function reorderCollections(orderedIds: string[]) {
+  const user = await authorize(CAN_PUBLISH);
+  if (!user) throw new Error('Não autorizado');
+
+  await prisma.$transaction(
+    orderedIds.map((id, index) =>
+      prisma.collection.update({
+        where: { id },
+        data: { position: index },
+      })
+    )
+  );
+
+  revalidatePath('/admin/colecoes');
+  revalidatePath('/');
+}
+
+/**
+ * Ordem dos itens dentro de uma coleção.
+ *
+ * `CollectionOnItem.position` existia desde o início sem nenhuma tela: a ordem
+ * só se definia pela sequência em que o curador marcava as coleções no
+ * formulário do item, o que é o avesso do trabalho — a ordem de uma coleção é
+ * decisão narrativa dela, não do item.
+ */
+export async function reorderCollectionItems(collectionId: string, orderedIds: string[]) {
+  const user = await authorize(CAN_EDIT);
+  if (!user) throw new Error('Não autorizado');
+
+  const collection = await prisma.collection.findUnique({
+    where: { id: collectionId },
+    select: { slug: true },
+  });
+  if (!collection) throw new Error('Coleção não encontrada');
+
+  // O `collectionId` no `where` de cada update é o que impede um envio forjado
+  // de mexer na ordem de outra coleção.
+  await prisma.$transaction(
+    orderedIds.map((itemId, index) =>
+      prisma.collectionOnItem.updateMany({
+        where: { itemId, collectionId },
+        data: { position: index },
+      }),
+    ),
+  );
+
+  await audit({
+    userId: user.id,
+    action: 'COLECAO_ITENS_REORDENADOS',
+    entity: 'Collection',
+    entityId: collectionId,
+    after: { orderedIds },
+  });
+
+  revalidatePath(`/admin/colecoes/${collectionId}`);
+  revalidatePath(`/c/${collection.slug}`);
+  revalidatePath('/');
+}
+
+export async function getCollectionItemsForReorder(collectionId: string) {
+  const user = await authorize(CAN_EDIT);
+  if (!user) throw new Error('Não autorizado');
+
+  const links = await prisma.collectionOnItem.findMany({
+    where: { collectionId },
+    orderBy: { position: 'asc' },
+    include: { item: { select: { id: true, title: true, status: true } } },
+  });
+
+  return links.map((link) => ({
+    id: link.item.id,
+    label: link.item.title,
+    // O estado aparece porque a ordem inclui rascunho, e o curador precisa
+    // saber que aquela linha ainda não é visível para o visitante.
+    subtitle: STATUS_LABEL[link.item.status],
+  }));
+}
+
+export async function getGroupsForReorder() {
+  const user = await authorize(CAN_PUBLISH);
+  if (!user) throw new Error('Não autorizado');
+
+  const groups = await prisma.group.findMany({
+    orderBy: { position: 'asc' },
+    select: { id: true, name: true, slug: true },
+  });
+
+  return groups.map((g) => ({
+    id: g.id,
+    label: g.name,
+    subtitle: `/g/${g.slug}`,
+  }));
+}
+
+export async function getCollectionsForReorder() {
+  const user = await authorize(CAN_PUBLISH);
+  if (!user) throw new Error('Não autorizado');
+
+  const collections = await prisma.collection.findMany({
+    orderBy: [{ group: { position: 'asc' } }, { position: 'asc' }],
+    select: { id: true, title: true, group: { select: { name: true } } },
+  });
+
+  return collections.map((c) => ({
+    id: c.id,
+    label: c.title,
+    subtitle: c.group?.name ?? 'Sem grupo',
+  }));
 }

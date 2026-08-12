@@ -4,21 +4,31 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useFormStatus, createPortal } from 'react-dom';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, FileText, Library, Users, History, User } from 'lucide-react';
+import { LayoutDashboard, FileText, Library, Users, History, User, Home } from 'lucide-react';
 import type { PublishStatus } from '@/generated/prisma';
 import { STATUS_LABEL, STATUS_TOKEN } from '@/lib/acervo';
+import { itemsOfArchive, type Vocabulary } from '@/lib/brand/vocabulary';
 
-const NAV = [
-  { href: '/admin', label: 'Visão geral', icon: LayoutDashboard, exact: true },
-  { href: '/admin/itens', label: 'Itens do acervo', icon: FileText },
-  { href: '/admin/colecoes', label: 'Coleções', icon: Library },
-  { href: '/admin/personalidades', label: 'Personalidades', icon: User },
-  { href: '/admin/grupos', label: 'Grupos', icon: Users },
-  { href: '/admin/historico', label: 'Histórico', icon: History },
-];
+/**
+ * O vocabulário chega por prop porque este é componente cliente: importar
+ * `@config/index` aqui leria `MEMORIA_CLIENT` no navegador, onde a variável
+ * não existe, e toda instalação cairia no cliente padrão sem acusar erro.
+ */
+function navFor(vocabulary: Vocabulary) {
+  return [
+    { href: '/admin', label: 'Visão geral', icon: LayoutDashboard, exact: true },
+    { href: '/admin/home', label: 'Home (Página Inicial)', icon: Home },
+    { href: '/admin/itens', label: itemsOfArchive(vocabulary), icon: FileText },
+    { href: '/admin/colecoes', label: vocabulary.collection.many, icon: Library },
+    { href: '/admin/grupos', label: vocabulary.group.many, icon: Users },
+    { href: '/admin/personalidades', label: vocabulary.person.many, icon: User },
+    { href: '/admin/historico', label: 'Histórico', icon: History },
+  ];
+}
 
-export function AdminNav() {
+export function AdminNav({ vocabulary }: { vocabulary: Vocabulary }) {
   const pathname = usePathname();
+  const NAV = navFor(vocabulary);
 
   return (
     <nav aria-label="Navegação da curadoria" className="border-t border-line-subtle">

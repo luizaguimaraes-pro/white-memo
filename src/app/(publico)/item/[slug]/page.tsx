@@ -59,10 +59,22 @@ export default async function ItemPage({ params }: Props) {
           ) : cover ? (
             <figure className="overflow-hidden rounded-card border border-line-subtle bg-sunken">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={cover.url} alt={item.title} className="w-full object-contain" />
-              {item.rights && (
+              <img
+                src={cover.url}
+                /*
+                  Com legenda visível, o `alt` fica vazio de propósito: a
+                  `figcaption` já está associada à imagem pela `figure`, e
+                  repetir o texto no `alt` faz o leitor de tela anunciar a
+                  mesma frase duas vezes. Sem legenda, o título do item é a
+                  melhor descrição disponível.
+                */
+                alt={cover.caption ? '' : item.title}
+                className="w-full object-contain"
+              />
+              {(cover.caption || item.rights) && (
                 <figcaption className="border-t border-line-subtle px-gutter py-3 text-xs text-ink-muted">
-                  {item.rights}
+                  {cover.caption && <span className="block text-ink-2">{cover.caption}</span>}
+                  {item.rights && <span className="block">{item.rights}</span>}
                 </figcaption>
               )}
             </figure>
@@ -81,13 +93,22 @@ export default async function ItemPage({ params }: Props) {
           {item.files.length > 1 && (
             <div className="mt-4 grid grid-cols-4 gap-3">
               {item.files.map((file) => (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  key={file.id}
-                  src={file.thumbnailUrl ?? file.url}
-                  alt=""
-                  className="aspect-square w-full rounded-sm border border-line-subtle object-cover"
-                />
+                <figure key={file.id} className="flex flex-col gap-1.5">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={file.thumbnailUrl ?? file.url}
+                    // Vazio pelo mesmo motivo da capa: quando há legenda, ela
+                    // é lida pela `figcaption`; quando não há, a miniatura é
+                    // outra vista do mesmo item já descrito acima.
+                    alt=""
+                    className="aspect-square w-full rounded-sm border border-line-subtle object-cover"
+                  />
+                  {file.caption && (
+                    <figcaption className="text-[11px] leading-snug text-ink-muted">
+                      {file.caption}
+                    </figcaption>
+                  )}
+                </figure>
               ))}
             </div>
           )}
@@ -117,7 +138,22 @@ export default async function ItemPage({ params }: Props) {
                 <span className="flex flex-wrap gap-x-2 gap-y-1">
                   {item.people.map((link, index) => (
                     <span key={link.person.id}>
-                      {link.person.name}
+                      {/*
+                        Só quem tem verbete publicado vira link. Apontar para
+                        uma ficha em rascunho levaria o visitante a um 404 e
+                        confirmaria que a pessoa está no acervo antes de a
+                        curadoria ter aprovado.
+                      */}
+                      {link.person.status === 'PUBLICADO' ? (
+                        <Link
+                          href={`/p/${link.person.slug}`}
+                          className="text-link underline-offset-4 hover:underline"
+                        >
+                          {link.person.name}
+                        </Link>
+                      ) : (
+                        link.person.name
+                      )}
                       {index < item.people.length - 1 && ','}
                     </span>
                   ))}
@@ -142,6 +178,24 @@ export default async function ItemPage({ params }: Props) {
             )}
 
             {item.rights && <Row label="Direitos autorais">{item.rights}</Row>}
+
+            {/*
+              Data em que o item entrou no acervo público — não se confunde com
+              a datação histórica lá em cima, que é quando o documento foi
+              produzido. Um pesquisador que volta ao acervo precisa saber o que
+              é novidade desde a última visita.
+            */}
+            {item.publishedAt && (
+              <Row label="Publicado em">
+                <time dateTime={item.publishedAt.toISOString()}>
+                  {item.publishedAt.toLocaleDateString('pt-BR', {
+                    day: '2-digit',
+                    month: 'long',
+                    year: 'numeric',
+                  })}
+                </time>
+              </Row>
+            )}
           </dl>
 
           {config.features.downloads && cover && (

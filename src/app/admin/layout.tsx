@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { config } from '@config/index';
+import { config, vocabulary } from '@config/index';
 import { requireUser, ROLE_LABEL } from '@/lib/auth';
 import { logout } from '@/app/entrar/actions';
 import { Logo } from '@/components/logo';
@@ -57,7 +57,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </div>
         </div>
 
-        <AdminNav />
+        <AdminNav vocabulary={vocabulary} />
       </header>
 
       <main className="flex-1 bg-page">{children}</main>

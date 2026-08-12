@@ -96,6 +96,54 @@ export interface FormConfig {
   borderWeight: BorderWeight;
 }
 
+/**
+ * Termo do vocabulário da instituição.
+ *
+ * O gênero não é enfeite: o sistema escreve "Coleção salva" e "Grupo salvo".
+ * Guardar só a palavra faria um cliente que renomeia "Coleção" para "Fundo"
+ * ler "Fundo salva" em toda confirmação. Com o gênero, a concordância é
+ * derivada — ver `agree` e `article` em `src/lib/brand/vocabulary.ts`.
+ */
+export interface Term {
+  /** Singular. Ex.: "Coleção", "Fundo", "Exposição". */
+  one: string;
+  /** Plural. Não é derivado: "Fundo"→"Fundos", mas "Papel"→"Papéis". */
+  many: string;
+  gender: 'f' | 'm';
+}
+
+/**
+ * Como a instituição chama as próprias coisas.
+ *
+ * É a peça que separa "produto white label" de "nosso sistema com a logo do
+ * cliente". Um arquivo público diz Fundo e Série; um museu diz Exposição e
+ * Obra; uma fundação diz Coleção e Item. Entregar "Agrupamentos" a um arquivo
+ * público é entregar o sistema de outra instituição — a estrutura serve, mas
+ * o vocabulário denuncia que o produto foi feito para outro comprador.
+ *
+ * Só o rótulo muda. Rota, tabela e modelo continuam os mesmos: `/g/[slug]`
+ * serve tanto Fundo quanto Exposição. Renomear no banco seria migração por
+ * cliente, que é exatamente o fork que este produto não pode ter.
+ *
+ * Tudo é opcional — o que faltar cai no padrão de `DEFAULT_VOCABULARY`.
+ */
+export interface VocabularyConfig {
+  /** Nível de cima da taxonomia. Padrão: Grupo/Grupos. */
+  group?: Term;
+  /** O conjunto curado que o visitante navega. Padrão: Coleção/Coleções. */
+  collection?: Term;
+  /** A peça individual do acervo. Padrão: Item/Itens. */
+  item?: Term;
+  /** Pessoa com verbete próprio. Padrão: Personalidade/Personalidades. */
+  person?: Term;
+  /**
+   * O conjunto todo. Padrão: acervo. É `Term` e não texto simples porque o
+   * sistema escreve "Itens do acervo" — com "coleção digital" a contração
+   * muda para "da", e só o gênero informa isso.
+   */
+  archive?: Term;
+}
+
 /** Item de navegação. Aponta para taxonomia do banco, nunca para rota fixa. */
 export interface NavItem {
   label: string;
@@ -105,15 +153,97 @@ export interface NavItem {
   external?: boolean;
 }
 
-export type HomeSection =
+/** Cartão de destaque escrito à mão na configuração, sem passar pelo banco. */
+export interface HighlightCard {
+  title: string;
+  description?: string;
+  /** Destino livre: grupo, coleção, busca filtrada, galeria ou URL externa. */
+  href: string;
+  image?: ImageRef;
+  external?: boolean;
+}
+
+/**
+ * Campos comuns a toda seção da home.
+ *
+ * Separados do corpo porque valem para qualquer tipo: uma faixa de vídeos e um
+ * bloco de texto precisam igualmente de âncora e de fundo.
+ */
+export interface HomeSectionBase {
+  /**
+   * Âncora da seção (`id` no HTML). É o que permite um item de navegação
+   * apontar para `#videos` em vez de exigir uma página nova só para existir
+   * no menu.
+   */
+  id?: string;
+  /**
+   * Fundo da faixa. `muted` separa a seção das vizinhas sem inventar cor —
+   * usa a superfície rebaixada do tema, então continua válido em qualquer marca.
+   */
+  tone?: 'page' | 'muted';
+  /** Alinhamento do cabeçalho da seção. O corpo segue o eixo de leitura. */
+  align?: 'left' | 'center';
+}
+
+export type HomeSectionBody =
   | { type: 'hero'; title?: string; subtitle?: string; image?: ImageRef; cta?: { label: string; href: string } }
+  /**
+   * Imagem institucional de largura total — a peça que a comunicação do cliente
+   * troca por campanha. Fica na configuração, e não no banco, porque não é
+   * acervo: é material de divulgação com data para sair.
+   */
+  | { type: 'banner'; image: ImageRef; href?: string; external?: boolean }
   | { type: 'intro'; title?: string; body: string }
   | { type: 'search'; placeholder?: string }
-  | { type: 'featured-collections'; title: string; slugs?: string[]; limit?: number }
-  | { type: 'group-showcase'; title: string; groupSlug: string; limit?: number }
+  /** Só título e subtítulo — abre um bloco temático composto de várias seções. */
+  | { type: 'section-title'; title: string; subtitle?: string }
+  /**
+   * Destaques com destino livre. Diferente de `featured-collections`, que só
+   * aponta para coleções: aqui um cartão pode levar a um grupo, a uma busca
+   * filtrada ou a um site externo — que é como a home de um centro de memória
+   * costuma abrir.
+   */
+  | { type: 'highlights'; title?: string; description?: string; columns?: 3 | 4 | 5; cards: HighlightCard[] }
+  | {
+      type: 'featured-collections';
+      title: string;
+      description?: string;
+      slugs?: string[];
+      limit?: number;
+      display?: 'grid' | 'carousel';
+      columns?: 2 | 3 | 4;
+    }
+  | {
+      type: 'group-showcase';
+      title: string;
+      description?: string;
+      groupSlug: string;
+      limit?: number;
+      display?: 'grid' | 'carousel';
+      columns?: 2 | 3 | 4;
+    }
+  /**
+   * Uma faixa por coleção do grupo, com os itens em carrossel. É a forma de
+   * apresentar acervo audiovisual: o visitante percorre "Campanhas" inteiro
+   * sem abrir uma página por coleção.
+   */
+  | {
+      type: 'collection-rows';
+      title?: string;
+      description?: string;
+      groupSlug: string;
+      /** Quantas coleções (faixas) exibir. */
+      limit?: number;
+      /** Quantos itens carregar por faixa. */
+      itemsPerRow?: number;
+      /** Botão ao pé do bloco — normalmente leva ao grupo completo. */
+      more?: { label: string; href: string };
+    }
   | { type: 'recent-items'; title: string; limit?: number }
   | { type: 'timeline'; title: string; groupSlug: string }
   | { type: 'rich-text'; title?: string; body: string };
+
+export type HomeSection = HomeSectionBase & HomeSectionBody;
 
 export interface AiConfig {
   enabled: boolean;
@@ -154,6 +284,8 @@ export interface MemoriaConfig {
   form: FormConfig;
   motion: MotionIntensity;
   navigation: NavItem[];
+  /** Como a instituição nomeia a taxonomia. Ausente = vocabulário padrão. */
+  vocabulary?: VocabularyConfig;
   home: HomeSection[];
   ai: AiConfig;
   contact: ContactConfig;

@@ -14,7 +14,7 @@ import {
 } from '@/components/admin/ui';
 import { CoverField } from '@/components/admin/cover-field';
 import { FileDrop } from '@/components/admin/file-drop';
-import Image from 'next/image';
+import { MediaList } from '@/components/admin/media-list';
 
 export interface PersonFormData {
   id?: string;
@@ -27,7 +27,7 @@ export interface PersonFormData {
   featured?: boolean;
   status?: string;
   coverUrl?: string | null;
-  albumImages?: { id: string; url: string; caption: string | null }[];
+  albumImages?: Array<{ id: string; url: string; caption: string | null }>;
 }
 
 export function PersonForm({
@@ -80,24 +80,32 @@ export function PersonForm({
           />
         </Fieldset>
         
-        <Fieldset legend="Álbum Pessoal (Fotos)">
-          <div className="flex flex-col gap-4">
-            <p className="text-sm text-ink-2">
-              Selecione os arquivos para o álbum fotográfico dessa personalidade.
-            </p>
-            <FileDrop name="albumFiles" accept={accept} maxBytes={maxBytes} />
-            
-            {person.albumImages && person.albumImages.length > 0 && (
-              <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
-                {person.albumImages.map((img) => (
-                  <div key={img.id} className="relative aspect-square overflow-hidden rounded-md border border-line-subtle bg-raised">
-                    <Image src={img.url} alt="Foto do álbum" fill className="object-cover" />
-                    <input type="hidden" name="existingAlbumImageIds" value={img.id} />
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+        <Fieldset
+          legend="Álbum pessoal"
+          description="Arraste para ordenar. A legenda aparece sob cada foto no verbete público."
+        >
+          <MediaList
+            items={(person.albumImages ?? []).map((image) => ({
+              id: image.id,
+              url: image.url,
+              thumbnailUrl: image.url,
+              fileName: 'Foto do álbum',
+              mimeType: 'image/*',
+              sizeBytes: null,
+              caption: image.caption,
+            }))}
+            orderName="ordemAlbum"
+            captionPrefix="albumLegenda:"
+            removeName="removerAlbum"
+            captionPlaceholder="Legenda (opcional) — ex.: no gabinete, 1962"
+          />
+
+          <FileDrop
+            name="albumFiles"
+            accept={accept}
+            maxBytes={maxBytes}
+            captionName="albumLegendasNovas"
+          />
         </Fieldset>
       </div>
 

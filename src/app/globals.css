@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@plugin "@tailwindcss/typography";
 
 /*
  * Ponte entre os tokens do tema e as utilitárias do Tailwind.
@@ -165,6 +166,19 @@
     .container-memo {
       padding-inline: 2rem;
     }
+  }
+
+  /*
+   * Faixa rolável na horizontal, sem barra à vista: o controle é a seta e o
+   * gesto, e a barra nativa no meio dos cartões lê como defeito. Usada pelo
+   * carrossel da home e pelas navegações que rolam no telefone.
+   */
+  .carousel-track {
+    scrollbar-width: none;
+  }
+
+  .carousel-track::-webkit-scrollbar {
+    display: none;
   }
 
   /* Corpo de texto longo: largura controlada pela skin, por legibilidade. */
