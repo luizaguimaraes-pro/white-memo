@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import {
   DndContext,
   closestCenter,
@@ -46,6 +46,8 @@ export interface StoredMedia {
   caption: string | null;
 }
 
+const emptySubscribe = () => () => {};
+
 export function MediaList({
   items,
   orderName,
@@ -66,6 +68,11 @@ export function MediaList({
   captionPlaceholder?: string;
 }) {
   const [ordered, setOrdered] = useState(items);
+  const isMounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -90,23 +97,41 @@ export function MediaList({
     <>
       <input type="hidden" name={orderName} value={ordered.map((m) => m.id).join(',')} />
 
-      <DndContext id={orderName} sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-        <SortableContext items={ordered.map((m) => m.id)} strategy={verticalListSortingStrategy}>
-          <ul className="mb-4 flex flex-col gap-2">
-            {ordered.map((media, index) => (
-              <Row
-                key={media.id}
-                media={media}
-                isFirst={index === 0}
-                captionPrefix={captionPrefix}
-                removeName={removeName}
-                coverName={ordered.length > 1 ? coverName : undefined}
-                captionPlaceholder={captionPlaceholder}
-              />
-            ))}
-          </ul>
-        </SortableContext>
-      </DndContext>
+      {isMounted ? (
+        <DndContext id={orderName} sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+          <SortableContext items={ordered.map((m) => m.id)} strategy={verticalListSortingStrategy}>
+            <ul className="mb-4 flex flex-col gap-2">
+              {ordered.map((media, index) => (
+                <Row
+                  key={media.id}
+                  media={media}
+                  isFirst={index === 0}
+                  captionPrefix={captionPrefix}
+                  removeName={removeName}
+                  coverName={ordered.length > 1 ? coverName : undefined}
+                  captionPlaceholder={captionPlaceholder}
+                />
+              ))}
+            </ul>
+          </SortableContext>
+        </DndContext>
+      ) : (
+        <ul className="mb-4 flex flex-col gap-2">
+          {ordered.map((media) => (
+            <li
+              key={media.id}
+              className="flex flex-col gap-2 rounded-sm border border-line-subtle bg-page p-3"
+            >
+              <div className="flex items-center gap-3">
+                <span className="text-ink-muted">
+                  <GripVertical size={20} />
+                </span>
+                <span className="text-sm font-medium text-ink truncate">{media.fileName}</span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
     </>
   );
 }
