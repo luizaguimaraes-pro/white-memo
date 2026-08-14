@@ -81,7 +81,7 @@ export function CollectionForm({
       <form
         ref={formRef}
         action={action}
-        className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
+        className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-3"
       >
         {collection.id && <input type="hidden" name="id" value={collection.id} />}
 
@@ -93,7 +93,7 @@ export function CollectionForm({
           digitação do rascunho automático.
         */}
         <Fragment key={draft.version}>
-          <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-6 lg:col-span-2">
             <Fieldset legend="Identificação">
               <Field
                 label="Título"

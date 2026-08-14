@@ -101,11 +101,11 @@ export function CoverField({
           setDragging(false);
           void choose(event.dataTransfer.files?.[0]);
         }}
-        className={`flex items-start gap-4 rounded-card border-2 border-dashed p-4 transition-colors ${
+        className={`flex flex-col sm:flex-row items-start sm:items-center gap-4 rounded-card border-2 border-dashed p-4 transition-colors ${
           dragging ? 'border-focus bg-brand-soft' : 'border-line bg-page'
         }`}
       >
-        <div className="relative grid aspect-[4/3] w-32 shrink-0 place-items-center overflow-hidden rounded-sm border border-line-subtle bg-sunken">
+        <div className="relative grid aspect-[4/3] w-full sm:w-32 shrink-0 place-items-center overflow-hidden rounded-sm border border-line-subtle bg-sunken">
           {showing ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={showing} alt="" className="size-full object-cover" />
@@ -128,7 +128,7 @@ export function CoverField({
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
-              className="text-link underline underline-offset-4"
+              className="text-link underline underline-offset-4 hover:opacity-80"
             >
               escolha do computador
             </button>
@@ -146,21 +146,25 @@ export function CoverField({
           />
 
           {file ? (
-            <p className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
-              <span className="min-w-0 truncate font-medium text-ink-2">{file.name}</span>
-              <span className="tabular-nums">{formatBytes(file.size)}</span>
-              <button
-                type="button"
-                onClick={() => {
-                  write(inputRef.current, null);
-                  setFile(null);
-                  setNote(null);
-                }}
-                className="rounded-sm px-1.5 py-0.5 font-semibold text-danger-ink hover:bg-danger"
-              >
-                Descartar
-              </button>
-            </p>
+            <div className="flex flex-col gap-1.5 rounded-sm border border-line-subtle bg-sunken/40 p-2.5">
+              <span className="break-all text-xs font-medium text-ink-2" title={file.name}>
+                {file.name}
+              </span>
+              <div className="flex items-center gap-3 text-xs text-ink-muted">
+                <span className="tabular-nums font-mono text-[11px]">{formatBytes(file.size)}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    write(inputRef.current, null);
+                    setFile(null);
+                    setNote(null);
+                  }}
+                  className="font-semibold text-danger-ink hover:underline"
+                >
+                  Descartar
+                </button>
+              </div>
+            </div>
           ) : (
             <p className="text-xs text-ink-muted">
               JPEG, PNG, WebP ou HEIC · até {Math.round(maxBytes / 1024 / 1024)} MB. Enviar uma nova
