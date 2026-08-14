@@ -134,7 +134,7 @@ export function CollectionForm({
 
             <Fieldset
               legend="Personalidades"
-              description="A quem este conjunto se refere. Uma coleção de correspondência costuma ter duas."
+              description="A quem este conjunto se refere."
             >
               <PersonPicker
                 people={people}
