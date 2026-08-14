@@ -768,13 +768,15 @@ export async function deletePerson(form: FormData) {
   });
   if (!before) redirect('/admin/personalidades');
 
+  // Limpar os arquivos de armazenamento (MinIO / S3 e local) antes de deletar do banco
+  const filesToDelete = [
+    ...(before.coverUrl ? [before.coverUrl] : []),
+    ...before.albumImages.map((img) => img.url),
+  ];
+
+  await Promise.allSettled(filesToDelete.map((url) => deleteStoredFile(url)));
+
   await prisma.person.delete({ where: { id } });
-  
-  // Limpar os arquivos de armazenamento
-  if (before.coverUrl) await deleteStoredFile(before.coverUrl);
-  for (const img of before.albumImages) {
-    await deleteStoredFile(img.url);
-  }
 
   await audit({ userId: user.id, action: 'PESSOA_EXCLUIDA', entity: 'Person', entityId: id });
 
