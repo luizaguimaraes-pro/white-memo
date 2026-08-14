@@ -9845,10 +9845,12 @@ export namespace Prisma {
   }
 
   export type PersonAlbumImageAvgAggregateOutputType = {
+    sizeBytes: number | null
     position: number | null
   }
 
   export type PersonAlbumImageSumAggregateOutputType = {
+    sizeBytes: number | null
     position: number | null
   }
 
@@ -9856,6 +9858,11 @@ export namespace Prisma {
     id: string | null
     personId: string | null
     url: string | null
+    fileName: string | null
+    originalName: string | null
+    mimeType: string | null
+    sizeBytes: number | null
+    checksum: string | null
     caption: string | null
     position: number | null
     createdAt: Date | null
@@ -9865,6 +9872,11 @@ export namespace Prisma {
     id: string | null
     personId: string | null
     url: string | null
+    fileName: string | null
+    originalName: string | null
+    mimeType: string | null
+    sizeBytes: number | null
+    checksum: string | null
     caption: string | null
     position: number | null
     createdAt: Date | null
@@ -9874,6 +9886,11 @@ export namespace Prisma {
     id: number
     personId: number
     url: number
+    fileName: number
+    originalName: number
+    mimeType: number
+    sizeBytes: number
+    checksum: number
     caption: number
     position: number
     createdAt: number
@@ -9882,10 +9899,12 @@ export namespace Prisma {
 
 
   export type PersonAlbumImageAvgAggregateInputType = {
+    sizeBytes?: true
     position?: true
   }
 
   export type PersonAlbumImageSumAggregateInputType = {
+    sizeBytes?: true
     position?: true
   }
 
@@ -9893,6 +9912,11 @@ export namespace Prisma {
     id?: true
     personId?: true
     url?: true
+    fileName?: true
+    originalName?: true
+    mimeType?: true
+    sizeBytes?: true
+    checksum?: true
     caption?: true
     position?: true
     createdAt?: true
@@ -9902,6 +9926,11 @@ export namespace Prisma {
     id?: true
     personId?: true
     url?: true
+    fileName?: true
+    originalName?: true
+    mimeType?: true
+    sizeBytes?: true
+    checksum?: true
     caption?: true
     position?: true
     createdAt?: true
@@ -9911,6 +9940,11 @@ export namespace Prisma {
     id?: true
     personId?: true
     url?: true
+    fileName?: true
+    originalName?: true
+    mimeType?: true
+    sizeBytes?: true
+    checksum?: true
     caption?: true
     position?: true
     createdAt?: true
@@ -10007,6 +10041,11 @@ export namespace Prisma {
     id: string
     personId: string
     url: string
+    fileName: string | null
+    originalName: string | null
+    mimeType: string | null
+    sizeBytes: number | null
+    checksum: string | null
     caption: string | null
     position: number
     createdAt: Date
@@ -10035,6 +10074,11 @@ export namespace Prisma {
     id?: boolean
     personId?: boolean
     url?: boolean
+    fileName?: boolean
+    originalName?: boolean
+    mimeType?: boolean
+    sizeBytes?: boolean
+    checksum?: boolean
     caption?: boolean
     position?: boolean
     createdAt?: boolean
@@ -10045,6 +10089,11 @@ export namespace Prisma {
     id?: boolean
     personId?: boolean
     url?: boolean
+    fileName?: boolean
+    originalName?: boolean
+    mimeType?: boolean
+    sizeBytes?: boolean
+    checksum?: boolean
     caption?: boolean
     position?: boolean
     createdAt?: boolean
@@ -10055,6 +10104,11 @@ export namespace Prisma {
     id?: boolean
     personId?: boolean
     url?: boolean
+    fileName?: boolean
+    originalName?: boolean
+    mimeType?: boolean
+    sizeBytes?: boolean
+    checksum?: boolean
     caption?: boolean
     position?: boolean
     createdAt?: boolean
@@ -10065,12 +10119,17 @@ export namespace Prisma {
     id?: boolean
     personId?: boolean
     url?: boolean
+    fileName?: boolean
+    originalName?: boolean
+    mimeType?: boolean
+    sizeBytes?: boolean
+    checksum?: boolean
     caption?: boolean
     position?: boolean
     createdAt?: boolean
   }
 
-  export type PersonAlbumImageOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "personId" | "url" | "caption" | "position" | "createdAt", ExtArgs["result"]["personAlbumImage"]>
+  export type PersonAlbumImageOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "personId" | "url" | "fileName" | "originalName" | "mimeType" | "sizeBytes" | "checksum" | "caption" | "position" | "createdAt", ExtArgs["result"]["personAlbumImage"]>
   export type PersonAlbumImageInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     person?: boolean | PersonDefaultArgs<ExtArgs>
   }
@@ -10090,6 +10149,11 @@ export namespace Prisma {
       id: string
       personId: string
       url: string
+      fileName: string | null
+      originalName: string | null
+      mimeType: string | null
+      sizeBytes: number | null
+      checksum: string | null
       caption: string | null
       position: number
       createdAt: Date
@@ -10520,6 +10584,11 @@ export namespace Prisma {
     readonly id: FieldRef<"PersonAlbumImage", 'String'>
     readonly personId: FieldRef<"PersonAlbumImage", 'String'>
     readonly url: FieldRef<"PersonAlbumImage", 'String'>
+    readonly fileName: FieldRef<"PersonAlbumImage", 'String'>
+    readonly originalName: FieldRef<"PersonAlbumImage", 'String'>
+    readonly mimeType: FieldRef<"PersonAlbumImage", 'String'>
+    readonly sizeBytes: FieldRef<"PersonAlbumImage", 'Int'>
+    readonly checksum: FieldRef<"PersonAlbumImage", 'String'>
     readonly caption: FieldRef<"PersonAlbumImage", 'String'>
     readonly position: FieldRef<"PersonAlbumImage", 'Int'>
     readonly createdAt: FieldRef<"PersonAlbumImage", 'DateTime'>
@@ -13063,8 +13132,10 @@ export namespace Prisma {
     itemId: string | null
     url: string | null
     fileName: string | null
+    originalName: string | null
     mimeType: string | null
     sizeBytes: number | null
+    checksum: string | null
     position: number | null
     caption: string | null
     thumbnailUrl: string | null
@@ -13076,8 +13147,10 @@ export namespace Prisma {
     itemId: string | null
     url: string | null
     fileName: string | null
+    originalName: string | null
     mimeType: string | null
     sizeBytes: number | null
+    checksum: string | null
     position: number | null
     caption: string | null
     thumbnailUrl: string | null
@@ -13089,8 +13162,10 @@ export namespace Prisma {
     itemId: number
     url: number
     fileName: number
+    originalName: number
     mimeType: number
     sizeBytes: number
+    checksum: number
     position: number
     caption: number
     thumbnailUrl: number
@@ -13114,8 +13189,10 @@ export namespace Prisma {
     itemId?: true
     url?: true
     fileName?: true
+    originalName?: true
     mimeType?: true
     sizeBytes?: true
+    checksum?: true
     position?: true
     caption?: true
     thumbnailUrl?: true
@@ -13127,8 +13204,10 @@ export namespace Prisma {
     itemId?: true
     url?: true
     fileName?: true
+    originalName?: true
     mimeType?: true
     sizeBytes?: true
+    checksum?: true
     position?: true
     caption?: true
     thumbnailUrl?: true
@@ -13140,8 +13219,10 @@ export namespace Prisma {
     itemId?: true
     url?: true
     fileName?: true
+    originalName?: true
     mimeType?: true
     sizeBytes?: true
+    checksum?: true
     position?: true
     caption?: true
     thumbnailUrl?: true
@@ -13240,8 +13321,10 @@ export namespace Prisma {
     itemId: string
     url: string
     fileName: string
+    originalName: string | null
     mimeType: string
     sizeBytes: number | null
+    checksum: string | null
     position: number
     caption: string | null
     thumbnailUrl: string | null
@@ -13272,8 +13355,10 @@ export namespace Prisma {
     itemId?: boolean
     url?: boolean
     fileName?: boolean
+    originalName?: boolean
     mimeType?: boolean
     sizeBytes?: boolean
+    checksum?: boolean
     position?: boolean
     caption?: boolean
     thumbnailUrl?: boolean
@@ -13286,8 +13371,10 @@ export namespace Prisma {
     itemId?: boolean
     url?: boolean
     fileName?: boolean
+    originalName?: boolean
     mimeType?: boolean
     sizeBytes?: boolean
+    checksum?: boolean
     position?: boolean
     caption?: boolean
     thumbnailUrl?: boolean
@@ -13300,8 +13387,10 @@ export namespace Prisma {
     itemId?: boolean
     url?: boolean
     fileName?: boolean
+    originalName?: boolean
     mimeType?: boolean
     sizeBytes?: boolean
+    checksum?: boolean
     position?: boolean
     caption?: boolean
     thumbnailUrl?: boolean
@@ -13314,15 +13403,17 @@ export namespace Prisma {
     itemId?: boolean
     url?: boolean
     fileName?: boolean
+    originalName?: boolean
     mimeType?: boolean
     sizeBytes?: boolean
+    checksum?: boolean
     position?: boolean
     caption?: boolean
     thumbnailUrl?: boolean
     createdAt?: boolean
   }
 
-  export type MediaFileOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "itemId" | "url" | "fileName" | "mimeType" | "sizeBytes" | "position" | "caption" | "thumbnailUrl" | "createdAt", ExtArgs["result"]["mediaFile"]>
+  export type MediaFileOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "itemId" | "url" | "fileName" | "originalName" | "mimeType" | "sizeBytes" | "checksum" | "position" | "caption" | "thumbnailUrl" | "createdAt", ExtArgs["result"]["mediaFile"]>
   export type MediaFileInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     item?: boolean | ItemDefaultArgs<ExtArgs>
   }
@@ -13343,29 +13434,19 @@ export namespace Prisma {
       itemId: string
       url: string
       fileName: string
+      originalName: string | null
       mimeType: string
       sizeBytes: number | null
+      checksum: string | null
       position: number
       /**
-       * Legenda da peça, escrita pelo curador. É de cada arquivo, e não do item:
-       * um item com trinta digitalizações precisa dizer "verso da folha 3" numa
-       * e "carimbo do cartório" noutra — a descrição do item não tem onde pôr
-       * isso, e sem legenda a galeria vira uma pilha de imagens sem referência.
+       * Legenda da peça, escrita pelo curador.
        */
       caption: string | null
       /**
-       * Miniatura da peça. Hoje é a própria imagem; existe como campo separado
-       * para um dia apontar para uma versão reduzida sem mexer em quem lê.
+       * Miniatura da peça.
        */
       thumbnailUrl: string | null
-      /**
-       * 
-       * Havia aqui `ocrText`, `width`, `height` e `duration`, removidos em
-       * 11/08/2026: nenhum era escrito por nada, porque o processamento de mídia
-       * que os preencheria nunca existiu. Coluna que só um pipeline futuro
-       * preencheria é peso morto que engana quem lê o schema. Voltam junto com o
-       * pipeline, não antes.
-       */
       createdAt: Date
     }, ExtArgs["result"]["mediaFile"]>
     composites: {}
@@ -13795,8 +13876,10 @@ export namespace Prisma {
     readonly itemId: FieldRef<"MediaFile", 'String'>
     readonly url: FieldRef<"MediaFile", 'String'>
     readonly fileName: FieldRef<"MediaFile", 'String'>
+    readonly originalName: FieldRef<"MediaFile", 'String'>
     readonly mimeType: FieldRef<"MediaFile", 'String'>
     readonly sizeBytes: FieldRef<"MediaFile", 'Int'>
+    readonly checksum: FieldRef<"MediaFile", 'String'>
     readonly position: FieldRef<"MediaFile", 'Int'>
     readonly caption: FieldRef<"MediaFile", 'String'>
     readonly thumbnailUrl: FieldRef<"MediaFile", 'String'>
@@ -19618,6 +19701,11 @@ export namespace Prisma {
     id: 'id',
     personId: 'personId',
     url: 'url',
+    fileName: 'fileName',
+    originalName: 'originalName',
+    mimeType: 'mimeType',
+    sizeBytes: 'sizeBytes',
+    checksum: 'checksum',
     caption: 'caption',
     position: 'position',
     createdAt: 'createdAt'
@@ -19649,8 +19737,10 @@ export namespace Prisma {
     itemId: 'itemId',
     url: 'url',
     fileName: 'fileName',
+    originalName: 'originalName',
     mimeType: 'mimeType',
     sizeBytes: 'sizeBytes',
+    checksum: 'checksum',
     position: 'position',
     caption: 'caption',
     thumbnailUrl: 'thumbnailUrl',
@@ -20459,6 +20549,11 @@ export namespace Prisma {
     id?: StringFilter<"PersonAlbumImage"> | string
     personId?: StringFilter<"PersonAlbumImage"> | string
     url?: StringFilter<"PersonAlbumImage"> | string
+    fileName?: StringNullableFilter<"PersonAlbumImage"> | string | null
+    originalName?: StringNullableFilter<"PersonAlbumImage"> | string | null
+    mimeType?: StringNullableFilter<"PersonAlbumImage"> | string | null
+    sizeBytes?: IntNullableFilter<"PersonAlbumImage"> | number | null
+    checksum?: StringNullableFilter<"PersonAlbumImage"> | string | null
     caption?: StringNullableFilter<"PersonAlbumImage"> | string | null
     position?: IntFilter<"PersonAlbumImage"> | number
     createdAt?: DateTimeFilter<"PersonAlbumImage"> | Date | string
@@ -20469,6 +20564,11 @@ export namespace Prisma {
     id?: SortOrder
     personId?: SortOrder
     url?: SortOrder
+    fileName?: SortOrderInput | SortOrder
+    originalName?: SortOrderInput | SortOrder
+    mimeType?: SortOrderInput | SortOrder
+    sizeBytes?: SortOrderInput | SortOrder
+    checksum?: SortOrderInput | SortOrder
     caption?: SortOrderInput | SortOrder
     position?: SortOrder
     createdAt?: SortOrder
@@ -20482,6 +20582,11 @@ export namespace Prisma {
     NOT?: PersonAlbumImageWhereInput | PersonAlbumImageWhereInput[]
     personId?: StringFilter<"PersonAlbumImage"> | string
     url?: StringFilter<"PersonAlbumImage"> | string
+    fileName?: StringNullableFilter<"PersonAlbumImage"> | string | null
+    originalName?: StringNullableFilter<"PersonAlbumImage"> | string | null
+    mimeType?: StringNullableFilter<"PersonAlbumImage"> | string | null
+    sizeBytes?: IntNullableFilter<"PersonAlbumImage"> | number | null
+    checksum?: StringNullableFilter<"PersonAlbumImage"> | string | null
     caption?: StringNullableFilter<"PersonAlbumImage"> | string | null
     position?: IntFilter<"PersonAlbumImage"> | number
     createdAt?: DateTimeFilter<"PersonAlbumImage"> | Date | string
@@ -20492,6 +20597,11 @@ export namespace Prisma {
     id?: SortOrder
     personId?: SortOrder
     url?: SortOrder
+    fileName?: SortOrderInput | SortOrder
+    originalName?: SortOrderInput | SortOrder
+    mimeType?: SortOrderInput | SortOrder
+    sizeBytes?: SortOrderInput | SortOrder
+    checksum?: SortOrderInput | SortOrder
     caption?: SortOrderInput | SortOrder
     position?: SortOrder
     createdAt?: SortOrder
@@ -20509,6 +20619,11 @@ export namespace Prisma {
     id?: StringWithAggregatesFilter<"PersonAlbumImage"> | string
     personId?: StringWithAggregatesFilter<"PersonAlbumImage"> | string
     url?: StringWithAggregatesFilter<"PersonAlbumImage"> | string
+    fileName?: StringNullableWithAggregatesFilter<"PersonAlbumImage"> | string | null
+    originalName?: StringNullableWithAggregatesFilter<"PersonAlbumImage"> | string | null
+    mimeType?: StringNullableWithAggregatesFilter<"PersonAlbumImage"> | string | null
+    sizeBytes?: IntNullableWithAggregatesFilter<"PersonAlbumImage"> | number | null
+    checksum?: StringNullableWithAggregatesFilter<"PersonAlbumImage"> | string | null
     caption?: StringNullableWithAggregatesFilter<"PersonAlbumImage"> | string | null
     position?: IntWithAggregatesFilter<"PersonAlbumImage"> | number
     createdAt?: DateTimeWithAggregatesFilter<"PersonAlbumImage"> | Date | string
@@ -20616,8 +20731,10 @@ export namespace Prisma {
     itemId?: StringFilter<"MediaFile"> | string
     url?: StringFilter<"MediaFile"> | string
     fileName?: StringFilter<"MediaFile"> | string
+    originalName?: StringNullableFilter<"MediaFile"> | string | null
     mimeType?: StringFilter<"MediaFile"> | string
     sizeBytes?: IntNullableFilter<"MediaFile"> | number | null
+    checksum?: StringNullableFilter<"MediaFile"> | string | null
     position?: IntFilter<"MediaFile"> | number
     caption?: StringNullableFilter<"MediaFile"> | string | null
     thumbnailUrl?: StringNullableFilter<"MediaFile"> | string | null
@@ -20630,8 +20747,10 @@ export namespace Prisma {
     itemId?: SortOrder
     url?: SortOrder
     fileName?: SortOrder
+    originalName?: SortOrderInput | SortOrder
     mimeType?: SortOrder
     sizeBytes?: SortOrderInput | SortOrder
+    checksum?: SortOrderInput | SortOrder
     position?: SortOrder
     caption?: SortOrderInput | SortOrder
     thumbnailUrl?: SortOrderInput | SortOrder
@@ -20647,8 +20766,10 @@ export namespace Prisma {
     itemId?: StringFilter<"MediaFile"> | string
     url?: StringFilter<"MediaFile"> | string
     fileName?: StringFilter<"MediaFile"> | string
+    originalName?: StringNullableFilter<"MediaFile"> | string | null
     mimeType?: StringFilter<"MediaFile"> | string
     sizeBytes?: IntNullableFilter<"MediaFile"> | number | null
+    checksum?: StringNullableFilter<"MediaFile"> | string | null
     position?: IntFilter<"MediaFile"> | number
     caption?: StringNullableFilter<"MediaFile"> | string | null
     thumbnailUrl?: StringNullableFilter<"MediaFile"> | string | null
@@ -20661,8 +20782,10 @@ export namespace Prisma {
     itemId?: SortOrder
     url?: SortOrder
     fileName?: SortOrder
+    originalName?: SortOrderInput | SortOrder
     mimeType?: SortOrder
     sizeBytes?: SortOrderInput | SortOrder
+    checksum?: SortOrderInput | SortOrder
     position?: SortOrder
     caption?: SortOrderInput | SortOrder
     thumbnailUrl?: SortOrderInput | SortOrder
@@ -20682,8 +20805,10 @@ export namespace Prisma {
     itemId?: StringWithAggregatesFilter<"MediaFile"> | string
     url?: StringWithAggregatesFilter<"MediaFile"> | string
     fileName?: StringWithAggregatesFilter<"MediaFile"> | string
+    originalName?: StringNullableWithAggregatesFilter<"MediaFile"> | string | null
     mimeType?: StringWithAggregatesFilter<"MediaFile"> | string
     sizeBytes?: IntNullableWithAggregatesFilter<"MediaFile"> | number | null
+    checksum?: StringNullableWithAggregatesFilter<"MediaFile"> | string | null
     position?: IntWithAggregatesFilter<"MediaFile"> | number
     caption?: StringNullableWithAggregatesFilter<"MediaFile"> | string | null
     thumbnailUrl?: StringNullableWithAggregatesFilter<"MediaFile"> | string | null
@@ -21566,6 +21691,11 @@ export namespace Prisma {
   export type PersonAlbumImageCreateInput = {
     id?: string
     url: string
+    fileName?: string | null
+    originalName?: string | null
+    mimeType?: string | null
+    sizeBytes?: number | null
+    checksum?: string | null
     caption?: string | null
     position?: number
     createdAt?: Date | string
@@ -21576,6 +21706,11 @@ export namespace Prisma {
     id?: string
     personId: string
     url: string
+    fileName?: string | null
+    originalName?: string | null
+    mimeType?: string | null
+    sizeBytes?: number | null
+    checksum?: string | null
     caption?: string | null
     position?: number
     createdAt?: Date | string
@@ -21584,6 +21719,11 @@ export namespace Prisma {
   export type PersonAlbumImageUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     url?: StringFieldUpdateOperationsInput | string
+    fileName?: NullableStringFieldUpdateOperationsInput | string | null
+    originalName?: NullableStringFieldUpdateOperationsInput | string | null
+    mimeType?: NullableStringFieldUpdateOperationsInput | string | null
+    sizeBytes?: NullableIntFieldUpdateOperationsInput | number | null
+    checksum?: NullableStringFieldUpdateOperationsInput | string | null
     caption?: NullableStringFieldUpdateOperationsInput | string | null
     position?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -21594,6 +21734,11 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     personId?: StringFieldUpdateOperationsInput | string
     url?: StringFieldUpdateOperationsInput | string
+    fileName?: NullableStringFieldUpdateOperationsInput | string | null
+    originalName?: NullableStringFieldUpdateOperationsInput | string | null
+    mimeType?: NullableStringFieldUpdateOperationsInput | string | null
+    sizeBytes?: NullableIntFieldUpdateOperationsInput | number | null
+    checksum?: NullableStringFieldUpdateOperationsInput | string | null
     caption?: NullableStringFieldUpdateOperationsInput | string | null
     position?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -21603,6 +21748,11 @@ export namespace Prisma {
     id?: string
     personId: string
     url: string
+    fileName?: string | null
+    originalName?: string | null
+    mimeType?: string | null
+    sizeBytes?: number | null
+    checksum?: string | null
     caption?: string | null
     position?: number
     createdAt?: Date | string
@@ -21611,6 +21761,11 @@ export namespace Prisma {
   export type PersonAlbumImageUpdateManyMutationInput = {
     id?: StringFieldUpdateOperationsInput | string
     url?: StringFieldUpdateOperationsInput | string
+    fileName?: NullableStringFieldUpdateOperationsInput | string | null
+    originalName?: NullableStringFieldUpdateOperationsInput | string | null
+    mimeType?: NullableStringFieldUpdateOperationsInput | string | null
+    sizeBytes?: NullableIntFieldUpdateOperationsInput | number | null
+    checksum?: NullableStringFieldUpdateOperationsInput | string | null
     caption?: NullableStringFieldUpdateOperationsInput | string | null
     position?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -21620,6 +21775,11 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     personId?: StringFieldUpdateOperationsInput | string
     url?: StringFieldUpdateOperationsInput | string
+    fileName?: NullableStringFieldUpdateOperationsInput | string | null
+    originalName?: NullableStringFieldUpdateOperationsInput | string | null
+    mimeType?: NullableStringFieldUpdateOperationsInput | string | null
+    sizeBytes?: NullableIntFieldUpdateOperationsInput | number | null
+    checksum?: NullableStringFieldUpdateOperationsInput | string | null
     caption?: NullableStringFieldUpdateOperationsInput | string | null
     position?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -21716,8 +21876,10 @@ export namespace Prisma {
     id?: string
     url: string
     fileName: string
+    originalName?: string | null
     mimeType: string
     sizeBytes?: number | null
+    checksum?: string | null
     position?: number
     caption?: string | null
     thumbnailUrl?: string | null
@@ -21730,8 +21892,10 @@ export namespace Prisma {
     itemId: string
     url: string
     fileName: string
+    originalName?: string | null
     mimeType: string
     sizeBytes?: number | null
+    checksum?: string | null
     position?: number
     caption?: string | null
     thumbnailUrl?: string | null
@@ -21742,8 +21906,10 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     url?: StringFieldUpdateOperationsInput | string
     fileName?: StringFieldUpdateOperationsInput | string
+    originalName?: NullableStringFieldUpdateOperationsInput | string | null
     mimeType?: StringFieldUpdateOperationsInput | string
     sizeBytes?: NullableIntFieldUpdateOperationsInput | number | null
+    checksum?: NullableStringFieldUpdateOperationsInput | string | null
     position?: IntFieldUpdateOperationsInput | number
     caption?: NullableStringFieldUpdateOperationsInput | string | null
     thumbnailUrl?: NullableStringFieldUpdateOperationsInput | string | null
@@ -21756,8 +21922,10 @@ export namespace Prisma {
     itemId?: StringFieldUpdateOperationsInput | string
     url?: StringFieldUpdateOperationsInput | string
     fileName?: StringFieldUpdateOperationsInput | string
+    originalName?: NullableStringFieldUpdateOperationsInput | string | null
     mimeType?: StringFieldUpdateOperationsInput | string
     sizeBytes?: NullableIntFieldUpdateOperationsInput | number | null
+    checksum?: NullableStringFieldUpdateOperationsInput | string | null
     position?: IntFieldUpdateOperationsInput | number
     caption?: NullableStringFieldUpdateOperationsInput | string | null
     thumbnailUrl?: NullableStringFieldUpdateOperationsInput | string | null
@@ -21769,8 +21937,10 @@ export namespace Prisma {
     itemId: string
     url: string
     fileName: string
+    originalName?: string | null
     mimeType: string
     sizeBytes?: number | null
+    checksum?: string | null
     position?: number
     caption?: string | null
     thumbnailUrl?: string | null
@@ -21781,8 +21951,10 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     url?: StringFieldUpdateOperationsInput | string
     fileName?: StringFieldUpdateOperationsInput | string
+    originalName?: NullableStringFieldUpdateOperationsInput | string | null
     mimeType?: StringFieldUpdateOperationsInput | string
     sizeBytes?: NullableIntFieldUpdateOperationsInput | number | null
+    checksum?: NullableStringFieldUpdateOperationsInput | string | null
     position?: IntFieldUpdateOperationsInput | number
     caption?: NullableStringFieldUpdateOperationsInput | string | null
     thumbnailUrl?: NullableStringFieldUpdateOperationsInput | string | null
@@ -21794,8 +21966,10 @@ export namespace Prisma {
     itemId?: StringFieldUpdateOperationsInput | string
     url?: StringFieldUpdateOperationsInput | string
     fileName?: StringFieldUpdateOperationsInput | string
+    originalName?: NullableStringFieldUpdateOperationsInput | string | null
     mimeType?: StringFieldUpdateOperationsInput | string
     sizeBytes?: NullableIntFieldUpdateOperationsInput | number | null
+    checksum?: NullableStringFieldUpdateOperationsInput | string | null
     position?: IntFieldUpdateOperationsInput | number
     caption?: NullableStringFieldUpdateOperationsInput | string | null
     thumbnailUrl?: NullableStringFieldUpdateOperationsInput | string | null
@@ -22690,16 +22864,33 @@ export namespace Prisma {
     updatedAt?: SortOrder
   }
 
+  export type IntNullableFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel> | null
+    in?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntNullableFilter<$PrismaModel> | number | null
+  }
+
   export type PersonAlbumImageCountOrderByAggregateInput = {
     id?: SortOrder
     personId?: SortOrder
     url?: SortOrder
+    fileName?: SortOrder
+    originalName?: SortOrder
+    mimeType?: SortOrder
+    sizeBytes?: SortOrder
+    checksum?: SortOrder
     caption?: SortOrder
     position?: SortOrder
     createdAt?: SortOrder
   }
 
   export type PersonAlbumImageAvgOrderByAggregateInput = {
+    sizeBytes?: SortOrder
     position?: SortOrder
   }
 
@@ -22707,6 +22898,11 @@ export namespace Prisma {
     id?: SortOrder
     personId?: SortOrder
     url?: SortOrder
+    fileName?: SortOrder
+    originalName?: SortOrder
+    mimeType?: SortOrder
+    sizeBytes?: SortOrder
+    checksum?: SortOrder
     caption?: SortOrder
     position?: SortOrder
     createdAt?: SortOrder
@@ -22716,13 +22912,35 @@ export namespace Prisma {
     id?: SortOrder
     personId?: SortOrder
     url?: SortOrder
+    fileName?: SortOrder
+    originalName?: SortOrder
+    mimeType?: SortOrder
+    sizeBytes?: SortOrder
+    checksum?: SortOrder
     caption?: SortOrder
     position?: SortOrder
     createdAt?: SortOrder
   }
 
   export type PersonAlbumImageSumOrderByAggregateInput = {
+    sizeBytes?: SortOrder
     position?: SortOrder
+  }
+
+  export type IntNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel> | null
+    in?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntNullableWithAggregatesFilter<$PrismaModel> | number | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _avg?: NestedFloatNullableFilter<$PrismaModel>
+    _sum?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedIntNullableFilter<$PrismaModel>
+    _max?: NestedIntNullableFilter<$PrismaModel>
   }
 
   export type PersonOnItemItemIdPersonIdCompoundUniqueInput = {
@@ -22776,24 +22994,15 @@ export namespace Prisma {
     createdAt?: SortOrder
   }
 
-  export type IntNullableFilter<$PrismaModel = never> = {
-    equals?: number | IntFieldRefInput<$PrismaModel> | null
-    in?: number[] | ListIntFieldRefInput<$PrismaModel> | null
-    notIn?: number[] | ListIntFieldRefInput<$PrismaModel> | null
-    lt?: number | IntFieldRefInput<$PrismaModel>
-    lte?: number | IntFieldRefInput<$PrismaModel>
-    gt?: number | IntFieldRefInput<$PrismaModel>
-    gte?: number | IntFieldRefInput<$PrismaModel>
-    not?: NestedIntNullableFilter<$PrismaModel> | number | null
-  }
-
   export type MediaFileCountOrderByAggregateInput = {
     id?: SortOrder
     itemId?: SortOrder
     url?: SortOrder
     fileName?: SortOrder
+    originalName?: SortOrder
     mimeType?: SortOrder
     sizeBytes?: SortOrder
+    checksum?: SortOrder
     position?: SortOrder
     caption?: SortOrder
     thumbnailUrl?: SortOrder
@@ -22810,8 +23019,10 @@ export namespace Prisma {
     itemId?: SortOrder
     url?: SortOrder
     fileName?: SortOrder
+    originalName?: SortOrder
     mimeType?: SortOrder
     sizeBytes?: SortOrder
+    checksum?: SortOrder
     position?: SortOrder
     caption?: SortOrder
     thumbnailUrl?: SortOrder
@@ -22823,8 +23034,10 @@ export namespace Prisma {
     itemId?: SortOrder
     url?: SortOrder
     fileName?: SortOrder
+    originalName?: SortOrder
     mimeType?: SortOrder
     sizeBytes?: SortOrder
+    checksum?: SortOrder
     position?: SortOrder
     caption?: SortOrder
     thumbnailUrl?: SortOrder
@@ -22834,22 +23047,6 @@ export namespace Prisma {
   export type MediaFileSumOrderByAggregateInput = {
     sizeBytes?: SortOrder
     position?: SortOrder
-  }
-
-  export type IntNullableWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: number | IntFieldRefInput<$PrismaModel> | null
-    in?: number[] | ListIntFieldRefInput<$PrismaModel> | null
-    notIn?: number[] | ListIntFieldRefInput<$PrismaModel> | null
-    lt?: number | IntFieldRefInput<$PrismaModel>
-    lte?: number | IntFieldRefInput<$PrismaModel>
-    gt?: number | IntFieldRefInput<$PrismaModel>
-    gte?: number | IntFieldRefInput<$PrismaModel>
-    not?: NestedIntNullableWithAggregatesFilter<$PrismaModel> | number | null
-    _count?: NestedIntNullableFilter<$PrismaModel>
-    _avg?: NestedFloatNullableFilter<$PrismaModel>
-    _sum?: NestedIntNullableFilter<$PrismaModel>
-    _min?: NestedIntNullableFilter<$PrismaModel>
-    _max?: NestedIntNullableFilter<$PrismaModel>
   }
 
   export type TagCountOrderByAggregateInput = {
@@ -23661,6 +23858,14 @@ export namespace Prisma {
     connect?: PersonWhereUniqueInput
   }
 
+  export type NullableIntFieldUpdateOperationsInput = {
+    set?: number | null
+    increment?: number
+    decrement?: number
+    multiply?: number
+    divide?: number
+  }
+
   export type PersonUpdateOneRequiredWithoutAlbumImagesNestedInput = {
     create?: XOR<PersonCreateWithoutAlbumImagesInput, PersonUncheckedCreateWithoutAlbumImagesInput>
     connectOrCreate?: PersonCreateOrConnectWithoutAlbumImagesInput
@@ -23743,14 +23948,6 @@ export namespace Prisma {
     create?: XOR<ItemCreateWithoutFilesInput, ItemUncheckedCreateWithoutFilesInput>
     connectOrCreate?: ItemCreateOrConnectWithoutFilesInput
     connect?: ItemWhereUniqueInput
-  }
-
-  export type NullableIntFieldUpdateOperationsInput = {
-    set?: number | null
-    increment?: number
-    decrement?: number
-    multiply?: number
-    divide?: number
   }
 
   export type ItemUpdateOneRequiredWithoutFilesNestedInput = {
@@ -24706,8 +24903,10 @@ export namespace Prisma {
     id?: string
     url: string
     fileName: string
+    originalName?: string | null
     mimeType: string
     sizeBytes?: number | null
+    checksum?: string | null
     position?: number
     caption?: string | null
     thumbnailUrl?: string | null
@@ -24718,8 +24917,10 @@ export namespace Prisma {
     id?: string
     url: string
     fileName: string
+    originalName?: string | null
     mimeType: string
     sizeBytes?: number | null
+    checksum?: string | null
     position?: number
     caption?: string | null
     thumbnailUrl?: string | null
@@ -24843,8 +25044,10 @@ export namespace Prisma {
     itemId?: StringFilter<"MediaFile"> | string
     url?: StringFilter<"MediaFile"> | string
     fileName?: StringFilter<"MediaFile"> | string
+    originalName?: StringNullableFilter<"MediaFile"> | string | null
     mimeType?: StringFilter<"MediaFile"> | string
     sizeBytes?: IntNullableFilter<"MediaFile"> | number | null
+    checksum?: StringNullableFilter<"MediaFile"> | string | null
     position?: IntFilter<"MediaFile"> | number
     caption?: StringNullableFilter<"MediaFile"> | string | null
     thumbnailUrl?: StringNullableFilter<"MediaFile"> | string | null
@@ -25108,6 +25311,11 @@ export namespace Prisma {
   export type PersonAlbumImageCreateWithoutPersonInput = {
     id?: string
     url: string
+    fileName?: string | null
+    originalName?: string | null
+    mimeType?: string | null
+    sizeBytes?: number | null
+    checksum?: string | null
     caption?: string | null
     position?: number
     createdAt?: Date | string
@@ -25116,6 +25324,11 @@ export namespace Prisma {
   export type PersonAlbumImageUncheckedCreateWithoutPersonInput = {
     id?: string
     url: string
+    fileName?: string | null
+    originalName?: string | null
+    mimeType?: string | null
+    sizeBytes?: number | null
+    checksum?: string | null
     caption?: string | null
     position?: number
     createdAt?: Date | string
@@ -25188,6 +25401,11 @@ export namespace Prisma {
     id?: StringFilter<"PersonAlbumImage"> | string
     personId?: StringFilter<"PersonAlbumImage"> | string
     url?: StringFilter<"PersonAlbumImage"> | string
+    fileName?: StringNullableFilter<"PersonAlbumImage"> | string | null
+    originalName?: StringNullableFilter<"PersonAlbumImage"> | string | null
+    mimeType?: StringNullableFilter<"PersonAlbumImage"> | string | null
+    sizeBytes?: IntNullableFilter<"PersonAlbumImage"> | number | null
+    checksum?: StringNullableFilter<"PersonAlbumImage"> | string | null
     caption?: StringNullableFilter<"PersonAlbumImage"> | string | null
     position?: IntFilter<"PersonAlbumImage"> | number
     createdAt?: DateTimeFilter<"PersonAlbumImage"> | Date | string
@@ -26164,8 +26382,10 @@ export namespace Prisma {
     id?: string
     url: string
     fileName: string
+    originalName?: string | null
     mimeType: string
     sizeBytes?: number | null
+    checksum?: string | null
     position?: number
     caption?: string | null
     thumbnailUrl?: string | null
@@ -26207,8 +26427,10 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     url?: StringFieldUpdateOperationsInput | string
     fileName?: StringFieldUpdateOperationsInput | string
+    originalName?: NullableStringFieldUpdateOperationsInput | string | null
     mimeType?: StringFieldUpdateOperationsInput | string
     sizeBytes?: NullableIntFieldUpdateOperationsInput | number | null
+    checksum?: NullableStringFieldUpdateOperationsInput | string | null
     position?: IntFieldUpdateOperationsInput | number
     caption?: NullableStringFieldUpdateOperationsInput | string | null
     thumbnailUrl?: NullableStringFieldUpdateOperationsInput | string | null
@@ -26219,8 +26441,10 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     url?: StringFieldUpdateOperationsInput | string
     fileName?: StringFieldUpdateOperationsInput | string
+    originalName?: NullableStringFieldUpdateOperationsInput | string | null
     mimeType?: StringFieldUpdateOperationsInput | string
     sizeBytes?: NullableIntFieldUpdateOperationsInput | number | null
+    checksum?: NullableStringFieldUpdateOperationsInput | string | null
     position?: IntFieldUpdateOperationsInput | number
     caption?: NullableStringFieldUpdateOperationsInput | string | null
     thumbnailUrl?: NullableStringFieldUpdateOperationsInput | string | null
@@ -26231,8 +26455,10 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     url?: StringFieldUpdateOperationsInput | string
     fileName?: StringFieldUpdateOperationsInput | string
+    originalName?: NullableStringFieldUpdateOperationsInput | string | null
     mimeType?: StringFieldUpdateOperationsInput | string
     sizeBytes?: NullableIntFieldUpdateOperationsInput | number | null
+    checksum?: NullableStringFieldUpdateOperationsInput | string | null
     position?: IntFieldUpdateOperationsInput | number
     caption?: NullableStringFieldUpdateOperationsInput | string | null
     thumbnailUrl?: NullableStringFieldUpdateOperationsInput | string | null
@@ -26258,6 +26484,11 @@ export namespace Prisma {
   export type PersonAlbumImageCreateManyPersonInput = {
     id?: string
     url: string
+    fileName?: string | null
+    originalName?: string | null
+    mimeType?: string | null
+    sizeBytes?: number | null
+    checksum?: string | null
     caption?: string | null
     position?: number
     createdAt?: Date | string
@@ -26282,6 +26513,11 @@ export namespace Prisma {
   export type PersonAlbumImageUpdateWithoutPersonInput = {
     id?: StringFieldUpdateOperationsInput | string
     url?: StringFieldUpdateOperationsInput | string
+    fileName?: NullableStringFieldUpdateOperationsInput | string | null
+    originalName?: NullableStringFieldUpdateOperationsInput | string | null
+    mimeType?: NullableStringFieldUpdateOperationsInput | string | null
+    sizeBytes?: NullableIntFieldUpdateOperationsInput | number | null
+    checksum?: NullableStringFieldUpdateOperationsInput | string | null
     caption?: NullableStringFieldUpdateOperationsInput | string | null
     position?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -26290,6 +26526,11 @@ export namespace Prisma {
   export type PersonAlbumImageUncheckedUpdateWithoutPersonInput = {
     id?: StringFieldUpdateOperationsInput | string
     url?: StringFieldUpdateOperationsInput | string
+    fileName?: NullableStringFieldUpdateOperationsInput | string | null
+    originalName?: NullableStringFieldUpdateOperationsInput | string | null
+    mimeType?: NullableStringFieldUpdateOperationsInput | string | null
+    sizeBytes?: NullableIntFieldUpdateOperationsInput | number | null
+    checksum?: NullableStringFieldUpdateOperationsInput | string | null
     caption?: NullableStringFieldUpdateOperationsInput | string | null
     position?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -26298,6 +26539,11 @@ export namespace Prisma {
   export type PersonAlbumImageUncheckedUpdateManyWithoutPersonInput = {
     id?: StringFieldUpdateOperationsInput | string
     url?: StringFieldUpdateOperationsInput | string
+    fileName?: NullableStringFieldUpdateOperationsInput | string | null
+    originalName?: NullableStringFieldUpdateOperationsInput | string | null
+    mimeType?: NullableStringFieldUpdateOperationsInput | string | null
+    sizeBytes?: NullableIntFieldUpdateOperationsInput | number | null
+    checksum?: NullableStringFieldUpdateOperationsInput | string | null
     caption?: NullableStringFieldUpdateOperationsInput | string | null
     position?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string

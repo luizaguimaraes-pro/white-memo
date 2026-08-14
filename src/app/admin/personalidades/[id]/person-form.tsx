@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useActionState } from 'react';
-import { savePerson, type FormState } from '@/app/admin/actions';
+import { savePerson } from '@/app/admin/actions';
 import {
   Field,
   TextArea,
@@ -28,7 +28,16 @@ export interface PersonFormData {
   showCollections?: boolean;
   status?: string;
   coverUrl?: string | null;
-  albumImages?: Array<{ id: string; url: string; caption: string | null }>;
+  albumImages?: Array<{
+    id: string;
+    url: string;
+    fileName?: string;
+    originalName?: string | null;
+    mimeType?: string | null;
+    sizeBytes?: number | null;
+    checksum?: string | null;
+    caption: string | null;
+  }>;
 }
 
 export function PersonForm({
@@ -42,57 +51,53 @@ export function PersonForm({
   accept: string;
   maxBytes: number;
 }) {
-  const [state, action] = useActionState<FormState, FormData>(savePerson, {});
+  const [state, action] = useActionState(savePerson, {});
 
   return (
-    <form action={action} className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+    <form action={action} className="grid grid-cols-1 gap-8 lg:grid-cols-3">
       {person.id && <input type="hidden" name="id" value={person.id} />}
 
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-6 lg:col-span-2">
         <Fieldset legend="Identificação">
-          <Field label="Nome completo" name="name" defaultValue={person.name} required />
+          <Field
+            label="Nome"
+            name="name"
+            required
+            defaultValue={person.name ?? ''}
+            help="Como a personalidade é conhecida publicamente."
+          />
           <Field
             label="Endereço (slug)"
             name="slug"
-            defaultValue={person.slug}
-            placeholder="gerado a partir do nome"
+            required
+            defaultValue={person.slug ?? ''}
+            help="Identificador na URL — ex.: 'miguel-arraes'."
           />
           <Field
-            label="Cargo / Título principal"
+            label="Cargo ou atuação principal"
             name="role"
-            defaultValue={person.role}
-            placeholder="ex.: Governador, Escritor"
-            help="Aparece abaixo do nome nas listagens."
+            defaultValue={person.role ?? ''}
+            help="Ex.: 'Governador de Pernambuco', 'Deputado Federal'."
           />
           <TextArea
             label="Biografia"
             name="biography"
-            defaultValue={person.biography}
+            defaultValue={person.biography ?? ''}
             rows={8}
+            help="Texto corrido com a trajetória da personalidade."
           />
         </Fieldset>
 
-        <Fieldset legend="Foto (Retrato)">
-          <CoverField
-            name="capa"
-            currentUrl={person.coverUrl ?? null}
-            accept={accept}
-            maxBytes={maxBytes}
-          />
-        </Fieldset>
-        
-        <Fieldset
-          legend="Álbum pessoal"
-          description="Arraste para ordenar. A legenda aparece sob cada foto no verbete público."
-        >
+        <Fieldset legend="Álbum pessoal" description="Arraste para definir a ordem das imagens.">
           <MediaList
             items={(person.albumImages ?? []).map((image) => ({
               id: image.id,
               url: image.url,
-              thumbnailUrl: image.url,
-              fileName: 'Foto do álbum',
-              mimeType: 'image/*',
-              sizeBytes: null,
+              fileName: image.fileName ?? 'Foto do álbum',
+              originalName: image.originalName,
+              mimeType: image.mimeType ?? 'image/*',
+              sizeBytes: image.sizeBytes ?? null,
+              checksum: image.checksum,
               caption: image.caption,
             }))}
             orderName="ordemAlbum"
@@ -111,6 +116,15 @@ export function PersonForm({
       </div>
 
       <div className="flex flex-col gap-6">
+        <Fieldset legend="Foto (Retrato)">
+          <CoverField
+            name="capa"
+            currentUrl={person.coverUrl ?? null}
+            accept={accept}
+            maxBytes={maxBytes}
+          />
+        </Fieldset>
+
         <Fieldset legend="Organização">
           <Select
             label="Situação"

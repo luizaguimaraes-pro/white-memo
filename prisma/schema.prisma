@@ -208,13 +208,18 @@ model Person {
 
 /// Imagem que compõe o álbum pessoal curado de uma personalidade.
 model PersonAlbumImage {
-  id        String   @id @default(cuid())
-  personId  String
-  person    Person   @relation(fields: [personId], references: [id], onDelete: Cascade)
-  url       String
-  caption   String?
-  position  Int      @default(0)
-  createdAt DateTime @default(now())
+  id           String   @id @default(cuid())
+  personId     String
+  person       Person   @relation(fields: [personId], references: [id], onDelete: Cascade)
+  url          String
+  fileName     String?
+  originalName String?
+  mimeType     String?
+  sizeBytes    Int?
+  checksum     String?
+  caption      String?
+  position     Int      @default(0)
+  createdAt    DateTime @default(now())
 
   @@index([personId])
 }
@@ -242,33 +247,25 @@ model Event {
 /// Arquivo binário associado a um item. Um item pode ter várias mídias
 /// (frente e verso, páginas, versões em resoluções diferentes).
 model MediaFile {
-  id       String @id @default(cuid())
-  itemId   String
-  item     Item   @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  id           String   @id @default(cuid())
+  itemId       String
+  item         Item     @relation(fields: [itemId], references: [id], onDelete: Cascade)
 
-  url      String
-  fileName String
-  mimeType String
-  sizeBytes Int?
-  position Int    @default(0)
+  url          String
+  fileName     String
+  originalName String?
+  mimeType     String
+  sizeBytes    Int?
+  checksum     String?
+  position     Int      @default(0)
 
-  /// Legenda da peça, escrita pelo curador. É de cada arquivo, e não do item:
-  /// um item com trinta digitalizações precisa dizer "verso da folha 3" numa
-  /// e "carimbo do cartório" noutra — a descrição do item não tem onde pôr
-  /// isso, e sem legenda a galeria vira uma pilha de imagens sem referência.
-  caption String?
+  /// Legenda da peça, escrita pelo curador.
+  caption      String?
 
-  /// Miniatura da peça. Hoje é a própria imagem; existe como campo separado
-  /// para um dia apontar para uma versão reduzida sem mexer em quem lê.
+  /// Miniatura da peça.
   thumbnailUrl String?
-  ///
-  /// Havia aqui `ocrText`, `width`, `height` e `duration`, removidos em
-  /// 11/08/2026: nenhum era escrito por nada, porque o processamento de mídia
-  /// que os preencheria nunca existiu. Coluna que só um pipeline futuro
-  /// preencheria é peso morto que engana quem lê o schema. Voltam junto com o
-  /// pipeline, não antes.
 
-  createdAt DateTime @default(now())
+  createdAt    DateTime @default(now())
 
   @@index([itemId, position])
 }

@@ -41,8 +41,10 @@ export interface StoredMedia {
   url: string;
   thumbnailUrl?: string | null;
   fileName: string;
+  originalName?: string | null;
   mimeType?: string | null;
   sizeBytes?: number | null;
+  checksum?: string | null;
   caption: string | null;
 }
 
@@ -187,20 +189,36 @@ function Row({
           </span>
         )}
 
-        <a
-          href={media.url}
-          target="_blank"
-          rel="noreferrer"
-          className="min-w-0 flex-1 truncate text-sm hover:text-link"
-        >
-          {media.fileName}
-        </a>
-
-        {media.sizeBytes != null && (
-          <span className="shrink-0 text-xs text-ink-muted tabular-nums">
-            {formatBytes(media.sizeBytes)}
-          </span>
-        )}
+        <div className="min-w-0 flex-1 flex flex-col">
+          <a
+            href={media.url}
+            target="_blank"
+            rel="noreferrer"
+            className="truncate text-sm font-medium text-ink hover:text-link"
+          >
+            {media.originalName || media.fileName}
+          </a>
+          <div className="flex items-center gap-2 text-[11px] text-ink-muted">
+            {media.originalName && media.originalName !== media.fileName && (
+              <span className="truncate max-w-[200px]" title={`Arquivo: ${media.fileName}`}>
+                {media.fileName}
+              </span>
+            )}
+            {media.sizeBytes != null && (
+              <span className="tabular-nums">
+                {formatBytes(media.sizeBytes)}
+              </span>
+            )}
+            {media.checksum && (
+              <span
+                className="rounded bg-sunken px-1 py-0.5 font-mono text-[10px] text-ink-muted"
+                title={`SHA-256: ${media.checksum}`}
+              >
+                SHA: {media.checksum.slice(0, 8)}…
+              </span>
+            )}
+          </div>
+        </div>
 
         {coverName && (
           <label className="flex shrink-0 items-center gap-1.5 text-xs font-semibold text-ink-2">

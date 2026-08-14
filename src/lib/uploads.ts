@@ -1,5 +1,5 @@
 import 'server-only';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, createHash } from 'node:crypto';
 import { mkdir, writeFile, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import type { MediaType } from '@/generated/prisma';
@@ -78,8 +78,10 @@ export const UPLOAD_ROOT = path.join(process.cwd(), 'public', 'uploads');
 export interface StoredFile {
   url: string;
   fileName: string;
+  originalName: string;
   mimeType: string;
   sizeBytes: number;
+  checksum: string;
   mediaType: MediaType;
   /**
    * Posição do arquivo na lista recebida.
@@ -180,11 +182,12 @@ export async function storeFiles(
     const ext = EXTENSION[file.type] ?? 'bin';
     const diskName = `${randomUUID()}.${ext}`;
     const objectKey = `${folderCategory}/${yearMonth}/${diskName}`;
+    const checksum = createHash('sha256').update(bytes).digest('hex');
 
     let savedUrl = `/api/media/${objectKey}`;
 
     try {
-      // 1. Tentar salvar no MinIO (S3 Client)
+      // 1. Salvar no MinIO (S3 Client) com metadados de objeto incorporados
       await s3Client.send(
         new PutObjectCommand({
           Bucket: BUCKET_NAME,
@@ -192,6 +195,12 @@ export async function storeFiles(
           Body: bytes,
           ContentType: file.type,
           ContentLength: file.size,
+          Metadata: {
+            'original-filename': encodeURIComponent(file.name),
+            'folder-category': folderCategory,
+            'checksum-sha256': checksum,
+            'uploaded-at': new Date().toISOString(),
+          },
         }),
       );
     } catch (s3Error) {
@@ -207,8 +216,10 @@ export async function storeFiles(
     stored.push({
       url: savedUrl,
       fileName: file.name,
+      originalName: file.name,
       mimeType: file.type,
       sizeBytes: file.size,
+      checksum,
       mediaType,
       index,
     });

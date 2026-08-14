@@ -79,8 +79,10 @@ export default async function ItemEditorPage({ params, searchParams }: Props) {
       id: file.id,
       url: file.url,
       fileName: file.fileName,
+      originalName: file.originalName,
       mimeType: file.mimeType,
       sizeBytes: file.sizeBytes,
+      checksum: file.checksum,
       caption: file.caption,
     })) ?? [];
 

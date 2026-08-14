@@ -312,8 +312,10 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
         url: file.url,
         thumbnailUrl: file.mediaType === 'IMAGEM' ? file.url : null,
         fileName: file.fileName,
+        originalName: file.originalName,
         mimeType: file.mimeType,
         sizeBytes: file.sizeBytes,
+        checksum: file.checksum,
         position: position++,
         // Casa pelo índice na lista ENVIADA (`file.index`), não pela posição
         // em `stored`. Um arquivo recusado no meio do lote — formato inválido
@@ -699,6 +701,11 @@ export async function savePerson(_state: FormState, form: FormData): Promise<For
       data: albumStored.map((file) => ({
         personId: saved.id,
         url: file.url,
+        fileName: file.fileName,
+        originalName: file.originalName,
+        mimeType: file.mimeType,
+        sizeBytes: file.sizeBytes,
+        checksum: file.checksum,
         // Pelo índice no lote ENVIADO: um arquivo recusado no meio deslocaria
         // as legendas seguintes para a imagem errada.
         caption: albumNewCaptions[file.index]?.trim() || null,

@@ -15,8 +15,10 @@ export interface ExistingFile {
   id: string;
   url: string;
   fileName: string;
+  originalName?: string | null;
   mimeType: string;
   sizeBytes: number | null;
+  checksum?: string | null;
   caption: string | null;
 }
 

@@ -49,6 +49,11 @@ export default async function PersonEditorPage({ params }: Props) {
         albumImages: person.albumImages.map((img) => ({
           id: img.id,
           url: img.url,
+          fileName: img.fileName ?? img.url.split('/').pop() ?? 'imagem',
+          originalName: img.originalName,
+          mimeType: img.mimeType,
+          sizeBytes: img.sizeBytes,
+          checksum: img.checksum,
           caption: img.caption,
         })),
       }
