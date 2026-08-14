@@ -63,7 +63,7 @@ export default async function ItemEditorPage({ params, searchParams }: Props) {
           yearEnd: item.dateEnd ? String(item.dateEnd.getUTCFullYear()) : null,
         },
         collectionIds: item.collections.map((link) => link.collectionId),
-        people: item.people.map((link) => link.person.name).join(', '),
+        people: item.peopleText ?? item.people.map((link) => link.person.name).join(', '),
         event: item.event?.name ?? null,
         locationState: item.locationState,
         locationCity: item.locationCity,

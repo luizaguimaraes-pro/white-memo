@@ -26,9 +26,11 @@ export async function login(_state: LoginState, formData: FormData): Promise<Log
   await createSession(user.id);
   await audit({ userId: user.id, action: 'LOGIN', entity: 'User', entityId: user.id });
 
-  // Só aceita destino interno — `proximo` vem da URL e um caminho absoluto
-  // permitiria redirecionar para fora do domínio depois do login.
-  redirect(next.startsWith('/') && !next.startsWith('//') ? next : '/admin');
+  // Redireciona usuários CONSULTA para a home e equipe para o painel admin
+  const defaultDestination = user.role === 'CONSULTA' ? '/' : '/admin';
+  const destination = next && next !== '/admin' ? next : defaultDestination;
+
+  redirect(destination.startsWith('/') && !destination.startsWith('//') ? destination : defaultDestination);
 }
 
 export async function logout() {

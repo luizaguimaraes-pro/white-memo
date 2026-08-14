@@ -25,6 +25,7 @@ export interface PersonFormData {
   birthDate?: string | null;
   deathDate?: string | null;
   featured?: boolean;
+  showCollections?: boolean;
   status?: string;
   coverUrl?: string | null;
   albumImages?: Array<{ id: string; url: string; caption: string | null }>;
@@ -144,6 +145,12 @@ export function PersonForm({
             name="featured"
             defaultChecked={person.featured}
             help="Aparecer na vitrine de personalidades do acervo."
+          />
+          <Checkbox
+            label="Aparecer Coleções Vinculadas?"
+            name="showCollections"
+            defaultChecked={person.showCollections ?? true}
+            help="Exibir ou ocultar a seção de coleções no perfil público desta personalidade."
           />
         </Fieldset>
 

@@ -2,11 +2,16 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTenantConfig } from '@/lib/brand/tenant';
+import { prisma } from '@/lib/db';
 import { getItem, getRelatedItems } from '@/lib/queries';
 import { Breadcrumbs, ItemCard, MediaBadge, SectionHeading } from '@/components/acervo';
+import { DownloadManager } from '@/components/acervo/download-manager';
+import { MediaViewer } from '@/components/acervo/media-viewer';
 import { formatItemDate, formatLocation, toEmbedUrl } from '@/lib/acervo';
 
 type Props = { params: Promise<{ slug: string }> };
+
+export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -23,7 +28,6 @@ export default async function ItemPage({ params }: Props) {
 
   const collectionIds = item.collections.map((link) => link.collection.id);
   const related = await getRelatedItems(item.id, collectionIds);
-  const cover = item.files[0];
 
   const dateLabel = formatItemDate(item.datePrecision, item.dateStart, item.dateEnd);
   const location = formatLocation(item.locationState, item.locationCity);
@@ -33,6 +37,11 @@ export default async function ItemPage({ params }: Props) {
   // vínculos na ficha. Um item pode estar em várias, mas a trilha precisa de
   // um caminho só para não confundir de onde o visitante veio.
   const primary = item.collections[0]?.collection;
+
+  const publishedPersons = await prisma.person.findMany({
+    where: { status: 'PUBLICADO' },
+    select: { id: true, name: true, slug: true },
+  });
 
   return (
     <div className="container-memo py-12">
@@ -57,61 +66,12 @@ export default async function ItemPage({ params }: Props) {
                 className="aspect-video w-full"
               />
             </div>
-          ) : cover ? (
-            <figure className="overflow-hidden rounded-card border border-line-subtle bg-sunken">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={cover.url}
-                /*
-                  Com legenda visível, o `alt` fica vazio de propósito: a
-                  `figcaption` já está associada à imagem pela `figure`, e
-                  repetir o texto no `alt` faz o leitor de tela anunciar a
-                  mesma frase duas vezes. Sem legenda, o título do item é a
-                  melhor descrição disponível.
-                */
-                alt={cover.caption ? '' : item.title}
-                className="w-full object-contain"
-              />
-              {(cover.caption || item.rights) && (
-                <figcaption className="border-t border-line-subtle px-gutter py-3 text-xs text-ink-muted">
-                  {cover.caption && <span className="block text-ink-2">{cover.caption}</span>}
-                  {item.rights && <span className="block">{item.rights}</span>}
-                </figcaption>
-              )}
-            </figure>
+          ) : item.files.length > 0 ? (
+            <MediaViewer files={item.files} itemTitle={item.title} rights={item.rights} />
           ) : (
-            /*
-              Sem digitalização, a página fica só com o texto. A arte gerada
-              serve ao cartão da listagem, onde precisa haver algo no lugar da
-              imagem; repetida em tela cheia aqui, ela ocupa o espaço nobre sem
-              informar nada.
-            */
             <p className="rounded-card border border-dashed border-line bg-raised px-gutter py-6 text-sm text-ink-muted">
               Item catalogado. A digitalização deste material ainda não foi publicada.
             </p>
-          )}
-
-          {item.files.length > 1 && (
-            <div className="mt-4 grid grid-cols-4 gap-3">
-              {item.files.map((file) => (
-                <figure key={file.id} className="flex flex-col gap-1.5">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={file.thumbnailUrl ?? file.url}
-                    // Vazio pelo mesmo motivo da capa: quando há legenda, ela
-                    // é lida pela `figcaption`; quando não há, a miniatura é
-                    // outra vista do mesmo item já descrito acima.
-                    alt=""
-                    className="aspect-square w-full rounded-sm border border-line-subtle object-cover"
-                  />
-                  {file.caption && (
-                    <figcaption className="text-[11px] leading-snug text-ink-muted">
-                      {file.caption}
-                    </figcaption>
-                  )}
-                </figure>
-              ))}
-            </div>
           )}
         </div>
 
@@ -121,9 +81,11 @@ export default async function ItemPage({ params }: Props) {
             {dateLabel && <span className="text-sm font-medium text-ink-muted">{dateLabel}</span>}
           </div>
 
-          <h1 className="mt-4 text-3xl leading-tight font-bold tracking-tight">{item.title}</h1>
+          <h1 className="mt-4 text-3xl leading-tight font-bold tracking-tight break-words">{item.title}</h1>
 
-          {item.description && <p className="prose-memo mt-5">{item.description}</p>}
+          {item.description && (
+            <p className="prose-memo mt-5 break-words whitespace-pre-wrap">{item.description}</p>
+          )}
 
           <dl className="mt-8 divide-y divide-line-subtle border-t border-line-subtle">
             {location && <Row label="Localização">{location}</Row>}
@@ -134,33 +96,45 @@ export default async function ItemPage({ params }: Props) {
               </Row>
             )}
 
-            {item.people.length > 0 && (
-              <Row label="Pessoas">
-                <span className="flex flex-wrap gap-x-2 gap-y-1">
-                  {item.people.map((link, index) => (
-                    <span key={link.person.id}>
-                      {/*
-                        Só quem tem verbete publicado vira link. Apontar para
-                        uma ficha em rascunho levaria o visitante a um 404 e
-                        confirmaria que a pessoa está no acervo antes de a
-                        curadoria ter aprovado.
-                      */}
-                      {link.person.status === 'PUBLICADO' ? (
-                        <Link
-                          href={`/p/${link.person.slug}`}
-                          className="text-link underline-offset-4 hover:underline"
-                        >
-                          {link.person.name}
-                        </Link>
-                      ) : (
-                        link.person.name
-                      )}
-                      {index < item.people.length - 1 && ','}
-                    </span>
-                  ))}
-                </span>
-              </Row>
-            )}
+            {(() => {
+              const names = (item.peopleText ?? item.people.map((l) => l.person.name).join(', '))
+                .split(',')
+                .map((n) => n.trim())
+                .filter(Boolean);
+
+              if (names.length === 0) return null;
+
+              return (
+                <Row label="Pessoas">
+                  <span className="flex flex-wrap gap-x-2 gap-y-1">
+                    {names.map((name, index) => {
+                      const clean = name.trim().toLowerCase();
+                      const person = publishedPersons.find(
+                        (p) =>
+                          p.name.trim().toLowerCase() === clean ||
+                          p.slug.toLowerCase() === clean.replace(/\s+/g, '-'),
+                      );
+
+                      return (
+                        <span key={name + index}>
+                          {person ? (
+                            <Link
+                              href={`/p/${person.slug}`}
+                              className="text-link underline-offset-4 hover:underline"
+                            >
+                              {name}
+                            </Link>
+                          ) : (
+                            name
+                          )}
+                          {index < names.length - 1 && ','}
+                        </span>
+                      );
+                    })}
+                  </span>
+                </Row>
+              );
+            })()}
 
             {item.collections.length > 0 && (
               <Row label={item.collections.length === 1 ? 'Coleção' : 'Coleções'}>
@@ -199,14 +173,8 @@ export default async function ItemPage({ params }: Props) {
             )}
           </dl>
 
-          {config.features.downloads && cover && (
-            <a
-              href={cover.url}
-              download
-              className="mt-8 inline-flex items-center gap-2 rounded-pill bg-action px-5 py-2.5 text-sm font-semibold text-on-action transition-colors hover:bg-action-hover"
-            >
-              Baixar arquivo
-            </a>
+          {config.features.downloads && item.files.length > 0 && (
+            <DownloadManager files={item.files} itemTitle={item.title} />
           )}
         </div>
       </div>
@@ -235,9 +203,9 @@ export default async function ItemPage({ params }: Props) {
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[minmax(0,9rem)_1fr] gap-4 py-row">
-      <dt className="text-sm font-semibold text-ink-2">{label}</dt>
-      <dd className="text-sm text-ink">{children}</dd>
+    <div className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] gap-4 py-row">
+      <dt className="text-sm font-semibold text-ink-2 shrink-0">{label}</dt>
+      <dd className="min-w-0 text-sm text-ink break-words">{children}</dd>
     </div>
   );
 }

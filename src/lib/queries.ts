@@ -24,6 +24,24 @@ export async function getFeaturedCollections(limit = 6, slugs?: string[]) {
   });
 }
 
+export async function getFeaturedPeople(limit = 12) {
+  return prisma.person.findMany({
+    where: { featured: true, ...PUBLICADO },
+    orderBy: { name: 'asc' },
+    take: limit,
+    include: { _count: { select: { items: true } } },
+  });
+}
+
+export async function getPublishedPeople(limit = 100) {
+  return prisma.person.findMany({
+    where: PUBLICADO,
+    orderBy: [{ featured: 'desc' }, { name: 'asc' }],
+    take: limit,
+    include: { _count: { select: { items: true } } },
+  });
+}
+
 /**
  * Grupo com as coleções que o visitante vê.
  *
@@ -265,7 +283,7 @@ export async function searchItems(options: SearchOptions) {
     };
   }
 
-  const typeFilter = type ? Prisma.sql`AND i."type"::text = ${type}` : Prisma.empty;
+
   const ordering =
     sort === 'recentes'
       ? Prisma.sql`ORDER BY i."dateStart" DESC NULLS LAST`

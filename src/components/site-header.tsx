@@ -4,6 +4,10 @@ import { getTenantConfig, getTenantSkin } from '@/lib/brand/tenant';
 import { Logo } from '@/components/logo';
 import { SearchBar } from '@/components/search-bar';
 import type { NavItem } from '@/lib/brand/contract';
+import { getCurrentUser, CAN_EDIT } from '@/lib/auth';
+import { logout } from '@/app/entrar/actions';
+import { LogOut } from 'lucide-react';
+import type { User } from '@/generated/prisma';
 
 /**
  * Cabeçalho. A estrutura vem da skin, não da marca.
@@ -16,14 +20,23 @@ import type { NavItem } from '@/lib/brand/contract';
 export async function SiteHeader() {
   const config = await getTenantConfig();
   const skin = await getTenantSkin();
+  const user = await getCurrentUser();
   return skin.layout.header === 'clean'
-    ? <CleanHeader config={config} skin={skin} />
-    : <BandHeader config={config} skin={skin} />;
+    ? <CleanHeader config={config} skin={skin} user={user} />
+    : <BandHeader config={config} skin={skin} user={user} />;
 }
 
 /* ── Variante clara — uma linha, marca à esquerda, navegação à direita ── */
 
-function CleanHeader({ config, skin }: { config: import('@/lib/brand/contract').MemoriaConfig; skin: import('@/lib/brand/skins').SkinPreset }) {
+function CleanHeader({
+  config,
+  skin,
+  user,
+}: {
+  config: import('@/lib/brand/contract').MemoriaConfig;
+  skin: import('@/lib/brand/skins').SkinPreset;
+  user: User | null;
+}) {
   const sticky = skin.layout.headerBehavior === 'sticky';
 
   return (
@@ -60,14 +73,47 @@ function CleanHeader({ config, skin }: { config: import('@/lib/brand/contract').
                 <SearchBar size="sm" placeholder="Pesquisar…" />
               </Suspense>
             </div>
-            {/* O acesso da equipe existe em qualquer implantação: `publicRegistration`
-                governa o cadastro aberto ao público, não a entrada da curadoria. */}
-            <Link
-              href="/entrar"
-              className="rounded-pill bg-action px-4 py-2 text-sm font-semibold text-on-action transition-colors hover:bg-action-hover"
-            >
-              Entrar
-            </Link>
+            {user ? (
+              <div className="flex items-center gap-3">
+                <span className="hidden text-sm font-medium text-ink-2 md:inline-block">
+                  {user.name}
+                </span>
+                {CAN_EDIT.includes(user.role) && (
+                  <Link
+                    href="/admin"
+                    className="rounded-pill border border-line px-4 py-2 text-sm font-semibold text-ink-2 transition-colors hover:bg-surface-2-hover"
+                  >
+                    Painel
+                  </Link>
+                )}
+                <form action={logout}>
+                  <button
+                    type="submit"
+                    className="flex items-center gap-1.5 rounded-pill bg-action px-4 py-2 text-sm font-semibold text-on-action transition-colors hover:bg-action-hover"
+                  >
+                    <LogOut size={14} />
+                    Sair
+                  </button>
+                </form>
+              </div>
+            ) : (
+              <>
+                {config.features.publicRegistration && (
+                  <Link
+                    href="/cadastro"
+                    className="hidden rounded-pill border border-line px-4 py-2 text-sm font-semibold text-ink-2 transition-colors hover:bg-surface-2-hover sm:inline-block"
+                  >
+                    Criar conta
+                  </Link>
+                )}
+                <Link
+                  href="/entrar"
+                  className="rounded-pill bg-action px-4 py-2 text-sm font-semibold text-on-action transition-colors hover:bg-action-hover"
+                >
+                  Entrar
+                </Link>
+              </>
+            )}
           </div>
         </div>
 
@@ -121,7 +167,15 @@ function CleanNavEntry({ item }: { item: NavItem }) {
 
 /* ── Variante institucional — faixa na cor da marca ── */
 
-function BandHeader({ config, skin }: { config: import('@/lib/brand/contract').MemoriaConfig; skin: import('@/lib/brand/skins').SkinPreset }) {
+function BandHeader({
+  config,
+  skin,
+  user,
+}: {
+  config: import('@/lib/brand/contract').MemoriaConfig;
+  skin: import('@/lib/brand/skins').SkinPreset;
+  user: User | null;
+}) {
   const sticky = skin.layout.headerBehavior === 'sticky';
   const editorial = skin.layout.hero !== 'compact';
 
@@ -138,9 +192,36 @@ function BandHeader({ config, skin }: { config: import('@/lib/brand/contract').M
             </Suspense>
           </div>
           <div className="ml-auto flex shrink-0 items-center gap-3 md:ml-0">
-            <Link href="/entrar" className="text-sm font-semibold underline-offset-4 hover:underline">
-              Entrar
-            </Link>
+            {user ? (
+              <div className="flex items-center gap-3">
+                {CAN_EDIT.includes(user.role) && (
+                  <Link href="/admin" className="text-sm underline-offset-4 opacity-80 hover:underline">
+                    Painel
+                  </Link>
+                )}
+                <span className="hidden text-sm font-medium md:inline-block">{user.name}</span>
+                <form action={logout}>
+                  <button
+                    type="submit"
+                    className="flex items-center gap-1 text-sm font-semibold underline-offset-4 hover:underline"
+                  >
+                    <LogOut size={14} />
+                    Sair
+                  </button>
+                </form>
+              </div>
+            ) : (
+              <>
+                {config.features.publicRegistration && (
+                  <Link href="/cadastro" className="text-sm underline-offset-4 opacity-80 hover:underline">
+                    Criar conta
+                  </Link>
+                )}
+                <Link href="/entrar" className="text-sm font-semibold underline-offset-4 hover:underline">
+                  Entrar
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </div>

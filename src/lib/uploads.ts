@@ -68,7 +68,12 @@ const EXTENSION: Record<string, string> = {
   'audio/mp4': 'm4a',
 };
 
-const UPLOAD_ROOT = path.join(process.cwd(), 'public', 'uploads');
+import { PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
+import { s3Client, BUCKET_NAME } from '@/lib/storage/s3-client';
+
+export type StorageFolder = 'personalidades' | 'colecoes' | 'grupos' | 'acervos' | 'marca' | 'geral';
+
+export const UPLOAD_ROOT = path.join(process.cwd(), 'public', 'uploads');
 
 export interface StoredFile {
   url: string;
@@ -78,12 +83,6 @@ export interface StoredFile {
   mediaType: MediaType;
   /**
    * Posição do arquivo na lista recebida.
-   *
-   * Existe porque um lote parcialmente recusado quebra o alinhamento por
-   * índice: quem chama tem uma legenda por arquivo enviado, e sem isto a
-   * legenda do terceiro arquivo iria parar no quarto quando o segundo é
-   * recusado. Casar por nome também não serve — dois arquivos podem ter o
-   * mesmo nome.
    */
   index: number;
 }
@@ -95,15 +94,6 @@ export interface UploadRejection {
 
 /**
  * Assinaturas de arquivo, para não acreditar no tipo que o navegador declara.
- *
- * O `file.type` vem do cliente e costuma ser adivinhado pela extensão. Um HEIC
- * renomeado para `.jpg` chega anunciado como `image/jpeg`, passa pelo
- * `ACCEPTED`, é gravado com extensão `.jpg` — e não abre em navegador nenhum.
- * Já aconteceu neste projeto: havia dois assim em `public/uploads`.
- *
- * A checagem é dos primeiros bytes, que é o que o formato realmente é.
- * Formatos fora desta tabela passam sem conferência: aqui o objetivo é pegar a
- * troca silenciosa de imagem, não validar todo tipo aceito.
  */
 const SIGNATURES: Array<{ mimeType: string; matches: (bytes: Uint8Array) => boolean }> = [
   { mimeType: 'image/jpeg', matches: (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff },
@@ -122,7 +112,6 @@ const SIGNATURES: Array<{ mimeType: string; matches: (bytes: Uint8Array) => bool
       b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50,
   },
   {
-    // `ftyp` no offset 4 cobre HEIC, HEIF e AVIF — a família ISO-BMFF.
     mimeType: 'image/heic',
     matches: (b) =>
       b[4] === 0x66 && b[5] === 0x74 && b[6] === 0x79 && b[7] === 0x70 &&
@@ -135,9 +124,6 @@ const SIGNATURES: Array<{ mimeType: string; matches: (bytes: Uint8Array) => bool
 
 /**
  * Confere o conteúdo contra o tipo declarado.
- *
- * Devolve o motivo da recusa, ou `null` quando está tudo certo — inclusive
- * quando o formato não tem assinatura nesta tabela.
  */
 function signatureMismatch(declared: string, bytes: Uint8Array): string | null {
   const expected = SIGNATURES.find((s) => s.mimeType === declared);
@@ -152,13 +138,14 @@ function signatureMismatch(declared: string, bytes: Uint8Array): string | null {
 }
 
 /**
- * Grava os arquivos aceitos e devolve os rejeitados com o motivo.
- *
- * Um envio parcialmente inválido não derruba o lote inteiro: quem está
- * catalogando trinta digitalizações não pode perder as vinte e nove boas por
- * causa de uma. Os rejeitados voltam nomeados para correção.
+ * Grava os arquivos aceitos no MinIO (bucket privado) organizados por pasta contextual
+ * (ex: 'personalidades', 'colecoes', 'acervos', 'marca', etc.).
+ * Faz fallback para disco local caso o MinIO esteja inacessível.
  */
-export async function storeFiles(files: File[]): Promise<{
+export async function storeFiles(
+  files: File[],
+  folderCategory: StorageFolder = 'acervos',
+): Promise<{
   stored: StoredFile[];
   rejected: UploadRejection[];
 }> {
@@ -166,7 +153,7 @@ export async function storeFiles(files: File[]): Promise<{
   const rejected: UploadRejection[] = [];
 
   const now = new Date();
-  const folder = path.join(UPLOAD_ROOT, String(now.getFullYear()), String(now.getMonth() + 1).padStart(2, '0'));
+  const yearMonth = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}`;
 
   for (const [index, file] of files.entries()) {
     if (!file || file.size === 0) continue;
@@ -184,25 +171,41 @@ export async function storeFiles(files: File[]): Promise<{
 
     const bytes = Buffer.from(await file.arrayBuffer());
 
-    // Conferência de conteúdo antes de gravar: o tipo declarado pelo navegador
-    // não basta, e um arquivo que não abre é pior que um recusado — ele entra
-    // no acervo e só aparece quebrado meses depois, na página pública.
     const mismatch = signatureMismatch(file.type, bytes);
     if (mismatch) {
       rejected.push({ fileName: file.name, reason: mismatch });
       continue;
     }
 
-    await mkdir(folder, { recursive: true });
+    const ext = EXTENSION[file.type] ?? 'bin';
+    const diskName = `${randomUUID()}.${ext}`;
+    const objectKey = `${folderCategory}/${yearMonth}/${diskName}`;
 
-    // O nome no disco é gerado: o nome original vai para o banco, exibido ao
-    // curador. Assim acento, espaço e barra no nome enviado não viram caminho
-    // de arquivo — nem risco de escrita fora da pasta.
-    const diskName = `${randomUUID()}.${EXTENSION[file.type] ?? 'bin'}`;
-    await writeFile(path.join(folder, diskName), bytes);
+    let savedUrl = `/api/media/${objectKey}`;
+
+    try {
+      // 1. Tentar salvar no MinIO (S3 Client)
+      await s3Client.send(
+        new PutObjectCommand({
+          Bucket: BUCKET_NAME,
+          Key: objectKey,
+          Body: bytes,
+          ContentType: file.type,
+          ContentLength: file.size,
+        }),
+      );
+    } catch (s3Error) {
+      console.warn(`[Storage] MinIO indisponível, aplicando fallback local para ${objectKey}:`, s3Error);
+      
+      // 2. Fallback: Gravação no disco local caso o MinIO esteja offline
+      const localFolder = path.join(UPLOAD_ROOT, folderCategory, String(now.getFullYear()), String(now.getMonth() + 1).padStart(2, '0'));
+      await mkdir(localFolder, { recursive: true });
+      await writeFile(path.join(localFolder, diskName), bytes);
+      savedUrl = `/uploads/${folderCategory}/${yearMonth}/${diskName}`;
+    }
 
     stored.push({
-      url: `/uploads/${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${diskName}`,
+      url: savedUrl,
       fileName: file.name,
       mimeType: file.type,
       sizeBytes: file.size,
@@ -214,12 +217,32 @@ export async function storeFiles(files: File[]): Promise<{
   return { stored, rejected };
 }
 
-/** Remove o arquivo do disco. Falha silenciosa: o registro já saiu do banco. */
+/** Remove o arquivo do MinIO ou do disco local. */
 export async function deleteStoredFile(url: string) {
-  if (!url.startsWith('/uploads/')) return;
-  try {
-    await unlink(path.join(process.cwd(), 'public', url.replace(/^\//, '')));
-  } catch {
-    // Arquivo já removido ou movido — não há o que reconciliar.
+  if (!url) return;
+
+  // Se for URL servida via MinIO Proxy (/api/media/...)
+  if (url.startsWith('/api/media/')) {
+    const key = url.replace('/api/media/', '');
+    try {
+      await s3Client.send(
+        new DeleteObjectCommand({
+          Bucket: BUCKET_NAME,
+          Key: key,
+        }),
+      );
+    } catch (err) {
+      console.warn(`[Storage] Não foi possível remover o objeto do MinIO (${key}):`, err);
+    }
+    return;
+  }
+
+  // Se for URL local legada (/uploads/...)
+  if (url.startsWith('/uploads/')) {
+    try {
+      await unlink(path.join(process.cwd(), 'public', url.replace(/^\//, '')));
+    } catch {
+      // Arquivo já removido ou inexistente
+    }
   }
 }

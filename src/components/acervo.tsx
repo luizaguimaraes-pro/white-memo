@@ -127,12 +127,12 @@ export function CollectionCard({
             </span>
           )}
         </div>
-        <h3 className="text-lg leading-snug font-bold transition-colors group-hover:text-link">
+        <h3 className="text-lg leading-snug font-bold transition-colors group-hover:text-link break-words">
           <Link href={`/c/${slug}`} className="after:absolute after:inset-0">
             {title}
           </Link>
         </h3>
-        {description && <p className="line-clamp-3 text-sm leading-relaxed text-ink-muted">{description}</p>}
+        {description && <p className="line-clamp-3 text-sm leading-relaxed text-ink-muted break-words">{description}</p>}
       </div>
     </article>
   );
@@ -169,12 +169,12 @@ export function ItemCard({
             <MediaBadge type={type} />
             {dateLabel && <span className="text-xs font-medium text-ink-muted">{dateLabel}</span>}
           </div>
-          <h3 className="leading-snug font-semibold">
+          <h3 className="leading-snug font-semibold break-words">
             <Link href={`/item/${slug}`} className="after:absolute after:inset-0">
               {title}
             </Link>
           </h3>
-          {description && <p className="line-clamp-2 text-sm text-ink-muted">{description}</p>}
+          {description && <p className="line-clamp-2 text-sm text-ink-muted break-words">{description}</p>}
         </div>
       </article>
     );
@@ -191,12 +191,12 @@ export function ItemCard({
           <MediaBadge type={type} />
           {dateLabel && <span className="text-xs font-medium text-ink-muted">{dateLabel}</span>}
         </div>
-        <h3 className="leading-snug font-semibold transition-colors group-hover:text-link">
+        <h3 className="leading-snug font-semibold transition-colors group-hover:text-link break-words">
           <Link href={`/item/${slug}`} className="after:absolute after:inset-0">
             {title}
           </Link>
         </h3>
-        {description && <p className="line-clamp-2 text-sm text-ink-muted">{description}</p>}
+        {description && <p className="line-clamp-2 text-sm text-ink-muted break-words">{description}</p>}
       </div>
     </article>
   );

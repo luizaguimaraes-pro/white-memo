@@ -2,10 +2,13 @@ import { CAN_EDIT, requireRole } from "@/lib/auth";
 import { getTenantConfig } from "@/lib/brand/tenant";
 import { getTenantVocabulary } from "@/lib/brand/tenant";
 import { SKINS } from "@/lib/brand/skins";
-import { saveTenantConfig } from "./actions";
 import { SmartSelect } from '@/components/ui/smart-select';
-import { Checkbox as RadixCheckbox } from '@/components/ui/checkbox';
 import { ColorPicker } from '@/components/ui/color-picker';
+
+import { Toggle } from "./toggle";
+import { LogoUploader } from "./logo-uploader";
+
+import { FormWithToast } from "./form-with-toast";
 
 export const metadata = { title: "Aparência" };
 
@@ -25,7 +28,7 @@ export default async function AparenciaPage() {
                 </p>
             </div>
 
-            <form action={saveTenantConfig} className="space-y-10">
+            <FormWithToast>
                 {/* ── Instituição ── */}
                 <fieldset className="rounded-card border border-line-subtle bg-raised p-6">
                     <legend className="px-2 text-sm font-bold tracking-wide text-ink-muted uppercase">
@@ -90,7 +93,17 @@ export default async function AparenciaPage() {
                     <legend className="px-2 text-sm font-bold tracking-wide text-ink-muted uppercase">
                         Marca e Cores
                     </legend>
-                    <div className="mt-4 grid gap-4 sm:grid-cols-3">
+                    <div className="mt-4 grid gap-6 sm:grid-cols-3">
+                        <div className="sm:col-span-3 pb-2 border-b border-line-subtle">
+                            <label className="mb-1.5 block text-sm font-medium text-ink-2">
+                                Ícone / Logo do Centro de Memória
+                            </label>
+                            <p className="text-xs text-ink-muted mb-3">
+                                Substitui o símbolo de texto ao lado do nome da instituição no cabeçalho e no painel (ex: o quadrado com &quot;CM&quot;).
+                            </p>
+                            <LogoUploader currentLogoUrl={config.brand.logo?.mark?.src} />
+                        </div>
+
                         <div>
                             <label className="mb-1.5 block text-sm font-medium text-ink-2">
                                 Cor primária
@@ -287,18 +300,13 @@ export default async function AparenciaPage() {
                         Assistente de IA
                     </legend>
                     <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                        <div className="sm:col-span-2 flex items-center gap-3">
-                            <label className="flex items-center gap-2.5 cursor-pointer">
-                                <RadixCheckbox
-                                    name="ai.enabled"
-                                    id="ai-enabled"
-                                    defaultChecked={config.ai.enabled}
-                                    className="h-4 w-4"
-                                />
-                                <span className="text-sm font-medium text-ink-2">
-                                    Habilitar assistente de IA
-                                </span>
-                            </label>
+                        <div className="sm:col-span-2">
+                            <Toggle
+                                key={`ai-${config.ai.enabled}`}
+                                name="ai.enabled"
+                                label="Habilitar assistente de IA"
+                                defaultChecked={config.ai.enabled}
+                            />
                         </div>
                         <FormField
                             label="Nome do assistente"
@@ -360,41 +368,32 @@ export default async function AparenciaPage() {
                     </legend>
                     <div className="mt-4 flex flex-wrap gap-6">
                         <Toggle
+                            key={`pubReg-${config.features.publicRegistration}`}
                             name="features.publicRegistration"
                             label="Cadastro público"
                             defaultChecked={config.features.publicRegistration}
                         />
                         <Toggle
+                            key={`dl-${config.features.downloads}`}
                             name="features.downloads"
                             label="Downloads"
                             defaultChecked={config.features.downloads}
                         />
                         <Toggle
+                            key={`sem-${config.features.semanticSearch}`}
                             name="features.semanticSearch"
                             label="Busca semântica"
                             defaultChecked={config.features.semanticSearch}
                         />
                         <Toggle
+                            key={`pwr-${config.features.poweredBy}`}
                             name="features.poweredBy"
                             label='Assinatura "Desenvolvido com"'
                             defaultChecked={config.features.poweredBy}
                         />
                     </div>
                 </fieldset>
-
-                {/* ── Submit ── */}
-                <div className="flex items-center gap-4">
-                    <button
-                        type="submit"
-                        className="rounded-pill bg-action px-8 py-3 text-sm font-semibold text-on-action shadow-md shadow-action/20 transition-all hover:-translate-y-0.5 hover:bg-action-hover hover:shadow-lg"
-                    >
-                        Salvar configuração
-                    </button>
-                    <p className="text-xs text-ink-muted">
-                        As alterações são aplicadas imediatamente após salvar.
-                    </p>
-                </div>
-            </form>
+            </FormWithToast>
         </div>
     );
 }
@@ -467,26 +466,5 @@ function SelectField({
                 options={options}
             />
         </div>
-    );
-}
-
-function Toggle({
-    name,
-    label,
-    defaultChecked,
-}: {
-    name: string;
-    label: string;
-    defaultChecked?: boolean;
-}) {
-    return (
-        <label className="flex items-center gap-2.5 cursor-pointer">
-            <RadixCheckbox
-                name={name}
-                defaultChecked={defaultChecked}
-                className="h-4 w-4"
-            />
-            <span className="text-sm font-medium text-ink-2">{label}</span>
-        </label>
     );
 }

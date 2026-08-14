@@ -80,6 +80,7 @@ export function ReorderModal({ title, items: initialItems, onSave, onClose }: Re
 
         <div className="flex-1 overflow-y-auto p-4">
           <DndContext
+            id="reorder-modal-dnd"
             sensors={sensors}
             collisionDetection={closestCenter}
             onDragEnd={handleDragEnd}

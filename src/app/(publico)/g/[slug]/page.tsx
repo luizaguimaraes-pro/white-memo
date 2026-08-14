@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { redirect, notFound } from 'next/navigation';
 import { getGroupWithCollections } from '@/lib/queries';
 import { Breadcrumbs, CollectionCard, EmptyState, Eyebrow } from '@/components/acervo';
 
@@ -7,6 +7,9 @@ type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
+  if (slug === 'personalidades') {
+    return { title: 'Personalidades' };
+  }
   const group = await getGroupWithCollections(slug);
   if (!group) return {};
   return { title: group.name, description: group.description ?? undefined };
@@ -14,6 +17,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function GroupPage({ params }: Props) {
   const { slug } = await params;
+
+  // Se o usuário acessar /g/personalidades (que é a rota do menu padrão), redireciona para a vitrine /p
+  if (slug === 'personalidades') {
+    redirect('/p');
+  }
+
   const group = await getGroupWithCollections(slug);
   if (!group) notFound();
 

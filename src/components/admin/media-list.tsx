@@ -90,7 +90,7 @@ export function MediaList({
     <>
       <input type="hidden" name={orderName} value={ordered.map((m) => m.id).join(',')} />
 
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+      <DndContext id={orderName} sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
         <SortableContext items={ordered.map((m) => m.id)} strategy={verticalListSortingStrategy}>
           <ul className="mb-4 flex flex-col gap-2">
             {ordered.map((media, index) => (
@@ -152,16 +152,11 @@ function Row({
         </button>
 
         {isImage || media.thumbnailUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={media.thumbnailUrl ?? media.url}
-            alt=""
-            className="size-10 shrink-0 rounded-sm object-cover"
-          />
+          <MediaPreview url={media.thumbnailUrl ?? media.url} name={media.fileName} />
         ) : (
           <span
             aria-hidden
-            className="grid size-10 shrink-0 place-items-center rounded-sm bg-sunken text-[10px] font-bold text-ink-muted"
+            className="grid size-12 shrink-0 place-items-center rounded-sm bg-sunken text-[10px] font-bold text-ink-muted"
           >
             {(media.fileName.split('.').pop() ?? '?').slice(0, 4).toUpperCase()}
           </span>
@@ -220,5 +215,52 @@ function Row({
         style={{ borderWidth: 'var(--t-border-width)' }}
       />
     </li>
+  );
+}
+
+function MediaPreview({ url, name }: { url: string; name: string }) {
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setIsOpen(true)}
+        title="Clique para ampliar a imagem"
+        className="group/thumb relative size-12 shrink-0 overflow-hidden rounded-sm border border-line-subtle bg-sunken focus:outline-none focus:ring-2 focus:ring-action"
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={url} alt={name} className="h-full w-full object-cover transition-transform group-hover/thumb:scale-105" />
+        <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity group-hover/thumb:opacity-100">
+          <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="size-4 text-white">
+            <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </div>
+      </button>
+
+      {isOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+          onClick={() => setIsOpen(false)}
+        >
+          <div className="relative max-h-[90vh] max-w-[90vw] overflow-hidden rounded-card bg-raised p-2 shadow-overlay" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between border-b border-line-subtle pb-2 px-3">
+              <span className="truncate text-xs font-semibold text-ink">{name}</span>
+              <button
+                type="button"
+                onClick={() => setIsOpen(false)}
+                className="rounded-pill p-1 text-ink-muted hover:bg-surface-2-hover hover:text-ink"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="mt-2 max-h-[80vh] overflow-auto flex justify-center">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={url} alt={name} className="max-h-[75vh] w-auto rounded-sm object-contain" />
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

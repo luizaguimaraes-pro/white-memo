@@ -36,23 +36,30 @@ export async function Logo({ tone = 'on-page', compact = false }: { tone?: Tone;
     // instituição não cede espaço nenhum e empurra o que vem depois para fora
     // da tela em telefone. Nome comprido é a regra neste produto — "Centro de
     // Memória Institucional" já não cabe em 375px ao lado de um botão.
-    <span className="flex min-w-0 items-center gap-2.5">
-      <span
-        aria-hidden
-        className="grid size-9 shrink-0 place-items-center rounded-[10px] text-sm font-bold tracking-tight text-on-action"
-        style={
-          tone === 'on-action'
-            ? { background: 'color-mix(in oklab, var(--t-text-on-action) 18%, transparent)' }
-            : {
-                // Degradê curto entre marca e apoio: dá profundidade ao símbolo
-                // sem depender de um arquivo de logo que o cliente ainda não enviou.
-                background: 'var(--t-action-primary-bg)',
-                boxShadow: '0 1px 2px rgb(0 0 0 / 0.12)',
-              }
-        }
-      >
-        {initials(institution.name)}
-      </span>
+    <span className="flex min-w-0 items-center gap-3">
+      {brand.logo?.mark?.src ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={brand.logo.mark.src}
+          alt={brand.logo.mark.alt || institution.name}
+          className="size-11 shrink-0 rounded-[12px] object-cover shadow-sm border border-line-subtle"
+        />
+      ) : (
+        <span
+          aria-hidden
+          className="grid size-11 shrink-0 place-items-center rounded-[12px] text-base font-bold tracking-tight text-on-action"
+          style={
+            tone === 'on-action'
+              ? { background: 'color-mix(in oklab, var(--t-text-on-action) 18%, transparent)' }
+              : {
+                  background: 'var(--t-action-primary-bg)',
+                  boxShadow: '0 1px 2px rgb(0 0 0 / 0.12)',
+                }
+          }
+        >
+          {initials(institution.name)}
+        </span>
+      )}
       <span className="flex min-w-0 flex-col leading-tight">
         <span className={`font-display truncate text-[15px] font-bold tracking-tight ${inkClass}`}>
           {compact ? institution.shortName : institution.name}

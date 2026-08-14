@@ -43,7 +43,7 @@ function Tile({ card }: { card: HighlightCard }) {
         </div>
       )}
       <div className="flex flex-1 flex-col gap-3 p-gutter">
-        <h3 className="text-lg leading-snug font-bold transition-colors group-hover:text-link">
+        <h3 className="text-lg leading-snug font-bold transition-colors group-hover:text-link break-words">
           <Link
             href={card.href}
             target={card.external ? '_blank' : undefined}
@@ -54,7 +54,7 @@ function Tile({ card }: { card: HighlightCard }) {
           </Link>
         </h3>
         {card.description && (
-          <p className="text-sm leading-relaxed text-ink-muted">{card.description}</p>
+          <p className="text-sm leading-relaxed text-ink-muted break-words">{card.description}</p>
         )}
         <span className="mt-auto pt-4 text-xs font-bold tracking-widest text-link uppercase">
           Acessar →

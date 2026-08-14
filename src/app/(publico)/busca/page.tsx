@@ -7,6 +7,8 @@ import { SearchBar } from '@/components/search-bar';
 import { EmptyState, ItemCard } from '@/components/acervo';
 import { formatItemDate } from '@/lib/acervo';
 
+import { getTenantConfig } from '@/lib/brand/tenant';
+
 export const metadata: Metadata = { title: 'Busca no acervo' };
 
 const TYPES: Array<{ value: MediaType; label: string }> = [
@@ -28,6 +30,7 @@ type Props = {
 };
 
 export default async function SearchPage({ searchParams }: Props) {
+  const config = await getTenantConfig();
   const params = await searchParams;
   const query = params.q ?? '';
   const type = TYPES.find((entry) => entry.value === params.tipo)?.value ?? null;
@@ -55,7 +58,18 @@ export default async function SearchPage({ searchParams }: Props) {
 
   return (
     <div className="container-memo py-12">
-      <h1 className="text-3xl font-bold tracking-tight">Busca no acervo</h1>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-3xl font-bold tracking-tight">Busca no acervo</h1>
+        {config.features.semanticSearch && (
+          <span className="inline-flex items-center gap-1.5 rounded-pill bg-action/10 px-3 py-1 text-xs font-semibold text-action border border-action/20">
+            <span className="relative flex size-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-action opacity-75"></span>
+              <span className="relative inline-flex size-2 rounded-full bg-action"></span>
+            </span>
+            Busca Semântica IA Ativa
+          </span>
+        )}
+      </div>
 
       <div className="mt-6 max-w-3xl">
         <Suspense fallback={null}>

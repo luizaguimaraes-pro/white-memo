@@ -3,8 +3,7 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
 
-export interface NumberInputProps
-  extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type'> {}
+export type NumberInputProps = Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type'>
 
 const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
   ({ className, onChange, ...props }, ref) => {

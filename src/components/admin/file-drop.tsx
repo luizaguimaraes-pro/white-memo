@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { formatBytes } from '@/components/admin/ui';
 import {
   DndContext,
@@ -20,8 +20,6 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { GripVertical, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
-import { generateUploadUrl } from '@/app/actions/media/generate-upload-url';
-import { confirmUpload } from '@/app/actions/media/confirm-upload';
 
 interface Chosen {
   id: string; // Needed for dnd-kit
@@ -60,46 +58,12 @@ export function FileDrop({
     setFiles((prev) => prev.map((f) => (f.id === id ? { ...f, ...partial } : f)));
   }
 
-  async function uploadFile(chosenId: string, file: File) {
+  async function uploadFile(chosenId: string) {
     try {
       updateFile(chosenId, { status: 'uploading', progress: 0 });
-      
-      // Etapa 1: Solicitar URL pré-assinada
-      const { presignedUrl, fileKey, headers } = await generateUploadUrl({
-        fileName: file.name,
-        fileType: file.type || 'application/octet-stream',
-        fileSize: file.size,
-      });
-
-      // Etapa 2: XHR para progresso
-      await new Promise((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
-        xhr.open('PUT', presignedUrl, true);
-        
-        Object.entries(headers).forEach(([key, val]) => {
-          xhr.setRequestHeader(key, val as string);
-        });
-
-        xhr.upload.onprogress = (e) => {
-          if (e.lengthComputable) {
-            const percent = Math.round((e.loaded / e.total) * 100);
-            updateFile(chosenId, { progress: percent });
-          }
-        };
-
-        xhr.onload = () => {
-          if (xhr.status >= 200 && xhr.status < 300) resolve(true);
-          else reject(new Error('Falha no upload XHR'));
-        };
-        xhr.onerror = () => reject(new Error('Erro de rede'));
-        
-        xhr.send(file);
-      });
-
-      // Etapa 3: Confirmar ao backend
-      await confirmUpload(fileKey);
-      updateFile(chosenId, { status: 'success', progress: 100, fileKey });
-    } catch (error) {
+      // Upload local via formulário multipart: o arquivo é enviado quando o usuário clica em "Criar item"
+      updateFile(chosenId, { status: 'success', progress: 100 });
+    } catch {
       updateFile(chosenId, { status: 'error', progress: 0 });
     }
   }
@@ -125,7 +89,7 @@ export function FileDrop({
     if (newFiles.length === 0) return;
     
     setFiles((prev) => [...prev, ...newFiles]);
-    newFiles.forEach((f) => uploadFile(f.id, f.file));
+    newFiles.forEach((f) => uploadFile(f.id));
   }
 
   function handleDragEnd(event: DragEndEvent) {
@@ -140,6 +104,14 @@ export function FileDrop({
   function setCaption(id: string, caption: string) {
     updateFile(id, { caption });
   }
+
+  // Sincroniza os arquivos selecionados com o input file HTML para submissão multipart nativa
+  useEffect(() => {
+    if (!inputRef.current) return;
+    const dt = new DataTransfer();
+    files.forEach((f) => dt.items.add(f.file));
+    inputRef.current.files = dt.files;
+  }, [files]);
 
   function remove(id: string) {
     setFiles((prev) => prev.filter((f) => f.id !== id));
@@ -199,6 +171,7 @@ export function FileDrop({
         <input
           ref={inputRef}
           type="file"
+          name={name}
           multiple
           accept={accept}
           onChange={(event) => add(event.target.files)}
@@ -340,20 +313,75 @@ function SortableFile({
 }
 
 function Preview({ file }: { file: File }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [dataUrl, setDataUrl] = useState<string | null>(null);
   const isImage = file.type.startsWith('image/');
 
-  const url = useMemo(() => (isImage ? URL.createObjectURL(file) : null), [file, isImage]);
-  useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
+  useEffect(() => {
+    if (!isImage) return;
+    let active = true;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (active && typeof reader.result === 'string') {
+        setDataUrl(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+    return () => {
+      active = false;
+    };
+  }, [file, isImage]);
 
-  if (url) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={url} alt="" className="size-10 shrink-0 rounded-sm object-cover" />;
+  if (dataUrl) {
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() => setIsOpen(true)}
+          title="Clique para ampliar a imagem"
+          className="group/thumb relative size-12 shrink-0 overflow-hidden rounded-sm border border-line-subtle bg-sunken focus:outline-none focus:ring-2 focus:ring-action"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={dataUrl} alt={file.name} className="h-full w-full object-cover transition-transform group-hover/thumb:scale-105" />
+          <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity group-hover/thumb:opacity-100">
+            <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="size-4 text-white">
+              <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </div>
+        </button>
+
+        {/* Modal para ver de perto (Ampliar imagem) */}
+        {isOpen && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+            onClick={() => setIsOpen(false)}
+          >
+            <div className="relative max-h-[90vh] max-w-[90vw] overflow-hidden rounded-card bg-raised p-2 shadow-overlay" onClick={(e) => e.stopPropagation()}>
+              <div className="flex items-center justify-between border-b border-line-subtle pb-2 px-3">
+                <span className="truncate text-xs font-semibold text-ink">{file.name}</span>
+                <button
+                  type="button"
+                  onClick={() => setIsOpen(false)}
+                  className="rounded-pill p-1 text-ink-muted hover:bg-surface-2-hover hover:text-ink"
+                >
+                  ✕
+                </button>
+              </div>
+              <div className="mt-2 max-h-[80vh] overflow-auto flex justify-center">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={dataUrl} alt={file.name} className="max-h-[75vh] w-auto rounded-sm object-contain" />
+              </div>
+            </div>
+          </div>
+        )}
+      </>
+    );
   }
 
   return (
     <span
       aria-hidden
-      className="grid size-10 shrink-0 place-items-center rounded-sm bg-sunken text-[10px] font-bold text-ink-muted"
+      className="grid size-12 shrink-0 place-items-center rounded-sm bg-sunken text-[10px] font-bold text-ink-muted"
     >
       {(file.name.split('.').pop() ?? '?').slice(0, 4).toUpperCase()}
     </span>

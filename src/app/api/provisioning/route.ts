@@ -52,7 +52,7 @@ async function mockGetClientRecord(clientId: string): Promise<ClientRecord | nul
 async function mockVerifyToken(rawToken: string, hashedToken: string): Promise<boolean> {
   try {
     return await argon2.verify(hashedToken, rawToken);
-  } catch (err) {
+  } catch {
     return false;
   }
 }
@@ -80,7 +80,7 @@ async function mockDecryptEnv(encryptedData: string): Promise<ProvisioningRespon
     decrypted += decipher.final('utf8');
 
     return JSON.parse(decrypted) as ProvisioningResponse;
-  } catch (error) {
+  } catch {
     throw new Error('Falha de Integridade Criptográfica: O payload de ambiente foi violado.');
   }
 }

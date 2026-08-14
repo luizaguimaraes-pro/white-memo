@@ -50,6 +50,15 @@ export default async function LoginPage({ searchParams }: Props) {
             ← Voltar ao acervo público
           </Link>
         </p>
+
+        {config.features.publicRegistration && (
+          <p className="mt-3 text-center text-sm text-ink-muted">
+            Não tem conta?{' '}
+            <Link href="/cadastro" className="font-semibold text-link underline-offset-4 hover:underline">
+              Criar conta
+            </Link>
+          </p>
+        )}
       </div>
     </div>
   );

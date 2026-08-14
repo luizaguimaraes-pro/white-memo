@@ -137,6 +137,8 @@ model Item {
   eventId String?
   event   Event?  @relation(fields: [eventId], references: [id], onDelete: SetNull)
 
+  peopleText String?
+
   collections CollectionOnItem[]
   people      PersonOnItem[]
   files       MediaFile[]
@@ -194,6 +196,7 @@ model Person {
 
   status   PublishStatus @default(RASCUNHO)
   featured Boolean       @default(false)
+  showCollections Boolean @default(true)
 
   items       PersonOnItem[]
   albumImages PersonAlbumImage[]

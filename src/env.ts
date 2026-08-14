@@ -16,18 +16,18 @@ const envSchema = z.object({
   // Segurança (Sessões/JWT)
   AUTH_SECRET: z.string().min(16, 'A AUTH_SECRET deve ter pelo menos 16 caracteres para segurança mínima.'),
 
-  // Storage (S3 / MinIO)
-  S3_ENDPOINT: z.string().url('S3_ENDPOINT deve ser uma URL válida.'),
+  // Storage (S3 / MinIO - Opcional, com fallback para armazenamento local no disco)
+  S3_ENDPOINT: z.string().url().default('http://localhost:9000'),
   S3_REGION: z.string().default('us-east-1'),
-  S3_ACCESS_KEY: z.string().min(1, 'S3_ACCESS_KEY é obrigatório.'),
-  S3_SECRET_KEY: z.string().min(1, 'S3_SECRET_KEY é obrigatório.'),
-  S3_BUCKET_NAME: z.string().min(1, 'S3_BUCKET_NAME é obrigatório.'),
+  S3_ACCESS_KEY: z.string().default('admin'),
+  S3_SECRET_KEY: z.string().default('admin123'),
+  S3_BUCKET_NAME: z.string().default('whitememo-local'),
 });
 
 // A validação ocorre em Runtime (Boot).
 // Ao chamar envSchema.safeParse, não quebramos de imediato permitindo tratar o erro.
 const isServer = typeof window === 'undefined';
-const _env = isServer ? envSchema.safeParse(process.env) : { success: true as const, data: process.env as any };
+const _env = isServer ? envSchema.safeParse(process.env) : { success: true as const, data: process.env as unknown as z.infer<typeof envSchema> };
 
 if (!_env.success) {
   // Fail-Fast: O processo node aborta o startup se o ambiente for hostil/inválido

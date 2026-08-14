@@ -1,8 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getPerson } from '@/lib/queries';
-import { Breadcrumbs, CollectionCard, EmptyState, ItemCard, SectionHeading } from '@/components/acervo';
-import { formatItemDate } from '@/lib/acervo';
+import { Breadcrumbs, CollectionCard, SectionHeading } from '@/components/acervo';
 import { getTenantVocabulary } from '@/lib/brand/tenant';
 
 type Props = { params: Promise<{ slug: string }> };
@@ -20,10 +19,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 /**
  * Verbete público da personalidade.
  *
- * É a página que faltava para `kind: PERSONALIDADE` fazer sentido: aquela
- * coleção sai de todas as listagens gerais de propósito, e sem um verbete
- * apontando para ela o visitante não teria como chegar — ficava alcançável só
- * por URL direta.
+ * Apresenta o perfil da personalidade, seu álbum pessoal curado e as coleções
+ * vinculadas.
  */
 export default async function PersonPage({ params }: Props) {
   const vocabulary = await getTenantVocabulary();
@@ -57,12 +54,12 @@ export default async function PersonPage({ params }: Props) {
         )}
 
         <div className="min-w-0">
-          <h1 className="text-3xl font-bold tracking-tight">{person.name}</h1>
-          {person.role && <p className="mt-1 text-lg text-ink-2">{person.role}</p>}
+          <h1 className="text-3xl font-bold tracking-tight break-words">{person.name}</h1>
+          {person.role && <p className="mt-1 text-lg text-ink-2 break-words">{person.role}</p>}
           {lifeLabel && (
             <p className="mt-1 text-sm font-medium text-ink-muted tabular-nums">{lifeLabel}</p>
           )}
-          {person.biography && <p className="prose-memo mt-5 max-w-2xl">{person.biography}</p>}
+          {person.biography && <p className="prose-memo mt-5 max-w-2xl break-words whitespace-pre-wrap">{person.biography}</p>}
         </div>
       </header>
 
@@ -81,7 +78,7 @@ export default async function PersonPage({ params }: Props) {
                   className="aspect-square w-full rounded-card border border-line-subtle object-cover"
                 />
                 {image.caption && (
-                  <figcaption className="text-xs leading-snug text-ink-muted">
+                  <figcaption className="text-xs leading-snug text-ink-muted break-words">
                     {image.caption}
                   </figcaption>
                 )}
@@ -91,7 +88,7 @@ export default async function PersonPage({ params }: Props) {
         </section>
       )}
 
-      {person.collections.length > 0 && (
+      {person.showCollections && person.collections.length > 0 && (
         <section className="mb-12">
           <SectionHeading
             title={
@@ -115,27 +112,6 @@ export default async function PersonPage({ params }: Props) {
           </div>
         </section>
       )}
-
-      <section>
-        <SectionHeading title={`${vocabulary.item.many} em que aparece`} />
-        {person.items.length === 0 ? (
-          <EmptyState title={`Nenhum ${vocabulary.item.one.toLowerCase()} publicado menciona esta ${vocabulary.person.one.toLowerCase()} ainda`} />
-        ) : (
-          <div className="grid gap-gutter sm:grid-cols-2 lg:grid-cols-4">
-            {person.items.map(({ item }) => (
-              <ItemCard
-                key={item.id}
-                slug={item.slug}
-                title={item.title}
-                description={item.description}
-                type={item.type}
-                dateLabel={formatItemDate(item.datePrecision, item.dateStart, item.dateEnd)}
-                coverUrl={item.files[0]?.thumbnailUrl ?? item.files[0]?.url}
-              />
-            ))}
-          </div>
-        )}
-      </section>
     </div>
   );
 }

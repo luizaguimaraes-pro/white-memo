@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { getTenantConfig, getTenantVocabulary } from '@/lib/brand/tenant';
-import { requireUser, ROLE_LABEL } from '@/lib/auth';
+import { getTenantVocabulary } from '@/lib/brand/tenant';
+import { requireRole, CAN_EDIT, ROLE_LABEL } from '@/lib/auth';
 import { logout } from '@/app/entrar/actions';
 import { Logo } from '@/components/logo';
 import { AdminNav } from '@/components/admin/ui';
@@ -14,8 +14,7 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const user = await requireUser();
-  const config = await getTenantConfig();
+  const user = await requireRole(CAN_EDIT);
   const vocabulary = await getTenantVocabulary();
 
   return (
@@ -26,9 +25,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <Logo compact />
           </Link>
 
-          <span className="hidden rounded-pill bg-sunken px-2.5 py-1 text-[11px] font-bold tracking-wider text-ink-2 uppercase sm:inline">
-            Curadoria
-          </span>
+
 
           <div className="ml-auto flex items-center gap-4">
             <div className="hidden text-right leading-tight sm:block">
@@ -60,15 +57,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       </header>
 
       <main className="flex-1 bg-page">{children}</main>
-
-      <footer className="border-t border-line-subtle bg-raised">
-        <div className="container-memo flex flex-wrap items-center justify-between gap-3 py-4 text-xs text-ink-muted">
-          <span>
-            {config.institution.name} — painel de curadoria
-          </span>
-          <span>Sessão expira automaticamente após 8 horas.</span>
-        </div>
-      </footer>
     </div>
   );
 }

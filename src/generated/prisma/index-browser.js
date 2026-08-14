@@ -172,6 +172,7 @@ exports.Prisma.ItemScalarFieldEnum = {
   status: 'status',
   publishedAt: 'publishedAt',
   eventId: 'eventId',
+  peopleText: 'peopleText',
   searchText: 'searchText',
   viewCount: 'viewCount',
   createdAt: 'createdAt',
@@ -195,6 +196,7 @@ exports.Prisma.PersonScalarFieldEnum = {
   deathDate: 'deathDate',
   status: 'status',
   featured: 'featured',
+  showCollections: 'showCollections',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };

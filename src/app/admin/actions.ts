@@ -137,24 +137,24 @@ function parseDate(form: FormData) {
 }
 
 /**
- * Resolve a capa de um grupo ou coleção: imagem nova, remoção pedida, ou
- * mantém a atual.
+ * Trata o envio de capa em formulários que têm imagem principal única.
  *
- * Um arquivo recusado devolve erro em vez de manter a capa antiga em silêncio
- * — quem acabou de enviar uma imagem precisa saber que ela não entrou.
+ * Devolve a nova URL quando um arquivo foi enviado, `null` quando o curador
+ * pediu remoção, e mantém a `currentUrl` quando o campo veio vazio.
  */
 async function resolveCover(
   form: FormData,
   currentUrl: string | null,
+  folder: import('@/lib/uploads').StorageFolder = 'geral',
 ): Promise<{ url: string | null; error?: string }> {
   const incoming = form.get('capa');
 
   if (incoming instanceof File && incoming.size > 0) {
-    const { stored, rejected } = await storeFiles([incoming]);
+    const { stored, rejected } = await storeFiles([incoming], folder);
     if (rejected.length > 0) {
       return { url: currentUrl, error: `Capa não aceita: ${rejected[0].reason}.` };
     }
-    // A imagem anterior sai do disco: capa substituída não tem mais uso.
+    // A imagem anterior sai do storage: capa substituída não tem mais uso.
     if (currentUrl) await deleteStoredFile(currentUrl);
     return { url: stored[0].url };
   }
@@ -167,21 +167,22 @@ async function resolveCover(
   return { url: currentUrl };
 }
 
-/** Nomes separados por vírgula viram entidades reutilizáveis. */
-async function upsertPeople(names: string[]) {
-  const people = [];
-  for (const raw of names) {
-    const name = raw.trim();
-    if (!name) continue;
-    people.push(
-      await prisma.person.upsert({
-        where: { slug: slugify(name) },
-        update: {},
-        create: { slug: slugify(name), name },
-      }),
+/** Busca apenas personalidades que já existem no banco (sem criar novas automaticamente). */
+async function findExistingPeople(names: string[]) {
+  if (names.length === 0) return [];
+  const cleanNames = names.map((n) => n.trim()).filter(Boolean);
+
+  const allPersons = await prisma.person.findMany();
+  return allPersons.filter((p) => {
+    const pSlug = slugify(p.name);
+    const pNameLower = p.name.trim().toLowerCase();
+    return cleanNames.some(
+      (name) =>
+        slugify(name) === pSlug ||
+        slugify(name) === p.slug ||
+        name.trim().toLowerCase() === pNameLower,
     );
-  }
-  return people;
+  });
 }
 
 export async function saveItem(_state: FormState, form: FormData): Promise<FormState> {
@@ -225,6 +226,12 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
   // Lido antes de montar `data`: a data da primeira publicação vem daqui.
   const before = id ? await prisma.item.findUnique({ where: { id } }) : null;
 
+  const rawPeople = text(form, 'people');
+  const peopleNames = (rawPeople ?? '')
+    .split(',')
+    .map((name) => name.trim())
+    .filter(Boolean);
+
   const data = {
     slug,
     title,
@@ -232,21 +239,16 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
     type,
     embedUrl,
     ...parseDate(form),
-    rights: text(form, 'rights'),
     locationState: text(form, 'locationState'),
     // Cidade sem estado não localiza nada — some junto.
     locationCity: text(form, 'locationState') ? text(form, 'locationCity') : null,
     eventId: event?.id ?? null,
+    peopleText: rawPeople,
     status,
     publishedAt: publicationDate(status, before?.publishedAt),
   };
 
-  // Pessoas, evento e localização entram no índice de busca: sem isso,
-  // procurar por um nome só encontra o item se ele estiver no título.
-  const peopleNames = (text(form, 'people') ?? '')
-    .split(',')
-    .map((name) => name.trim())
-    .filter(Boolean);
+  // Pessoas, evento e localização entram no índice de busca
   const searchText = [...peopleNames, eventName, data.locationCity, data.locationState]
     .filter(Boolean)
     .join(' ');
@@ -269,11 +271,12 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
     });
   }
 
-  const people = await upsertPeople(peopleNames);
+  // Vincula apenas personalidades que já existem no banco (sem criar novas)
+  const existingPeople = await findExistingPeople(peopleNames);
   await prisma.personOnItem.deleteMany({ where: { itemId: saved.id } });
-  if (people.length > 0) {
+  if (existingPeople.length > 0) {
     await prisma.personOnItem.createMany({
-      data: people.map((person) => ({ itemId: saved.id, personId: person.id })),
+      data: existingPeople.map((person) => ({ itemId: saved.id, personId: person.id })),
     });
   }
 
@@ -290,7 +293,7 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
   }
 
   const incoming = form.getAll('arquivos').filter((entry): entry is File => entry instanceof File);
-  const { stored, rejected } = await storeFiles(incoming);
+  const { stored, rejected } = await storeFiles(incoming, 'acervos');
 
   if (stored.length > 0) {
     const last = await prisma.mediaFile.findFirst({
@@ -454,7 +457,7 @@ export async function saveCollection(_state: FormState, form: FormData): Promise
   const id = text(form, 'id');
   const before = id ? await prisma.collection.findUnique({ where: { id } }) : null;
 
-  const cover = await resolveCover(form, before?.coverUrl ?? null);
+  const cover = await resolveCover(form, before?.coverUrl ?? null, 'colecoes');
   if (cover.error) return { error: cover.error };
 
   const slug = await uniqueSlug('collection', slugify(text(form, 'slug') ?? title), id ?? undefined);
@@ -522,7 +525,7 @@ export async function saveGroup(_state: FormState, form: FormData): Promise<Form
   const id = text(form, 'id');
   const before = id ? await prisma.group.findUnique({ where: { id } }) : null;
 
-  const cover = await resolveCover(form, before?.coverUrl ?? null);
+  const cover = await resolveCover(form, before?.coverUrl ?? null, 'grupos');
   if (cover.error) return { error: cover.error };
 
   const slug = await uniqueSlug('group', slugify(text(form, 'slug') ?? name), id ?? undefined);
@@ -612,7 +615,7 @@ export async function savePerson(_state: FormState, form: FormData): Promise<For
     : null;
   if (id && !before) return { error: 'Personalidade não encontrada.' };
 
-  const cover = await resolveCover(form, before?.coverUrl ?? null);
+  const cover = await resolveCover(form, before?.coverUrl ?? null, 'personalidades');
   if (cover.error) return { error: cover.error };
 
   const slug = await uniqueSlug('person', slugify(text(form, 'slug') ?? name), id ?? undefined);
@@ -628,6 +631,7 @@ export async function savePerson(_state: FormState, form: FormData): Promise<For
     birthDate: birth ? new Date(`${birth}T12:00:00.000Z`) : null,
     deathDate: death ? new Date(`${death}T12:00:00.000Z`) : null,
     featured: form.get('featured') === 'on',
+    showCollections: form.get('showCollections') === 'on',
     status,
     coverUrl: cover.url,
   };
@@ -681,7 +685,7 @@ export async function savePerson(_state: FormState, form: FormData): Promise<For
 
   const albumFiles = form.getAll('albumFiles').filter((e): e is File => e instanceof File);
   const albumNewCaptions = form.getAll('albumLegendasNovas').map(String);
-  const { stored: albumStored, rejected: albumRejected } = await storeFiles(albumFiles);
+  const { stored: albumStored, rejected: albumRejected } = await storeFiles(albumFiles, 'personalidades');
 
   if (albumStored.length > 0) {
     const last = await prisma.personAlbumImage.findFirst({
@@ -733,6 +737,7 @@ export async function savePerson(_state: FormState, form: FormData): Promise<For
   });
 
   revalidatePath('/admin/personalidades');
+  revalidatePath('/p');
   revalidatePath('/');
   revalidatePath(`/p/${saved.slug}`);
 
@@ -767,6 +772,7 @@ export async function deletePerson(form: FormData) {
   await audit({ userId: user.id, action: 'PESSOA_EXCLUIDA', entity: 'Person', entityId: id });
 
   revalidatePath('/admin/personalidades');
+  revalidatePath('/p');
   revalidatePath('/');
   redirect('/admin/personalidades?excluido=1');
 }
