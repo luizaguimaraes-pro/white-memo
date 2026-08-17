@@ -96,12 +96,12 @@ export default async function AparenciaPage() {
                     <div className="mt-4 grid gap-6 sm:grid-cols-3">
                         <div className="sm:col-span-3 pb-2 border-b border-line-subtle">
                             <label className="mb-1.5 block text-sm font-medium text-ink-2">
-                                Ícone / Logo do Centro de Memória
+                                Logotipo da Instituição / Centro de Memória
                             </label>
                             <p className="text-xs text-ink-muted mb-3">
-                                Substitui o símbolo de texto ao lado do nome da instituição no cabeçalho e no painel (ex: o quadrado com &quot;CM&quot;).
+                                Logo principal exibida no cabeçalho, rodapé e painel administrativo. Recomenda-se formato PNG com fundo transparente ou SVG com proporções naturais.
                             </p>
-                            <LogoUploader currentLogoUrl={config.brand.logo?.mark?.src} />
+                            <LogoUploader currentLogoUrl={config.brand.logo?.header?.src || config.brand.logo?.mark?.src} />
                         </div>
 
                         <div>

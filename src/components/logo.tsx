@@ -4,26 +4,44 @@ import { getTenantConfig } from '@/lib/brand/tenant';
 type Tone = 'on-action' | 'on-page';
 
 /**
- * Marca do cliente.
+ * Marca do cliente (Header, Footer e Painel Administrativo).
  *
- * Sem arquivo de logo configurado, compomos um lockup tipográfico com a fonte
- * de display e a cor do cliente. Uma implantação nunca começa exibindo um
- * retângulo vazio — nem, muito menos, a marca do cliente anterior.
+ * Exibe a imagem completa da logo com proporções naturais (object-contain),
+ * sem cortar em formato de avatar/perfil ou limitar a uma caixa quadrada.
+ * Caso nenhuma logo em imagem tenha sido configurada, compõe um lockup
+ * tipográfico com o monograma/iniciais e o nome da instituição.
  */
-export async function Logo({ tone = 'on-page', compact = false }: { tone?: Tone; compact?: boolean }) {
+export async function Logo({
+  tone = 'on-page',
+  compact = false,
+  className = '',
+}: {
+  tone?: Tone;
+  compact?: boolean;
+  className?: string;
+}) {
   const config = await getTenantConfig();
   const { institution, brand } = config;
-  const source = tone === 'on-action' ? (brand.logo?.headerDark ?? brand.logo?.header) : brand.logo?.header;
 
-  if (source) {
+  // Prioridade da imagem de marca: headerDark (se tom escuro) -> header -> mark
+  const source =
+    tone === 'on-action'
+      ? (brand.logo?.headerDark ?? brand.logo?.header ?? brand.logo?.mark)
+      : (brand.logo?.header ?? brand.logo?.mark);
+
+  if (source?.src) {
     return (
       <Image
         src={source.src}
-        alt={source.alt}
+        alt={source.alt || institution.name}
         width={source.width ?? 200}
         height={source.height ?? 48}
         priority
-        className="h-10 w-auto object-contain"
+        className={`w-auto object-contain transition-opacity duration-150 hover:opacity-95 ${
+          compact
+            ? 'h-8 md:h-9 max-h-9 max-w-[180px]'
+            : 'h-10 md:h-12 max-h-12 max-w-[240px] md:max-w-[320px]'
+        } ${className}`}
       />
     );
   }
@@ -34,39 +52,27 @@ export async function Logo({ tone = 'on-page', compact = false }: { tone?: Tone;
   return (
     // `min-w-0` no conjunto e `truncate` no texto: sem os dois, o nome da
     // instituição não cede espaço nenhum e empurra o que vem depois para fora
-    // da tela em telefone. Nome comprido é a regra neste produto — "Centro de
-    // Memória Institucional" já não cabe em 375px ao lado de um botão.
-    <span className="flex min-w-0 items-center gap-3">
-      {brand.logo?.mark?.src ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={brand.logo.mark.src}
-          alt={brand.logo.mark.alt || institution.name}
-          className="size-11 shrink-0 rounded-[12px] object-cover shadow-sm border border-line-subtle"
-        />
-      ) : (
-        <span
-          aria-hidden
-          className="grid size-11 shrink-0 place-items-center rounded-[12px] text-base font-bold tracking-tight text-on-action"
-          style={
-            tone === 'on-action'
-              ? { background: 'color-mix(in oklab, var(--t-text-on-action) 18%, transparent)' }
-              : {
-                  background: 'var(--t-action-primary-bg)',
-                  boxShadow: '0 1px 2px rgb(0 0 0 / 0.12)',
-                }
-          }
-        >
-          {initials(institution.name)}
-        </span>
-      )}
+    // da tela em telefone.
+    <span className={`flex min-w-0 items-center gap-3 ${className}`}>
+      <span
+        aria-hidden
+        className="grid size-11 shrink-0 place-items-center rounded-[12px] text-base font-bold tracking-tight text-on-action"
+        style={
+          tone === 'on-action'
+            ? { background: 'color-mix(in oklab, var(--t-text-on-action) 18%, transparent)' }
+            : {
+                background: 'var(--t-action-primary-bg)',
+                boxShadow: '0 1px 2px rgb(0 0 0 / 0.12)',
+              }
+        }
+      >
+        {initials(institution.name)}
+      </span>
       <span className="flex min-w-0 flex-col leading-tight">
         <span className={`font-display truncate text-[15px] font-bold tracking-tight ${inkClass}`}>
           {compact ? institution.shortName : institution.name}
         </span>
         {!compact && (
-          // A mantenedora some no telefone: é a informação menos essencial do
-          // lockup e a primeira a roubar linha de um nome já comprido.
           <span
             className={`hidden truncate text-[11px] font-medium tracking-wide uppercase sm:block ${mutedClass}`}
           >

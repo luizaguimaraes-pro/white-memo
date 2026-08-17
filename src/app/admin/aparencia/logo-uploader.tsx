@@ -10,21 +10,27 @@ export function LogoUploader({ currentLogoUrl }: { currentLogoUrl?: string }) {
     <div className="flex flex-wrap items-center gap-4">
       {/* Indicador visual / Pré-visualização da Logo */}
       {!willRemove && currentLogoUrl ? (
-        <div className="flex items-center gap-3 rounded-card border border-line-subtle bg-sunken p-2">
+        <div className="flex items-center gap-4 rounded-card border border-line-subtle bg-sunken p-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={currentLogoUrl}
             alt="Logo ativa"
-            className="size-12 rounded-[12px] object-cover shadow-sm"
+            className="h-12 w-auto max-w-[220px] object-contain"
           />
-          <span className="text-xs font-medium text-ink-2">Logo ativa</span>
+          <div className="flex flex-col">
+            <span className="text-xs font-semibold text-ink">Logo ativa</span>
+            <span className="text-[11px] text-ink-muted">Exibida no cabeçalho e rodapé</span>
+          </div>
         </div>
       ) : (
-        <div className="flex items-center gap-3 rounded-card border border-dashed border-line p-2">
-          <span className="grid size-12 place-items-center rounded-[12px] bg-action text-sm font-bold text-on-action">
+        <div className="flex items-center gap-3 rounded-card border border-dashed border-line p-3">
+          <span className="grid size-11 place-items-center rounded-[12px] bg-action text-sm font-bold text-on-action">
             CM
           </span>
-          <span className="text-xs text-ink-muted">Padrão (iniciais)</span>
+          <div className="flex flex-col">
+            <span className="text-xs font-medium text-ink-2">Padrão do sistema</span>
+            <span className="text-[11px] text-ink-muted">Lockup tipográfico com iniciais</span>
+          </div>
         </div>
       )}
 
