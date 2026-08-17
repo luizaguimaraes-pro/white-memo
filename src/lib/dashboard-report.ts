@@ -174,6 +174,93 @@ export function exportDashboardData(
   }
 }
 
+/** Gerador gráfico de imagem de pizza em Canvas HTML5 */
+export function generatePieChartImage(
+  chartData: { label: string; value: number; color: string }[],
+  title: string,
+): string {
+  if (typeof document === 'undefined') return '';
+  const canvas = document.createElement('canvas');
+  canvas.width = 500;
+  canvas.height = 300;
+  const ctx = typeof canvas.getContext === 'function' ? canvas.getContext('2d') : null;
+  if (!ctx) return '';
+
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, 500, 300);
+
+  const total = chartData.reduce((sum, item) => sum + item.value, 0);
+  if (total === 0) return '';
+
+  ctx.fillStyle = '#0f172a';
+  ctx.font = 'bold 16px Helvetica, Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(title, 250, 30);
+
+  let startAngle = -0.5 * Math.PI;
+  const centerX = 150;
+  const centerY = 165;
+  const radius = 100;
+
+  chartData.forEach((item) => {
+    const sliceAngle = (item.value / total) * 2 * Math.PI;
+    if (sliceAngle <= 0) return;
+
+    ctx.beginPath();
+    ctx.moveTo(centerX, centerY);
+    ctx.arc(centerX, centerY, radius, startAngle, startAngle + sliceAngle);
+    ctx.closePath();
+    ctx.fillStyle = item.color;
+    ctx.fill();
+
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+
+    if (sliceAngle > 0.3) {
+      const textAngle = startAngle + sliceAngle / 2;
+      const textX = centerX + Math.cos(textAngle) * (radius * 0.65);
+      const textY = centerY + Math.sin(textAngle) * (radius * 0.65);
+
+      const percentage = Math.round((item.value / total) * 100);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 12px Helvetica, Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`${percentage}%`, textX, textY);
+    }
+    startAngle += sliceAngle;
+  });
+
+  let legendY = 70;
+  const legendX = 290;
+  chartData.forEach((item) => {
+    ctx.fillStyle = item.color;
+    ctx.beginPath();
+    ctx.arc(legendX + 8, legendY - 4, 7, 0, 2 * Math.PI);
+    ctx.fill();
+
+    ctx.fillStyle = '#334155';
+    ctx.font = '13px Helvetica, Arial, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+
+    let labelText = item.label;
+    if (labelText.length > 18) labelText = labelText.substring(0, 15) + '...';
+    ctx.fillText(labelText, legendX + 22, legendY);
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 13px Helvetica, Arial, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(item.value.toLocaleString('pt-BR'), legendX + 190, legendY);
+
+    legendY += 26;
+  });
+
+  return canvas.toDataURL('image/png');
+}
+
 export function generateDashboardPDFReport(
   stats: DashboardStatsData,
   activityItems: ExportItem[],
@@ -185,27 +272,24 @@ export function generateDashboardPDFReport(
   const periodText = PERIOD_LABELS_MAP[options.period] || 'Todo o Histórico';
   const currentDateStr = new Date().toLocaleString('pt-BR');
 
-  const distribuicaoRows = stats.distribuicaoData
-    .map(
-      (d) => `
-    <tr>
-      <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0; font-weight: 600;">${d.name}</td>
-      <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0; text-align: right; font-weight: 700;">${d.value.toLocaleString('pt-BR')}</td>
-    </tr>
-  `,
-    )
-    .join('');
+  // Gerar Gráficos de Pizza em Imagem Base64
+  const distribuicaoChartData = stats.distribuicaoData.map((d) => ({
+    label: d.name,
+    value: d.value,
+    color: d.fill || '#2563eb',
+  }));
 
-  const statusRows = stats.statusData
-    .map(
-      (d) => `
-    <tr>
-      <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0; font-weight: 600;">${d.name}</td>
-      <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0; text-align: right; font-weight: 700;">${d.value.toLocaleString('pt-BR')}</td>
-    </tr>
-  `,
-    )
-    .join('');
+  const statusChartData = stats.statusData.map((d) => ({
+    label: d.name,
+    value: d.value,
+    color: d.fill || '#10b981',
+  }));
+
+  const distribuicaoPieImg = generatePieChartImage(
+    distribuicaoChartData,
+    'Distribuição por Tipo',
+  );
+  const statusPieImg = generatePieChartImage(statusChartData, 'Status do Acervo');
 
   const topCollectionsRows = options.includeTopCollections
     ? stats.topCollections
@@ -258,8 +342,10 @@ export function generateDashboardPDFReport(
           .kpi-card { border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px 16px; background: #f8fafc; }
           .kpi-title { font-size: 11px; text-transform: uppercase; font-weight: 700; color: #64748b; }
           .kpi-value { font-size: 22px; font-weight: 800; color: #2563eb; margin-top: 4px; }
-          .section-title { font-size: 15px; font-weight: 700; color: #0f172a; margin-top: 24px; margin-bottom: 10px; border-left: 4px solid #2563eb; padding-left: 8px; }
-          .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+          .section-title { font-size: 15px; font-weight: 700; color: #0f172a; margin-top: 24px; margin-bottom: 12px; border-left: 4px solid #2563eb; padding-left: 8px; }
+          .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+          .chart-card { border: 1px solid #cbd5e1; border-radius: 12px; padding: 10px; background: #ffffff; text-align: center; }
+          .chart-img { width: 100%; height: auto; max-height: 220px; object-fit: contain; }
           table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 12px; }
           th { background-color: #f1f5f9; text-align: left; padding: 8px 12px; font-size: 11px; text-transform: uppercase; color: #475569; border-bottom: 2px solid #cbd5e1; }
           .footer { margin-top: 30px; font-size: 10px; color: #94a3b8; text-align: center; border-top: 1px solid #e2e8f0; padding-top: 10px; }
@@ -304,35 +390,21 @@ export function generateDashboardPDFReport(
           </div>
         </div>
 
+        <div class="section-title">Gráficos de Distribuição do Acervo</div>
         <div class="grid-2">
-          <div>
-            <div class="section-title">Distribuição por Tipo</div>
-            <table>
-              <thead>
-                <tr>
-                  <th>Tipo / Mídia</th>
-                  <th style="text-align: right;">Quantidade</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${distribuicaoRows}
-              </tbody>
-            </table>
+          <div class="chart-card">
+            ${
+              distribuicaoPieImg
+                ? `<img src="${distribuicaoPieImg}" class="chart-img" alt="Distribuição por Tipo" />`
+                : '<p style="color: #94a3b8; padding: 20px;">Sem dados de distribuição por tipo</p>'
+            }
           </div>
-
-          <div>
-            <div class="section-title">Status do Acervo</div>
-            <table>
-              <thead>
-                <tr>
-                  <th>Status</th>
-                  <th style="text-align: right;">Quantidade</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${statusRows}
-              </tbody>
-            </table>
+          <div class="chart-card">
+            ${
+              statusPieImg
+                ? `<img src="${statusPieImg}" class="chart-img" alt="Status do Acervo" />`
+                : '<p style="color: #94a3b8; padding: 20px;">Sem dados de status do acervo</p>'
+            }
           </div>
         </div>
 
@@ -384,8 +456,10 @@ export function generateDashboardPDFReport(
 
         <script>
           window.onload = function() {
-            window.print();
-            setTimeout(function() { window.close(); }, 500);
+            setTimeout(function() {
+              window.print();
+              setTimeout(function() { window.close(); }, 500);
+            }, 300);
           };
         </script>
       </body>
