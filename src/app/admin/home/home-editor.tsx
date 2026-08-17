@@ -62,17 +62,27 @@ type SectionWithUid = HomeSection & { uid: string };
 
 const newUid = () => Math.random().toString(36).slice(2, 11);
 
-/** Algoritmo de colisão DND que prioriza a zona de soltura principal. */
+/** Algoritmo de colisão DND inteligente que encontra a seção de destino no canvas. */
 const customCollisionDetectionAlgorithm: CollisionDetection = (args) => {
-  const pointerCollisions = pointerWithin(args);
-  if (pointerCollisions.length > 0) {
-    const canvasDropzone = pointerCollisions.find(
-      (collision) => collision.id === 'main-canvas-dropzone',
-    );
-    if (canvasDropzone) return [canvasDropzone];
-    return pointerCollisions;
+  // 1. Procura primeiro colisão com as seções ordenáveis individuais (SortableSection)
+  const sortableCollisions = closestCenter(args);
+  const sortableMatch = sortableCollisions.find(
+    (c) => c.id !== 'main-canvas-dropzone',
+  );
+  if (sortableMatch) {
+    return [sortableMatch];
   }
-  return closestCenter(args);
+
+  // 2. Se for canvas vazio ou soltura na borda, usa a dropzone principal
+  const pointerCollisions = pointerWithin(args);
+  const canvasDropzone = pointerCollisions.find(
+    (c) => c.id === 'main-canvas-dropzone',
+  );
+  if (canvasDropzone) {
+    return [canvasDropzone];
+  }
+
+  return sortableCollisions;
 };
 
 /* ── Item de Bloco na Paleta ───────────────────────────────────────────── */
@@ -470,13 +480,14 @@ export function HomeEditor({
     }
 
     if (activeId !== overId) {
-      setSections((prev) =>
-        arrayMove(
-          prev,
-          prev.findIndex((s) => s.uid === activeId),
-          prev.findIndex((s) => s.uid === overId),
-        ),
-      );
+      setSections((prev) => {
+        const oldIndex = prev.findIndex((s) => s.uid === activeId);
+        const newIndex = prev.findIndex((s) => s.uid === overId);
+        if (oldIndex !== -1 && newIndex !== -1) {
+          return arrayMove(prev, oldIndex, newIndex);
+        }
+        return prev;
+      });
     }
   }
 
