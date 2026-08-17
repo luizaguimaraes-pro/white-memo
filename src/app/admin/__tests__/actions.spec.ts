@@ -595,7 +595,7 @@ describe('saveItem — ordem dos arquivos', () => {
       saveItem({}, formulario({ ...ITEM_BASE, id: 'i1', ordemArquivos: 'f3,f1,f2' })),
     );
     const posicoes = db.prisma.mediaFile.update.mock.calls.map(
-      ([arg]: [{ where: { id: string }; data: { position: number } }]) => [arg.where.id, arg.data.position],
+      (call: any) => [call[0].where.id, call[0].data.position],
     );
     expect(posicoes).toEqual([['f3', 0], ['f1', 1], ['f2', 2]]);
   });
@@ -611,7 +611,7 @@ describe('saveItem — ordem dos arquivos', () => {
     await esperandoRedirect(
       saveItem({}, formulario({ ...ITEM_BASE, id: 'i1', ordemArquivos: 'apagado,f2' })),
     );
-    const ids = db.prisma.mediaFile.update.mock.calls.map(([arg]: [{ where: { id: string } }]) => arg.where.id);
+    const ids = db.prisma.mediaFile.update.mock.calls.map((call: any) => call[0].where.id);
     expect(ids).toEqual(['f2', 'f1', 'f3']);
   });
 
@@ -1033,7 +1033,7 @@ describe('reorderGroups e reorderCollections', () => {
     await reorderGroups(['g3', 'g1', 'g2']);
     expect(db.prisma.$transaction).toHaveBeenCalledTimes(1);
     const posicoes = db.prisma.group.update.mock.calls.map(
-      ([arg]: [{ where: { id: string }; data: { position: number } }]) => [arg.where.id, arg.data.position],
+      (call: any) => [call[0].where.id, call[0].data.position],
     );
     expect(posicoes).toEqual([['g3', 0], ['g1', 1], ['g2', 2]]);
   });
@@ -1041,7 +1041,7 @@ describe('reorderGroups e reorderCollections', () => {
   it('coleções: mesma regra', async () => {
     await reorderCollections(['c2', 'c1']);
     const posicoes = db.prisma.collection.update.mock.calls.map(
-      ([arg]: [{ where: { id: string }; data: { position: number } }]) => [arg.where.id, arg.data.position],
+      (call: any) => [call[0].where.id, call[0].data.position],
     );
     expect(posicoes).toEqual([['c2', 0], ['c1', 1]]);
   });
@@ -1072,7 +1072,7 @@ describe('reorderCollectionItems', () => {
   it('escopa cada atualização pela coleção — envio forjado não mexe em outra', async () => {
     db.prisma.collection.findUnique.mockResolvedValue({ slug: 'campanhas' });
     await reorderCollectionItems('c1', ['i2', 'i1']);
-    expect(db.prisma.collectionOnItem.updateMany.mock.calls.map(([a]: [{ where: unknown; data: unknown }]) => a)).toEqual([
+    expect(db.prisma.collectionOnItem.updateMany.mock.calls.map((call: any) => call[0])).toEqual([
       { where: { itemId: 'i2', collectionId: 'c1' }, data: { position: 0 } },
       { where: { itemId: 'i1', collectionId: 'c1' }, data: { position: 1 } },
     ]);

@@ -31,7 +31,7 @@ describe('catálogo de blocos do editor', () => {
 
   it('o bloco novo já nasce utilizável — um bloco vazio some na prévia', () => {
     for (const tipo of REGISTRADOS) {
-      const criada = HOME_BLOCKS[tipo]!.create() as Record<string, unknown>;
+      const criada = HOME_BLOCKS[tipo]!.create() as unknown as Record<string, unknown>;
       const preenchidos = Object.entries(criada).filter(
         ([chave, valor]) => chave !== 'type' && valor !== undefined && valor !== '',
       );

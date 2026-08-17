@@ -1,6 +1,6 @@
 // Ambiente fictício. Precisa vir antes de qualquer import de módulo do produto:
 // `src/env.ts` valida no topo do módulo e derruba o processo se faltar chave.
-process.env.NODE_ENV ??= 'test';
+(process.env as Record<string, string>).NODE_ENV ??= 'test';
 process.env.S3_ENDPOINT = 'http://localhost:9000';
 process.env.S3_REGION = 'us-east-1';
 process.env.S3_ACCESS_KEY = 'admin';
@@ -15,8 +15,12 @@ process.env.LOG_LEVEL = 'error';
 
 // Matchers de DOM só existem quando o arquivo pediu o ambiente jsdom.
 if (typeof document !== 'undefined') {
-  await import('@testing-library/jest-dom/vitest');
-  const { cleanup } = await import('@testing-library/react');
-  const { afterEach } = await import('vitest');
-  afterEach(() => cleanup());
+  import('@testing-library/jest-dom/vitest');
+  import('@testing-library/react').then(({ cleanup }) => {
+    import('vitest').then(({ afterEach }) => {
+      afterEach(() => cleanup());
+    });
+  });
 }
+
+export {};

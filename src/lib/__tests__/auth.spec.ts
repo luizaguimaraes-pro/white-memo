@@ -125,7 +125,7 @@ describe('can', () => {
 describe('createSession / destroySession', () => {
   it('grava um cookie httpOnly, sameSite lax, com validade de oito horas', async () => {
     await createSession('u1');
-    const [nome, , opcoes] = jar.set.mock.calls[0];
+    const [nome, , opcoes] = jar.set.mock.calls[0] as unknown as [string, string, Record<string, unknown>];
     expect(nome).toBe('memo_session');
     expect(opcoes).toMatchObject({ httpOnly: true, sameSite: 'lax', path: '/', maxAge: 60 * 60 * 8 });
   });
@@ -139,7 +139,7 @@ describe('createSession / destroySession', () => {
 
   it('não marca secure fora de produção — o cookie tem de valer em http local', async () => {
     await createSession('u1');
-    expect(jar.set.mock.calls[0][2]).toMatchObject({ secure: false });
+    expect((jar.set.mock.calls[0] as unknown as any[])[2]).toMatchObject({ secure: false });
   });
 
   it('destroy apaga o cookie de sessão', async () => {

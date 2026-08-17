@@ -291,7 +291,7 @@ describe('searchItems — busca por termo', () => {
   };
 
   beforeEach(() => {
-    db.prisma.$transaction.mockResolvedValue([1, [linhaBruta], [{ total: 3n }]]);
+    db.prisma.$transaction.mockResolvedValue([1, [linhaBruta], [{ total: BigInt(3) }]]);
   });
 
   it('roda limiar, resultados e contagem numa transação só', async () => {

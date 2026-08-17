@@ -35,7 +35,8 @@ beforeEach(() => {
 /* ══ Band ═════════════════════════════════════════════════════════════ */
 
 describe('Band — casca comum das seções', () => {
-  const secao = (patch: Partial<HomeSection> = {}) => ({ type: 'intro', body: '' , ...patch }) as HomeSection;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const secao = (patch: any = {}): any => ({ type: 'intro', body: 'Descrição', ...patch });
 
   it('emite a âncora quando a seção declara id — é o que permite item de menu apontar para #videos', () => {
     const { container } = render(<Band section={secao({ id: 'videos' })}>conteúdo</Band>);
@@ -108,7 +109,8 @@ describe('GRID_COLUMNS', () => {
 /* ══ Intro / RichText / SectionTitle ══════════════════════════════════ */
 
 describe('Intro', () => {
-  const secao = (patch = {}) => ({ type: 'intro', body: '<p>Texto de abertura</p>', ...patch }) as HomeSection;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const secao = (patch = {}): any => ({ type: 'intro', body: '<p>Texto de abertura</p>', ...patch });
 
   it('renderiza o corpo como HTML — o campo vem do editor de texto rico', () => {
     render(<Intro section={secao()} ctx={{ first: true, repo: {} as never }} />);
@@ -142,8 +144,9 @@ describe('Intro', () => {
 describe('RichText', () => {
   it('renderiza o corpo com a tipografia de prosa do tema', () => {
     const { container } = render(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       <RichText
-        section={{ type: 'rich-text', body: '<p>Nota de contexto</p>' } as HomeSection}
+        section={{ type: 'rich-text', body: '<p>Nota de contexto</p>' } as any}
         ctx={{ first: false, repo: {} as never }}
       />,
     );
@@ -153,7 +156,8 @@ describe('RichText', () => {
 });
 
 describe('SectionTitle', () => {
-  const secao = (patch = {}) => ({ type: 'section-title', title: 'Audiovisual', ...patch }) as HomeSection;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const secao = (patch = {}): any => ({ type: 'section-title', title: 'Audiovisual', ...patch });
 
   it('abre o bloco temático com o título', () => {
     render(<SectionTitle section={secao()} ctx={{ first: false, repo: {} as never }} />);
@@ -177,7 +181,8 @@ describe('SectionTitle', () => {
 
 describe('Banner', () => {
   const imagem = { src: '/api/media/marca/campanha.png', alt: 'Campanha de 2026' };
-  const secao = (patch = {}) => ({ type: 'banner', image: imagem, ...patch }) as HomeSection;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const secao = (patch = {}): any => ({ type: 'banner', image: imagem, ...patch });
 
   it('exibe a arte com o texto alternativo da configuração', () => {
     render(<Banner section={secao()} ctx={{ first: false, repo: {} as never }} />);
@@ -231,7 +236,8 @@ describe('Banner', () => {
 
 describe('Hero', () => {
   const ctx = { first: true, repo: {} as never };
-  const secao = (patch = {}) => ({ type: 'hero', ...patch }) as HomeSection;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const secao = (patch = {}): any => ({ type: 'hero', ...patch });
 
   it('cai no nome e no tagline da instituição — a home nunca abre vazia', async () => {
     await renderAsync(Hero({ section: secao(), ctx }));
