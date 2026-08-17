@@ -14,6 +14,8 @@ import {
   ImageIcon,
 } from 'lucide-react';
 import { DistribuicaoTipoChart, StatusAcervoChart, CrescimentoChart } from '@/components/admin/charts';
+import ExportMenu from '@/components/dashboard/export-menu';
+import type { DashboardStatsData } from '@/lib/dashboard-report';
 
 export const metadata = { title: 'Visão geral' };
 
@@ -99,6 +101,27 @@ export default async function AdminDashboard({ searchParams }: Props) {
 
   const maxCollectionCount = topCollections.length > 0 ? Math.max(...topCollections.map(c => c._count.items)) : 1;
 
+  const statsData: DashboardStatsData = {
+    total,
+    publicados,
+    emRevisao,
+    rascunhos,
+    colecoes,
+    grupos,
+    institutionName: config.institution.name,
+    distribuicaoData,
+    statusData,
+    crescimentoData,
+    topCollections,
+    recentes: recentes.map((r) => ({
+      id: r.id,
+      title: r.title,
+      type: r.type,
+      status: r.status,
+      createdAt: r.createdAt.toISOString(),
+    })),
+  };
+
   return (
     <div className="container-memo py-10">
       {erro === 'permissao' && (
@@ -110,8 +133,13 @@ export default async function AdminDashboard({ searchParams }: Props) {
         </p>
       )}
 
-      <h1 className="text-2xl font-bold tracking-tight">Visão geral</h1>
-      <p className="mt-1 text-sm text-ink-muted">{config.institution.name}</p>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-ink">Visão geral</h1>
+          <p className="mt-1 text-sm text-ink-muted">{config.institution.name}</p>
+        </div>
+        <ExportMenu stats={statsData} />
+      </div>
 
       <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Itens no acervo" value={total} href="/admin/itens" icon={FileBox} />
