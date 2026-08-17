@@ -394,11 +394,11 @@ export default function UsersPage() {
 
   return (
     <>
-      <div className="mx-auto max-w-6xl space-y-8">
+      <div className="container-memo py-10 space-y-8">
         {/* ── Header ── */}
-        <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-ink">
+            <h1 className="bg-gradient-to-r from-ink to-ink-muted bg-clip-text text-2xl font-extrabold tracking-tight break-words text-transparent sm:text-3xl">
               Gerenciar Usuários
             </h1>
             <p className="mt-1 text-sm text-ink-muted">

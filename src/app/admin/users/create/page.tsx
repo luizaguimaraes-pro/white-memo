@@ -52,7 +52,8 @@ export default function CreateUserPage() {
   };
 
   return (
-    <div className="mx-auto max-w-xl">
+    <div className="container-memo py-10">
+      <div className="mx-auto max-w-xl">
       {/* Back link */}
       <Link
         href="/admin/users"
@@ -188,5 +189,6 @@ export default function CreateUserPage() {
         </form>
       </div>
     </div>
-  );
+  </div>
+);
 }
