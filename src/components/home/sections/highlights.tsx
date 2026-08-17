@@ -31,7 +31,7 @@ export const Highlights: SectionComponent<'highlights'> = ({ section }) => {
 function Tile({ card }: { card: HighlightCard }) {
   return (
     <article className="group relative flex h-full flex-col overflow-hidden rounded-3xl bg-raised shadow-sm ring-1 ring-black/5 transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-lg hover:ring-black/10">
-      {card.image && (
+      {card.image?.src && (
         <div className="relative aspect-[4/3] overflow-hidden bg-sunken">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img

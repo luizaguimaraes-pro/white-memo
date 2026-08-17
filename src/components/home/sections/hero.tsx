@@ -14,7 +14,7 @@ export const Hero: SectionComponent<'hero'> = async ({ section }) => {
   const compact = skin.layout.hero === 'compact';
   
   const alignCenter = section.align === 'center' || (fullBleed && section.align !== 'left');
-  const hasImage = Boolean(section.image);
+  const hasImage = Boolean(section.image?.src);
 
   return (
     <section

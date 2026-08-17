@@ -9,11 +9,15 @@ import type { SectionComponent } from '@/components/home/types';
  * material. Por isso `h-auto` e nenhuma proporção fixa.
  */
 export const Banner: SectionComponent<'banner'> = ({ section }) => {
+  if (!section.image?.src) {
+    return null;
+  }
+
   const image = (
     /* eslint-disable-next-line @next/next/no-img-element */
     <img
       src={section.image.src}
-      alt={section.image.alt}
+      alt={section.image.alt || ''}
       width={section.image.width}
       height={section.image.height}
       className="h-auto w-full object-cover"
