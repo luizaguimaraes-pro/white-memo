@@ -72,11 +72,11 @@ function renderFormattedValue(
       key === 'cover';
     if (isImg) {
       return (
-        <div className="flex flex-col gap-1.5 mt-1">
+        <div className="flex flex-col gap-1.5 mt-1 max-w-full">
           <button
             type="button"
             onClick={() => onImageClick?.(value)}
-            className="group relative h-28 w-48 overflow-hidden rounded-xl border border-slate-200 bg-slate-100 shadow-2xs hover:border-action cursor-pointer text-left transition-all"
+            className="group relative h-28 w-48 max-w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100 shadow-2xs hover:border-action cursor-pointer text-left transition-all"
             title="Clique para ampliar a imagem (Lightbox)"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -91,7 +91,7 @@ function renderFormattedValue(
               </span>
             </div>
           </button>
-          <span className="font-mono text-[10px] text-slate-400 truncate max-w-xs">{value}</span>
+          <span className="font-mono text-[10px] text-slate-400 truncate max-w-full">{value}</span>
         </div>
       );
     }

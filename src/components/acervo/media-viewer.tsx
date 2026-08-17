@@ -104,9 +104,9 @@ export function MediaViewer({ files, itemTitle, rights }: MediaViewerProps) {
 
         {/* Legenda e Direitos Autorais */}
         {(activeFile.caption || rights) && (
-          <figcaption className="border-t border-line-subtle px-gutter py-3 text-xs text-ink-muted bg-raised">
-            {activeFile.caption && <span className="block text-ink-2 font-medium">{activeFile.caption}</span>}
-            {rights && <span className="block mt-0.5">{rights}</span>}
+          <figcaption className="border-t border-line-subtle px-gutter py-3 text-xs text-ink-muted bg-raised overflow-hidden">
+            {activeFile.caption && <span className="block text-ink-2 font-medium break-words">{activeFile.caption}</span>}
+            {rights && <span className="block mt-0.5 break-words">{rights}</span>}
           </figcaption>
         )}
       </figure>
@@ -136,7 +136,7 @@ export function MediaViewer({ files, itemTitle, rights }: MediaViewerProps) {
                   />
                 </div>
                 {file.caption && (
-                  <span className="line-clamp-1 text-[11px] leading-snug text-ink-muted px-1">
+                  <span className="line-clamp-1 break-all text-[11px] leading-snug text-ink-muted px-1">
                     {file.caption}
                   </span>
                 )}
@@ -187,7 +187,7 @@ export function MediaViewer({ files, itemTitle, rights }: MediaViewerProps) {
               className="max-h-[82vh] max-w-full rounded-sm object-contain"
             />
             {activeFile.caption && (
-              <p className="mt-3 rounded-pill bg-black/60 px-4 py-1.5 text-center text-sm font-medium text-white backdrop-blur-sm">
+              <p className="mt-3 max-w-full break-words rounded-lg bg-black/60 px-4 py-1.5 text-center text-sm font-medium text-white backdrop-blur-sm">
                 {activeFile.caption}
               </p>
             )}
