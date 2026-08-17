@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef, useEffect } from 'react';
 import {
   ShieldCheck,
   Search,
@@ -23,7 +23,21 @@ import {
   Eye,
   X,
   FileText,
+  Download,
+  FileSpreadsheet,
+  FileCode,
+  Printer,
+  Calendar,
+  ChevronDown,
 } from 'lucide-react';
+import {
+  type PeriodFilter,
+  PERIOD_LABELS,
+  filterEntriesByPeriod,
+  exportToCSV,
+  exportToXLSX,
+  exportToPDF,
+} from './export-utils';
 
 export interface SerializedAuditEntry {
   id: string;
@@ -36,6 +50,7 @@ export interface SerializedAuditEntry {
   user: {
     name: string;
     email: string;
+    role?: string;
   } | null;
 }
 
@@ -242,10 +257,27 @@ function getInitials(name: string) {
 export function AuditLogViewer({ entries }: { entries: SerializedAuditEntry[] }) {
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<'all' | 'home' | 'acervo' | 'pessoas' | 'usuarios' | 'sistema'>('all');
+  const [period, setPeriod] = useState<PeriodFilter>('tudo');
   const [inspectingEntry, setInspectingEntry] = useState<SerializedAuditEntry | null>(null);
+  const [exportOpen, setExportOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setExportOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const periodEntries = useMemo(() => {
+    return filterEntriesByPeriod(entries, period);
+  }, [entries, period]);
 
   const filteredEntries = useMemo(() => {
-    return entries.filter((entry) => {
+    return periodEntries.filter((entry) => {
       const meta = ACTION_CONFIG[entry.action];
       if (selectedCategory !== 'all' && meta?.category !== selectedCategory) {
         return false;
@@ -268,17 +300,17 @@ export function AuditLogViewer({ entries }: { entries: SerializedAuditEntry[] })
         entityId.includes(term)
       );
     });
-  }, [entries, search, selectedCategory]);
+  }, [periodEntries, search, selectedCategory]);
 
   const stats = useMemo(() => {
     const today = new Date().toDateString();
-    const todayCount = entries.filter((e) => new Date(e.createdAt).toDateString() === today).length;
+    const todayCount = periodEntries.filter((e) => new Date(e.createdAt).toDateString() === today).length;
     return {
-      total: entries.length,
+      total: periodEntries.length,
       todayCount,
-      lastDate: entries[0] ? formatDate(entries[0].createdAt).full : 'Nenhum registro',
+      lastDate: periodEntries[0] ? formatDate(periodEntries[0].createdAt).full : 'Nenhum registro no período',
     };
-  }, [entries]);
+  }, [periodEntries]);
 
   return (
     <div className="space-y-6">
@@ -290,7 +322,7 @@ export function AuditLogViewer({ entries }: { entries: SerializedAuditEntry[] })
           </div>
           <div>
             <span className="text-2xl font-bold text-ink">{stats.total}</span>
-            <p className="text-xs text-ink-muted">Registros auditados</p>
+            <p className="text-xs text-ink-muted">Registros no período ({PERIOD_LABELS[period]})</p>
           </div>
         </div>
 
@@ -315,7 +347,93 @@ export function AuditLogViewer({ entries }: { entries: SerializedAuditEntry[] })
         </div>
       </div>
 
-      {/* Barra de Busca e Filtros */}
+      {/* Controles Principais: Seletor de Período + Menu de Exportação */}
+      <div className="flex flex-col gap-4 rounded-2xl border border-line-subtle bg-surface p-4 shadow-xs md:flex-row md:items-center md:justify-between">
+        {/* Seletor de Período */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-ink-2 mr-1">
+            <Calendar size={16} className="text-action" />
+            <span>Período:</span>
+          </div>
+          {(['hoje', '7dias', '30dias', 'tudo'] as PeriodFilter[]).map((p) => (
+            <button
+              key={p}
+              onClick={() => setPeriod(p)}
+              className={`rounded-pill px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+                period === p
+                  ? 'bg-action text-on-action shadow-xs scale-102'
+                  : 'bg-raised text-ink-2 hover:bg-surface-2-hover'
+              }`}
+            >
+              {PERIOD_LABELS[p]}
+            </button>
+          ))}
+        </div>
+
+        {/* Botão de Exportação com Menu Dropdown */}
+        <div className="relative" ref={dropdownRef}>
+          <button
+            type="button"
+            onClick={() => setExportOpen((prev) => !prev)}
+            className="inline-flex items-center gap-2 rounded-pill bg-action px-4 py-2 text-xs font-semibold text-on-action shadow-xs hover:bg-action-hover cursor-pointer transition-colors"
+          >
+            <Download size={15} />
+            <span>Exportar Histórico</span>
+            <ChevronDown size={14} className={`transition-transform ${exportOpen ? 'rotate-180' : ''}`} />
+          </button>
+
+          {exportOpen && (
+            <div className="absolute right-0 top-full mt-2 z-30 w-52 overflow-hidden rounded-2xl border border-line-subtle bg-surface p-1.5 shadow-xl animate-in fade-in slide-in-from-top-2">
+              <div className="px-3 py-1.5 text-[11px] font-semibold text-ink-muted uppercase tracking-wider">
+                Formato de Arquivo
+              </div>
+              <button
+                onClick={() => {
+                  setExportOpen(false);
+                  exportToPDF(filteredEntries, period);
+                }}
+                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-ink transition-colors hover:bg-surface-hover cursor-pointer"
+              >
+                <Printer size={16} className="text-rose-500" />
+                <div className="flex flex-col text-left">
+                  <span className="font-semibold">Relatório PDF</span>
+                  <span className="text-[10px] text-ink-muted">Imprimir ou Salvar PDF</span>
+                </div>
+              </button>
+
+              <button
+                onClick={() => {
+                  setExportOpen(false);
+                  exportToXLSX(filteredEntries, period);
+                }}
+                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-ink transition-colors hover:bg-surface-hover cursor-pointer"
+              >
+                <FileSpreadsheet size={16} className="text-emerald-600" />
+                <div className="flex flex-col text-left">
+                  <span className="font-semibold">Planilha Excel (.xlsx)</span>
+                  <span className="text-[10px] text-ink-muted">Planilha nativa formatada</span>
+                </div>
+              </button>
+
+              <button
+                onClick={() => {
+                  setExportOpen(false);
+                  exportToCSV(filteredEntries, period);
+                }}
+                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-ink transition-colors hover:bg-surface-hover cursor-pointer"
+              >
+                <FileCode size={16} className="text-blue-600" />
+                <div className="flex flex-col text-left">
+                  <span className="font-semibold">Arquivo CSV (.csv)</span>
+                  <span className="text-[10px] text-ink-muted">Dados UTF-8 com BOM</span>
+                </div>
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Barra de Busca e Categorias */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         {/* Input de Busca */}
         <div className="relative min-w-0 flex-1 max-w-md">
@@ -352,7 +470,7 @@ export function AuditLogViewer({ entries }: { entries: SerializedAuditEntry[] })
               onClick={() => setSelectedCategory(cat.id as typeof selectedCategory)}
               className={`rounded-pill px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                 selectedCategory === cat.id
-                  ? 'bg-action text-on-action shadow-xs'
+                  ? 'bg-action/15 text-action font-bold'
                   : 'bg-raised text-ink-2 hover:bg-surface-2-hover'
               }`}
             >
@@ -366,9 +484,9 @@ export function AuditLogViewer({ entries }: { entries: SerializedAuditEntry[] })
       {filteredEntries.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-line-subtle bg-surface p-12 text-center">
           <FileText size={32} className="mb-3 text-ink-muted" />
-          <h3 className="text-base font-semibold text-ink">Nenhum evento encontrado</h3>
+          <h3 className="text-base font-semibold text-ink">Nenhum evento encontrado no período escolhido</h3>
           <p className="mt-1 text-xs text-ink-muted">
-            Tente buscar com outros termos ou selecione uma categoria diferente.
+            Tente selecionar outro período (ex: {period === 'hoje' ? 'Últimos 7 dias ou Todo o Histórico' : 'Todo o Histórico'}) ou limpe os termos de busca.
           </p>
         </div>
       ) : (
@@ -475,7 +593,7 @@ export function AuditLogViewer({ entries }: { entries: SerializedAuditEntry[] })
       {/* Modal de Inspeção de Dados (Before/After JSON) */}
       {inspectingEntry && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-          <div className="flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-line-subtle bg-surface shadow-2xl">
+          <div className="flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-line-subtle bg-surface shadow-2xl animate-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between border-b border-line-subtle bg-raised px-6 py-4">
               <div className="flex items-center gap-2">
                 <ShieldCheck size={18} className="text-action" />
