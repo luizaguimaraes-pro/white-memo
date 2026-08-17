@@ -337,16 +337,14 @@ describe('searchItems — busca por termo', () => {
 
     const [fragmentos, ...valores] = db.prisma.$queryRaw.mock.calls[0];
     expect(fragmentos.join('')).toContain('FROM "Item"');
-    // O tipo entra como valor do `Prisma.sql` do WHERE, nunca no texto do SQL.
-    const condicoes = sqlEntre(valores);
-    expect(condicoes.values).toContain('IMAGEM');
-    expect(condicoes.sql).toContain('i."type"::text');
+    expect(fragmentos.join('')).toContain('i."type"::text');
+    expect(valores).toContain('IMAGEM');
   });
 
   it('sem filtro de tipo, o WHERE não ganha a condição de tipo', async () => {
     await searchItems({ query: 'ata' });
-    const valores = db.prisma.$queryRaw.mock.calls[0].slice(1);
-    expect(sqlEntre(valores).sql).not.toContain('i."type"::text');
+    const [fragmentos] = db.prisma.$queryRaw.mock.calls[0];
+    expect(fragmentos.join('')).not.toContain('AND i."type"::text');
   });
 });
 

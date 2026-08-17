@@ -293,11 +293,9 @@ export async function searchItems(options: SearchOptions) {
           ? Prisma.sql`ORDER BY i."title" ASC`
           : Prisma.sql`ORDER BY rank DESC, i."dateStart" DESC NULLS LAST`;
 
-  const typeCondition = type ? Prisma.sql`AND i."type"::text = ${type}` : null;
-
   const [, rows, totals] = await prisma.$transaction([
     prisma.$executeRawUnsafe(`SET LOCAL pg_trgm.word_similarity_threshold = 0.45`),
-    typeCondition
+    type
       ? prisma.$queryRaw<SearchResult[]>`
           SELECT
             i."id", i."slug", i."title", i."description", i."type"::text AS type,
@@ -329,7 +327,7 @@ export async function searchItems(options: SearchOptions) {
               OR i."searchVector" @@ websearch_to_tsquery('pt_unaccent', ${term})
               OR memo_unaccent(${term}) <% memo_unaccent(i."title")
             )
-            ${typeCondition}
+            AND i."type"::text = ${type}
           ${ordering}
           LIMIT ${perPage} OFFSET ${offset}
         `
@@ -367,7 +365,7 @@ export async function searchItems(options: SearchOptions) {
           ${ordering}
           LIMIT ${perPage} OFFSET ${offset}
         `,
-    typeCondition
+    type
       ? prisma.$queryRaw<Array<{ total: bigint }>>`
           SELECT COUNT(*)::bigint AS total
           FROM "Item" i
@@ -377,7 +375,7 @@ export async function searchItems(options: SearchOptions) {
               OR i."searchVector" @@ websearch_to_tsquery('pt_unaccent', ${term})
               OR memo_unaccent(${term}) <% memo_unaccent(i."title")
             )
-            ${typeCondition}
+            AND i."type"::text = ${type}
         `
       : prisma.$queryRaw<Array<{ total: bigint }>>`
           SELECT COUNT(*)::bigint AS total
