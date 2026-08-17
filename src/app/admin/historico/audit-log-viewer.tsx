@@ -383,8 +383,8 @@ export function AuditLogViewer({ entries }: { entries: SerializedAuditEntry[] })
           </button>
 
           {exportOpen && (
-            <div className="absolute right-0 top-full mt-2 z-30 w-52 overflow-hidden rounded-2xl border border-line-subtle bg-surface p-1.5 shadow-xl animate-in fade-in slide-in-from-top-2">
-              <div className="px-3 py-1.5 text-[11px] font-semibold text-ink-muted uppercase tracking-wider">
+            <div className="absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 p-1.5 shadow-2xl animate-in fade-in slide-in-from-top-2 dark:bg-slate-900 dark:border-slate-800 dark:text-slate-100">
+              <div className="px-3 py-1.5 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
                 Formato de Arquivo
               </div>
               <button
@@ -392,12 +392,12 @@ export function AuditLogViewer({ entries }: { entries: SerializedAuditEntry[] })
                   setExportOpen(false);
                   exportToPDF(filteredEntries, period);
                 }}
-                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-ink transition-colors hover:bg-surface-hover cursor-pointer"
+                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 hover:bg-slate-100/80 transition-colors cursor-pointer dark:text-slate-200 dark:hover:bg-slate-800"
               >
-                <Printer size={16} className="text-rose-500" />
+                <Printer size={16} className="text-rose-500 shrink-0" />
                 <div className="flex flex-col text-left">
                   <span className="font-semibold">Relatório PDF</span>
-                  <span className="text-[10px] text-ink-muted">Imprimir ou Salvar PDF</span>
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400">Imprimir ou Salvar PDF</span>
                 </div>
               </button>
 
@@ -406,12 +406,12 @@ export function AuditLogViewer({ entries }: { entries: SerializedAuditEntry[] })
                   setExportOpen(false);
                   exportToXLSX(filteredEntries, period);
                 }}
-                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-ink transition-colors hover:bg-surface-hover cursor-pointer"
+                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 hover:bg-slate-100/80 transition-colors cursor-pointer dark:text-slate-200 dark:hover:bg-slate-800"
               >
-                <FileSpreadsheet size={16} className="text-emerald-600" />
+                <FileSpreadsheet size={16} className="text-emerald-600 shrink-0" />
                 <div className="flex flex-col text-left">
                   <span className="font-semibold">Planilha Excel (.xlsx)</span>
-                  <span className="text-[10px] text-ink-muted">Planilha nativa formatada</span>
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400">Planilha nativa formatada</span>
                 </div>
               </button>
 
@@ -420,12 +420,12 @@ export function AuditLogViewer({ entries }: { entries: SerializedAuditEntry[] })
                   setExportOpen(false);
                   exportToCSV(filteredEntries, period);
                 }}
-                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-ink transition-colors hover:bg-surface-hover cursor-pointer"
+                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 hover:bg-slate-100/80 transition-colors cursor-pointer dark:text-slate-200 dark:hover:bg-slate-800"
               >
-                <FileCode size={16} className="text-blue-600" />
+                <FileCode size={16} className="text-blue-600 shrink-0" />
                 <div className="flex flex-col text-left">
                   <span className="font-semibold">Arquivo CSV (.csv)</span>
-                  <span className="text-[10px] text-ink-muted">Dados UTF-8 com BOM</span>
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400">Dados UTF-8 com BOM</span>
                 </div>
               </button>
             </div>
