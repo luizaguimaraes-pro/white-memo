@@ -1,3 +1,4 @@
+import type { HomeSection } from '@/lib/brand/contract';
 import type { BlockRegistry } from './types';
 import { heroBlock } from './hero';
 import { bannerBlock, searchBlock } from './media-blocks';
@@ -12,20 +13,6 @@ import {
 
 /**
  * Catálogo de blocos do editor da home.
- *
- * Único ponto de composição do lado da curadoria, como
- * `src/components/home/registry.ts` é do lado público. Acrescentar um tipo de
- * seção é escrever o arquivo do bloco e registrar uma linha aqui — a paleta, o
- * formulário de propriedades e a prévia passam a conhecê-lo sozinhos.
- *
- * Antes disto havia quatro lugares a editar (paleta, `switch` do formulário,
- * `switch` da prévia e o renderizador público), e eles já tinham
- * dessincronizado: quatro tipos registrados no lado público não podiam ser
- * criados pela interface.
- *
- * `timeline` continua de fora, deliberadamente: está no contrato e ainda não
- * tem renderizador público. Oferecê-lo na paleta criaria um bloco que o
- * curador monta, salva e nunca vê aparecer.
  */
 export const HOME_BLOCKS: BlockRegistry = {
   hero: heroBlock,
@@ -39,6 +26,31 @@ export const HOME_BLOCKS: BlockRegistry = {
   'collection-rows': collectionRowsBlock,
   'recent-items': recentItemsBlock,
   'rich-text': richTextBlock,
+};
+
+/** Categorias para filtro da paleta do editor. */
+export const BLOCK_CATEGORIES = [
+  { id: 'all', label: 'Todos' },
+  { id: 'media', label: 'Mídia & Destaques' },
+  { id: 'text', label: 'Conteúdo & Textos' },
+  { id: 'acervo', label: 'Acervo & Coleções' },
+] as const;
+
+export type BlockCategoryId = (typeof BLOCK_CATEGORIES)[number]['id'];
+
+/** Mapeamento de tipo de bloco para sua categoria. */
+export const BLOCK_CATEGORY_MAP: Partial<Record<HomeSection['type'], BlockCategoryId>> = {
+  hero: 'media',
+  search: 'media',
+  banner: 'media',
+  intro: 'text',
+  'section-title': 'text',
+  'rich-text': 'text',
+  'featured-collections': 'acervo',
+  'group-showcase': 'acervo',
+  'collection-rows': 'acervo',
+  'recent-items': 'acervo',
+  highlights: 'acervo',
 };
 
 /** Ordem da paleta: do estrutural ao específico, que é a ordem de montagem. */
