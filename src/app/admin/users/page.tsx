@@ -30,14 +30,14 @@ const ROLE_CONFIG: Record<
   { label: string; color: string; bg: string; icon: React.ReactNode }
 > = {
   ADMIN: { label: "Administrador", color: "text-red-700", bg: "bg-red-50 ring-red-200", icon: <Crown size={11} /> },
-  CURADOR: { label: "Curador", color: "text-violet-700", bg: "bg-violet-50 ring-violet-200", icon: <CheckCircle size={11} /> },
-  APPROVER: { label: "Curador", color: "text-violet-700", bg: "bg-violet-50 ring-violet-200", icon: <CheckCircle size={11} /> },
+  CURADOR: { label: "Aprovador", color: "text-violet-700", bg: "bg-violet-50 ring-violet-200", icon: <CheckCircle size={11} /> },
+  APPROVER: { label: "Aprovador", color: "text-violet-700", bg: "bg-violet-50 ring-violet-200", icon: <CheckCircle size={11} /> },
   REVISOR: { label: "Revisor", color: "text-blue-700", bg: "bg-blue-50 ring-blue-200", icon: <Eye size={11} /> },
   REVIEWER: { label: "Revisor", color: "text-blue-700", bg: "bg-blue-50 ring-blue-200", icon: <Eye size={11} /> },
-  COLABORADOR: { label: "Colaborador", color: "text-emerald-700", bg: "bg-emerald-50 ring-emerald-200", icon: <Pencil size={11} /> },
-  EDITOR: { label: "Colaborador", color: "text-emerald-700", bg: "bg-emerald-50 ring-emerald-200", icon: <Pencil size={11} /> },
-  CONSULTA: { label: "Consulta", color: "text-gray-600", bg: "bg-gray-100 ring-gray-200", icon: <Users size={11} /> },
-  VISITOR: { label: "Consulta", color: "text-gray-600", bg: "bg-gray-100 ring-gray-200", icon: <Users size={11} /> },
+  COLABORADOR: { label: "Editor", color: "text-emerald-700", bg: "bg-emerald-50 ring-emerald-200", icon: <Pencil size={11} /> },
+  EDITOR: { label: "Editor", color: "text-emerald-700", bg: "bg-emerald-50 ring-emerald-200", icon: <Pencil size={11} /> },
+  CONSULTA: { label: "Visitante", color: "text-gray-600", bg: "bg-gray-100 ring-gray-200", icon: <Users size={11} /> },
+  VISITOR: { label: "Visitante", color: "text-gray-600", bg: "bg-gray-100 ring-gray-200", icon: <Users size={11} /> },
 };
 
 const METRIC_ROLES: {
@@ -47,10 +47,10 @@ const METRIC_ROLES: {
   color: string;
 }[] = [
   { key: "ADMIN", icon: <Crown size={18} />, label: "Admins", color: "text-action" },
-  { key: "CURADOR", icon: <CheckCircle size={18} />, label: "Curadores", color: "text-action" },
+  { key: "CURADOR", icon: <CheckCircle size={18} />, label: "Aprovadores", color: "text-action" },
   { key: "REVISOR", icon: <Eye size={18} />, label: "Revisores", color: "text-action" },
-  { key: "COLABORADOR", icon: <Pencil size={18} />, label: "Colaboradores", color: "text-action" },
-  { key: "CONSULTA", icon: <Users size={18} />, label: "Consulta", color: "text-ink-muted" },
+  { key: "COLABORADOR", icon: <Pencil size={18} />, label: "Editores", color: "text-action" },
+  { key: "CONSULTA", icon: <Users size={18} />, label: "Visitantes", color: "text-ink-muted" },
 ];
 
 const PAGE_SIZE = 10;

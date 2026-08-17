@@ -2,14 +2,14 @@ import type { Role } from '@/generated/prisma';
 
 export const ROLE_MAP: Record<string, string> = {
   ADMIN: 'Administrador',
-  CURADOR: 'Curador',
-  APPROVER: 'Curador',
+  CURADOR: 'Aprovador',
+  APPROVER: 'Aprovador',
   REVISOR: 'Revisor',
   REVIEWER: 'Revisor',
-  COLABORADOR: 'Colaborador',
-  EDITOR: 'Colaborador',
-  CONSULTA: 'Consulta (Visitante)',
-  VISITOR: 'Consulta (Visitante)',
+  COLABORADOR: 'Editor',
+  EDITOR: 'Editor',
+  CONSULTA: 'Visitante',
+  VISITOR: 'Visitante',
 };
 
 const ALIAS_TO_PRISMA: Record<string, Role> = {

@@ -19,7 +19,7 @@ type UserForm = {
 };
 
 const ROLES: { value: Role; description: string }[] = [
-  { value: "CONSULTA", description: "Acesso somente leitura (Visitante)" },
+  { value: "CONSULTA", description: "Acesso somente leitura" },
   { value: "COLABORADOR", description: "Upload e edição de conteúdo" },
   { value: "REVISOR", description: "Moderação e revisão" },
   { value: "CURADOR", description: "Aprovação e publicação" },
