@@ -1,7 +1,11 @@
 'use client';
 
+import { useState, useRef } from 'react';
+import { Upload, Trash2, Image as ImageIcon, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
 import { RichTextEditor } from '@/components/admin/rich-text-editor';
 import { SmartSelect } from '@/components/ui/smart-select';
+import { uploadHomeImageAction } from '../actions';
 
 /**
  * Campos do painel de propriedades.
@@ -182,3 +186,108 @@ export function RichField({
     </div>
   );
 }
+
+export function ImageUploadField({
+  label,
+  value,
+  onChange,
+  help,
+}: {
+  label: string;
+  value: string | undefined;
+  onChange: (value: string | undefined) => void;
+  help?: React.ReactNode;
+}) {
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploading(true);
+    const toastId = toast.loading('Enviando imagem para MinIO (pasta home/)...');
+
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const res = await uploadHomeImageAction(formData);
+      if (res.success && res.url) {
+        toast.success('Imagem salva no MinIO e registrada no banco!', { id: toastId });
+        onChange(res.url);
+      } else {
+        toast.error('Erro ao enviar imagem', { id: toastId });
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Erro ao enviar imagem', { id: toastId });
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  return (
+    <div>
+      <label className={LABEL}>{label}</label>
+      {value ? (
+        <div className="relative group overflow-hidden rounded-md border border-line-subtle bg-surface p-2">
+          <div className="relative aspect-video w-full overflow-hidden rounded bg-ink/5">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={value} alt="Prévia" className="size-full object-cover" />
+            <div className="absolute inset-0 bg-ink/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={uploading}
+                className="inline-flex items-center gap-1.5 rounded-pill bg-white px-3 py-1.5 text-xs font-semibold text-ink shadow hover:bg-surface cursor-pointer"
+              >
+                <Upload size={14} />
+                Trocar
+              </button>
+              <button
+                type="button"
+                onClick={() => onChange(undefined)}
+                className="inline-flex items-center gap-1.5 rounded-pill bg-red-600 px-3 py-1.5 text-xs font-semibold text-white shadow hover:bg-red-700 cursor-pointer"
+              >
+                <Trash2 size={14} />
+                Remover
+              </button>
+            </div>
+          </div>
+          <p className="mt-1.5 truncate text-[11px] font-mono text-ink-muted px-1">{value}</p>
+        </div>
+      ) : (
+        <div
+          onClick={() => fileInputRef.current?.click()}
+          className="flex flex-col items-center justify-center cursor-pointer rounded-md border-2 border-dashed border-line-subtle bg-surface p-5 text-center transition hover:border-action hover:bg-surface-hover"
+        >
+          {uploading ? (
+            <div className="flex flex-col items-center gap-2 py-2">
+              <Loader2 className="animate-spin text-action" size={24} />
+              <span className="text-xs text-ink-2 font-medium">Enviando para MinIO (pasta home/)...</span>
+            </div>
+          ) : (
+            <>
+              <div className="mb-2 rounded-full bg-action/10 p-2.5 text-action">
+                <ImageIcon size={18} />
+              </div>
+              <span className="text-xs font-semibold text-ink">Fazer upload de imagem</span>
+              <span className="mt-0.5 text-[11px] text-ink-muted">Clique para escolher imagem (salva em home/ no MinIO)</span>
+            </>
+          )}
+        </div>
+      )}
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        onChange={handleFileChange}
+        className="hidden"
+      />
+      <Help>{help}</Help>
+    </div>
+  );
+}
+

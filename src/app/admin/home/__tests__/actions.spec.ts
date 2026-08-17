@@ -26,11 +26,26 @@ vi.mock('@/lib/system-settings', () => settings);
 const cache = vi.hoisted(() => ({ revalidatePath: vi.fn() }));
 vi.mock('next/cache', () => cache);
 
+const uploads = vi.hoisted(() => ({
+  storeFiles: vi.fn().mockResolvedValue({
+    stored: [
+      {
+        url: '/api/media/home/2026/08/test.jpg',
+        fileName: 'test.jpg',
+        sizeBytes: 1024,
+      },
+    ],
+    rejected: [],
+  }),
+}));
+vi.mock('@/lib/uploads', () => uploads);
+
 import {
   saveHomeSections,
   resetHomeSections,
   searchCollections,
   searchGroups,
+  uploadHomeImageAction,
 } from '@/app/admin/home/actions';
 
 const CURADOR = { id: 'u1', role: 'CURADOR' };
@@ -184,5 +199,39 @@ describe('buscas do editor', () => {
   it('não devolve o acervo inteiro quando a busca vem vazia', async () => {
     await searchCollections('');
     expect(db.prisma.collection.findMany.mock.calls[0][0].take).toBe(20);
+  });
+});
+
+describe('uploadHomeImageAction', () => {
+  it('envia o arquivo para a pasta home/ do MinIO e grava na chave home_images', async () => {
+    const formData = new FormData();
+    const mockFile = new File(['dummy'], 'hero-banner.jpg', { type: 'image/jpeg' });
+    formData.append('file', mockFile);
+
+    const result = await uploadHomeImageAction(formData);
+
+    expect(result.success).toBe(true);
+    expect(result.url).toBe('/api/media/home/2026/08/test.jpg');
+    expect(uploads.storeFiles).toHaveBeenCalledWith([mockFile], 'home');
+    expect(settings.setSystemSetting).toHaveBeenCalledWith('home_images', expect.any(Array));
+    expect(auth.audit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'HOME_IMAGEM_ENVIADA',
+        entity: 'SystemSetting',
+        entityId: 'home_images',
+      }),
+    );
+  });
+
+  it('recusa quando nenhum arquivo é enviado no FormData', async () => {
+    const formData = new FormData();
+    await expect(uploadHomeImageAction(formData)).rejects.toThrow(/Nenhum arquivo/);
+  });
+
+  it('recusa se o usuário não tiver permissão', async () => {
+    autoriza(false);
+    const formData = new FormData();
+    formData.append('file', new File(['dummy'], 'hero-banner.jpg', { type: 'image/jpeg' }));
+    await expect(uploadHomeImageAction(formData)).rejects.toThrow(/não tem permissão/);
   });
 });

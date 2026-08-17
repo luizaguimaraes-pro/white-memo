@@ -71,7 +71,7 @@ const EXTENSION: Record<string, string> = {
 import { PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { s3Client, BUCKET_NAME } from '@/lib/storage/s3-client';
 
-export type StorageFolder = 'personalidades' | 'colecoes' | 'grupos' | 'acervos' | 'marca' | 'geral';
+export type StorageFolder = 'personalidades' | 'colecoes' | 'grupos' | 'acervos' | 'marca' | 'geral' | 'home';
 
 export const UPLOAD_ROOT = path.join(process.cwd(), 'public', 'uploads');
 

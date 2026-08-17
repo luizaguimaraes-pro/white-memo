@@ -2,7 +2,7 @@
 
 import { Image as ImageIcon, Search as SearchIcon } from 'lucide-react';
 import type { BlockDefinition } from './types';
-import { AlignField, TextField } from './fields';
+import { AlignField, TextField, ImageUploadField } from './fields';
 import { PreviewMissing } from './previews';
 
 export const bannerBlock: BlockDefinition<'banner'> = {
@@ -12,10 +12,11 @@ export const bannerBlock: BlockDefinition<'banner'> = {
 
   Editor: ({ section, onChange }) => (
     <>
-      <TextField
-        label="URL da imagem"
+      <ImageUploadField
+        label="Imagem do Banner (Upload)"
         value={section.image?.src}
-        onChange={(src) => onChange({ image: { src, alt: section.image?.alt ?? '' } })}
+        onChange={(src) => onChange({ image: { src: src ?? '', alt: section.image?.alt ?? '' } })}
+        help="O arquivo é armazenado na pasta home/ no MinIO e registrado no banco de dados."
       />
       <TextField
         label="Texto alternativo"

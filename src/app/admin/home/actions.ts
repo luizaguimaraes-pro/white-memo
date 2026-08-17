@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/db';
 import { audit, can, CAN_EDIT, getCurrentUser } from '@/lib/auth';
 import { clearSystemSetting, getSystemSetting, setSystemSetting } from '@/lib/system-settings';
+import { storeFiles } from '@/lib/uploads';
 import type { HomeSection } from '@/lib/brand/contract';
 
 const KEY = 'home_sections';
@@ -95,3 +96,50 @@ export async function searchGroups(q: string) {
     select: { id: true, slug: true, name: true },
   });
 }
+
+export interface HomeImageRecord {
+  url: string;
+  fileName: string;
+  sizeBytes: number;
+  createdAt: string;
+}
+
+export async function uploadHomeImageAction(formData: FormData) {
+  const user = await authorize();
+  const file = formData.get('file') as File | null;
+  if (!file || file.size === 0) {
+    throw new Error('Nenhum arquivo de imagem foi enviado.');
+  }
+
+  const { stored, rejected } = await storeFiles([file], 'home');
+  if (rejected.length > 0) {
+    throw new Error(`Falha no upload: ${rejected[0].reason}`);
+  }
+
+  const storedFile = stored[0];
+
+  // Registrar a imagem enviada nas configurações dinâmicas da Home no banco (SystemSetting 'home_images')
+  const existingImages = (await getSystemSetting<HomeImageRecord[]>('home_images')) ?? [];
+  const updatedImages = [
+    {
+      url: storedFile.url,
+      fileName: storedFile.fileName,
+      sizeBytes: storedFile.sizeBytes,
+      createdAt: new Date().toISOString(),
+    },
+    ...existingImages,
+  ];
+
+  await setSystemSetting('home_images', updatedImages);
+
+  await audit({
+    userId: user.id,
+    action: 'HOME_IMAGEM_ENVIADA',
+    entity: 'SystemSetting',
+    entityId: 'home_images',
+    after: { url: storedFile.url, fileName: storedFile.fileName },
+  });
+
+  return { success: true, url: storedFile.url, fileName: storedFile.fileName };
+}
+

@@ -2,7 +2,7 @@
 
 import { Image as ImageIcon } from 'lucide-react';
 import type { BlockDefinition } from './types';
-import { AlignField, TextField, AreaField } from './fields';
+import { AlignField, TextField, AreaField, ImageUploadField } from './fields';
 import type { MemoriaConfig } from '@/lib/brand/contract';
 import type { SkinPreset } from '@/lib/brand/skins';
 
@@ -51,11 +51,11 @@ export const heroBlock: BlockDefinition<'hero'> = {
         help={`Em branco, usa a assinatura: "${ctx().config.institution.tagline}".`}
       />
       <AlignField value={section.align} onChange={(align) => onChange({ align })} />
-      <TextField
-        label="Imagem de fundo (URL)"
+      <ImageUploadField
+        label="Imagem de fundo (Upload)"
         value={section.image?.src}
         onChange={(src) => onChange({ image: src ? { src, alt: '' } : undefined })}
-        help="Decorativa: o texto por cima é que carrega a informação, então ela não recebe texto alternativo."
+        help="O arquivo é armazenado na pasta home/ no MinIO e registrado no banco de dados."
       />
     </>
   ),
