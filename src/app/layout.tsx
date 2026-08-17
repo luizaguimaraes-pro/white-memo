@@ -103,11 +103,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <link rel="stylesheet" href={typography.stylesheet} />
           </>
         )}
-      </head>
-      <body className="flex min-h-screen flex-col" suppressHydrationWarning>
         {/* Anti-FOUC: reflete preferências de acessibilidade antes do primeiro paint */}
         <script dangerouslySetInnerHTML={{ __html: FOUC_PREVENTION_SCRIPT }} />
-
+      </head>
+      <body className="flex min-h-screen flex-col" suppressHydrationWarning>
         {/* Skip link — deve ser o primeiro elemento focável da página */}
         <SkipToContent />
 
