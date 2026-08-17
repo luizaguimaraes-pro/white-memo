@@ -11,7 +11,7 @@
  *   MEMORIA_CLIENT=arquivo-demo  npm run db:seed
  */
 import 'dotenv/config';
-import bcrypt from 'bcryptjs';
+import argon2 from 'argon2';
 import { PrismaClient, MediaType, PublishStatus, Role, DatePrecision } from '../src/generated/prisma';
 import { PrismaPg } from '@prisma/adapter-pg';
 
@@ -563,7 +563,12 @@ async function main() {
     create: {
       email: 'admin@memo.local',
       name: 'Administrador',
-      passwordHash: await bcrypt.hash('memo-admin', 10),
+      passwordHash: await argon2.hash('memo-admin', {
+        type: argon2.argon2id,
+        memoryCost: 65536,
+        timeCost: 3,
+        parallelism: 1,
+      }),
       role: Role.ADMIN,
     },
   });

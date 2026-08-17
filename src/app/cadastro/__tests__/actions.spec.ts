@@ -5,7 +5,12 @@ const db = vi.hoisted(() => ({
 }));
 vi.mock('@/lib/db', () => db);
 
-const auth = vi.hoisted(() => ({ createSession: vi.fn(), audit: vi.fn() }));
+import argon2 from 'argon2';
+const auth = vi.hoisted(() => ({
+  createSession: vi.fn(),
+  audit: vi.fn(),
+  hashPassword: vi.fn(async (pwd: string) => argon2.hash(pwd, { type: argon2.argon2id, memoryCost: 19456, timeCost: 2 })),
+}));
 vi.mock('@/lib/auth', () => auth);
 
 const tenant = vi.hoisted(() => ({ getTenantConfig: vi.fn() }));
@@ -18,7 +23,6 @@ const nav = vi.hoisted(() => ({
 }));
 vi.mock('next/navigation', () => nav);
 
-import bcrypt from 'bcryptjs';
 import { register } from '@/app/cadastro/actions';
 
 function formulario(campos: Record<string, string>) {
@@ -111,8 +115,8 @@ describe('register — criação', () => {
     await expect(register({}, formulario(VALIDO))).rejects.toThrow();
     const { passwordHash } = db.prisma.user.create.mock.calls[0][0].data;
     expect(passwordHash).not.toBe(VALIDO.senha);
-    expect(passwordHash).toMatch(/^\$2[aby]\$/);
-    await expect(bcrypt.compare(VALIDO.senha, passwordHash)).resolves.toBe(true);
+    expect(passwordHash).toMatch(/^\$argon2id\$/);
+    await expect(argon2.verify(passwordHash, VALIDO.senha)).resolves.toBe(true);
   });
 
   it('registra a criação na auditoria', async () => {

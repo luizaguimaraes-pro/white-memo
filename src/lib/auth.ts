@@ -1,22 +1,60 @@
-import 'server-only';
-import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
-import { SignJWT, jwtVerify } from 'jose';
-import bcrypt from 'bcryptjs';
-import { prisma } from '@/lib/db';
-import type { Role, User } from '@/generated/prisma';
+import "server-only";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { SignJWT, jwtVerify } from "jose";
+import argon2, { type HashOptions } from "argon2";
+import bcrypt from "bcryptjs";
+import { prisma } from "@/lib/db";
+import type { Role, User } from "@/generated/prisma";
 
-const COOKIE = 'memo_session';
+const COOKIE = "memo_session";
 const MAX_AGE_SECONDS = 60 * 60 * 8; // Jornada de trabalho. Curadoria não é sessão eterna.
 
+/**
+ * Parâmetros de segurança Argon2id recomendados pelo OWASP / RFC 9106:
+ * - Tipo: Argon2id (híbrido resistente a side-channel e ataques por GPU/ASIC)
+ * - Memória: 64 MiB (65536 KiB)
+ * - Iterações (tempo): 3
+ * - Paralelismo: 1 thread
+ */
+export const ARGON2_CONFIG: HashOptions & { raw?: false } = {
+    type: argon2.argon2id,
+    memoryCost: 65536,
+    timeCost: 3,
+    parallelism: 1,
+    raw: false,
+};
+
+const DUMMY_HASH =
+    "$argon2id$v=19$m=65536,t=3,p=1$c29tZXNhbHQxMjM0NTY3OA$mF7e7N2q7K8j+Yf+qT4W1b8r3E+w4Y3s8U+v1X+y6Z8";
+
+export async function hashPassword(password: string): Promise<string> {
+    return argon2.hash(password, ARGON2_CONFIG);
+}
+
+export async function verifyPassword(password: string, hash: string): Promise<boolean> {
+    try {
+        if (hash.startsWith("$argon2")) {
+            return await argon2.verify(hash, password);
+        }
+        // Compatibilidade transparente com hashes legados bcrypt
+        if (hash.startsWith("$2")) {
+            return await bcrypt.compare(password, hash);
+        }
+        return false;
+    } catch {
+        return false;
+    }
+}
+
 function secret(): Uint8Array {
-  const value = process.env.AUTH_SECRET;
-  if (!value || value.length < 32) {
-    throw new Error(
-      'AUTH_SECRET ausente ou curta demais (mínimo 32 caracteres). Gere com: openssl rand -base64 32',
-    );
-  }
-  return new TextEncoder().encode(value);
+    const value = process.env.AUTH_SECRET;
+    if (!value || value.length < 32) {
+        throw new Error(
+            "AUTH_SECRET ausente ou curta demais (mínimo 32 caracteres). Gere com: openssl rand -base64 32",
+        );
+    }
+    return new TextEncoder().encode(value);
 }
 
 /* ── Permissões ───────────────────────────────────────────────────────── */
@@ -30,42 +68,42 @@ function secret(): Uint8Array {
  * lugar só, usado por página e por server action: bloquear na interface e
  * deixar a ação aberta é o erro clássico deste tipo de sistema.
  */
-export const CAN_EDIT: Role[] = ['ADMIN', 'CURADOR', 'COLABORADOR'];
-export const CAN_PUBLISH: Role[] = ['ADMIN', 'CURADOR', 'REVISOR'];
-export const CAN_MANAGE_USERS: Role[] = ['ADMIN'];
+export const CAN_EDIT: Role[] = ["ADMIN", "CURADOR", "COLABORADOR"];
+export const CAN_PUBLISH: Role[] = ["ADMIN", "CURADOR", "REVISOR"];
+export const CAN_MANAGE_USERS: Role[] = ["ADMIN"];
 
 export const ROLE_LABEL: Record<Role, string> = {
-  ADMIN: 'Administrador',
-  CURADOR: 'Curador',
-  REVISOR: 'Revisor',
-  COLABORADOR: 'Colaborador',
-  CONSULTA: 'Consulta',
+    ADMIN: "Administrador",
+    CURADOR: "Curador",
+    REVISOR: "Revisor",
+    COLABORADOR: "Colaborador",
+    CONSULTA: "Consulta",
 };
 
-export function can(user: Pick<User, 'role'> | null, allowed: Role[]): boolean {
-  return Boolean(user && allowed.includes(user.role));
+export function can(user: Pick<User, "role"> | null, allowed: Role[]): boolean {
+    return Boolean(user && allowed.includes(user.role));
 }
 
 /* ── Sessão ───────────────────────────────────────────────────────────── */
 
 export async function createSession(userId: string) {
-  const token = await new SignJWT({ sub: userId })
-    .setProtectedHeader({ alg: 'HS256' })
-    .setIssuedAt()
-    .setExpirationTime(`${MAX_AGE_SECONDS}s`)
-    .sign(secret());
+    const token = await new SignJWT({ sub: userId })
+        .setProtectedHeader({ alg: "HS256" })
+        .setIssuedAt()
+        .setExpirationTime(`${MAX_AGE_SECONDS}s`)
+        .sign(secret());
 
-  (await cookies()).set(COOKIE, token, {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    path: '/',
-    maxAge: MAX_AGE_SECONDS,
-  });
+    (await cookies()).set(COOKIE, token, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        maxAge: MAX_AGE_SECONDS,
+    });
 }
 
 export async function destroySession() {
-  (await cookies()).delete(COOKIE);
+    (await cookies()).delete(COOKIE);
 }
 
 /**
@@ -76,46 +114,68 @@ export async function destroySession() {
  * não daqui a oito horas quando o token expirar.
  */
 export async function getCurrentUser(): Promise<User | null> {
-  const token = (await cookies()).get(COOKIE)?.value;
-  if (!token) return null;
+    const token = (await cookies()).get(COOKIE)?.value;
+    if (!token) return null;
 
-  try {
-    const { payload } = await jwtVerify(token, secret());
-    if (!payload.sub) return null;
-    const user = await prisma.user.findUnique({ where: { id: payload.sub } });
-    return user?.active ? user : null;
-  } catch {
-    // Token expirado ou adulterado — trata como visitante.
-    return null;
-  }
+    try {
+        const { payload } = await jwtVerify(token, secret());
+        if (!payload.sub) return null;
+        const user = await prisma.user.findUnique({ where: { id: payload.sub } });
+        return user?.active ? user : null;
+    } catch {
+        // Token expirado ou adulterado — trata como visitante.
+        return null;
+    }
 }
 
 /** Exige sessão válida; redireciona para o login preservando o destino. */
-export async function requireUser(destination = '/admin'): Promise<User> {
-  const user = await getCurrentUser();
-  if (!user) redirect(`/entrar?proximo=${encodeURIComponent(destination)}`);
-  return user;
+export async function requireUser(destination = "/admin"): Promise<User> {
+    const user = await getCurrentUser();
+    if (!user) redirect(`/entrar?proximo=${encodeURIComponent(destination)}`);
+    return user;
 }
 
 /** Exige sessão com um dos papéis informados. */
-export async function requireRole(allowed: Role[], destination = '/admin'): Promise<User> {
-  const user = await requireUser(destination);
-  if (!can(user, allowed)) redirect('/admin?erro=permissao');
-  return user;
+export async function requireRole(allowed: Role[], destination = "/admin"): Promise<User> {
+    const user = await requireUser(destination);
+    if (!can(user, allowed)) redirect("/admin?erro=permissao");
+    return user;
 }
 
 /* ── Credenciais ──────────────────────────────────────────────────────── */
 
 export async function verifyCredentials(email: string, password: string): Promise<User | null> {
-  const user = await prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
+    const user = await prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
 
-  // Compara mesmo sem usuário encontrado: responder mais rápido para e-mail
-  // inexistente entrega quais endereços existem no sistema.
-  const hash = user?.passwordHash ?? '$2a$10$invalidinvalidinvalidinvalidinvalidinvalidinvalidinvalid';
-  const matches = await bcrypt.compare(password, hash);
+    // Compara mesmo sem usuário encontrado: responder mais rápido para e-mail
+    // inexistente entrega quais endereços existem no sistema (timing attack prevention).
+    const hash = user?.passwordHash ?? DUMMY_HASH;
+    const matches = await verifyPassword(password, hash);
 
-  return user && user.active && matches ? user : null;
+    if (user && user.active && matches) {
+        // Se for hash legado bcrypt ou precisar de rehash, atualiza para o padrão Argon2id
+        if (
+            user.passwordHash?.startsWith("$2") ||
+            (hash.startsWith("$argon2") && argon2.needsRehash(hash, ARGON2_CONFIG))
+        ) {
+            const newHash = await hashPassword(password);
+            await prisma.user
+                .update({
+                    where: { id: user.id },
+                    data: { passwordHash: newHash },
+                })
+                .catch(() => {
+                    // Não bloqueia login em caso de falha transitória na atualização
+                });
+        }
+        return user;
+    }
+
+    return null;
 }
+
+import { AuditAction, AuditEntity } from "@/lib/constants";
+export { AuditAction, AuditEntity };
 
 /* ── Auditoria ────────────────────────────────────────────────────────── */
 
@@ -124,27 +184,26 @@ export async function verifyCredentials(email: string, password: string): Promis
  * contratual: quem alterou qual metadado, quando, e qual era o valor anterior.
  */
 export async function audit(params: {
-  userId: string | null;
-  action: string;
-  entity: string;
-  entityId: string;
-  before?: unknown;
-  after?: unknown;
+    userId: string | null;
+    action: AuditAction | (string & {});
+    entity: AuditEntity | (string & {});
+    entityId: string;
+    before?: unknown;
+    after?: unknown;
 }) {
-  await prisma.auditLog.create({
-    data: {
-      userId: params.userId,
-      action: params.action,
-      entity: params.entity,
-      entityId: params.entityId,
-      before: (params.before ?? undefined) as never,
-      after: (params.after ?? undefined) as never,
-    },
-  });
+    await prisma.auditLog.create({
+        data: {
+            userId: params.userId,
+            action: params.action,
+            entity: params.entity,
+            entityId: params.entityId,
+            before: (params.before ?? undefined) as never,
+            after: (params.after ?? undefined) as never,
+        },
+    });
 }
 
 export const authOptions = {
-  providers: [],
-  secret: process.env.AUTH_SECRET,
+    providers: [],
+    secret: process.env.AUTH_SECRET,
 };
-

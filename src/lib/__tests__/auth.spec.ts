@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const db = vi.hoisted(() => ({
   prisma: {
-    user: { findUnique: vi.fn() },
+    user: { findUnique: vi.fn(), update: vi.fn() },
     auditLog: { create: vi.fn() },
   },
 }));
@@ -26,6 +26,7 @@ const nav = vi.hoisted(() => ({
 }));
 vi.mock('next/navigation', () => nav);
 
+import argon2 from 'argon2';
 import bcrypt from 'bcryptjs';
 import { SignJWT } from 'jose';
 import {
@@ -40,6 +41,8 @@ import {
   requireUser,
   requireRole,
   verifyCredentials,
+  hashPassword,
+  verifyPassword,
   audit,
 } from '@/lib/auth';
 import type { Role, User } from '@/generated/prisma';
@@ -234,27 +237,50 @@ describe('requireUser / requireRole', () => {
   });
 });
 
-describe('verifyCredentials', () => {
+describe('hashPassword & verifyCredentials (Argon2id)', () => {
   const senha = 'senha-do-curador';
-  let hash: string;
+  let argon2Hash: string;
 
   beforeEach(async () => {
-    hash = await bcrypt.hash(senha, 4);
+    argon2Hash = await hashPassword(senha);
+    db.prisma.user.update.mockResolvedValue({});
   });
 
-  it('aceita a senha certa de um usuário ativo', async () => {
-    db.prisma.user.findUnique.mockResolvedValue(usuario({ passwordHash: hash }));
+  it('gera hash no formato Argon2id ($argon2id$)', async () => {
+    expect(argon2Hash).toMatch(/^\$argon2id\$/);
+  });
+
+  it('aceita a senha certa de um usuário ativo com hash Argon2id', async () => {
+    db.prisma.user.findUnique.mockResolvedValue(usuario({ passwordHash: argon2Hash }));
     await expect(verifyCredentials('curador@instituicao.org', senha)).resolves.toMatchObject({ id: 'u1' });
   });
 
   it('recusa a senha errada', async () => {
-    db.prisma.user.findUnique.mockResolvedValue(usuario({ passwordHash: hash }));
+    db.prisma.user.findUnique.mockResolvedValue(usuario({ passwordHash: argon2Hash }));
     await expect(verifyCredentials('curador@instituicao.org', 'outra')).resolves.toBeNull();
   });
 
   it('recusa usuário desativado mesmo com a senha certa', async () => {
-    db.prisma.user.findUnique.mockResolvedValue(usuario({ passwordHash: hash, active: false }));
+    db.prisma.user.findUnique.mockResolvedValue(usuario({ passwordHash: argon2Hash, active: false }));
     await expect(verifyCredentials('curador@instituicao.org', senha)).resolves.toBeNull();
+  });
+
+  it('suporta hashes legados bcrypt e faz upgrade automático transparente para Argon2id no banco', async () => {
+    const legacyBcryptHash = await bcrypt.hash(senha, 4);
+    db.prisma.user.findUnique.mockResolvedValue(usuario({ id: 'u1', passwordHash: legacyBcryptHash }));
+
+    const user = await verifyCredentials('curador@instituicao.org', senha);
+    expect(user).toMatchObject({ id: 'u1' });
+
+    // Verifica que disparou o update de rehash no banco
+    expect(db.prisma.user.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'u1' },
+        data: expect.objectContaining({
+          passwordHash: expect.stringMatching(/^\$argon2id\$/),
+        }),
+      }),
+    );
   });
 
   it('normaliza o e-mail antes de consultar — maiúscula e espaço não são conta nova', async () => {
@@ -265,12 +291,12 @@ describe('verifyCredentials', () => {
     });
   });
 
-  it('compara mesmo sem usuário — responder rápido entregaria quais e-mails existem', async () => {
-    const compare = vi.spyOn(bcrypt, 'compare');
+  it('compara mesmo sem usuário — responder rápido entregaria quais e-mails existem (timing attack protection)', async () => {
+    const verifySpy = vi.spyOn(argon2, 'verify');
     db.prisma.user.findUnique.mockResolvedValue(null);
     await expect(verifyCredentials('ninguem@exemplo.org', senha)).resolves.toBeNull();
-    expect(compare).toHaveBeenCalled();
-    compare.mockRestore();
+    expect(verifySpy).toHaveBeenCalled();
+    verifySpy.mockRestore();
   });
 
   it('usuário sem hash gravado não entra com senha vazia', async () => {
