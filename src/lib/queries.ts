@@ -293,56 +293,102 @@ export async function searchItems(options: SearchOptions) {
           ? Prisma.sql`ORDER BY i."title" ASC`
           : Prisma.sql`ORDER BY rank DESC, i."dateStart" DESC NULLS LAST`;
 
-  const typeCondition = type ? Prisma.sql`AND i."type"::text = ${type}` : Prisma.empty;
+  const typeCondition = type ? Prisma.sql`AND i."type"::text = ${type}` : null;
 
   const [, rows, totals] = await prisma.$transaction([
     prisma.$executeRawUnsafe(`SET LOCAL pg_trgm.word_similarity_threshold = 0.45`),
-    prisma.$queryRaw<SearchResult[]>`
-      SELECT
-        i."id", i."slug", i."title", i."description", i."type"::text AS type,
-        i."datePrecision"::text AS "datePrecision", i."dateStart", i."dateEnd",
-        COALESCE(f."thumbnailUrl", f."url") AS "coverUrl",
-        c."slug"  AS "collectionSlug",
-        c."title" AS "collectionTitle",
-        GREATEST(
-          ts_rank(i."searchVector", websearch_to_tsquery('portuguese', ${term})),
-          ts_rank(i."searchVector", websearch_to_tsquery('pt_unaccent', ${term})),
-          word_similarity(memo_unaccent(${term}), memo_unaccent(i."title")) * 0.5
-        ) AS rank
-      FROM "Item" i
-      LEFT JOIN LATERAL (
-        SELECT "url", "thumbnailUrl" FROM "MediaFile"
-        WHERE "itemId" = i."id" ORDER BY "position" ASC LIMIT 1
-      ) f ON TRUE
-      LEFT JOIN LATERAL (
-        SELECT c2."slug", c2."title"
-        FROM "CollectionOnItem" ci
-        JOIN "Collection" c2 ON c2."id" = ci."collectionId"
-        WHERE ci."itemId" = i."id"
-        ORDER BY ci."position" ASC
-        LIMIT 1
-      ) c ON TRUE
-      WHERE i."status" = 'PUBLICADO'
-        AND (
-          i."searchVector" @@ websearch_to_tsquery('portuguese', ${term})
-          OR i."searchVector" @@ websearch_to_tsquery('pt_unaccent', ${term})
-          OR memo_unaccent(${term}) <% memo_unaccent(i."title")
-        )
-        ${typeCondition}
-      ${ordering}
-      LIMIT ${perPage} OFFSET ${offset}
-    `,
-    prisma.$queryRaw<Array<{ total: bigint }>>`
-      SELECT COUNT(*)::bigint AS total
-      FROM "Item" i
-      WHERE i."status" = 'PUBLICADO'
-        AND (
-          i."searchVector" @@ websearch_to_tsquery('portuguese', ${term})
-          OR i."searchVector" @@ websearch_to_tsquery('pt_unaccent', ${term})
-          OR memo_unaccent(${term}) <% memo_unaccent(i."title")
-        )
-        ${typeCondition}
-    `,
+    typeCondition
+      ? prisma.$queryRaw<SearchResult[]>`
+          SELECT
+            i."id", i."slug", i."title", i."description", i."type"::text AS type,
+            i."datePrecision"::text AS "datePrecision", i."dateStart", i."dateEnd",
+            COALESCE(f."thumbnailUrl", f."url") AS "coverUrl",
+            c."slug"  AS "collectionSlug",
+            c."title" AS "collectionTitle",
+            GREATEST(
+              ts_rank(i."searchVector", websearch_to_tsquery('portuguese', ${term})),
+              ts_rank(i."searchVector", websearch_to_tsquery('pt_unaccent', ${term})),
+              word_similarity(memo_unaccent(${term}), memo_unaccent(i."title")) * 0.5
+            ) AS rank
+          FROM "Item" i
+          LEFT JOIN LATERAL (
+            SELECT "url", "thumbnailUrl" FROM "MediaFile"
+            WHERE "itemId" = i."id" ORDER BY "position" ASC LIMIT 1
+          ) f ON TRUE
+          LEFT JOIN LATERAL (
+            SELECT c2."slug", c2."title"
+            FROM "CollectionOnItem" ci
+            JOIN "Collection" c2 ON c2."id" = ci."collectionId"
+            WHERE ci."itemId" = i."id"
+            ORDER BY ci."position" ASC
+            LIMIT 1
+          ) c ON TRUE
+          WHERE i."status" = 'PUBLICADO'
+            AND (
+              i."searchVector" @@ websearch_to_tsquery('portuguese', ${term})
+              OR i."searchVector" @@ websearch_to_tsquery('pt_unaccent', ${term})
+              OR memo_unaccent(${term}) <% memo_unaccent(i."title")
+            )
+            ${typeCondition}
+          ${ordering}
+          LIMIT ${perPage} OFFSET ${offset}
+        `
+      : prisma.$queryRaw<SearchResult[]>`
+          SELECT
+            i."id", i."slug", i."title", i."description", i."type"::text AS type,
+            i."datePrecision"::text AS "datePrecision", i."dateStart", i."dateEnd",
+            COALESCE(f."thumbnailUrl", f."url") AS "coverUrl",
+            c."slug"  AS "collectionSlug",
+            c."title" AS "collectionTitle",
+            GREATEST(
+              ts_rank(i."searchVector", websearch_to_tsquery('portuguese', ${term})),
+              ts_rank(i."searchVector", websearch_to_tsquery('pt_unaccent', ${term})),
+              word_similarity(memo_unaccent(${term}), memo_unaccent(i."title")) * 0.5
+            ) AS rank
+          FROM "Item" i
+          LEFT JOIN LATERAL (
+            SELECT "url", "thumbnailUrl" FROM "MediaFile"
+            WHERE "itemId" = i."id" ORDER BY "position" ASC LIMIT 1
+          ) f ON TRUE
+          LEFT JOIN LATERAL (
+            SELECT c2."slug", c2."title"
+            FROM "CollectionOnItem" ci
+            JOIN "Collection" c2 ON c2."id" = ci."collectionId"
+            WHERE ci."itemId" = i."id"
+            ORDER BY ci."position" ASC
+            LIMIT 1
+          ) c ON TRUE
+          WHERE i."status" = 'PUBLICADO'
+            AND (
+              i."searchVector" @@ websearch_to_tsquery('portuguese', ${term})
+              OR i."searchVector" @@ websearch_to_tsquery('pt_unaccent', ${term})
+              OR memo_unaccent(${term}) <% memo_unaccent(i."title")
+            )
+          ${ordering}
+          LIMIT ${perPage} OFFSET ${offset}
+        `,
+    typeCondition
+      ? prisma.$queryRaw<Array<{ total: bigint }>>`
+          SELECT COUNT(*)::bigint AS total
+          FROM "Item" i
+          WHERE i."status" = 'PUBLICADO'
+            AND (
+              i."searchVector" @@ websearch_to_tsquery('portuguese', ${term})
+              OR i."searchVector" @@ websearch_to_tsquery('pt_unaccent', ${term})
+              OR memo_unaccent(${term}) <% memo_unaccent(i."title")
+            )
+            ${typeCondition}
+        `
+      : prisma.$queryRaw<Array<{ total: bigint }>>`
+          SELECT COUNT(*)::bigint AS total
+          FROM "Item" i
+          WHERE i."status" = 'PUBLICADO'
+            AND (
+              i."searchVector" @@ websearch_to_tsquery('portuguese', ${term})
+              OR i."searchVector" @@ websearch_to_tsquery('pt_unaccent', ${term})
+              OR memo_unaccent(${term}) <% memo_unaccent(i."title")
+            )
+        `,
   ]);
 
   return { total: Number(totals[0]?.total ?? 0), results: rows };
