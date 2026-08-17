@@ -142,3 +142,9 @@ export async function audit(params: {
     },
   });
 }
+
+export const authOptions = {
+  providers: [],
+  secret: process.env.AUTH_SECRET,
+};
+

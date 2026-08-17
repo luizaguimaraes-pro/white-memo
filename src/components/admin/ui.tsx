@@ -27,6 +27,7 @@ function navFor(vocabulary: Vocabulary) {
     { href: '/admin/colecoes', label: vocabulary.collection.many, icon: Library },
     { href: '/admin/grupos', label: vocabulary.group.many, icon: Users },
     { href: '/admin/personalidades', label: vocabulary.person.many, icon: User },
+    { href: '/admin/users', label: 'Usuários', icon: Users },
     { href: '/admin/historico', label: 'Histórico', icon: History },
     { href: '/admin/aparencia', label: 'Aparência', icon: Palette },
   ];
