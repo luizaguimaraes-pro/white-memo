@@ -29,6 +29,8 @@ import {
   Printer,
   Calendar,
   ChevronDown,
+  Sparkles,
+  Code,
 } from 'lucide-react';
 import {
   type PeriodFilter,
@@ -254,11 +256,152 @@ function getInitials(name: string) {
     .toUpperCase();
 }
 
+const FIELD_NAME_MAP: Record<string, string> = {
+  type: 'Tipo de Bloco',
+  title: 'Título',
+  subtitle: 'Subtítulo',
+  body: 'Texto / Conteúdo',
+  align: 'Alinhamento',
+  placeholder: 'Texto de Busca',
+  src: 'Imagem (URL)',
+  alt: 'Texto Alternativo',
+  width: 'Largura',
+  height: 'Altura',
+  aspectRatio: 'Proporção de Tela',
+  objectFit: 'Ajuste da Imagem',
+  variant: 'Estilo Visual',
+  name: 'Nome',
+  email: 'E-mail',
+  role: 'Função / Perfil',
+  isPublic: 'Visibilidade Pública',
+  status: 'Status',
+  description: 'Descrição',
+  created_at: 'Data de Criação',
+  createdAt: 'Data de Criação',
+  updatedAt: 'Última Atualização',
+  cover: 'Capa / Imagem',
+  url: 'Link / URL',
+  itemsCount: 'Quantidade de Itens',
+};
+
+const BLOCK_TYPE_LABELS: Record<string, string> = {
+  hero: 'Banner Principal (Hero)',
+  intro: 'Seção de Introdução / Texto',
+  search: 'Barra de Pesquisa',
+  banner: 'Banner Promocional / Imagem',
+  grid: 'Grade de Imagens',
+  carousel: 'Carrossel Destaque',
+  highlights: 'Destaques do Acervo',
+};
+
+function renderFormattedValue(key: string, value: unknown): React.ReactNode {
+  if (value === null || value === undefined || value === '') {
+    return <span className="text-slate-400 italic font-mono">—</span>;
+  }
+  if (typeof value === 'boolean') {
+    return value ? (
+      <span className="inline-flex items-center rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700 border border-emerald-200">
+        Sim (Ativo)
+      </span>
+    ) : (
+      <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600 border border-slate-200">
+        Não (Inativo)
+      </span>
+    );
+  }
+  if (typeof value === 'string' && (value.startsWith('http://') || value.startsWith('https://') || value.startsWith('/'))) {
+    const isImg = value.match(/\.(jpeg|jpg|gif|png|webp|svg)($|\?)/i) || value.includes('/api/media/') || value.includes('minio') || key === 'src' || key === 'cover';
+    if (isImg) {
+      return (
+        <div className="flex flex-col gap-1.5 mt-1">
+          <div className="relative h-24 w-44 overflow-hidden rounded-xl border border-slate-200 bg-slate-100 shadow-2xs">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={value} alt="Preview" className="h-full w-full object-cover" />
+          </div>
+          <span className="font-mono text-[10px] text-slate-400 truncate max-w-xs">{value}</span>
+        </div>
+      );
+    }
+  }
+  if (typeof value === 'object') {
+    return (
+      <pre className="mt-1 rounded-md bg-slate-50 p-2 text-[11px] font-mono text-slate-700 border border-slate-200 overflow-x-auto">
+        {JSON.stringify(value, null, 2)}
+      </pre>
+    );
+  }
+  return <span className="font-semibold text-slate-800 break-words">{String(value)}</span>;
+}
+
+function FormattedObject({ data }: { data: Record<string, unknown> }) {
+  const entries = Object.entries(data);
+  if (entries.length === 0) {
+    return <span className="text-xs italic text-slate-400">Nenhum atributo informado</span>;
+  }
+
+  return (
+    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+      {entries.map(([key, val]) => {
+        const label = FIELD_NAME_MAP[key] || key;
+        return (
+          <div key={key} className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 text-xs">
+            <span className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
+              {label}
+            </span>
+            <div className="text-xs text-slate-900">{renderFormattedValue(key, val)}</div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function FormattedBlockArray({ blocks }: { blocks: Record<string, unknown>[] }) {
+  return (
+    <div className="space-y-3">
+      {blocks.map((block, idx) => {
+        const blockType = String(block.type || 'bloco');
+        const blockTitle = BLOCK_TYPE_LABELS[blockType] || `Bloco #${idx + 1} (${blockType})`;
+
+        return (
+          <div key={idx} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+            <div className="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
+              <span className="inline-flex items-center gap-1.5 rounded-lg bg-blue-50 border border-blue-200 px-3 py-1 text-xs font-bold text-blue-700">
+                <span className="h-2 w-2 rounded-full bg-blue-600" />
+                {blockTitle}
+              </span>
+              <span className="text-[11px] font-semibold text-slate-400">Bloco #{idx + 1}</span>
+            </div>
+            <FormattedObject data={block} />
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+export function FormattedDataView({ data }: { data: unknown }) {
+  if (!data) return <span className="text-xs italic text-slate-400">Sem dados registrados</span>;
+
+  if (Array.isArray(data)) {
+    if (data.every((item) => typeof item === 'object' && item !== null)) {
+      return <FormattedBlockArray blocks={data as Record<string, unknown>[]} />;
+    }
+  }
+
+  if (typeof data === 'object' && data !== null) {
+    return <FormattedObject data={data as Record<string, unknown>} />;
+  }
+
+  return <span className="font-mono text-xs text-slate-800">{String(data)}</span>;
+}
+
 export function AuditLogViewer({ entries }: { entries: SerializedAuditEntry[] }) {
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<'all' | 'home' | 'acervo' | 'pessoas' | 'usuarios' | 'sistema'>('all');
   const [period, setPeriod] = useState<PeriodFilter>('tudo');
   const [inspectingEntry, setInspectingEntry] = useState<SerializedAuditEntry | null>(null);
+  const [inspectViewMode, setInspectViewMode] = useState<'formatted' | 'json'>('formatted');
   const [exportOpen, setExportOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -590,81 +733,138 @@ export function AuditLogViewer({ entries }: { entries: SerializedAuditEntry[] })
         </div>
       )}
 
-      {/* Modal de Inspeção de Dados (Before/After JSON) */}
+      {/* Modal de Inspeção de Dados (Formatado vs JSON) */}
       {inspectingEntry && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-          <div className="flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-line-subtle bg-surface shadow-2xl animate-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between border-b border-line-subtle bg-raised px-6 py-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+          <div className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl animate-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-6 py-4">
               <div className="flex items-center gap-2">
-                <ShieldCheck size={18} className="text-action" />
-                <h3 className="text-base font-bold text-ink">
+                <ShieldCheck size={20} className="text-action shrink-0" />
+                <h3 className="text-base font-bold text-slate-900">
                   Detalhes do Registro #{inspectingEntry.id.slice(0, 8)}
                 </h3>
               </div>
-              <button
-                onClick={() => setInspectingEntry(null)}
-                className="rounded-full p-1.5 text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink cursor-pointer"
-              >
-                <X size={18} />
-              </button>
+              <div className="flex items-center gap-3">
+                <div className="flex items-center rounded-lg border border-slate-200 bg-white p-0.5 text-xs shadow-2xs">
+                  <button
+                    onClick={() => setInspectViewMode('formatted')}
+                    className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                      inspectViewMode === 'formatted'
+                        ? 'bg-action text-on-action shadow-2xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <Sparkles size={13} />
+                    Visão Formatada
+                  </button>
+                  <button
+                    onClick={() => setInspectViewMode('json')}
+                    className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                      inspectViewMode === 'json'
+                        ? 'bg-action text-on-action shadow-2xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <Code size={13} />
+                    Código JSON
+                  </button>
+                </div>
+                <button
+                  onClick={() => setInspectingEntry(null)}
+                  className="rounded-full p-1.5 text-slate-400 transition-colors hover:bg-slate-200 hover:text-slate-700 cursor-pointer"
+                >
+                  <X size={18} />
+                </button>
+              </div>
             </div>
 
-            <div className="overflow-y-auto p-6 space-y-4">
-              <div className="grid grid-cols-2 gap-4 text-xs font-medium text-ink-2 bg-raised/50 p-4 rounded-xl border border-line-subtle">
+            <div className="overflow-y-auto p-6 space-y-5">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs font-medium bg-slate-50 p-4 rounded-xl border border-slate-200 text-slate-700">
                 <div>
-                  <span className="text-ink-muted block text-[11px]">Ação:</span>
-                  <span className="font-bold text-ink">
+                  <span className="text-slate-400 block text-[10px] uppercase font-bold tracking-wider mb-0.5">Ação:</span>
+                  <span className="font-bold text-slate-900">
                     {ACTION_CONFIG[inspectingEntry.action]?.label ?? inspectingEntry.action}
                   </span>
                 </div>
                 <div>
-                  <span className="text-ink-muted block text-[11px]">Autor:</span>
-                  <span className="font-bold text-ink">
-                    {inspectingEntry.user?.name ?? 'Sistema'} ({inspectingEntry.user?.email ?? 'N/A'})
+                  <span className="text-slate-400 block text-[10px] uppercase font-bold tracking-wider mb-0.5">Autor:</span>
+                  <span className="font-bold text-slate-900 truncate block">
+                    {inspectingEntry.user?.name ?? 'Sistema'}
                   </span>
                 </div>
                 <div>
-                  <span className="text-ink-muted block text-[11px]">Entidade / Recurso:</span>
-                  <span className="font-mono text-ink">
-                    {inspectingEntry.entity}:{inspectingEntry.entityId}
+                  <span className="text-slate-400 block text-[10px] uppercase font-bold tracking-wider mb-0.5">Recurso / Entidade:</span>
+                  <span className="font-mono text-slate-900 truncate block">
+                    {formatEntityLabel(inspectingEntry.entity, inspectingEntry.entityId)}
                   </span>
                 </div>
                 <div>
-                  <span className="text-ink-muted block text-[11px]">Data & Hora:</span>
-                  <span className="font-mono text-ink">
+                  <span className="text-slate-400 block text-[10px] uppercase font-bold tracking-wider mb-0.5">Data & Hora:</span>
+                  <span className="font-mono text-slate-900 block">
                     {formatDate(inspectingEntry.createdAt).full}
                   </span>
                 </div>
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                {Boolean(inspectingEntry.before) && (
-                  <div>
-                    <span className="mb-1.5 block text-xs font-semibold text-ink-2">
-                      Estado Anterior (Antes):
-                    </span>
-                    <pre className="max-h-72 overflow-auto rounded-xl border border-line-subtle bg-slate-950 p-4 text-[11px] font-mono text-emerald-400">
-                      {JSON.stringify(inspectingEntry.before, null, 2)}
-                    </pre>
-                  </div>
-                )}
-                {Boolean(inspectingEntry.after) && (
-                  <div>
-                    <span className="mb-1.5 block text-xs font-semibold text-ink-2">
-                      Estado Novo (Depois):
-                    </span>
-                    <pre className="max-h-72 overflow-auto rounded-xl border border-line-subtle bg-slate-950 p-4 text-[11px] font-mono text-sky-400">
-                      {JSON.stringify(inspectingEntry.after, null, 2)}
-                    </pre>
-                  </div>
-                )}
-              </div>
+              {inspectViewMode === 'formatted' ? (
+                <div className="grid gap-6 sm:grid-cols-2">
+                  {Boolean(inspectingEntry.before) && (
+                    <div className="flex flex-col gap-3 rounded-2xl border border-amber-200/80 bg-amber-50/20 p-4">
+                      <div className="flex items-center justify-between border-b border-amber-200/60 pb-2.5">
+                        <span className="text-xs font-bold text-amber-900 uppercase tracking-wider">
+                          Estado Anterior (Antes)
+                        </span>
+                        <span className="rounded-full bg-amber-100 border border-amber-300 px-2.5 py-0.5 text-[10px] font-bold text-amber-800">
+                          Original
+                        </span>
+                      </div>
+                      <FormattedDataView data={inspectingEntry.before} />
+                    </div>
+                  )}
+                  {Boolean(inspectingEntry.after) && (
+                    <div className="flex flex-col gap-3 rounded-2xl border border-sky-200/80 bg-sky-50/20 p-4">
+                      <div className="flex items-center justify-between border-b border-sky-200/60 pb-2.5">
+                        <span className="text-xs font-bold text-sky-900 uppercase tracking-wider">
+                          Estado Novo (Depois)
+                        </span>
+                        <span className="rounded-full bg-sky-100 border border-sky-300 px-2.5 py-0.5 text-[10px] font-bold text-sky-800">
+                          Atualizado
+                        </span>
+                      </div>
+                      <FormattedDataView data={inspectingEntry.after} />
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {Boolean(inspectingEntry.before) && (
+                    <div>
+                      <span className="mb-1.5 block text-xs font-semibold text-slate-700">
+                        Estado Anterior (Antes):
+                      </span>
+                      <pre className="max-h-96 overflow-auto rounded-xl border border-slate-200 bg-slate-900 p-4 text-[11px] font-mono text-emerald-400">
+                        {JSON.stringify(inspectingEntry.before, null, 2)}
+                      </pre>
+                    </div>
+                  )}
+                  {Boolean(inspectingEntry.after) && (
+                    <div>
+                      <span className="mb-1.5 block text-xs font-semibold text-slate-700">
+                        Estado Novo (Depois):
+                      </span>
+                      <pre className="max-h-96 overflow-auto rounded-xl border border-slate-200 bg-slate-900 p-4 text-[11px] font-mono text-sky-400">
+                        {JSON.stringify(inspectingEntry.after, null, 2)}
+                      </pre>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
-            <div className="border-t border-line-subtle bg-raised px-6 py-3 text-right">
+            <div className="border-t border-slate-200 bg-slate-50 px-6 py-3.5 text-right">
               <button
                 onClick={() => setInspectingEntry(null)}
-                className="rounded-pill bg-action px-5 py-2 text-xs font-semibold text-on-action shadow-xs hover:bg-action-hover cursor-pointer"
+                className="rounded-pill bg-action px-6 py-2 text-xs font-semibold text-on-action shadow-xs hover:bg-action-hover cursor-pointer"
               >
                 Fechar
               </button>
