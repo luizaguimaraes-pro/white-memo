@@ -25,21 +25,19 @@ export const Banner: SectionComponent<'banner'> = ({ section }) => {
   );
 
   return (
-    <section id={section.id} className={`container-memo my-6 ${section.id ? 'scroll-mt-24' : ''}`}>
-      <div className="overflow-hidden rounded-2xl border border-line-subtle shadow-sm">
-        {section.href ? (
-          <Link
-            href={section.href}
-            target={section.external ? '_blank' : undefined}
-            rel={section.external ? 'noreferrer' : undefined}
-            className="block"
-          >
-            {image}
-          </Link>
-        ) : (
-          image
-        )}
-      </div>
+    <section id={section.id} className={`w-full overflow-hidden my-6 ${section.id ? 'scroll-mt-24' : ''}`}>
+      {section.href ? (
+        <Link
+          href={section.href}
+          target={section.external ? '_blank' : undefined}
+          rel={section.external ? 'noreferrer' : undefined}
+          className="block w-full"
+        >
+          {image}
+        </Link>
+      ) : (
+        image
+      )}
     </section>
   );
 };

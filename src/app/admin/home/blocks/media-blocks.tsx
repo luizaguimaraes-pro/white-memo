@@ -37,15 +37,13 @@ export const bannerBlock: BlockDefinition<'banner'> = {
 
   Preview: ({ section }) =>
     section.image?.src ? (
-      <section className="container-memo my-6">
-        <div className="overflow-hidden rounded-2xl border border-line-subtle shadow-sm">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={section.image.src}
-            alt={section.image.alt || ''}
-            className="h-auto max-h-[360px] md:max-h-[400px] w-full object-cover"
-          />
-        </div>
+      <section className="w-full overflow-hidden my-6">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={section.image.src}
+          alt={section.image.alt || ''}
+          className="h-auto max-h-[360px] md:max-h-[400px] w-full object-cover"
+        />
       </section>
     ) : (
       <PreviewMissing>Banner sem imagem — faça upload no painel de propriedades.</PreviewMissing>
