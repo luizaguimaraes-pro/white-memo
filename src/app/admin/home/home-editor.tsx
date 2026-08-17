@@ -276,7 +276,7 @@ function SortableSection({
         <button
           onClick={(e) => {
             e.stopPropagation();
-            setShowDeleteConfirm(true);
+            onDelete();
           }}
           className="rounded-full p-1.5 text-danger-ink/80 transition-colors hover:bg-danger hover:text-danger-ink"
           title="Remover bloco"
@@ -297,20 +297,6 @@ function SortableSection({
           onClick={onEdit}
         />
       </div>
-
-      {/* Modal de Confirmação de Exclusão */}
-      <ConfirmModal
-        isOpen={showDeleteConfirm}
-        title="Remover Bloco"
-        description={`Tem certeza que deseja remover o bloco "${blockLabel}"? Ele será removido do canvas e você precisará salvar as alterações.`}
-        confirmText="Remover"
-        cancelText="Cancelar"
-        onConfirm={() => {
-          onDelete();
-          setShowDeleteConfirm(false);
-        }}
-        onClose={() => setShowDeleteConfirm(false)}
-      />
     </div>
   );
 }
@@ -409,6 +395,7 @@ export function HomeEditor({
     initialSections.map((section) => ({ ...section, uid: newUid() })),
   );
   const [editing, setEditing] = useState<SectionWithUid | null>(null);
+  const [deletingSection, setDeletingSection] = useState<SectionWithUid | null>(null);
   const [activeDragId, setActiveDragId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -588,7 +575,10 @@ export function HomeEditor({
           <MainCanvas
             sections={sections}
             onEdit={(sec) => setEditing(sec)}
-            onDelete={(uid) => setSections((prev) => prev.filter((s) => s.uid !== uid))}
+            onDelete={(uid) => {
+              const target = sections.find((s) => s.uid === uid);
+              if (target) setDeletingSection(target);
+            }}
           />
 
           {/* Sidebar de Propriedades */}
@@ -619,6 +609,28 @@ export function HomeEditor({
           ) : null}
         </DragOverlay>
       </DndContext>
+
+      {/* Modal de Confirmação de Exclusão no Top-Level */}
+      {deletingSection && (
+        <ConfirmModal
+          isOpen={!!deletingSection}
+          title="Remover Bloco"
+          description={`Tem certeza que deseja remover o bloco "${
+            HOME_BLOCKS[deletingSection.type]?.label ?? deletingSection.type
+          }"? Ele será removido da página e você precisará salvar as alterações.`}
+          confirmText="Remover"
+          cancelText="Cancelar"
+          onConfirm={() => {
+            setSections((prev) => prev.filter((s) => s.uid !== deletingSection.uid));
+            if (editing?.uid === deletingSection.uid) {
+              setEditing(null);
+            }
+            toast.success('Bloco removido com sucesso!');
+            setDeletingSection(null);
+          }}
+          onClose={() => setDeletingSection(null)}
+        />
+      )}
     </div>
   );
 }
