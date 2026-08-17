@@ -174,7 +174,7 @@ export function exportDashboardData(
   }
 }
 
-/** Gerador gráfico de imagem de pizza em Canvas HTML5 */
+/** Gerador de Gráfico de Pizza em Canvas HTML5 */
 export function generatePieChartImage(
   chartData: { label: string; value: number; color: string }[],
   title: string,
@@ -182,12 +182,12 @@ export function generatePieChartImage(
   if (typeof document === 'undefined') return '';
   const canvas = document.createElement('canvas');
   canvas.width = 500;
-  canvas.height = 300;
+  canvas.height = 280;
   const ctx = typeof canvas.getContext === 'function' ? canvas.getContext('2d') : null;
   if (!ctx) return '';
 
   ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, 500, 300);
+  ctx.fillRect(0, 0, 500, 280);
 
   const total = chartData.reduce((sum, item) => sum + item.value, 0);
   if (total === 0) return '';
@@ -198,9 +198,9 @@ export function generatePieChartImage(
   ctx.fillText(title, 250, 30);
 
   let startAngle = -0.5 * Math.PI;
-  const centerX = 150;
-  const centerY = 165;
-  const radius = 100;
+  const centerX = 140;
+  const centerY = 155;
+  const radius = 95;
 
   chartData.forEach((item) => {
     const sliceAngle = (item.value / total) * 2 * Math.PI;
@@ -233,8 +233,8 @@ export function generatePieChartImage(
     startAngle += sliceAngle;
   });
 
-  let legendY = 70;
-  const legendX = 290;
+  let legendY = 65;
+  const legendX = 275;
   chartData.forEach((item) => {
     ctx.fillStyle = item.color;
     ctx.beginPath();
@@ -253,9 +253,157 @@ export function generatePieChartImage(
     ctx.fillStyle = '#0f172a';
     ctx.font = 'bold 13px Helvetica, Arial, sans-serif';
     ctx.textAlign = 'right';
-    ctx.fillText(item.value.toLocaleString('pt-BR'), legendX + 190, legendY);
+    ctx.fillText(item.value.toLocaleString('pt-BR'), legendX + 205, legendY);
 
     legendY += 26;
+  });
+
+  return canvas.toDataURL('image/png');
+}
+
+/** Gerador de Gráfico de Barras (Crescimento) em Canvas HTML5 */
+export function generateBarChartImage(
+  data: { name: string; value: number }[],
+  title: string,
+): string {
+  if (typeof document === 'undefined') return '';
+  const canvas = document.createElement('canvas');
+  canvas.width = 500;
+  canvas.height = 280;
+  const ctx = typeof canvas.getContext === 'function' ? canvas.getContext('2d') : null;
+  if (!ctx) return '';
+
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, 500, 280);
+
+  ctx.fillStyle = '#0f172a';
+  ctx.font = 'bold 16px Helvetica, Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(title, 250, 30);
+
+  if (data.length === 0) return canvas.toDataURL('image/png');
+
+  const maxValue = Math.max(...data.map((d) => d.value), 1);
+  const chartLeft = 50;
+  const chartRight = 460;
+  const chartBottom = 230;
+  const chartTop = 60;
+  const chartHeight = chartBottom - chartTop;
+  const barWidth = Math.min(45, (chartRight - chartLeft) / data.length - 15);
+  const gap = (chartRight - chartLeft - data.length * barWidth) / (data.length + 1);
+
+  ctx.strokeStyle = '#e2e8f0';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = chartBottom - (chartHeight / 4) * i;
+    const gridValue = Math.round((maxValue / 4) * i);
+    ctx.beginPath();
+    ctx.moveTo(chartLeft, y);
+    ctx.lineTo(chartRight, y);
+    ctx.stroke();
+
+    ctx.fillStyle = '#64748b';
+    ctx.font = '10px Helvetica, Arial, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(gridValue.toString(), chartLeft - 8, y + 3);
+  }
+
+  data.forEach((item, index) => {
+    const x = chartLeft + gap + index * (barWidth + gap);
+    const barHeight = (item.value / maxValue) * chartHeight;
+    const y = chartBottom - barHeight;
+
+    ctx.fillStyle = '#2563eb';
+    ctx.beginPath();
+    const r = Math.min(6, barHeight / 2);
+    if (typeof ctx.roundRect === 'function') {
+      ctx.roundRect(x, y, barWidth, barHeight, [r, r, 0, 0]);
+    } else {
+      ctx.rect(x, y, barWidth, barHeight);
+    }
+    ctx.fill();
+
+    if (item.value > 0) {
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 11px Helvetica, Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(item.value.toString(), x + barWidth / 2, y - 6);
+    }
+
+    ctx.fillStyle = '#475569';
+    ctx.font = '12px Helvetica, Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(item.name, x + barWidth / 2, chartBottom + 20);
+  });
+
+  return canvas.toDataURL('image/png');
+}
+
+/** Gerador de Gráfico de Progresso (Top Coleções) em Canvas HTML5 */
+export function generateTopCollectionsChartImage(
+  collections: { title: string; _count: { items: number } }[],
+  title: string,
+): string {
+  if (typeof document === 'undefined') return '';
+  const canvas = document.createElement('canvas');
+  canvas.width = 500;
+  canvas.height = 280;
+  const ctx = typeof canvas.getContext === 'function' ? canvas.getContext('2d') : null;
+  if (!ctx) return '';
+
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, 500, 280);
+
+  ctx.fillStyle = '#0f172a';
+  ctx.font = 'bold 16px Helvetica, Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(title, 250, 30);
+
+  if (collections.length === 0) {
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '13px Helvetica, Arial, sans-serif';
+    ctx.fillText('Nenhuma coleção cadastrada', 250, 150);
+    return canvas.toDataURL('image/png');
+  }
+
+  const maxCount = Math.max(...collections.map((c) => c._count.items), 1);
+  let startY = 65;
+
+  collections.slice(0, 5).forEach((col) => {
+    const percentage = (col._count.items / maxCount) * 100;
+    const barWidth = Math.max(6, (percentage / 100) * 440);
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 12px Helvetica, Arial, sans-serif';
+    ctx.textAlign = 'left';
+
+    let displayTitle = col.title;
+    if (displayTitle.length > 42) displayTitle = displayTitle.substring(0, 40) + '...';
+    ctx.fillText(displayTitle, 30, startY);
+
+    ctx.fillStyle = '#2563eb';
+    ctx.textAlign = 'right';
+    ctx.fillText(`${col._count.items.toLocaleString('pt-BR')} itens`, 470, startY);
+
+    ctx.fillStyle = '#f1f5f9';
+    ctx.beginPath();
+    if (typeof ctx.roundRect === 'function') {
+      ctx.roundRect(30, startY + 8, 440, 10, 5);
+    } else {
+      ctx.rect(30, startY + 8, 440, 10);
+    }
+    ctx.fill();
+
+    ctx.fillStyle = '#0ea5e9';
+    ctx.beginPath();
+    if (typeof ctx.roundRect === 'function') {
+      ctx.roundRect(30, startY + 8, barWidth, 10, 5);
+    } else {
+      ctx.rect(30, startY + 8, barWidth, 10);
+    }
+    ctx.fill();
+
+    startY += 40;
   });
 
   return canvas.toDataURL('image/png');
@@ -272,7 +420,7 @@ export function generateDashboardPDFReport(
   const periodText = PERIOD_LABELS_MAP[options.period] || 'Todo o Histórico';
   const currentDateStr = new Date().toLocaleString('pt-BR');
 
-  // Gerar Gráficos de Pizza em Imagem Base64
+  // Gerar Todos os Gráficos em Imagem Base64
   const distribuicaoChartData = stats.distribuicaoData.map((d) => ({
     label: d.name,
     value: d.value,
@@ -291,18 +439,15 @@ export function generateDashboardPDFReport(
   );
   const statusPieImg = generatePieChartImage(statusChartData, 'Status do Acervo');
 
-  const topCollectionsRows = options.includeTopCollections
-    ? stats.topCollections
-        .map(
-          (c) => `
-      <tr>
-        <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0; font-weight: 600;">${c.title}</td>
-        <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0; text-align: right; font-weight: 700;">${c._count.items.toLocaleString('pt-BR')} itens</td>
-      </tr>
-    `,
-        )
-        .join('')
-    : '';
+  const crescimentoBarImg = generateBarChartImage(
+    stats.crescimentoData,
+    'Crescimento (Últimos 6 Meses)',
+  );
+
+  const topCollectionsImg = generateTopCollectionsChartImage(
+    stats.topCollections,
+    'Top 5 Coleções (Por Volume)',
+  );
 
   const recentRows = options.includeRecent
     ? activityItems
@@ -338,12 +483,12 @@ export function generateDashboardPDFReport(
           .title { font-size: 22px; font-weight: 800; color: #1e293b; margin: 0; }
           .subtitle { font-size: 13px; color: #64748b; margin-top: 4px; }
           .meta { font-size: 11px; text-align: right; color: #475569; }
-          .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 24px; }
+          .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
           .kpi-card { border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px 16px; background: #f8fafc; }
           .kpi-title { font-size: 11px; text-transform: uppercase; font-weight: 700; color: #64748b; }
           .kpi-value { font-size: 22px; font-weight: 800; color: #2563eb; margin-top: 4px; }
-          .section-title { font-size: 15px; font-weight: 700; color: #0f172a; margin-top: 24px; margin-bottom: 12px; border-left: 4px solid #2563eb; padding-left: 8px; }
-          .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+          .section-title { font-size: 15px; font-weight: 700; color: #0f172a; margin-top: 20px; margin-bottom: 12px; border-left: 4px solid #2563eb; padding-left: 8px; }
+          .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 18px; }
           .chart-card { border: 1px solid #cbd5e1; border-radius: 12px; padding: 10px; background: #ffffff; text-align: center; }
           .chart-img { width: 100%; height: auto; max-height: 220px; object-fit: contain; }
           table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 12px; }
@@ -408,24 +553,23 @@ export function generateDashboardPDFReport(
           </div>
         </div>
 
-        ${
-          options.includeTopCollections && stats.topCollections.length > 0
-            ? `
-          <div class="section-title">Top Coleções por Volume</div>
-          <table>
-            <thead>
-              <tr>
-                <th>Nome da Coleção</th>
-                <th style="text-align: right;">Volume de Itens</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${topCollectionsRows}
-            </tbody>
-          </table>
-        `
-            : ''
-        }
+        <div class="section-title">Análise de Crescimento e Principais Coleções</div>
+        <div class="grid-2">
+          <div class="chart-card">
+            ${
+              crescimentoBarImg
+                ? `<img src="${crescimentoBarImg}" class="chart-img" alt="Crescimento (Últimos 6 Meses)" />`
+                : '<p style="color: #94a3b8; padding: 20px;">Sem dados de crescimento</p>'
+            }
+          </div>
+          <div class="chart-card">
+            ${
+              options.includeTopCollections && topCollectionsImg
+                ? `<img src="${topCollectionsImg}" class="chart-img" alt="Top 5 Coleções" />`
+                : '<p style="color: #94a3b8; padding: 20px;">Sem dados de coleções</p>'
+            }
+          </div>
+        </div>
 
         ${
           options.includeRecent && activityItems.length > 0
