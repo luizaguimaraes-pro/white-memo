@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { prisma } from '@/lib/db';
 import { Prisma } from '@/generated/prisma';
 import { audit, can, CAN_EDIT, CAN_PUBLISH, getCurrentUser } from '@/lib/auth';
+import { AuditAction, AuditEntity } from '@/lib/constants';
 import { storeFiles, deleteStoredFile } from '@/lib/uploads';
 import { toEmbedUrl, STATUS_LABEL } from '@/lib/acervo';
 import type { Role, PublishStatus, CollectionKind } from '@/generated/prisma';
@@ -397,8 +398,8 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
 
   await audit({
     userId: user.id,
-    action: id ? 'ITEM_ATUALIZADO' : 'ITEM_CRIADO',
-    entity: 'Item',
+    action: id ? AuditAction.ITEM_ATUALIZADO : AuditAction.ITEM_CRIADO,
+    entity: AuditEntity.Item,
     entityId: saved.id,
     before,
     after: saved,
@@ -429,7 +430,7 @@ export async function deleteItem(form: FormData) {
   await prisma.item.delete({ where: { id } });
   // O cascade limpa as linhas de MediaFile; os binários no disco não somem sozinhos.
   await Promise.all(before.files.map((file) => deleteStoredFile(file.url)));
-  await audit({ userId: user.id, action: 'ITEM_EXCLUIDO', entity: 'Item', entityId: id, before });
+  await audit({ userId: user.id, action: AuditAction.ITEM_EXCLUIDO, entity: AuditEntity.Item, entityId: id, before });
 
   revalidatePath('/admin/itens');
   revalidatePath('/');
@@ -502,8 +503,8 @@ export async function saveCollection(_state: FormState, form: FormData): Promise
 
   await audit({
     userId: user.id,
-    action: id ? 'COLECAO_ATUALIZADA' : 'COLECAO_CRIADA',
-    entity: 'Collection',
+    action: id ? AuditAction.COLECAO_ATUALIZADA : AuditAction.COLECAO_CRIADA,
+    entity: AuditEntity.Collection,
     entityId: saved.id,
     before,
     after: saved,
@@ -548,8 +549,8 @@ export async function saveGroup(_state: FormState, form: FormData): Promise<Form
 
   await audit({
     userId: user.id,
-    action: id ? 'GRUPO_ATUALIZADO' : 'GRUPO_CRIADO',
-    entity: 'Group',
+    action: id ? AuditAction.GRUPO_ATUALIZADO : AuditAction.GRUPO_CRIADO,
+    entity: AuditEntity.Group,
     entityId: saved.id,
     before,
     after: saved,
@@ -571,7 +572,7 @@ export async function deleteGroup(form: FormData) {
 
   await prisma.group.delete({ where: { id } });
   if (before.coverUrl) await deleteStoredFile(before.coverUrl);
-  await audit({ userId: user.id, action: 'GRUPO_EXCLUIDO', entity: 'Group', entityId: id, before });
+  await audit({ userId: user.id, action: AuditAction.GRUPO_EXCLUIDO, entity: AuditEntity.Group, entityId: id, before });
 
   revalidatePath('/admin/grupos');
   revalidatePath('/');
@@ -588,7 +589,7 @@ export async function deleteCollection(form: FormData) {
 
   await prisma.collection.delete({ where: { id } });
   if (before.coverUrl) await deleteStoredFile(before.coverUrl);
-  await audit({ userId: user.id, action: 'COLECAO_EXCLUIDA', entity: 'Collection', entityId: id, before });
+  await audit({ userId: user.id, action: AuditAction.COLECAO_EXCLUIDA, entity: AuditEntity.Collection, entityId: id, before });
 
   revalidatePath('/admin/colecoes');
   revalidatePath('/');
@@ -736,8 +737,8 @@ export async function savePerson(_state: FormState, form: FormData): Promise<For
 
   await audit({
     userId: user.id,
-    action: id ? 'PESSOA_EDITADA' : 'PESSOA_CRIADA',
-    entity: 'Person',
+    action: id ? AuditAction.PESSOA_EDITADA : AuditAction.PESSOA_CRIADA,
+    entity: AuditEntity.Person,
     entityId: saved.id,
     before,
     after: saved,
@@ -778,7 +779,7 @@ export async function deletePerson(form: FormData) {
 
   await prisma.person.delete({ where: { id } });
 
-  await audit({ userId: user.id, action: 'PESSOA_EXCLUIDA', entity: 'Person', entityId: id });
+  await audit({ userId: user.id, action: AuditAction.PESSOA_EXCLUIDA, entity: AuditEntity.Person, entityId: id });
 
   revalidatePath('/admin/personalidades');
   revalidatePath('/p');
@@ -853,8 +854,8 @@ export async function reorderCollectionItems(collectionId: string, orderedIds: s
 
   await audit({
     userId: user.id,
-    action: 'COLECAO_ITENS_REORDENADOS',
-    entity: 'Collection',
+    action: AuditAction.COLECAO_ITENS_REORDENADOS,
+    entity: AuditEntity.Collection,
     entityId: collectionId,
     after: { orderedIds },
   });

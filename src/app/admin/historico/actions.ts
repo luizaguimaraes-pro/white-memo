@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/db';
 import { audit, can, CAN_EDIT, getCurrentUser } from '@/lib/auth';
+import { AuditAction, AuditEntity } from '@/lib/constants';
 import { setSystemSetting, getSystemSetting } from '@/lib/system-settings';
 
 export async function rollbackAuditAction(entryId: string) {
@@ -24,7 +25,7 @@ export async function rollbackAuditAction(entryId: string) {
     throw new Error('Este registro não possui dados de estado válidos para restauração.');
   }
 
-  if (logEntry.entity === 'SystemSetting') {
+  if (logEntry.entity === AuditEntity.SystemSetting) {
     const settingKey = logEntry.entityId;
     const currentState = await getSystemSetting(settingKey);
 
@@ -32,8 +33,8 @@ export async function rollbackAuditAction(entryId: string) {
 
     await audit({
       userId: user.id,
-      action: 'RESTAURACAO_EXECUTADA',
-      entity: 'SystemSetting',
+      action: AuditAction.RESTAURACAO_EXECUTADA,
+      entity: AuditEntity.SystemSetting,
       entityId: settingKey,
       before: currentState,
       after: stateToRestore,

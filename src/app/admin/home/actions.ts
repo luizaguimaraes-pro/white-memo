@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/db';
 import { audit, can, CAN_EDIT, getCurrentUser } from '@/lib/auth';
+import { AuditAction, AuditEntity } from '@/lib/constants';
 import { clearSystemSetting, getSystemSetting, setSystemSetting } from '@/lib/system-settings';
 import { storeFiles, deleteStoredFile } from '@/lib/uploads';
 import type { HomeSection } from '@/lib/brand/contract';
@@ -41,8 +42,8 @@ export async function saveHomeSections(sectionsJson: string) {
   // desfazer manualmente uma composição derrubada por engano.
   await audit({
     userId: user.id,
-    action: 'HOME_ATUALIZADA',
-    entity: 'SystemSetting',
+    action: AuditAction.HOME_ATUALIZADA,
+    entity: AuditEntity.SystemSetting,
     entityId: KEY,
     before,
     after: parsed,
@@ -67,8 +68,8 @@ export async function resetHomeSections() {
 
   await audit({
     userId: user.id,
-    action: 'HOME_RESTAURADA',
-    entity: 'SystemSetting',
+    action: AuditAction.HOME_RESTAURADA,
+    entity: AuditEntity.SystemSetting,
     entityId: KEY,
     before,
   });
@@ -134,8 +135,8 @@ export async function uploadHomeImageAction(formData: FormData) {
 
   await audit({
     userId: user.id,
-    action: 'HOME_IMAGEM_ENVIADA',
-    entity: 'SystemSetting',
+    action: AuditAction.HOME_IMAGEM_ENVIADA,
+    entity: AuditEntity.SystemSetting,
     entityId: 'home_images',
     after: { url: storedFile.url, fileName: storedFile.fileName },
   });
@@ -158,8 +159,8 @@ export async function deleteHomeImageAction(url: string) {
   // 3. Registrar a remoção na auditoria
   await audit({
     userId: user.id,
-    action: 'HOME_IMAGEM_REMOVIDA',
-    entity: 'SystemSetting',
+    action: AuditAction.HOME_IMAGEM_REMOVIDA,
+    entity: AuditEntity.SystemSetting,
     entityId: 'home_images',
     before: { url },
   });
