@@ -5,7 +5,7 @@ import { Upload, Trash2, Image as ImageIcon, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { RichTextEditor } from '@/components/admin/rich-text-editor';
 import { SmartSelect } from '@/components/ui/smart-select';
-import { uploadHomeImageAction } from '../actions';
+import { uploadHomeImageAction, deleteHomeImageAction } from '../actions';
 
 /**
  * Campos do painel de propriedades.
@@ -227,6 +227,21 @@ export function ImageUploadField({
     }
   };
 
+  const handleRemove = async () => {
+    if (!value) return;
+    setUploading(true);
+    const toastId = toast.loading('Removendo imagem do MinIO e do banco de dados...');
+    try {
+      await deleteHomeImageAction(value);
+      toast.success('Imagem removida do MinIO e do banco de dados com sucesso!', { id: toastId });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Erro ao remover imagem', { id: toastId });
+    } finally {
+      setUploading(false);
+      onChange(undefined);
+    }
+  };
+
   return (
     <div>
       <label className={LABEL}>{label}</label>
@@ -240,15 +255,16 @@ export function ImageUploadField({
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={uploading}
-                className="inline-flex items-center gap-1.5 rounded-pill bg-white px-3 py-1.5 text-xs font-semibold text-ink shadow hover:bg-surface cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-pill bg-white px-3 py-1.5 text-xs font-semibold text-ink shadow hover:bg-surface cursor-pointer disabled:opacity-50"
               >
                 <Upload size={14} />
                 Trocar
               </button>
               <button
                 type="button"
-                onClick={() => onChange(undefined)}
-                className="inline-flex items-center gap-1.5 rounded-pill bg-red-600 px-3 py-1.5 text-xs font-semibold text-white shadow hover:bg-red-700 cursor-pointer"
+                onClick={handleRemove}
+                disabled={uploading}
+                className="inline-flex items-center gap-1.5 rounded-pill bg-red-600 px-3 py-1.5 text-xs font-semibold text-white shadow hover:bg-red-700 cursor-pointer disabled:opacity-50"
               >
                 <Trash2 size={14} />
                 Remover
@@ -265,7 +281,7 @@ export function ImageUploadField({
           {uploading ? (
             <div className="flex flex-col items-center gap-2 py-2">
               <Loader2 className="animate-spin text-action" size={24} />
-              <span className="text-xs text-ink-2 font-medium">Enviando para MinIO (pasta home/)...</span>
+              <span className="text-xs text-ink-2 font-medium">Processando...</span>
             </div>
           ) : (
             <>

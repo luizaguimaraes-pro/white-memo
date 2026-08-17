@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/db';
 import { audit, can, CAN_EDIT, getCurrentUser } from '@/lib/auth';
 import { clearSystemSetting, getSystemSetting, setSystemSetting } from '@/lib/system-settings';
-import { storeFiles } from '@/lib/uploads';
+import { storeFiles, deleteStoredFile } from '@/lib/uploads';
 import type { HomeSection } from '@/lib/brand/contract';
 
 const KEY = 'home_sections';
@@ -142,4 +142,29 @@ export async function uploadHomeImageAction(formData: FormData) {
 
   return { success: true, url: storedFile.url, fileName: storedFile.fileName };
 }
+
+export async function deleteHomeImageAction(url: string) {
+  const user = await authorize();
+  if (!url) return { success: false };
+
+  // 1. Deletar arquivo do MinIO (ou do disco local)
+  await deleteStoredFile(url);
+
+  // 2. Remover o registro das imagens da Home no banco de dados (SystemSetting 'home_images')
+  const existingImages = (await getSystemSetting<HomeImageRecord[]>('home_images')) ?? [];
+  const updatedImages = existingImages.filter((img) => img.url !== url);
+  await setSystemSetting('home_images', updatedImages);
+
+  // 3. Registrar a remoção na auditoria
+  await audit({
+    userId: user.id,
+    action: 'HOME_IMAGEM_REMOVIDA',
+    entity: 'SystemSetting',
+    entityId: 'home_images',
+    before: { url },
+  });
+
+  return { success: true };
+}
+
 

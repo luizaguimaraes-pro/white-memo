@@ -37,6 +37,7 @@ const uploads = vi.hoisted(() => ({
     ],
     rejected: [],
   }),
+  deleteStoredFile: vi.fn().mockResolvedValue(undefined),
 }));
 vi.mock('@/lib/uploads', () => uploads);
 
@@ -46,6 +47,7 @@ import {
   searchCollections,
   searchGroups,
   uploadHomeImageAction,
+  deleteHomeImageAction,
 } from '@/app/admin/home/actions';
 
 const CURADOR = { id: 'u1', role: 'CURADOR' };
@@ -233,5 +235,29 @@ describe('uploadHomeImageAction', () => {
     const formData = new FormData();
     formData.append('file', new File(['dummy'], 'hero-banner.jpg', { type: 'image/jpeg' }));
     await expect(uploadHomeImageAction(formData)).rejects.toThrow(/não tem permissão/);
+  });
+});
+
+describe('deleteHomeImageAction', () => {
+  it('deleta o arquivo do MinIO e atualiza as configurações no banco', async () => {
+    settings.getSystemSetting.mockResolvedValue([
+      { url: '/api/media/home/2026/08/test.jpg', fileName: 'test.jpg' },
+      { url: '/api/media/home/2026/08/outro.jpg', fileName: 'outro.jpg' },
+    ]);
+
+    const result = await deleteHomeImageAction('/api/media/home/2026/08/test.jpg');
+
+    expect(result.success).toBe(true);
+    expect(uploads.deleteStoredFile).toHaveBeenCalledWith('/api/media/home/2026/08/test.jpg');
+    expect(settings.setSystemSetting).toHaveBeenCalledWith('home_images', [
+      { url: '/api/media/home/2026/08/outro.jpg', fileName: 'outro.jpg' },
+    ]);
+    expect(auth.audit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'HOME_IMAGEM_REMOVIDA',
+        entity: 'SystemSetting',
+        entityId: 'home_images',
+      }),
+    );
   });
 });
