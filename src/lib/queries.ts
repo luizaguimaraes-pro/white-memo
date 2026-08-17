@@ -293,17 +293,7 @@ export async function searchItems(options: SearchOptions) {
           ? Prisma.sql`ORDER BY i."title" ASC`
           : Prisma.sql`ORDER BY rank DESC, i."dateStart" DESC NULLS LAST`;
 
-  const where = type
-    ? Prisma.sql`i."status" = 'PUBLICADO' AND (
-        i."searchVector" @@ websearch_to_tsquery('portuguese', ${term})
-        OR i."searchVector" @@ websearch_to_tsquery('pt_unaccent', ${term})
-        OR memo_unaccent(${term}) <% memo_unaccent(i."title")
-      ) AND i."type"::text = ${type}`
-    : Prisma.sql`i."status" = 'PUBLICADO' AND (
-        i."searchVector" @@ websearch_to_tsquery('portuguese', ${term})
-        OR i."searchVector" @@ websearch_to_tsquery('pt_unaccent', ${term})
-        OR memo_unaccent(${term}) <% memo_unaccent(i."title")
-      )`;
+  const typeCondition = type ? Prisma.sql`AND i."type"::text = ${type}` : Prisma.empty;
 
   const [, rows, totals] = await prisma.$transaction([
     prisma.$executeRawUnsafe(`SET LOCAL pg_trgm.word_similarity_threshold = 0.45`),
@@ -332,14 +322,26 @@ export async function searchItems(options: SearchOptions) {
         ORDER BY ci."position" ASC
         LIMIT 1
       ) c ON TRUE
-      WHERE ${where}
+      WHERE i."status" = 'PUBLICADO'
+        AND (
+          i."searchVector" @@ websearch_to_tsquery('portuguese', ${term})
+          OR i."searchVector" @@ websearch_to_tsquery('pt_unaccent', ${term})
+          OR memo_unaccent(${term}) <% memo_unaccent(i."title")
+        )
+        ${typeCondition}
       ${ordering}
       LIMIT ${perPage} OFFSET ${offset}
     `,
     prisma.$queryRaw<Array<{ total: bigint }>>`
       SELECT COUNT(*)::bigint AS total
       FROM "Item" i
-      WHERE ${where}
+      WHERE i."status" = 'PUBLICADO'
+        AND (
+          i."searchVector" @@ websearch_to_tsquery('portuguese', ${term})
+          OR i."searchVector" @@ websearch_to_tsquery('pt_unaccent', ${term})
+          OR memo_unaccent(${term}) <% memo_unaccent(i."title")
+        )
+        ${typeCondition}
     `,
   ]);
 
