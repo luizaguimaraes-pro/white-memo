@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import Script from 'next/script';
 import { getTenantConfig, getTenantTheme, getTenantSkin } from '@/lib/brand/tenant';
 import { Providers } from '@/components/providers';
 import { SkipToContent } from '@/components/accessibility/SkipToContent';
@@ -104,7 +105,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </>
         )}
         {/* Anti-FOUC: reflete preferências de acessibilidade antes do primeiro paint */}
-        <script dangerouslySetInnerHTML={{ __html: FOUC_PREVENTION_SCRIPT }} />
+        <Script
+          id="anti-fouc"
+          strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{ __html: FOUC_PREVENTION_SCRIPT }}
+        />
       </head>
       <body className="flex min-h-screen flex-col" suppressHydrationWarning>
         {/* Skip link — deve ser o primeiro elemento focável da página */}
