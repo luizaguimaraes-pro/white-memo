@@ -1,39 +1,60 @@
-'use server';
+"use server";
 
-import { redirect } from 'next/navigation';
-import { createSession, destroySession, verifyCredentials, audit } from '@/lib/auth';
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { createSession, destroySession, verifyCredentials, audit } from "@/lib/auth";
+import { AuditAction, AuditEntity } from "@/lib/constants";
+import { loginSchema } from "@/lib/schemas";
+import { sanitizeRedirectUrl } from "@/lib/utils";
 
 export interface LoginState {
-  error?: string;
+    error?: string;
 }
 
 export async function login(_state: LoginState, formData: FormData): Promise<LoginState> {
-  const email = String(formData.get('email') ?? '');
-  const password = String(formData.get('senha') ?? '');
-  const next = String(formData.get('proximo') ?? '/admin');
+    const emailRaw = formData.get("email");
+    const passwordRaw = formData.get("senha");
+    const nextRaw = formData.get("proximo");
 
-  if (!email || !password) {
-    return { error: 'Informe e-mail e senha.' };
-  }
+    if (typeof emailRaw !== "string" || typeof passwordRaw !== "string") {
+        return { error: "Formato de dados inválido." };
+    }
 
-  const user = await verifyCredentials(email, password);
-  if (!user) {
-    // Mensagem única para credencial errada: distinguir "e-mail não existe" de
-    // "senha incorreta" entrega a lista de usuários da instituição.
-    return { error: 'E-mail ou senha incorretos.' };
-  }
+    const parsed = loginSchema.safeParse({
+        email: emailRaw,
+        senha: passwordRaw,
+        proximo: typeof nextRaw === "string" ? nextRaw : undefined,
+    });
 
-  await createSession(user.id);
-  await audit({ userId: user.id, action: 'LOGIN', entity: 'User', entityId: user.id });
+    if (!parsed.success) {
+        return { error: parsed.error.issues[0]?.message ?? "Informe e-mail e senha." };
+    }
 
-  // Redireciona usuários CONSULTA para a home e equipe para o painel admin
-  const defaultDestination = user.role === 'CONSULTA' ? '/' : '/admin';
-  const destination = next && next !== '/admin' ? next : defaultDestination;
+    const { email, senha, proximo } = parsed.data;
 
-  redirect(destination.startsWith('/') && !destination.startsWith('//') ? destination : defaultDestination);
+    const user = await verifyCredentials(email, senha);
+    if (!user) {
+        return { error: "E-mail ou senha incorretos." };
+    }
+
+    await createSession(user.id);
+    await audit({
+        userId: user.id,
+        action: AuditAction.LOGIN,
+        entity: AuditEntity.User,
+        entityId: user.id,
+    });
+
+    revalidatePath("/", "layout");
+
+    const defaultDestination = user.role === "CONSULTA" ? "/" : "/admin";
+    const destination = proximo && proximo !== "/admin" ? proximo : defaultDestination;
+
+    redirect(sanitizeRedirectUrl(destination, defaultDestination));
 }
 
 export async function logout() {
-  await destroySession();
-  redirect('/');
+    await destroySession();
+    revalidatePath("/", "layout");
+    redirect("/");
 }

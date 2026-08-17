@@ -1,65 +1,95 @@
-import type { Metadata } from 'next';
-import Link from 'next/link';
-import { redirect } from 'next/navigation';
-import { getTenantConfig } from '@/lib/brand/tenant';
-import { getCurrentUser } from '@/lib/auth';
-import { LoginForm } from './login-form';
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { ShieldCheck, ArrowLeft, UserPlus } from "lucide-react";
+import { getTenantConfig } from "@/lib/brand/tenant";
+import { getCurrentUser } from "@/lib/auth";
+import { LoginForm } from "./login-form";
 
-export const metadata: Metadata = { title: 'Entrar' };
+export const metadata: Metadata = {
+    title: "Acesso Restrito · Entrar",
+    description: "Área de curadoria e administração do acervo digital.",
+};
 
 type Props = { searchParams: Promise<{ proximo?: string }> };
 
 export default async function LoginPage({ searchParams }: Props) {
-  const config = await getTenantConfig();
-  const { proximo } = await searchParams;
+    const config = await getTenantConfig();
+    const { proximo } = await searchParams;
 
-  // Quem já tem sessão não precisa ver o formulário de novo.
-  if (await getCurrentUser()) redirect(proximo ?? '/admin');
+    if (await getCurrentUser()) {
+        redirect(proximo ?? "/admin");
+    }
 
-  return (
-    <div className="relative isolate flex min-h-[calc(100vh-4rem)] items-center justify-center overflow-hidden px-5 py-16">
-      <div
-        aria-hidden
-        className="absolute inset-0 -z-20"
-        style={{ background: 'linear-gradient(180deg, var(--t-hero-from) 0%, var(--t-surface-page) 70%)' }}
-      />
-      <div
-        aria-hidden
-        className="absolute inset-0 -z-10 opacity-60"
-        style={{
-          backgroundImage: 'radial-gradient(var(--t-hero-dot) 1px, transparent 1px)',
-          backgroundSize: '22px 22px',
-          maskImage: 'radial-gradient(ellipse 60% 55% at 50% 0%, #000 30%, transparent 100%)',
-          WebkitMaskImage: 'radial-gradient(ellipse 60% 55% at 50% 0%, #000 30%, transparent 100%)',
-        }}
-      />
+    return (
+        <main className="relative isolate flex min-h-[calc(100vh-4rem)] items-center justify-center overflow-hidden px-4 py-12 sm:px-6">
+            <div
+                aria-hidden
+                className="absolute inset-0 -z-20"
+                style={{
+                    background:
+                        "linear-gradient(180deg, var(--t-hero-from) 0%, var(--t-surface-page) 75%)",
+                }}
+            />
+            <div
+                aria-hidden
+                className="absolute inset-0 -z-10 opacity-50"
+                style={{
+                    backgroundImage: "radial-gradient(var(--t-hero-dot) 1px, transparent 1px)",
+                    backgroundSize: "24px 24px",
+                    maskImage:
+                        "radial-gradient(ellipse 65% 60% at 50% 0%, #000 35%, transparent 100%)",
+                    WebkitMaskImage:
+                        "radial-gradient(ellipse 65% 60% at 50% 0%, #000 35%, transparent 100%)",
+                }}
+            />
 
-      <div className="w-full max-w-sm">
-        <div className="rounded-card border border-line-subtle bg-raised p-8 shadow-overlay">
-          <h1 className="text-2xl font-bold tracking-tight">Acesso restrito</h1>
-          <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-            Área de curadoria do {config.institution.name}. Use as credenciais fornecidas pela
-            instituição.
-          </p>
+            <div className="w-full max-w-md animate-in fade-in zoom-in-95 duration-200">
+                <div className="rounded-card border border-line-subtle bg-raised p-6 shadow-overlay sm:p-8 backdrop-blur-sm">
+                    <div className="mb-6 flex flex-col items-start gap-2">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-line-subtle bg-page px-3 py-1 text-xs font-semibold uppercase tracking-wider text-ink-muted">
+                            <ShieldCheck className="h-3.5 w-3.5 text-action" aria-hidden="true" />
+                            Área Restrita
+                        </span>
+                        <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+                            Acesso restrito
+                        </h1>
+                        <p className="text-sm leading-relaxed text-ink-muted">
+                            Área de curadoria do{" "}
+                            <strong className="font-semibold text-ink-2">
+                                {config.institution.name}
+                            </strong>
+                            . Use as credenciais autorizadas.
+                        </p>
+                    </div>
 
-          <LoginForm next={proximo} />
-        </div>
+                    <LoginForm next={proximo} />
+                </div>
 
-        <p className="mt-6 text-center text-sm text-ink-muted">
-          <Link href="/" className="underline-offset-4 hover:text-link hover:underline">
-            ← Voltar ao acervo público
-          </Link>
-        </p>
+                {/* Links de Apoio & Navegação */}
+                <div className="mt-6 flex flex-col items-center gap-3 text-sm text-ink-muted">
+                    <Link
+                        href="/"
+                        className="inline-flex items-center gap-1.5 transition-colors hover:text-ink hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action rounded-sm"
+                    >
+                        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                        <span>Voltar ao acervo público</span>
+                    </Link>
 
-        {config.features.publicRegistration && (
-          <p className="mt-3 text-center text-sm text-ink-muted">
-            Não tem conta?{' '}
-            <Link href="/cadastro" className="font-semibold text-link underline-offset-4 hover:underline">
-              Criar conta
-            </Link>
-          </p>
-        )}
-      </div>
-    </div>
-  );
+                    {config.features.publicRegistration && (
+                        <p className="mt-1 inline-flex items-center gap-1.5 text-sm">
+                            <span>Não tem conta?</span>
+                            <Link
+                                href="/cadastro"
+                                className="inline-flex items-center gap-1 font-semibold text-action underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action rounded-sm"
+                            >
+                                <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                                Criar conta
+                            </Link>
+                        </p>
+                    )}
+                </div>
+            </div>
+        </main>
+    );
 }

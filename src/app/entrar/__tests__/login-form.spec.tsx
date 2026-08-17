@@ -1,0 +1,99 @@
+// @vitest-environment jsdom
+import { render, screen, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { LoginForm } from '../login-form';
+import { login } from '../actions';
+
+vi.mock('../actions', () => ({
+  login: vi.fn(),
+}));
+
+describe('LoginForm (React Hook Form + Zod)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    (login as any).mockResolvedValue({});
+  });
+
+  it('renderiza os campos de e-mail e senha com acessibilidade', () => {
+    render(<LoginForm />);
+
+    const emailInput = screen.getByLabelText('E-mail');
+    expect(emailInput).toBeInTheDocument();
+    expect(emailInput).toHaveAttribute('type', 'email');
+
+    const passwordInput = screen.getByLabelText('Senha');
+    expect(passwordInput).toBeInTheDocument();
+    expect(passwordInput).toHaveAttribute('type', 'password');
+
+    expect(screen.getByRole('button', { name: 'Entrar' })).toBeInTheDocument();
+  });
+
+  it('renderiza o input hidden com o destino padrão (/admin) se não informado', () => {
+    const { container } = render(<LoginForm />);
+    const hiddenInput = container.querySelector('input[name="proximo"]');
+
+    expect(hiddenInput).toBeInTheDocument();
+    expect(hiddenInput).toHaveValue('/admin');
+  });
+
+  it('renderiza o input hidden com o destino correto passado via prop next', () => {
+    const { container } = render(<LoginForm next="/admin/itens" />);
+    const hiddenInput = container.querySelector('input[name="proximo"]');
+
+    expect(hiddenInput).toBeInTheDocument();
+    expect(hiddenInput).toHaveValue('/admin/itens');
+  });
+
+  it('alterna a visibilidade da senha ao clicar no botão de alternância', async () => {
+    const user = userEvent.setup();
+    render(<LoginForm />);
+
+    const passwordInput = screen.getByLabelText('Senha');
+    const toggleButton = screen.getByRole('button', { name: 'Exibir senha' });
+
+    expect(passwordInput).toHaveAttribute('type', 'password');
+
+    await user.click(toggleButton);
+    expect(passwordInput).toHaveAttribute('type', 'text');
+    expect(screen.getByRole('button', { name: 'Ocultar senha' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Ocultar senha' }));
+    expect(passwordInput).toHaveAttribute('type', 'password');
+  });
+
+  it('valida campos no client-side com Zod e exibe mensagens de validação ao submeter formulário vazio', async () => {
+    const user = userEvent.setup();
+    render(<LoginForm />);
+
+    const submitButton = screen.getByRole('button', { name: 'Entrar' });
+    await user.click(submitButton);
+
+    await waitFor(() => {
+      const emailInput = screen.getByLabelText('E-mail');
+      expect(emailInput).toHaveAttribute('aria-invalid', 'true');
+    });
+
+    expect(login).not.toHaveBeenCalled();
+  });
+
+  it('chama a server action quando o formulário é válido e exibe erro retornado pelo backend', async () => {
+    const user = userEvent.setup();
+    (login as any).mockResolvedValue({ error: 'E-mail ou senha incorretos.' });
+
+    render(<LoginForm />);
+
+    await user.type(screen.getByLabelText('E-mail'), 'admin@memo.local');
+    await user.type(screen.getByLabelText('Senha'), 'memo-admin');
+    await user.click(screen.getByRole('button', { name: 'Entrar' }));
+
+    await waitFor(() => {
+      expect(login).toHaveBeenCalledTimes(1);
+    });
+
+    await waitFor(() => {
+      const serverAlert = screen.getByRole('alert');
+      expect(serverAlert).toHaveTextContent('E-mail ou senha incorretos.');
+    });
+  });
+});

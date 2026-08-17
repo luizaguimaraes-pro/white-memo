@@ -8,6 +8,9 @@ const auth = vi.hoisted(() => ({
 }));
 vi.mock('@/lib/auth', () => auth);
 
+const cache = vi.hoisted(() => ({ revalidatePath: vi.fn() }));
+vi.mock('next/cache', () => cache);
+
 const nav = vi.hoisted(() => ({
   redirect: vi.fn((url: string) => {
     throw new Error(`NEXT_REDIRECT:${url}`);
@@ -35,14 +38,14 @@ beforeEach(() => {
 });
 
 describe('login — validação', () => {
-  it('exige e-mail e senha antes de consultar o banco', async () => {
-    await expect(login({}, formulario({}))).resolves.toEqual({ error: 'Informe e-mail e senha.' });
+  it('exige formatação correta dos dados antes de consultar o banco', async () => {
+    await expect(login({}, formulario({}))).resolves.toEqual({ error: 'Formato de dados inválido.' });
     expect(auth.verifyCredentials).not.toHaveBeenCalled();
   });
 
   it('senha em branco não passa', async () => {
     await expect(login({}, formulario({ email: 'a@b.org', senha: '' }))).resolves.toEqual({
-      error: 'Informe e-mail e senha.',
+      error: 'Campo obrigatório.',
     });
   });
 });
@@ -65,6 +68,7 @@ describe('login — credenciais', () => {
     auth.verifyCredentials.mockResolvedValue({ id: 'u1', role: 'CURADOR' });
     await expect(login({}, formulario({ email: 'a@b.org', senha: 'certa' }))).rejects.toThrow('NEXT_REDIRECT');
     expect(auth.createSession).toHaveBeenCalledWith('u1');
+    expect(cache.revalidatePath).toHaveBeenCalledWith('/', 'layout');
     expect(auth.audit).toHaveBeenCalledWith({
       userId: 'u1',
       action: 'LOGIN',
@@ -112,15 +116,12 @@ describe('login — destino', () => {
   });
 
   /*
-   * DEFEITO CONHECIDO — ver o relatório da suíte.
-   *
-   * A guarda testa `startsWith('//')`, e a barra invertida passa. Navegador
-   * normaliza `\` para `/` no componente de autoridade, então `Location:
-   * /\phishing.example` é seguido como `//phishing.example` — redirecionamento
-   * aberto a partir da tela de login, que é onde ele vale mais para um
-   * atacante.
+   * Defesa contra Open Redirect:
+   * A guarda testa `startsWith('//')`, e previne a barra invertida, visto que o navegador
+   * normaliza `\` para `/` no componente de autoridade, onde `Location:
+   * /\phishing.example` seria seguido como `//phishing.example`.
    */
-  it.fails('DEFEITO: barra invertida atravessa a guarda de destino externo', async () => {
+  it('barra invertida não atravessa a guarda de destino externo', async () => {
     auth.verifyCredentials.mockResolvedValue({ id: 'u1', role: 'ADMIN' });
     await expect(
       login({}, formulario({ email: 'a@b.org', senha: 'x', proximo: '/\\phishing.example' })),
@@ -141,6 +142,7 @@ describe('logout', () => {
   it('apaga a sessão e volta para a home', async () => {
     await expect(logout()).rejects.toThrow('NEXT_REDIRECT');
     expect(auth.destroySession).toHaveBeenCalled();
+    expect(cache.revalidatePath).toHaveBeenCalledWith('/', 'layout');
     expect(destino()).toBe('/');
   });
 });
