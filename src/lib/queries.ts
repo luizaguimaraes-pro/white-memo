@@ -293,20 +293,15 @@ export async function searchItems(options: SearchOptions) {
           ? Prisma.sql`ORDER BY i."title" ASC`
           : Prisma.sql`ORDER BY rank DESC, i."dateStart" DESC NULLS LAST`;
 
-  const conditions = [
-    Prisma.sql`i."status" = 'PUBLICADO'`,
-    Prisma.sql`(
-      i."searchVector" @@ websearch_to_tsquery('portuguese', ${term})
-      OR i."searchVector" @@ websearch_to_tsquery('pt_unaccent', ${term})
-      OR memo_unaccent(${term}) <% memo_unaccent(i."title")
-    )`
-  ];
-  
-  if (type) {
-    conditions.push(Prisma.sql`i."type"::text = ${type}`);
-  }
+  const searchFilter = Prisma.sql`(
+    i."searchVector" @@ websearch_to_tsquery('portuguese', ${term})
+    OR i."searchVector" @@ websearch_to_tsquery('pt_unaccent', ${term})
+    OR memo_unaccent(${term}) <% memo_unaccent(i."title")
+  )`;
 
-  const where = Prisma.join(conditions, ' AND ');
+  const typeFilter = type ? Prisma.sql`AND i."type"::text = ${type}` : Prisma.empty;
+
+  const where = Prisma.sql`i."status" = 'PUBLICADO' AND ${searchFilter} ${typeFilter}`;
 
   const [, rows, totals] = await prisma.$transaction([
     prisma.$executeRawUnsafe(`SET LOCAL pg_trgm.word_similarity_threshold = 0.45`),
