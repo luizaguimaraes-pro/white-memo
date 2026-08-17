@@ -323,12 +323,8 @@ function renderFormattedValue(key: string, value: unknown): React.ReactNode {
       );
     }
   }
-  if (typeof value === 'object') {
-    return (
-      <pre className="mt-1 rounded-md bg-slate-50 p-2 text-[11px] font-mono text-slate-700 border border-slate-200 overflow-x-auto">
-        {JSON.stringify(value, null, 2)}
-      </pre>
-    );
+  if (typeof value === 'object' && value !== null) {
+    return <FormattedObject data={value as Record<string, unknown>} />;
   }
   return <span className="font-semibold text-slate-800 break-words">{String(value)}</span>;
 }
@@ -401,7 +397,6 @@ export function AuditLogViewer({ entries }: { entries: SerializedAuditEntry[] })
   const [selectedCategory, setSelectedCategory] = useState<'all' | 'home' | 'acervo' | 'pessoas' | 'usuarios' | 'sistema'>('all');
   const [period, setPeriod] = useState<PeriodFilter>('tudo');
   const [inspectingEntry, setInspectingEntry] = useState<SerializedAuditEntry | null>(null);
-  const [inspectViewMode, setInspectViewMode] = useState<'formatted' | 'json'>('formatted');
   const [exportOpen, setExportOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -733,140 +728,104 @@ export function AuditLogViewer({ entries }: { entries: SerializedAuditEntry[] })
         </div>
       )}
 
-      {/* Modal de Inspeção de Dados (Formatado vs JSON) */}
+      {/* Modal de Inspeção de Dados (100% da Tela, Formatação Visual Sem JSON) */}
       {inspectingEntry && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
-          <div className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl animate-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-2 sm:p-4 backdrop-blur-xs">
+          <div className="flex h-[95vh] w-[98vw] max-w-[98vw] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl animate-in zoom-in-95 duration-150">
+            {/* Header Modal */}
             <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-6 py-4">
-              <div className="flex items-center gap-2">
-                <ShieldCheck size={20} className="text-action shrink-0" />
-                <h3 className="text-base font-bold text-slate-900">
-                  Detalhes do Registro #{inspectingEntry.id.slice(0, 8)}
-                </h3>
-              </div>
               <div className="flex items-center gap-3">
-                <div className="flex items-center rounded-lg border border-slate-200 bg-white p-0.5 text-xs shadow-2xs">
-                  <button
-                    onClick={() => setInspectViewMode('formatted')}
-                    className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                      inspectViewMode === 'formatted'
-                        ? 'bg-action text-on-action shadow-2xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    <Sparkles size={13} />
-                    Visão Formatada
-                  </button>
-                  <button
-                    onClick={() => setInspectViewMode('json')}
-                    className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                      inspectViewMode === 'json'
-                        ? 'bg-action text-on-action shadow-2xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    <Code size={13} />
-                    Código JSON
-                  </button>
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600 border border-blue-200/60 shadow-2xs">
+                  <ShieldCheck size={20} />
                 </div>
-                <button
-                  onClick={() => setInspectingEntry(null)}
-                  className="rounded-full p-1.5 text-slate-400 transition-colors hover:bg-slate-200 hover:text-slate-700 cursor-pointer"
-                >
-                  <X size={18} />
-                </button>
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">
+                    Detalhes do Registro #{inspectingEntry.id.slice(0, 8)}
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Inspeção completa de alteração e histórico do acervo
+                  </p>
+                </div>
               </div>
+
+              <button
+                onClick={() => setInspectingEntry(null)}
+                className="rounded-full p-2 text-slate-400 transition-colors hover:bg-slate-200 hover:text-slate-700 cursor-pointer"
+                title="Fechar (Esc)"
+              >
+                <X size={20} />
+              </button>
             </div>
 
-            <div className="overflow-y-auto p-6 space-y-5">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs font-medium bg-slate-50 p-4 rounded-xl border border-slate-200 text-slate-700">
+            {/* Conteúdo Modal - 100% da Largura */}
+            <div className="flex-1 overflow-y-auto p-6 space-y-6">
+              {/* Card Meta Informações */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs font-medium bg-slate-50 p-4 rounded-2xl border border-slate-200 text-slate-700 shadow-2xs">
                 <div>
-                  <span className="text-slate-400 block text-[10px] uppercase font-bold tracking-wider mb-0.5">Ação:</span>
-                  <span className="font-bold text-slate-900">
+                  <span className="text-slate-400 block text-[10px] uppercase font-bold tracking-wider mb-1">Ação Executada:</span>
+                  <span className="font-bold text-slate-900 text-sm">
                     {ACTION_CONFIG[inspectingEntry.action]?.label ?? inspectingEntry.action}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[10px] uppercase font-bold tracking-wider mb-0.5">Autor:</span>
-                  <span className="font-bold text-slate-900 truncate block">
+                  <span className="text-slate-400 block text-[10px] uppercase font-bold tracking-wider mb-1">Autor das Modificações:</span>
+                  <span className="font-bold text-slate-900 text-sm truncate block">
                     {inspectingEntry.user?.name ?? 'Sistema'}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[10px] uppercase font-bold tracking-wider mb-0.5">Recurso / Entidade:</span>
-                  <span className="font-mono text-slate-900 truncate block">
+                  <span className="text-slate-400 block text-[10px] uppercase font-bold tracking-wider mb-1">Recurso / Entidade:</span>
+                  <span className="font-mono font-semibold text-slate-900 text-sm truncate block">
                     {formatEntityLabel(inspectingEntry.entity, inspectingEntry.entityId)}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[10px] uppercase font-bold tracking-wider mb-0.5">Data & Hora:</span>
-                  <span className="font-mono text-slate-900 block">
+                  <span className="text-slate-400 block text-[10px] uppercase font-bold tracking-wider mb-1">Data & Hora do Registro:</span>
+                  <span className="font-mono font-semibold text-slate-900 text-sm block">
                     {formatDate(inspectingEntry.createdAt).full}
                   </span>
                 </div>
               </div>
 
-              {inspectViewMode === 'formatted' ? (
-                <div className="grid gap-6 sm:grid-cols-2">
-                  {Boolean(inspectingEntry.before) && (
-                    <div className="flex flex-col gap-3 rounded-2xl border border-amber-200/80 bg-amber-50/20 p-4">
-                      <div className="flex items-center justify-between border-b border-amber-200/60 pb-2.5">
-                        <span className="text-xs font-bold text-amber-900 uppercase tracking-wider">
-                          Estado Anterior (Antes)
-                        </span>
-                        <span className="rounded-full bg-amber-100 border border-amber-300 px-2.5 py-0.5 text-[10px] font-bold text-amber-800">
-                          Original
-                        </span>
-                      </div>
-                      <FormattedDataView data={inspectingEntry.before} />
-                    </div>
-                  )}
-                  {Boolean(inspectingEntry.after) && (
-                    <div className="flex flex-col gap-3 rounded-2xl border border-sky-200/80 bg-sky-50/20 p-4">
-                      <div className="flex items-center justify-between border-b border-sky-200/60 pb-2.5">
-                        <span className="text-xs font-bold text-sky-900 uppercase tracking-wider">
-                          Estado Novo (Depois)
-                        </span>
-                        <span className="rounded-full bg-sky-100 border border-sky-300 px-2.5 py-0.5 text-[10px] font-bold text-sky-800">
-                          Atualizado
-                        </span>
-                      </div>
-                      <FormattedDataView data={inspectingEntry.after} />
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <div className="grid gap-4 sm:grid-cols-2">
-                  {Boolean(inspectingEntry.before) && (
-                    <div>
-                      <span className="mb-1.5 block text-xs font-semibold text-slate-700">
-                        Estado Anterior (Antes):
+              {/* Grid Principal Antes x Depois (100% da tela) */}
+              <div className={`grid gap-6 ${Boolean(inspectingEntry.before) && Boolean(inspectingEntry.after) ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1'}`}>
+                {Boolean(inspectingEntry.before) && (
+                  <div className="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50/20 p-5 shadow-2xs">
+                    <div className="flex items-center justify-between border-b border-amber-200/80 pb-3">
+                      <span className="text-xs font-extrabold text-amber-900 uppercase tracking-wider">
+                        Estado Anterior (Antes)
                       </span>
-                      <pre className="max-h-96 overflow-auto rounded-xl border border-slate-200 bg-slate-900 p-4 text-[11px] font-mono text-emerald-400">
-                        {JSON.stringify(inspectingEntry.before, null, 2)}
-                      </pre>
-                    </div>
-                  )}
-                  {Boolean(inspectingEntry.after) && (
-                    <div>
-                      <span className="mb-1.5 block text-xs font-semibold text-slate-700">
-                        Estado Novo (Depois):
+                      <span className="rounded-full bg-amber-100 border border-amber-300 px-3 py-1 text-[11px] font-bold text-amber-800">
+                        Dados Originais
                       </span>
-                      <pre className="max-h-96 overflow-auto rounded-xl border border-slate-200 bg-slate-900 p-4 text-[11px] font-mono text-sky-400">
-                        {JSON.stringify(inspectingEntry.after, null, 2)}
-                      </pre>
                     </div>
-                  )}
-                </div>
-              )}
+                    <FormattedDataView data={inspectingEntry.before} />
+                  </div>
+                )}
+
+                {Boolean(inspectingEntry.after) && (
+                  <div className="flex flex-col gap-3 rounded-2xl border border-sky-200 bg-sky-50/20 p-5 shadow-2xs">
+                    <div className="flex items-center justify-between border-b border-sky-200/80 pb-3">
+                      <span className="text-xs font-extrabold text-sky-900 uppercase tracking-wider">
+                        Estado Novo (Depois)
+                      </span>
+                      <span className="rounded-full bg-sky-100 border border-sky-300 px-3 py-1 text-[11px] font-bold text-sky-800">
+                        Dados Atualizados
+                      </span>
+                    </div>
+                    <FormattedDataView data={inspectingEntry.after} />
+                  </div>
+                )}
+              </div>
             </div>
 
-            <div className="border-t border-slate-200 bg-slate-50 px-6 py-3.5 text-right">
+            {/* Rodapé Modal */}
+            <div className="border-t border-slate-200 bg-slate-50 px-6 py-4 text-right">
               <button
                 onClick={() => setInspectingEntry(null)}
-                className="rounded-pill bg-action px-6 py-2 text-xs font-semibold text-on-action shadow-xs hover:bg-action-hover cursor-pointer"
+                className="rounded-pill bg-action px-8 py-2.5 text-xs font-bold text-on-action shadow-xs hover:bg-action-hover cursor-pointer"
               >
-                Fechar
+                Fechar Detalhes
               </button>
             </div>
           </div>
