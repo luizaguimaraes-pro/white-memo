@@ -252,25 +252,25 @@ function SortableSection({
       className="group relative transition-all hover:ring-2 hover:ring-action/30 rounded-xl overflow-hidden"
     >
       {/* Overlay de Ações Flutuante (Canto Superior Direito) */}
-      <div className="absolute top-3 right-4 z-30 flex items-center gap-1.5 rounded-pill border border-line-subtle bg-surface/95 px-2.5 py-1.5 shadow-lg backdrop-blur-md opacity-0 transition-opacity group-hover:opacity-100">
-        <span className="mr-1 text-[11px] font-bold text-ink-muted">
+      <div className="absolute top-3 right-4 z-30 flex items-center gap-2 rounded-pill border border-white/20 bg-slate-950/90 px-3 py-1.5 shadow-2xl backdrop-blur-md transition-all group-hover:opacity-100">
+        <span className="mr-1 text-xs font-semibold text-white/95">
           {blockLabel}
         </span>
-        <div className="h-3.5 w-px bg-line-subtle" />
+        <div className="h-4 w-px bg-white/20" />
         <button
           {...attributes}
           {...listeners}
-          className="cursor-grab rounded-full p-1.5 text-ink-muted transition-colors hover:bg-surface-2-hover hover:text-ink active:cursor-grabbing"
+          className="cursor-grab rounded-full p-1.5 text-white/75 transition-colors hover:bg-white/15 hover:text-white active:cursor-grabbing"
           title="Arraste para reordenar"
         >
           <GripVertical size={14} />
         </button>
         <button
           onClick={onEdit}
-          className="flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold text-action transition-colors hover:bg-action/10"
+          className="flex items-center gap-1.5 rounded-pill bg-white/15 px-2.5 py-1 text-xs font-semibold text-white transition-colors hover:bg-white/30"
           title="Editar propriedades"
         >
-          <Settings size={13} />
+          <Settings size={13} className="text-white" />
           Editar
         </button>
         <button
@@ -278,10 +278,10 @@ function SortableSection({
             e.stopPropagation();
             onDelete();
           }}
-          className="rounded-full p-1.5 text-danger-ink/80 transition-colors hover:bg-danger hover:text-danger-ink"
+          className="rounded-full p-1.5 text-red-400 transition-colors hover:bg-red-500/25 hover:text-red-300"
           title="Remover bloco"
         >
-          <Trash2 size={13} />
+          <Trash2 size={14} />
         </button>
       </div>
 
@@ -597,13 +597,13 @@ export function HomeEditor({
         {/* Drag Overlay de feedback visual */}
         <DragOverlay>
           {draggingBlock ? (
-            <div className="flex scale-105 items-center gap-3 rounded-card border border-action bg-raised px-4 py-3 text-action opacity-95 shadow-2xl backdrop-blur-md">
-              <draggingBlock.icon size={18} />
+            <div className="flex scale-105 items-center gap-3 rounded-card border border-action bg-slate-950 px-4 py-3 text-white opacity-95 shadow-2xl backdrop-blur-md">
+              <draggingBlock.icon size={18} className="text-action" />
               <span className="text-sm font-semibold">{draggingBlock.label}</span>
             </div>
           ) : draggingSectionLabel ? (
-            <div className="flex scale-105 items-center gap-3 rounded-card border-2 border-action bg-surface/90 px-5 py-3.5 text-action opacity-95 shadow-2xl backdrop-blur-md">
-              <GripVertical size={18} />
+            <div className="flex scale-105 items-center gap-3 rounded-card border-2 border-action bg-slate-950/95 px-5 py-3.5 text-white opacity-95 shadow-2xl backdrop-blur-md">
+              <GripVertical size={18} className="text-white/80" />
               <span className="text-sm font-bold">Movendo: {draggingSectionLabel}</span>
             </div>
           ) : null}
