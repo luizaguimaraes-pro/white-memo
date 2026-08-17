@@ -1,0 +1,367 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+const db = vi.hoisted(() => ({
+  prisma: {
+    collection: { findMany: vi.fn(), findUnique: vi.fn() },
+    person: { findMany: vi.fn(), findUnique: vi.fn() },
+    group: { findUnique: vi.fn() },
+    item: { findMany: vi.fn(), findUnique: vi.fn(), count: vi.fn(), groupBy: vi.fn() },
+    $transaction: vi.fn(),
+    $executeRawUnsafe: vi.fn(),
+    $queryRaw: vi.fn(),
+  },
+}));
+vi.mock('@/lib/db', () => ({ ...db }));
+
+import {
+  getFeaturedCollections,
+  getFeaturedPeople,
+  getPublishedPeople,
+  getGroupWithCollections,
+  getCollectionsOfGroup,
+  getGroupCollectionsWithItems,
+  getCollection,
+  getPerson,
+  getItem,
+  getRecentItems,
+  getRelatedItems,
+  searchItems,
+  countByType,
+} from '@/lib/queries';
+
+const utc = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
+
+interface SqlLike { sql: string; values: unknown[] }
+
+/** Acha o fragmento `Prisma.sql` do WHERE entre os valores interpolados. */
+function sqlEntre(valores: unknown[]): SqlLike {
+  const encontrado = valores.find(
+    (v): v is SqlLike =>
+      typeof v === 'object' && v !== null && 'values' in v && 'sql' in v && Array.isArray((v as SqlLike).values),
+  );
+  if (!encontrado) throw new Error('nenhum fragmento SQL entre os valores interpolados');
+  return encontrado;
+}
+
+/** O último `where` passado a um findMany, para inspecionar os filtros. */
+const ultimoArgumento = (fn: { mock: { calls: unknown[][] } }) =>
+  fn.mock.calls.at(-1)![0] as Record<string, never>;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  db.prisma.collection.findMany.mockResolvedValue([]);
+  db.prisma.person.findMany.mockResolvedValue([]);
+  db.prisma.item.findMany.mockResolvedValue([]);
+  db.prisma.item.count.mockResolvedValue(0);
+});
+
+describe('vitrines — só conteúdo publicado chega ao visitante', () => {
+  it('coleções em destaque filtram por publicado, destaque e tipo listável', async () => {
+    await getFeaturedCollections();
+    const args = ultimoArgumento(db.prisma.collection.findMany);
+    expect(args.where).toEqual({ featured: true, status: 'PUBLICADO', kind: 'PADRAO' });
+    expect(args.take).toBe(6);
+  });
+
+  it('com slugs explícitos, a configuração manda — inclusive coleção de personalidade', async () => {
+    await getFeaturedCollections(3, ['memorial', 'retratos']);
+    const args = ultimoArgumento(db.prisma.collection.findMany);
+    expect(args.where).toEqual({ slug: { in: ['memorial', 'retratos'] }, status: 'PUBLICADO' });
+    expect(args.where).not.toHaveProperty('kind');
+    expect(args.take).toBe(3);
+  });
+
+  it('lista de slugs vazia cai na regra normal de destaque', async () => {
+    await getFeaturedCollections(6, []);
+    expect(ultimoArgumento(db.prisma.collection.findMany).where).toMatchObject({ featured: true });
+  });
+
+  it('ordena por posição e depois por criação, para a curadoria mandar na vitrine', async () => {
+    await getFeaturedCollections();
+    expect(ultimoArgumento(db.prisma.collection.findMany).orderBy).toEqual([
+      { position: 'asc' },
+      { createdAt: 'desc' },
+    ]);
+  });
+
+  it('personalidades em destaque só saem publicadas, em ordem alfabética', async () => {
+    await getFeaturedPeople();
+    const args = ultimoArgumento(db.prisma.person.findMany);
+    expect(args.where).toEqual({ featured: true, status: 'PUBLICADO' });
+    expect(args.orderBy).toEqual({ name: 'asc' });
+    expect(args.take).toBe(12);
+  });
+
+  it('a listagem de personalidades põe os destaques na frente', async () => {
+    await getPublishedPeople();
+    const args = ultimoArgumento(db.prisma.person.findMany);
+    expect(args.where).toEqual({ status: 'PUBLICADO' });
+    expect(args.orderBy).toEqual([{ featured: 'desc' }, { name: 'asc' }]);
+  });
+});
+
+describe('grupo e coleção', () => {
+  it('a página do grupo é vitrine — esconde coleção de personalidade', async () => {
+    db.prisma.group.findUnique.mockResolvedValue(null);
+    await getGroupWithCollections('campanhas');
+    const args = ultimoArgumento(db.prisma.group.findUnique);
+    expect(args.where).toEqual({ slug: 'campanhas' });
+    expect((args.include as Record<string, { where: unknown }>).collections.where).toEqual({
+      status: 'PUBLICADO',
+      kind: 'PADRAO',
+    });
+  });
+
+  it('as coleções de um grupo seguem a mesma regra de vitrine', async () => {
+    await getCollectionsOfGroup('campanhas', 4);
+    const args = ultimoArgumento(db.prisma.collection.findMany);
+    expect(args.where).toEqual({ group: { slug: 'campanhas' }, status: 'PUBLICADO', kind: 'PADRAO' });
+    expect(args.take).toBe(4);
+  });
+
+  it('as faixas da home trazem coleções e itens numa consulta só', async () => {
+    await getGroupCollectionsWithItems('campanhas', 6, 12);
+    const args = ultimoArgumento(db.prisma.collection.findMany);
+    const include = args.include as Record<string, Record<string, unknown>>;
+    // Uma consulta por faixa renderizada é o que derruba o tempo da home.
+    expect(db.prisma.collection.findMany).toHaveBeenCalledTimes(1);
+    expect(args.take).toBe(6);
+    expect(include.items.take).toBe(12);
+    expect(include.items.where).toEqual({ item: { status: 'PUBLICADO' } });
+  });
+
+  it('a página da coleção só cita personalidade já publicada', async () => {
+    db.prisma.collection.findUnique.mockResolvedValue(null);
+    await getCollection('campanhas');
+    const include = ultimoArgumento(db.prisma.collection.findUnique).include as Record<
+      string,
+      Record<string, unknown>
+    >;
+    expect(include.people.where).toEqual({ person: { status: 'PUBLICADO' } });
+    expect(include.items.where).toEqual({ item: { status: 'PUBLICADO' } });
+  });
+
+  it('o verbete da pessoa mostra a coleção dela — aqui a regra de vitrine não vale', async () => {
+    db.prisma.person.findUnique.mockResolvedValue(null);
+    await getPerson('alguem');
+    const include = ultimoArgumento(db.prisma.person.findUnique).include as Record<
+      string,
+      Record<string, unknown>
+    >;
+    expect(include.collections.where).toEqual({ collection: { status: 'PUBLICADO' } });
+    expect(include.collections.where).not.toHaveProperty('kind');
+  });
+
+  it('a página do item carrega arquivos, coleções, pessoas, evento e etiquetas', async () => {
+    db.prisma.item.findUnique.mockResolvedValue(null);
+    await getItem('ata-1964');
+    const include = ultimoArgumento(db.prisma.item.findUnique).include as Record<string, unknown>;
+    expect(Object.keys(include).sort()).toEqual(['collections', 'event', 'files', 'people', 'tags']);
+  });
+});
+
+describe('getRecentItems', () => {
+  it('ordena por data de publicação, não de criação', async () => {
+    await getRecentItems();
+    const args = ultimoArgumento(db.prisma.item.findMany);
+    // Item catalogado em janeiro e publicado em agosto é novidade de agosto.
+    expect(args.orderBy).toEqual([{ publishedAt: 'desc' }, { createdAt: 'desc' }]);
+    expect(args.where).toEqual({ status: 'PUBLICADO' });
+    expect(args.take).toBe(8);
+  });
+});
+
+describe('getRelatedItems', () => {
+  it('sem coleção em comum, não vai ao banco', async () => {
+    await expect(getRelatedItems('i1', [])).resolves.toEqual([]);
+    expect(db.prisma.item.findMany).not.toHaveBeenCalled();
+  });
+
+  it('exclui o próprio item e limita ao pedido', async () => {
+    await getRelatedItems('i1', ['c1', 'c2'], 4);
+    const args = ultimoArgumento(db.prisma.item.findMany);
+    expect(args.where).toEqual({
+      id: { not: 'i1' },
+      status: 'PUBLICADO',
+      collections: { some: { collectionId: { in: ['c1', 'c2'] } } },
+    });
+    expect(args.take).toBe(4);
+  });
+});
+
+describe('searchItems — navegação sem termo', () => {
+  const linha = {
+    id: 'i1',
+    slug: 'ata-1964',
+    title: 'Ata de 1964',
+    description: 'Registro',
+    type: 'DOCUMENTO',
+    datePrecision: 'ANO',
+    dateStart: utc('1964-01-01'),
+    dateEnd: null,
+    files: [{ url: '/api/media/a.png', thumbnailUrl: '/api/media/t.png' }],
+    collections: [{ collection: { slug: 'atas', title: 'Atas' } }],
+  };
+
+  it('sem termo usa consulta comum, sem tocar em SQL bruto', async () => {
+    db.prisma.item.findMany.mockResolvedValue([linha]);
+    db.prisma.item.count.mockResolvedValue(1);
+
+    const resultado = await searchItems({ query: '' });
+
+    expect(db.prisma.$transaction).not.toHaveBeenCalled();
+    expect(resultado.total).toBe(1);
+    expect(resultado.results[0]).toEqual({
+      id: 'i1',
+      slug: 'ata-1964',
+      title: 'Ata de 1964',
+      description: 'Registro',
+      type: 'DOCUMENTO',
+      datePrecision: 'ANO',
+      dateStart: utc('1964-01-01'),
+      dateEnd: null,
+      coverUrl: '/api/media/t.png',
+      collectionSlug: 'atas',
+      collectionTitle: 'Atas',
+      rank: 0,
+    });
+  });
+
+  it('termo só com espaço conta como ausência de termo', async () => {
+    await searchItems({ query: '   ' });
+    expect(db.prisma.item.findMany).toHaveBeenCalled();
+    expect(db.prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('o filtro de tipo entra na listagem e na contagem', async () => {
+    await searchItems({ query: '', type: 'VIDEO' });
+    expect(ultimoArgumento(db.prisma.item.findMany).where).toEqual({ status: 'PUBLICADO', type: 'VIDEO' });
+    expect(ultimoArgumento(db.prisma.item.count).where).toEqual({ status: 'PUBLICADO', type: 'VIDEO' });
+  });
+
+  it.each([
+    ['antigos', { dateStart: 'asc' }],
+    ['titulo', { title: 'asc' }],
+    ['recentes', { dateStart: 'desc' }],
+    ['relevancia', { dateStart: 'desc' }],
+  ] as const)('a ordenação "%s" vira %o', async (sort, esperado) => {
+    await searchItems({ query: '', sort });
+    expect(ultimoArgumento(db.prisma.item.findMany).orderBy).toEqual(esperado);
+  });
+
+  it('pagina a partir de 1, com 24 por página', async () => {
+    await searchItems({ query: '' });
+    expect(ultimoArgumento(db.prisma.item.findMany)).toMatchObject({ skip: 0, take: 24 });
+
+    await searchItems({ query: '', page: 3, perPage: 10 });
+    expect(ultimoArgumento(db.prisma.item.findMany)).toMatchObject({ skip: 20, take: 10 });
+  });
+
+  it('item sem arquivo e sem coleção vem sem capa e sem coleção, não quebra', async () => {
+    db.prisma.item.findMany.mockResolvedValue([{ ...linha, files: [], collections: [] }]);
+    const { results } = await searchItems({ query: '' });
+    expect(results[0].coverUrl).toBeNull();
+    expect(results[0].collectionSlug).toBeNull();
+    expect(results[0].collectionTitle).toBeNull();
+  });
+
+  it('cai na imagem cheia quando não há miniatura', async () => {
+    db.prisma.item.findMany.mockResolvedValue([
+      { ...linha, files: [{ url: '/api/media/a.png', thumbnailUrl: null }] },
+    ]);
+    const { results } = await searchItems({ query: '' });
+    expect(results[0].coverUrl).toBe('/api/media/a.png');
+  });
+});
+
+describe('searchItems — busca por termo', () => {
+  const linhaBruta = {
+    id: 'i1',
+    slug: 'ata',
+    title: 'Ata',
+    description: null,
+    type: 'DOCUMENTO',
+    datePrecision: null,
+    dateStart: null,
+    dateEnd: null,
+    coverUrl: null,
+    collectionSlug: null,
+    collectionTitle: null,
+    rank: 0.42,
+  };
+
+  beforeEach(() => {
+    db.prisma.$transaction.mockResolvedValue([1, [linhaBruta], [{ total: 3n }]]);
+  });
+
+  it('roda limiar, resultados e contagem numa transação só', async () => {
+    const resultado = await searchItems({ query: 'mangabeira' });
+    expect(db.prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(db.prisma.$transaction.mock.calls[0][0]).toHaveLength(3);
+    expect(resultado.results).toEqual([linhaBruta]);
+  });
+
+  it('fixa o limiar de similaridade por transação, para o índice GIN ser usado', async () => {
+    await searchItems({ query: 'mangabeira' });
+    expect(db.prisma.$executeRawUnsafe).toHaveBeenCalledWith(
+      expect.stringContaining('SET LOCAL pg_trgm.word_similarity_threshold'),
+    );
+  });
+
+  it('converte a contagem bigint do Postgres para número', async () => {
+    const { total } = await searchItems({ query: 'ata' });
+    expect(total).toBe(3);
+    expect(typeof total).toBe('number');
+  });
+
+  it('sem linha de contagem, o total é zero em vez de NaN', async () => {
+    db.prisma.$transaction.mockResolvedValue([1, [], []]);
+    await expect(searchItems({ query: 'nada' })).resolves.toEqual({ total: 0, results: [] });
+  });
+
+  it('o termo é interpolado como parâmetro — não há concatenação de SQL', async () => {
+    await searchItems({ query: "'; DROP TABLE \"Item\"; --" });
+    const [, consulta] = db.prisma.$queryRaw.mock.calls[0];
+    // O Prisma.sql recebe o termo como valor; nada dele entra no texto do SQL.
+    expect(db.prisma.$queryRaw.mock.calls[0][0].join('')).not.toContain('DROP TABLE');
+    expect(consulta).toBe("'; DROP TABLE \"Item\"; --");
+  });
+
+  it('recorta espaço em volta do termo digitado', async () => {
+    await searchItems({ query: '  mangabeira  ' });
+    expect(db.prisma.$queryRaw.mock.calls[0][1]).toBe('mangabeira');
+  });
+
+  it('a busca por termo também respeita o filtro de tipo', async () => {
+    await searchItems({ query: 'ata', type: 'IMAGEM' });
+
+    const [fragmentos, ...valores] = db.prisma.$queryRaw.mock.calls[0];
+    expect(fragmentos.join('')).toContain('FROM "Item"');
+    // O tipo entra como valor do `Prisma.sql` do WHERE, nunca no texto do SQL.
+    const condicoes = sqlEntre(valores);
+    expect(condicoes.values).toContain('IMAGEM');
+    expect(condicoes.sql).toContain('i."type"::text');
+  });
+
+  it('sem filtro de tipo, o WHERE não ganha a condição de tipo', async () => {
+    await searchItems({ query: 'ata' });
+    const valores = db.prisma.$queryRaw.mock.calls[0].slice(1);
+    expect(sqlEntre(valores).sql).not.toContain('i."type"::text');
+  });
+});
+
+describe('countByType', () => {
+  it('devolve um mapa de tipo para contagem, só de publicados', async () => {
+    db.prisma.item.groupBy.mockResolvedValue([
+      { type: 'DOCUMENTO', _count: { _all: 12 } },
+      { type: 'IMAGEM', _count: { _all: 30 } },
+    ]);
+    await expect(countByType()).resolves.toEqual({ DOCUMENTO: 12, IMAGEM: 30 });
+    expect(db.prisma.item.groupBy.mock.calls[0][0].where).toEqual({ status: 'PUBLICADO' });
+  });
+
+  it('acervo vazio devolve mapa vazio, não erro', async () => {
+    db.prisma.item.groupBy.mockResolvedValue([]);
+    await expect(countByType()).resolves.toEqual({});
+  });
+});

@@ -1,54 +1,169 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { generateUploadUrl } from '../generate-upload-url';
+import { PutObjectCommand } from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
-// Mock do gerador de assinaturas (o S3 Client real não fará requisições na rede)
+// O presigner real faria assinatura de rede; aqui só interessa o que foi assinado.
 vi.mock('@aws-sdk/s3-request-presigner', () => ({
   getSignedUrl: vi.fn().mockResolvedValue('https://fake-s3-url.com/signed-url'),
 }));
 
-// Mock do crypto UUID para garantir testes previsíveis
+// UUID fixo para a chave gerada ser previsível.
 vi.mock('crypto', () => ({
   randomUUID: () => '123e4567-e89b-12d3-a456-426614174000',
 }));
 
-describe('Server Action: generateUploadUrl', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
+import { generateUploadUrl } from '../generate-upload-url';
+
+const UUID = '123e4567-e89b-12d3-a456-426614174000';
+const assinar = vi.mocked(getSignedUrl);
+
+const payload = (patch: Record<string, unknown> = {}) => ({
+  fileName: 'imagem de teste.png',
+  fileType: 'image/png',
+  fileSize: 2 * 1024 * 1024,
+  ...patch,
+}) as Parameters<typeof generateUploadUrl>[0];
+
+/** O comando S3 que foi enviado para assinatura. */
+function comandoAssinado() {
+  return assinar.mock.calls.at(-1)![1] as InstanceType<typeof PutObjectCommand>;
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  assinar.mockResolvedValue('https://fake-s3-url.com/signed-url');
+});
+
+describe('generateUploadUrl — caminho feliz', () => {
+  it('devolve a URL assinada, a chave e o cabeçalho exigido pelo S3', async () => {
+    const resultado = await generateUploadUrl(payload());
+
+    expect(resultado.success).toBe(true);
+    expect(resultado.presignedUrl).toBe('https://fake-s3-url.com/signed-url');
+    expect(resultado.fileKey).toBe(`uploads/tmp/${UUID}-imagem_de_teste.png`);
+    // O S3 exige que o Content-Type do envio bata com o assinado.
+    expect(resultado.headers['Content-Type']).toBe('image/png');
   });
 
-  it('deve gerar corretamente a URL pré-assinada para uploads válidos', async () => {
-    const payload = {
-      fileName: 'imagem de teste.png',
-      fileType: 'image/png',
-      fileSize: 1024 * 1024 * 2, // 2MB
-    };
-
-    const result = await generateUploadUrl(payload);
-
-    expect(result.success).toBe(true);
-    expect(result.presignedUrl).toBe('https://fake-s3-url.com/signed-url');
-    // Verifica se sanitizou espaços e injetou o UUID
-    expect(result.fileKey).toBe('uploads/tmp/123e4567-e89b-12d3-a456-426614174000-imagem_de_teste.png');
-    expect(result.headers['Content-Type']).toBe('image/png');
+  it('guarda em uploads/tmp/ — é o que permite a rotina limpar envio abandonado', async () => {
+    const { fileKey } = await generateUploadUrl(payload());
+    expect(fileKey.startsWith('uploads/tmp/')).toBe(true);
   });
 
-  it('deve falhar se o arquivo ultrapassar o limite de 5GB', async () => {
-    const payload = {
-      fileName: 'filme-pesado.mp4',
-      fileType: 'video/mp4',
-      fileSize: 6 * 1024 * 1024 * 1024, // 6GB
-    };
+  it('assina o PutObject com bucket, tipo e tamanho declarados', async () => {
+    await generateUploadUrl(payload({ fileType: 'video/mp4', fileSize: 1234 }));
 
-    await expect(generateUploadUrl(payload)).rejects.toThrow(/excede o limite de 5GB/i);
+    const comando = comandoAssinado();
+    expect(comando).toBeInstanceOf(PutObjectCommand);
+    expect(comando.input).toMatchObject({
+      Bucket: 'whitememo-local',
+      ContentType: 'video/mp4',
+      ContentLength: 1234,
+    });
   });
 
-  it('deve falhar se atributos obrigatórios estiverem ausentes', async () => {
-    const payload = {
-      fileName: '',
-      fileType: 'image/png',
-      fileSize: 100,
-    };
+  it('a assinatura expira em dez minutos', async () => {
+    await generateUploadUrl(payload());
+    expect(assinar.mock.calls[0][2]).toEqual({ expiresIn: 600 });
+  });
 
-    await expect(generateUploadUrl(payload)).rejects.toThrow(/Nome de arquivo obrigatório/i);
+  it('a chave assinada é a mesma devolvida ao cliente', async () => {
+    const { fileKey } = await generateUploadUrl(payload());
+    expect(comandoAssinado().input.Key).toBe(fileKey);
+  });
+});
+
+describe('generateUploadUrl — saneamento do nome', () => {
+  it('troca espaço por sublinhado', async () => {
+    const { fileKey } = await generateUploadUrl(payload({ fileName: 'foto do acervo.png' }));
+    expect(fileKey).toBe(`uploads/tmp/${UUID}-foto_do_acervo.png`);
+  });
+
+  it('neutraliza acento e cedilha, que quebram cabeçalho HTTP', async () => {
+    const { fileKey } = await generateUploadUrl(payload({ fileName: 'sessão.pdf' }));
+    expect(fileKey).toBe(`uploads/tmp/${UUID}-sess_o.pdf`);
+  });
+
+  it('neutraliza barra e ponto-ponto — nome de arquivo não escapa da pasta', async () => {
+    const { fileKey } = await generateUploadUrl(payload({ fileName: '../../etc/passwd' }));
+    expect(fileKey.startsWith('uploads/tmp/')).toBe(true);
+    expect(fileKey).not.toContain('/etc/');
+    expect(fileKey.split('/')).toHaveLength(3);
+  });
+
+  it('preserva ponto, hífen e sublinhado — a extensão sobrevive', async () => {
+    const { fileKey } = await generateUploadUrl(payload({ fileName: 'ata-1964_v2.final.pdf' }));
+    expect(fileKey.endsWith('ata-1964_v2.final.pdf')).toBe(true);
+  });
+
+  it('o UUID separa dois envios do mesmo nome', async () => {
+    const { fileKey } = await generateUploadUrl(payload({ fileName: 'igual.png' }));
+    expect(fileKey).toContain(UUID);
+  });
+});
+
+describe('generateUploadUrl — validação', () => {
+  it('recusa nome de arquivo vazio', async () => {
+    await expect(generateUploadUrl(payload({ fileName: '' }))).rejects.toThrow(/Nome de arquivo obrigatório/i);
+    expect(assinar).not.toHaveBeenCalled();
+  });
+
+  it('recusa tipo MIME vazio', async () => {
+    await expect(generateUploadUrl(payload({ fileType: '' }))).rejects.toThrow(/Tipo MIME obrigatório/i);
+  });
+
+  it('recusa acima da cota de 5 GB', async () => {
+    await expect(generateUploadUrl(payload({ fileSize: 6 * 1024 * 1024 * 1024 }))).rejects.toThrow(
+      /excede o limite de 5GB/i,
+    );
+    expect(assinar).not.toHaveBeenCalled();
+  });
+
+  it('aceita exatamente no limite de 5 GB', async () => {
+    await expect(generateUploadUrl(payload({ fileSize: 5 * 1024 * 1024 * 1024 }))).resolves.toMatchObject({
+      success: true,
+    });
+  });
+
+  it('recusa tamanho que não é número', async () => {
+    await expect(
+      generateUploadUrl(payload({ fileSize: 'muito grande' as unknown as number })),
+    ).rejects.toThrow(/Validação falhou/i);
+  });
+
+  it('recusa payload inteiramente ausente', async () => {
+    await expect(
+      generateUploadUrl(undefined as unknown as Parameters<typeof generateUploadUrl>[0]),
+    ).rejects.toThrow(/Validação falhou/i);
+  });
+});
+
+describe('generateUploadUrl — falha do storage', () => {
+  it('não vaza detalhe do S3 na mensagem devolvida', async () => {
+    assinar.mockRejectedValue(new Error('AccessDenied: bucket whitememo-prod, conta 9911'));
+    const registro = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    await expect(generateUploadUrl(payload())).rejects.toThrow('Falha interna ao gerar rota de upload seguro.');
+    expect(registro).toHaveBeenCalled();
+    registro.mockRestore();
+  });
+});
+
+/*
+ * PENDENTE CONHECIDO — ver o relatório da suíte.
+ *
+ * A action não verifica sessão (o `requireAdmin()` está comentado no arquivo) e
+ * não restringe o tipo MIME. Quem conhecer o endpoint obtém URL assinada de
+ * escrita no bucket para qualquer tipo, inclusive executável.
+ */
+describe('generateUploadUrl — lacunas de segurança declaradas', () => {
+  it.fails('PENDENTE: deveria exigir sessão administrativa', async () => {
+    await expect(generateUploadUrl(payload())).rejects.toThrow(/permiss|autoriza|sessão/i);
+  });
+
+  it.fails('PENDENTE: deveria recusar tipo MIME executável', async () => {
+    await expect(
+      generateUploadUrl(payload({ fileName: 'a.exe', fileType: 'application/x-msdownload' })),
+    ).rejects.toThrow();
   });
 });

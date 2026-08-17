@@ -1,4 +1,6 @@
-// Aqui você pode adicionar setups globais, como carregar variáveis de ambiente fictícias para testes.
+// Ambiente fictício. Precisa vir antes de qualquer import de módulo do produto:
+// `src/env.ts` valida no topo do módulo e derruba o processo se faltar chave.
+process.env.NODE_ENV ??= 'test';
 process.env.S3_ENDPOINT = 'http://localhost:9000';
 process.env.S3_REGION = 'us-east-1';
 process.env.S3_ACCESS_KEY = 'admin';
@@ -9,3 +11,12 @@ process.env.CLIENT_ID = 'test-client';
 process.env.TELEMETRY_TOKEN = '00000000000000000000000000';
 process.env.DATABASE_URL = 'postgresql://localhost/fake';
 process.env.AUTH_SECRET = '12345678901234567890123456789012';
+process.env.LOG_LEVEL = 'error';
+
+// Matchers de DOM só existem quando o arquivo pediu o ambiente jsdom.
+if (typeof document !== 'undefined') {
+  await import('@testing-library/jest-dom/vitest');
+  const { cleanup } = await import('@testing-library/react');
+  const { afterEach } = await import('vitest');
+  afterEach(() => cleanup());
+}

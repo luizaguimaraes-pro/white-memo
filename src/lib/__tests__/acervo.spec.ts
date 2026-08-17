@@ -1,0 +1,196 @@
+import { describe, it, expect } from 'vitest';
+import {
+  STATUS_LABEL,
+  STATUS_TOKEN,
+  MEDIA_LABEL,
+  MEDIA_OPTIONS,
+  DATE_PRECISION_LABEL,
+  ESTADOS,
+  formatItemDate,
+  formatLocation,
+  toEmbedUrl,
+} from '@/lib/acervo';
+import type { PublishStatus, MediaType, DatePrecision } from '@/generated/prisma';
+
+const utc = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
+
+describe('acervo — vocabulário de estado e tipo', () => {
+  const STATUSES: PublishStatus[] = ['RASCUNHO', 'EM_REVISAO', 'APROVADO', 'PUBLICADO', 'ARQUIVADO'];
+  const TYPES: MediaType[] = ['IMAGEM', 'DOCUMENTO', 'LIVRO', 'VIDEO', 'AUDIO'];
+  const PRECISIONS: DatePrecision[] = ['DIA', 'MES', 'ANO', 'PERIODO'];
+
+  it('rotula todo estado de publicação do schema', () => {
+    for (const status of STATUSES) {
+      expect(STATUS_LABEL[status]).toBeTruthy();
+      expect(STATUS_TOKEN[status]).toBeTruthy();
+    }
+    expect(Object.keys(STATUS_LABEL)).toHaveLength(STATUSES.length);
+    expect(Object.keys(STATUS_TOKEN)).toHaveLength(STATUSES.length);
+  });
+
+  it('rotula todo tipo de mídia e toda precisão de data', () => {
+    for (const type of TYPES) expect(MEDIA_LABEL[type]).toBeTruthy();
+    for (const precision of PRECISIONS) expect(DATE_PRECISION_LABEL[precision]).toBeTruthy();
+  });
+
+  it('deriva as opções do select a partir do rótulo, sem lista paralela', () => {
+    expect(MEDIA_OPTIONS).toHaveLength(TYPES.length);
+    for (const option of MEDIA_OPTIONS) {
+      expect(MEDIA_LABEL[option.value]).toBe(option.label);
+    }
+  });
+
+  it('não usa token de estado repetido para PUBLICADO e RASCUNHO', () => {
+    // Publicado e rascunho pintados igual é o defeito que o token existe para evitar.
+    expect(STATUS_TOKEN.PUBLICADO).not.toBe(STATUS_TOKEN.RASCUNHO);
+  });
+});
+
+describe('formatItemDate', () => {
+  it('devolve null quando falta precisão ou data de início', () => {
+    expect(formatItemDate(null, utc('1950-01-01'), null)).toBeNull();
+    expect(formatItemDate('ANO', null, null)).toBeNull();
+    expect(formatItemDate(null, null, null)).toBeNull();
+  });
+
+  it('escreve a data completa por extenso em DIA', () => {
+    expect(formatItemDate('DIA', utc('1964-03-31'), null)).toBe('31 de março de 1964');
+  });
+
+  it('escreve mês e ano em MES, sem inventar o dia', () => {
+    expect(formatItemDate('MES', utc('1988-10-01'), null)).toBe('outubro de 1988');
+  });
+
+  it('escreve apenas o ano em ANO', () => {
+    expect(formatItemDate('ANO', utc('1950-01-01'), null)).toBe('1950');
+  });
+
+  it('usa UTC — a data não recua um dia em fuso negativo', () => {
+    // 00:00Z de 1º de janeiro vira 31/12 do ano anterior em qualquer fuso a oeste.
+    expect(formatItemDate('DIA', utc('2000-01-01'), null)).toBe('1 de janeiro de 2000');
+    expect(formatItemDate('ANO', utc('2000-01-01'), null)).toBe('2000');
+  });
+
+  it('em PERIODO sem fim informado, diz "a partir de" em vez de mentir encerramento', () => {
+    expect(formatItemDate('PERIODO', utc('1979-01-01'), null)).toBe('a partir de 1979');
+  });
+
+  it('em PERIODO com início e fim no mesmo ano, colapsa para o ano', () => {
+    expect(formatItemDate('PERIODO', utc('1979-01-01'), utc('1979-12-31'))).toBe('1979');
+  });
+
+  it('em PERIODO com anos distintos, usa intervalo com travessão', () => {
+    expect(formatItemDate('PERIODO', utc('1979-01-01'), utc('1985-12-31'))).toBe('1979–1985');
+  });
+
+  it('cobre os doze meses do ano', () => {
+    const meses = Array.from({ length: 12 }, (_, index) =>
+      formatItemDate('MES', utc(`2020-${String(index + 1).padStart(2, '0')}-01`), null),
+    );
+    expect(meses).toEqual([
+      'janeiro de 2020', 'fevereiro de 2020', 'março de 2020', 'abril de 2020',
+      'maio de 2020', 'junho de 2020', 'julho de 2020', 'agosto de 2020',
+      'setembro de 2020', 'outubro de 2020', 'novembro de 2020', 'dezembro de 2020',
+    ]);
+  });
+});
+
+describe('formatLocation', () => {
+  it('devolve null sem estado, mesmo com cidade preenchida', () => {
+    expect(formatLocation(null, 'Recife')).toBeNull();
+    expect(formatLocation(null, null)).toBeNull();
+  });
+
+  it('devolve só a UF quando não há cidade', () => {
+    expect(formatLocation('PE', null)).toBe('PE');
+  });
+
+  it('junta cidade e UF', () => {
+    expect(formatLocation('PE', 'Recife')).toBe('Recife, PE');
+  });
+});
+
+describe('ESTADOS', () => {
+  it('lista as 27 unidades federativas, sem repetição', () => {
+    expect(ESTADOS).toHaveLength(27);
+    expect(new Set(ESTADOS.map((e) => e.uf)).size).toBe(27);
+  });
+
+  it('usa sigla de duas letras maiúsculas', () => {
+    for (const estado of ESTADOS) {
+      expect(estado.uf).toMatch(/^[A-Z]{2}$/);
+      expect(estado.nome.length).toBeGreaterThan(2);
+    }
+  });
+});
+
+describe('toEmbedUrl', () => {
+  it('devolve null para entrada vazia ou inválida', () => {
+    expect(toEmbedUrl(null)).toBeNull();
+    expect(toEmbedUrl('')).toBeNull();
+    expect(toEmbedUrl('não é uma url')).toBeNull();
+    expect(toEmbedUrl('   ')).toBeNull();
+  });
+
+  it('converte watch do YouTube para nocookie', () => {
+    expect(toEmbedUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ')).toBe(
+      'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
+    );
+  });
+
+  it('aceita o domínio móvel e o endereço sem www', () => {
+    expect(toEmbedUrl('https://m.youtube.com/watch?v=abc123')).toBe(
+      'https://www.youtube-nocookie.com/embed/abc123',
+    );
+    expect(toEmbedUrl('https://youtube.com/watch?v=abc123')).toBe(
+      'https://www.youtube-nocookie.com/embed/abc123',
+    );
+  });
+
+  it('tolera espaço em volta do endereço colado', () => {
+    expect(toEmbedUrl('  https://youtu.be/abc123  ')).toBe(
+      'https://www.youtube-nocookie.com/embed/abc123',
+    );
+  });
+
+  it('converte o encurtador youtu.be', () => {
+    expect(toEmbedUrl('https://youtu.be/xyz789')).toBe(
+      'https://www.youtube-nocookie.com/embed/xyz789',
+    );
+  });
+
+  it('aceita um endereço de embed do YouTube que já veio pronto', () => {
+    expect(toEmbedUrl('https://www.youtube.com/embed/abc123')).toBe(
+      'https://www.youtube-nocookie.com/embed/abc123',
+    );
+  });
+
+  it('escapa o identificador para não permitir injeção de caminho', () => {
+    const embed = toEmbedUrl('https://www.youtube.com/watch?v=../../evil');
+    expect(embed).toBe('https://www.youtube-nocookie.com/embed/..%2F..%2Fevil');
+    expect(embed).not.toContain('/../');
+  });
+
+  it('converte o Vimeo apenas quando o caminho é numérico', () => {
+    expect(toEmbedUrl('https://vimeo.com/123456789')).toBe('https://player.vimeo.com/video/123456789');
+    expect(toEmbedUrl('https://vimeo.com/channels/staffpicks')).toBeNull();
+  });
+
+  it('deixa passar um player do Vimeo já em formato de incorporação', () => {
+    expect(toEmbedUrl('https://player.vimeo.com/video/123456789')).toBe(
+      'https://player.vimeo.com/video/123456789',
+    );
+  });
+
+  it('recusa host desconhecido — incorporar URL arbitrária é vetor de conteúdo hostil', () => {
+    expect(toEmbedUrl('https://exemplo-hostil.com/embed/x')).toBeNull();
+    expect(toEmbedUrl('https://youtube.com.atacante.net/watch?v=abc')).toBeNull();
+    expect(toEmbedUrl('javascript:alert(1)')).toBeNull();
+    expect(toEmbedUrl('data:text/html,<script>alert(1)</script>')).toBeNull();
+  });
+
+  it('recusa YouTube sem identificador de vídeo', () => {
+    expect(toEmbedUrl('https://www.youtube.com/')).toBeNull();
+    expect(toEmbedUrl('https://youtu.be/')).toBeNull();
+  });
+});

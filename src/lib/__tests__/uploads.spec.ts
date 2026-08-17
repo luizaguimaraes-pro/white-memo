@@ -1,0 +1,343 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { mockClient } from 'aws-sdk-client-mock';
+import { S3Client, PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
+
+const fsMock = vi.hoisted(() => ({
+  mkdir: vi.fn().mockResolvedValue(undefined),
+  writeFile: vi.fn().mockResolvedValue(undefined),
+  unlink: vi.fn().mockResolvedValue(undefined),
+}));
+vi.mock('node:fs/promises', () => fsMock);
+
+import {
+  MAX_FILE_BYTES,
+  ACCEPT_ATTRIBUTE,
+  UPLOAD_ROOT,
+  mediaTypeOf,
+  storeFiles,
+  deleteStoredFile,
+} from '@/lib/uploads';
+
+const s3 = mockClient(S3Client);
+
+/* ── Fabricantes de arquivo ──────────────────────────────────────────── */
+
+const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+const JPEG = [0xff, 0xd8, 0xff, 0xe0];
+const GIF = [0x47, 0x49, 0x46, 0x38, 0x39, 0x61];
+const PDF = [0x25, 0x50, 0x44, 0x46, 0x2d];
+const WEBP = [0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50];
+const HEIC = [0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x68, 0x65, 0x69, 0x63];
+
+function file(name: string, type: string, head: number[] = [], padTo = 0): File {
+  const bytes = new Uint8Array(Math.max(head.length, padTo));
+  bytes.set(head);
+  return new File([bytes], name, { type });
+}
+
+/** Arquivo grande sem alocar memória de verdade. */
+function oversizedFile(name: string, type: string, size: number): File {
+  const real = file(name, type, PNG, 32);
+  return Object.defineProperty(real, 'size', { value: size, configurable: true });
+}
+
+beforeEach(() => {
+  s3.reset();
+  s3.on(PutObjectCommand).resolves({});
+  s3.on(DeleteObjectCommand).resolves({});
+  vi.clearAllMocks();
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2026-03-09T10:00:00.000Z'));
+});
+
+afterEach(() => vi.useRealTimers());
+
+describe('constantes de upload', () => {
+  it('limita o arquivo em 25 MB, igual ao que a interface promete', () => {
+    expect(MAX_FILE_BYTES).toBe(25 * 1024 * 1024);
+  });
+
+  it('o accept do campo lista exatamente os tipos aceitos', () => {
+    const tipos = ACCEPT_ATTRIBUTE.split(',');
+    expect(tipos).toContain('image/jpeg');
+    expect(tipos).toContain('application/pdf');
+    expect(tipos).toContain('video/mp4');
+    expect(tipos).toContain('audio/mpeg');
+    // HEIC não é aceito pelo servidor — é convertido no navegador antes.
+    expect(tipos).not.toContain('image/heic');
+    for (const tipo of tipos) expect(mediaTypeOf(tipo)).not.toBeNull();
+  });
+
+  it('a raiz local fica dentro de public/uploads', () => {
+    expect(UPLOAD_ROOT.endsWith('/public/uploads')).toBe(true);
+  });
+});
+
+describe('mediaTypeOf', () => {
+  it.each([
+    ['image/jpeg', 'IMAGEM'],
+    ['image/png', 'IMAGEM'],
+    ['image/svg+xml', 'IMAGEM'],
+    ['image/tiff', 'IMAGEM'],
+    ['application/pdf', 'DOCUMENTO'],
+    ['application/msword', 'DOCUMENTO'],
+    ['text/plain', 'DOCUMENTO'],
+    ['video/mp4', 'VIDEO'],
+    ['video/quicktime', 'VIDEO'],
+    ['audio/mpeg', 'AUDIO'],
+    ['audio/mp4', 'AUDIO'],
+  ])('mapeia %s para %s', (mime, esperado) => {
+    expect(mediaTypeOf(mime)).toBe(esperado);
+  });
+
+  it('devolve null para tipo desconhecido, vazio ou HEIC', () => {
+    expect(mediaTypeOf('application/x-msdownload')).toBeNull();
+    expect(mediaTypeOf('')).toBeNull();
+    expect(mediaTypeOf('image/heic')).toBeNull();
+  });
+});
+
+describe('storeFiles — aceitação', () => {
+  it('grava no MinIO e devolve a URL servida pelo proxy', async () => {
+    const { stored, rejected } = await storeFiles([file('foto.png', 'image/png', PNG, 64)], 'acervos');
+
+    expect(rejected).toEqual([]);
+    expect(stored).toHaveLength(1);
+    expect(stored[0].url).toMatch(/^\/api\/media\/acervos\/2026\/03\/[0-9a-f-]{36}\.png$/);
+    expect(stored[0].mediaType).toBe('IMAGEM');
+    expect(stored[0].originalName).toBe('foto.png');
+    expect(stored[0].mimeType).toBe('image/png');
+    expect(stored[0].sizeBytes).toBe(64);
+    expect(stored[0].index).toBe(0);
+    expect(stored[0].checksum).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it('organiza por pasta contextual e por ano/mês', async () => {
+    const { stored } = await storeFiles([file('logo.png', 'image/png', PNG, 8)], 'marca');
+    expect(stored[0].url).toContain('/marca/2026/03/');
+  });
+
+  it('usa "acervos" como pasta padrão', async () => {
+    const { stored } = await storeFiles([file('a.png', 'image/png', PNG, 8)]);
+    expect(stored[0].url).toContain('/acervos/');
+  });
+
+  it('envia metadados de objeto junto do binário', async () => {
+    await storeFiles([file('relatório final.pdf', 'application/pdf', PDF, 32)], 'colecoes');
+
+    const chamada = s3.commandCalls(PutObjectCommand)[0].args[0].input;
+    expect(chamada.Bucket).toBe('whitememo-local');
+    expect(chamada.ContentType).toBe('application/pdf');
+    expect(chamada.ContentLength).toBe(32);
+    expect(chamada.Metadata!['folder-category']).toBe('colecoes');
+    expect(chamada.Metadata!['checksum-sha256']).toMatch(/^[0-9a-f]{64}$/);
+    // Nome com espaço e acento precisa sobreviver ao cabeçalho HTTP.
+    expect(decodeURIComponent(chamada.Metadata!['original-filename'])).toBe('relatório final.pdf');
+    expect(chamada.Metadata!['original-filename']).not.toContain(' ');
+    expect(() => new Date(chamada.Metadata!['uploaded-at']).toISOString()).not.toThrow();
+  });
+
+  it('gera nome de disco único — dois envios do mesmo arquivo não colidem', async () => {
+    const { stored } = await storeFiles([
+      file('igual.png', 'image/png', PNG, 16),
+      file('igual.png', 'image/png', PNG, 16),
+    ]);
+    expect(stored[0].url).not.toBe(stored[1].url);
+  });
+
+  it('o checksum é do conteúdo — arquivos iguais têm o mesmo, diferentes não', async () => {
+    const { stored } = await storeFiles([
+      file('a.png', 'image/png', PNG, 16),
+      file('b.png', 'image/png', PNG, 16),
+      file('c.png', 'image/png', PNG, 32),
+    ]);
+    expect(stored[0].checksum).toBe(stored[1].checksum);
+    expect(stored[0].checksum).not.toBe(stored[2].checksum);
+  });
+
+  it('respeita a extensão de cada tipo aceito', async () => {
+    const { stored } = await storeFiles([
+      file('a.jpeg', 'image/jpeg', JPEG, 16),
+      file('b.gif', 'image/gif', GIF, 16),
+      file('c.pdf', 'application/pdf', PDF, 16),
+      file('d.webp', 'image/webp', WEBP, 16),
+      file('e.mp3', 'audio/mpeg', [], 16),
+    ]);
+    expect(stored.map((s) => s.url.split('.').pop())).toEqual(['jpg', 'gif', 'pdf', 'webp', 'mp3']);
+  });
+
+  it('lista vazia devolve nada e não chama o storage', async () => {
+    const resultado = await storeFiles([]);
+    expect(resultado).toEqual({ stored: [], rejected: [] });
+    expect(s3.commandCalls(PutObjectCommand)).toHaveLength(0);
+  });
+
+  it('ignora entrada de campo de arquivo vazio, sem contar como recusa', async () => {
+    const { stored, rejected } = await storeFiles([
+      new File([], '', { type: '' }),
+      file('boa.png', 'image/png', PNG, 8),
+    ]);
+    expect(rejected).toEqual([]);
+    expect(stored).toHaveLength(1);
+  });
+});
+
+describe('storeFiles — recusas', () => {
+  it('recusa formato fora da lista, nomeando o tipo recebido', async () => {
+    const { stored, rejected } = await storeFiles([file('vírus.exe', 'application/x-msdownload', [], 16)]);
+    expect(stored).toEqual([]);
+    expect(rejected).toEqual([{ fileName: 'vírus.exe', reason: 'formato não aceito (application/x-msdownload)' }]);
+  });
+
+  it('recusa formato sem tipo declarado', async () => {
+    const { rejected } = await storeFiles([file('sem-tipo', '', [], 16)]);
+    expect(rejected[0].reason).toBe('formato não aceito (desconhecido)');
+  });
+
+  it('recusa acima de 25 MB, informando o tamanho em MB', async () => {
+    const { stored, rejected } = await storeFiles([
+      oversizedFile('digitalizacao.png', 'image/png', 30 * 1024 * 1024),
+    ]);
+    expect(stored).toEqual([]);
+    expect(rejected[0].reason).toBe('30.0 MB excede o limite de 25 MB');
+  });
+
+  it('aceita exatamente no limite', async () => {
+    const { rejected } = await storeFiles([oversizedFile('no-limite.png', 'image/png', MAX_FILE_BYTES)]);
+    expect(rejected).toEqual([]);
+  });
+
+  it('recusa quando o conteúdo não corresponde ao tipo declarado', async () => {
+    const { stored, rejected } = await storeFiles([file('mentira.png', 'image/png', JPEG, 32)]);
+    expect(stored).toEqual([]);
+    expect(rejected[0].reason).toContain('o conteúdo não corresponde a image/png');
+    expect(rejected[0].reason).toContain('parece image/jpeg');
+  });
+
+  it('reconhece HEIC com extensão trocada e diz o que fazer', async () => {
+    const { rejected } = await storeFiles([file('IMG_0001.jpg', 'image/jpeg', HEIC, 32)]);
+    expect(rejected[0].reason).toBe(
+      'o arquivo é HEIC com extensão trocada — exporte como JPEG antes de enviar',
+    );
+  });
+
+  it('não confere assinatura de tipo sem assinatura conhecida', async () => {
+    // MP4 e texto não estão na tabela de assinaturas: passam sem conferência.
+    const { stored, rejected } = await storeFiles([
+      file('video.mp4', 'video/mp4', [0, 0, 0, 0], 16),
+      file('nota.txt', 'text/plain', [], 16),
+    ]);
+    expect(rejected).toEqual([]);
+    expect(stored).toHaveLength(2);
+  });
+
+  it('nunca grava no storage o que foi recusado', async () => {
+    await storeFiles([
+      file('vírus.exe', 'application/x-msdownload', [], 16),
+      oversizedFile('grande.png', 'image/png', 40 * 1024 * 1024),
+      file('mentira.png', 'image/png', JPEG, 32),
+    ]);
+    expect(s3.commandCalls(PutObjectCommand)).toHaveLength(0);
+  });
+});
+
+describe('storeFiles — índice do lote', () => {
+  it('preserva a posição original mesmo com recusa no meio do lote', async () => {
+    const { stored, rejected } = await storeFiles([
+      file('capa.png', 'image/png', PNG, 8),
+      file('recusado.exe', 'application/x-msdownload', [], 8),
+      file('verso.png', 'image/png', PNG, 16),
+    ]);
+
+    expect(rejected).toHaveLength(1);
+    // É o que impede a legenda "verso da folha" de cair sob a capa.
+    expect(stored.map((s) => [s.fileName, s.index])).toEqual([
+      ['capa.png', 0],
+      ['verso.png', 2],
+    ]);
+  });
+
+  it('o índice acompanha o lote inteiro, inclusive com vários recusados', async () => {
+    const { stored } = await storeFiles([
+      file('x.exe', 'application/x-msdownload', [], 8),
+      file('y.exe', 'application/x-msdownload', [], 8),
+      file('bom.pdf', 'application/pdf', PDF, 8),
+    ]);
+    expect(stored[0].index).toBe(2);
+  });
+});
+
+describe('storeFiles — MinIO indisponível', () => {
+  it('grava no disco local e devolve a URL de /uploads', async () => {
+    s3.on(PutObjectCommand).rejects(new Error('ECONNREFUSED'));
+    const aviso = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    const { stored, rejected } = await storeFiles([file('foto.png', 'image/png', PNG, 32)], 'personalidades');
+
+    expect(rejected).toEqual([]);
+    expect(stored[0].url).toMatch(/^\/uploads\/personalidades\/2026\/03\/[0-9a-f-]{36}\.png$/);
+    expect(fsMock.mkdir).toHaveBeenCalledWith(expect.stringContaining('/uploads/personalidades/2026/03'), {
+      recursive: true,
+    });
+    expect(fsMock.writeFile).toHaveBeenCalledTimes(1);
+    expect(aviso).toHaveBeenCalled();
+    aviso.mockRestore();
+  });
+
+  it('o fallback preserva metadados do arquivo', async () => {
+    s3.on(PutObjectCommand).rejects(new Error('offline'));
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    const { stored } = await storeFiles([file('doc.pdf', 'application/pdf', PDF, 48)]);
+    expect(stored[0]).toMatchObject({
+      fileName: 'doc.pdf',
+      mimeType: 'application/pdf',
+      sizeBytes: 48,
+      mediaType: 'DOCUMENTO',
+      index: 0,
+    });
+  });
+});
+
+describe('deleteStoredFile', () => {
+  it('remove o objeto do MinIO quando a URL é do proxy', async () => {
+    await deleteStoredFile('/api/media/acervos/2026/03/abc.png');
+    const chamadas = s3.commandCalls(DeleteObjectCommand);
+    expect(chamadas).toHaveLength(1);
+    expect(chamadas[0].args[0].input).toEqual({
+      Bucket: 'whitememo-local',
+      Key: 'acervos/2026/03/abc.png',
+    });
+  });
+
+  it('remove do disco quando a URL é local legada', async () => {
+    await deleteStoredFile('/uploads/acervos/2026/03/abc.png');
+    expect(fsMock.unlink).toHaveBeenCalledWith(expect.stringContaining('/public/uploads/acervos/2026/03/abc.png'));
+    expect(s3.commandCalls(DeleteObjectCommand)).toHaveLength(0);
+  });
+
+  it('não faz nada com URL vazia', async () => {
+    await deleteStoredFile('');
+    expect(s3.commandCalls(DeleteObjectCommand)).toHaveLength(0);
+    expect(fsMock.unlink).not.toHaveBeenCalled();
+  });
+
+  it('ignora URL externa — não é nosso para apagar', async () => {
+    await deleteStoredFile('https://cdn.exemplo.org/foto.png');
+    expect(s3.commandCalls(DeleteObjectCommand)).toHaveLength(0);
+    expect(fsMock.unlink).not.toHaveBeenCalled();
+  });
+
+  it('falha do storage não derruba a exclusão do registro', async () => {
+    s3.on(DeleteObjectCommand).rejects(new Error('NoSuchKey'));
+    const aviso = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await expect(deleteStoredFile('/api/media/acervos/x.png')).resolves.toBeUndefined();
+    expect(aviso).toHaveBeenCalled();
+    aviso.mockRestore();
+  });
+
+  it('arquivo local já removido não é erro', async () => {
+    fsMock.unlink.mockRejectedValueOnce(new Error('ENOENT'));
+    await expect(deleteStoredFile('/uploads/acervos/sumido.png')).resolves.toBeUndefined();
+  });
+});

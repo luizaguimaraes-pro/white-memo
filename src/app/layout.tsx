@@ -1,5 +1,9 @@
 import type { Metadata, Viewport } from 'next';
 import { getTenantConfig, getTenantTheme, getTenantSkin } from '@/lib/brand/tenant';
+import { Providers } from '@/components/providers';
+import { SkipToContent } from '@/components/accessibility/SkipToContent';
+import { AccessibilityWidget } from '@/components/accessibility/AccessibilityWidget';
+import { RouteChangeFocusManager } from '@/components/accessibility/RouteChangeFocusManager';
 import './globals.css';
 
 /**
@@ -45,6 +49,31 @@ export async function generateViewport(): Promise<Viewport> {
   };
 }
 
+/**
+ * Anti-FOUC: lê o cookie `a11y_prefs` e aplica os data-attributes no <html>
+ * ANTES do primeiro paint, evitando flash de conteúdo sem acessibilidade.
+ * Roda de forma síncrona e bloqueante (~350 bytes) — trade-off aceitável.
+ */
+const FOUC_PREVENTION_SCRIPT = `
+(function() {
+  try {
+    var match = document.cookie.split('; ').find(function(r){ return r.startsWith('a11y_prefs='); });
+    if (!match) return;
+    var prefs = JSON.parse(decodeURIComponent(match.slice('a11y_prefs='.length)));
+    var root = document.documentElement;
+    if (prefs.highContrast)   root.setAttribute('data-high-contrast',   'true');
+    if (prefs.reduceMotion)   root.setAttribute('data-reduce-motion',   'true');
+    if (prefs.enhancedFocus)  root.setAttribute('data-enhanced-focus',  'true');
+    if (prefs.dyslexiaFont)   root.setAttribute('data-dyslexia-font',   'true');
+    if (prefs.textSpacing)    root.setAttribute('data-text-spacing',    'true');
+    if (prefs.underlineLinks) root.setAttribute('data-underline-links', 'true');
+    if (typeof prefs.fontScale === 'number') {
+      root.style.setProperty('--a11y-font-scale', String(prefs.fontScale));
+    }
+  } catch(e) {}
+})();
+`.trim();
+
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const config = await getTenantConfig();
   const theme = await getTenantTheme();
@@ -76,9 +105,25 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         )}
       </head>
       <body className="flex min-h-screen flex-col" suppressHydrationWarning>
-        {children}
+        {/* Anti-FOUC: reflete preferências de acessibilidade antes do primeiro paint */}
+        <script dangerouslySetInnerHTML={{ __html: FOUC_PREVENTION_SCRIPT }} />
+
+        {/* Skip link — deve ser o primeiro elemento focável da página */}
+        <SkipToContent />
+
+        <Providers>
+          {/* Anunciador de mudança de rota para leitores de tela */}
+          <RouteChangeFocusManager />
+
+          {/* Wrapper de conteúdo — escopo do alto contraste (data-high-contrast) */}
+          <div id="page-content-wrapper" className="flex min-h-screen flex-col flex-1">
+            {children}
+          </div>
+
+          {/* Widget flutuante de acessibilidade — fora do wrapper para não ser afetado pelo HC */}
+          <AccessibilityWidget />
+        </Providers>
       </body>
     </html>
   );
 }
-

@@ -43,3 +43,4 @@ next-env.d.ts
 
 # Mídia enviada pela curadoria — não versionar
 public/uploads/
+RELATORIO-TESTES.*

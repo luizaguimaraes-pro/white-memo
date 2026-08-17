@@ -1,53 +1,135 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { mockClient } from 'aws-sdk-client-mock';
+import { S3Client, GetObjectCommand } from '@aws-sdk/client-s3';
 import { NextRequest } from 'next/server';
 import { GET } from '../route';
 
-// Mock do módulo de S3 Presigner
-vi.mock('@aws-sdk/s3-request-presigner', () => ({
-  getSignedUrl: vi.fn().mockResolvedValue('https://fake-s3-url.com/signed-media'),
-}));
+const s3 = mockClient(S3Client);
 
-// Mock do next/server usando as classes nativas do Node 18+ (Fetch API)
-vi.mock('next/server', () => {
-  class MockNextResponse extends Response {
-    static redirect(url: string, status: number = 302) {
-      return new MockNextResponse(null, {
-        status,
-        headers: { Location: url },
-      });
-    }
-  }
-
-  class MockNextRequest extends Request {}
-
+/** Corpo do S3 com a mesma superfície que o route handler usa. */
+function corpo(conteudo = 'binário') {
   return {
-    NextRequest: MockNextRequest,
-    NextResponse: MockNextResponse,
+    transformToWebStream: () =>
+      new ReadableStream({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode(conteudo));
+          controller.close();
+        },
+      }),
   };
+}
+
+function requisicao(caminho = 'acervos/2026/03/foto.png', headers: Record<string, string> = {}) {
+  return new NextRequest(`http://localhost:3000/api/media/${caminho}`, { headers });
+}
+
+const contexto = (chave: string[]) => ({ params: Promise.resolve({ key: chave }) });
+
+beforeEach(() => {
+  s3.reset();
+  vi.restoreAllMocks();
 });
 
-describe('Route Handler: GET /api/media/[...key]', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
+describe('GET /api/media/[...key]', () => {
+  it('remonta a chave do objeto a partir do caminho capturado', async () => {
+    s3.on(GetObjectCommand).resolves({ Body: corpo() as never, ContentType: 'image/png' });
+
+    await GET(requisicao(), contexto(['acervos', '2026', '03', 'foto.png']));
+
+    const entrada = s3.commandCalls(GetObjectCommand)[0].args[0].input;
+    expect(entrada.Key).toBe('acervos/2026/03/foto.png');
+    expect(entrada.Bucket).toBe('whitememo-local');
   });
 
-  it('deve gerar uma URL assinada e retornar um redirecionamento HTTP 302', async () => {
-    // Cria um request falso (não utilizamos ele no route handler atual, mas é bom passar na assinatura)
-    const req = new NextRequest('http://localhost:3000/api/media/uploads/tmp/foto.png');
-    
-    // Parâmetros dinâmicos capturados pelo Next.js App Router
-    const context = {
-      params: Promise.resolve({
-        key: ['uploads', 'tmp', 'foto.png'],
-      }),
-    };
+  it('devolve 200 com o conteúdo transmitido do storage', async () => {
+    s3.on(GetObjectCommand).resolves({
+      Body: corpo('conteúdo do arquivo') as never,
+      ContentType: 'image/png',
+      ContentLength: 19,
+    });
 
-    const response = await GET(req, context);
+    const resposta = await GET(requisicao(), contexto(['acervos', 'foto.png']));
 
-    // Valida se o status retornado é de Redirecionamento 302 (Found)
-    expect(response.status).toBe(302);
-    
-    // Valida se o cabeçalho Location aponta para a URL pré-assinada correta gerada pelo Mock
-    expect(response.headers.get('Location')).toBe('https://fake-s3-url.com/signed-media');
+    expect(resposta.status).toBe(200);
+    expect(resposta.headers.get('Content-Type')).toBe('image/png');
+    expect(resposta.headers.get('Content-Length')).toBe('19');
+    await expect(resposta.text()).resolves.toBe('conteúdo do arquivo');
+  });
+
+  it('marca a resposta como imutável — a chave carrega o UUID do arquivo', async () => {
+    s3.on(GetObjectCommand).resolves({ Body: corpo() as never });
+    const resposta = await GET(requisicao(), contexto(['acervos', 'foto.png']));
+    expect(resposta.headers.get('Cache-Control')).toBe('public, max-age=31536000, immutable');
+  });
+
+  it('anuncia suporte a intervalo mesmo quando o storage não anuncia', async () => {
+    s3.on(GetObjectCommand).resolves({ Body: corpo() as never });
+    const resposta = await GET(requisicao(), contexto(['acervos', 'video.mp4']));
+    expect(resposta.headers.get('Accept-Ranges')).toBe('bytes');
+  });
+
+  it('repassa o Range ao storage — é o que faz o vídeo abrir sem baixar inteiro', async () => {
+    s3.on(GetObjectCommand).resolves({
+      Body: corpo() as never,
+      ContentRange: 'bytes 0-1023/8192',
+      AcceptRanges: 'bytes',
+      ContentType: 'video/mp4',
+    });
+
+    const resposta = await GET(
+      requisicao('acervos/video.mp4', { range: 'bytes=0-1023' }),
+      contexto(['acervos', 'video.mp4']),
+    );
+
+    expect(s3.commandCalls(GetObjectCommand)[0].args[0].input.Range).toBe('bytes=0-1023');
+    expect(resposta.status).toBe(206);
+    expect(resposta.headers.get('Content-Range')).toBe('bytes 0-1023/8192');
+  });
+
+  it('sem Range na requisição, não manda Range ao storage', async () => {
+    s3.on(GetObjectCommand).resolves({ Body: corpo() as never });
+    await GET(requisicao(), contexto(['acervos', 'foto.png']));
+    expect(s3.commandCalls(GetObjectCommand)[0].args[0].input.Range).toBeUndefined();
+  });
+
+  it('Range pedido mas storage sem intervalo devolve 200, não 206 mentiroso', async () => {
+    s3.on(GetObjectCommand).resolves({ Body: corpo() as never });
+    const resposta = await GET(
+      requisicao('acervos/a.png', { range: 'bytes=0-10' }),
+      contexto(['acervos', 'a.png']),
+    );
+    expect(resposta.status).toBe(200);
+  });
+
+  it('objeto sem corpo devolve 404', async () => {
+    s3.on(GetObjectCommand).resolves({ Body: undefined });
+    const resposta = await GET(requisicao(), contexto(['acervos', 'sumido.png']));
+    expect(resposta.status).toBe(404);
+    await expect(resposta.text()).resolves.toContain('não encontrado');
+  });
+
+  it('falha do storage vira 500 sem vazar detalhe interno', async () => {
+    s3.on(GetObjectCommand).rejects(new Error('NoSuchKey: acervos/x na conta 123'));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const resposta = await GET(requisicao(), contexto(['acervos', 'x.png']));
+
+    expect(resposta.status).toBe(500);
+    const corpoTexto = await resposta.text();
+    expect(corpoTexto).toBe('Erro interno ao carregar a mídia.');
+    expect(corpoTexto).not.toContain('NoSuchKey');
+  });
+
+  it('não emite Content-Type nem Content-Length quando o storage não informa', async () => {
+    s3.on(GetObjectCommand).resolves({ Body: corpo() as never });
+    const resposta = await GET(requisicao(), contexto(['acervos', 'x']));
+    expect(resposta.headers.get('Content-Type')).toBeNull();
+    expect(resposta.headers.get('Content-Length')).toBeNull();
+  });
+
+  it('preserva Content-Length zero em vez de omitir', async () => {
+    s3.on(GetObjectCommand).resolves({ Body: corpo('') as never, ContentLength: 0 });
+    const resposta = await GET(requisicao(), contexto(['acervos', 'vazio']));
+    expect(resposta.headers.get('Content-Length')).toBe('0');
   });
 });

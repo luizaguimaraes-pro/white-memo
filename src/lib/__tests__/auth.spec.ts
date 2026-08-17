@@ -1,0 +1,321 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+const db = vi.hoisted(() => ({
+  prisma: {
+    user: { findUnique: vi.fn() },
+    auditLog: { create: vi.fn() },
+  },
+}));
+vi.mock('@/lib/db', () => db);
+
+const jar = vi.hoisted(() => {
+  const store = new Map<string, string>();
+  return {
+    store,
+    set: vi.fn((name: string, value: string) => store.set(name, value)),
+    get: vi.fn((name: string) => (store.has(name) ? { name, value: store.get(name) } : undefined)),
+    delete: vi.fn((name: string) => store.delete(name)),
+  };
+});
+vi.mock('next/headers', () => ({ cookies: async () => jar }));
+
+const nav = vi.hoisted(() => ({
+  redirect: vi.fn((url: string) => {
+    throw new Error(`NEXT_REDIRECT:${url}`);
+  }),
+}));
+vi.mock('next/navigation', () => nav);
+
+import bcrypt from 'bcryptjs';
+import { SignJWT } from 'jose';
+import {
+  CAN_EDIT,
+  CAN_PUBLISH,
+  CAN_MANAGE_USERS,
+  ROLE_LABEL,
+  can,
+  createSession,
+  destroySession,
+  getCurrentUser,
+  requireUser,
+  requireRole,
+  verifyCredentials,
+  audit,
+} from '@/lib/auth';
+import type { Role, User } from '@/generated/prisma';
+
+const SEGREDO = new TextEncoder().encode(process.env.AUTH_SECRET!);
+
+function usuario(patch: Partial<User> = {}): User {
+  return {
+    id: 'u1',
+    email: 'curador@instituicao.org',
+    name: 'Curador',
+    passwordHash: '',
+    role: 'CURADOR',
+    active: true,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+    ...patch,
+  } as User;
+}
+
+async function tokenValido(sub: string, expiresIn = '8h') {
+  return new SignJWT({ sub })
+    .setProtectedHeader({ alg: 'HS256' })
+    .setIssuedAt()
+    .setExpirationTime(expiresIn)
+    .sign(SEGREDO);
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  jar.store.clear();
+});
+
+describe('presets de permissão', () => {
+  const PAPEIS: Role[] = ['ADMIN', 'CURADOR', 'REVISOR', 'COLABORADOR', 'CONSULTA'];
+
+  it('rotula todos os papéis do schema', () => {
+    for (const papel of PAPEIS) expect(ROLE_LABEL[papel]).toBeTruthy();
+  });
+
+  it('quem edita não é necessariamente quem publica', () => {
+    expect(CAN_EDIT).toContain('COLABORADOR');
+    expect(CAN_PUBLISH).not.toContain('COLABORADOR');
+    expect(CAN_PUBLISH).toContain('REVISOR');
+    expect(CAN_EDIT).not.toContain('REVISOR');
+  });
+
+  it('CONSULTA não edita, não publica e não gerencia usuários', () => {
+    for (const preset of [CAN_EDIT, CAN_PUBLISH, CAN_MANAGE_USERS]) {
+      expect(preset).not.toContain('CONSULTA');
+    }
+  });
+
+  it('ADMIN está em todos os presets', () => {
+    for (const preset of [CAN_EDIT, CAN_PUBLISH, CAN_MANAGE_USERS]) {
+      expect(preset).toContain('ADMIN');
+    }
+  });
+
+  it('só ADMIN gerencia usuários', () => {
+    expect(CAN_MANAGE_USERS).toEqual(['ADMIN']);
+  });
+});
+
+describe('can', () => {
+  it('visitante nunca pode', () => {
+    expect(can(null, CAN_EDIT)).toBe(false);
+    expect(can(null, [])).toBe(false);
+  });
+
+  it('confere o papel contra a lista', () => {
+    expect(can({ role: 'CURADOR' }, CAN_EDIT)).toBe(true);
+    expect(can({ role: 'CONSULTA' }, CAN_EDIT)).toBe(false);
+    expect(can({ role: 'REVISOR' }, CAN_PUBLISH)).toBe(true);
+    expect(can({ role: 'COLABORADOR' }, CAN_PUBLISH)).toBe(false);
+  });
+
+  it('lista vazia não autoriza ninguém', () => {
+    expect(can({ role: 'ADMIN' }, [])).toBe(false);
+  });
+});
+
+describe('createSession / destroySession', () => {
+  it('grava um cookie httpOnly, sameSite lax, com validade de oito horas', async () => {
+    await createSession('u1');
+    const [nome, , opcoes] = jar.set.mock.calls[0];
+    expect(nome).toBe('memo_session');
+    expect(opcoes).toMatchObject({ httpOnly: true, sameSite: 'lax', path: '/', maxAge: 60 * 60 * 8 });
+  });
+
+  it('grava um token que o próprio módulo consegue reler', async () => {
+    await createSession('u1');
+    db.prisma.user.findUnique.mockResolvedValue(usuario());
+    await getCurrentUser();
+    expect(db.prisma.user.findUnique).toHaveBeenCalledWith({ where: { id: 'u1' } });
+  });
+
+  it('não marca secure fora de produção — o cookie tem de valer em http local', async () => {
+    await createSession('u1');
+    expect(jar.set.mock.calls[0][2]).toMatchObject({ secure: false });
+  });
+
+  it('destroy apaga o cookie de sessão', async () => {
+    await destroySession();
+    expect(jar.delete).toHaveBeenCalledWith('memo_session');
+  });
+});
+
+describe('getCurrentUser', () => {
+  it('sem cookie, é visitante', async () => {
+    await expect(getCurrentUser()).resolves.toBeNull();
+    expect(db.prisma.user.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('com token válido, devolve o usuário do banco', async () => {
+    jar.store.set('memo_session', await tokenValido('u1'));
+    db.prisma.user.findUnique.mockResolvedValue(usuario());
+    await expect(getCurrentUser()).resolves.toMatchObject({ id: 'u1', role: 'CURADOR' });
+  });
+
+  it('relê o papel do banco a cada requisição — rebaixar tem efeito imediato', async () => {
+    jar.store.set('memo_session', await tokenValido('u1'));
+    db.prisma.user.findUnique.mockResolvedValue(usuario({ role: 'CONSULTA' }));
+    const usuarioAtual = await getCurrentUser();
+    expect(usuarioAtual!.role).toBe('CONSULTA');
+    expect(can(usuarioAtual, CAN_EDIT)).toBe(false);
+  });
+
+  it('usuário desativado deixa de ter sessão na hora', async () => {
+    jar.store.set('memo_session', await tokenValido('u1'));
+    db.prisma.user.findUnique.mockResolvedValue(usuario({ active: false }));
+    await expect(getCurrentUser()).resolves.toBeNull();
+  });
+
+  it('usuário apagado é tratado como visitante', async () => {
+    jar.store.set('memo_session', await tokenValido('u1'));
+    db.prisma.user.findUnique.mockResolvedValue(null);
+    await expect(getCurrentUser()).resolves.toBeNull();
+  });
+
+  it('token adulterado é tratado como visitante, sem lançar', async () => {
+    jar.store.set('memo_session', 'não.é.token');
+    await expect(getCurrentUser()).resolves.toBeNull();
+    expect(db.prisma.user.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('token assinado com outro segredo é recusado', async () => {
+    const forjado = await new SignJWT({ sub: 'u1' })
+      .setProtectedHeader({ alg: 'HS256' })
+      .setExpirationTime('8h')
+      .sign(new TextEncoder().encode('outro-segredo-de-32-caracteres!!'));
+    jar.store.set('memo_session', forjado);
+    await expect(getCurrentUser()).resolves.toBeNull();
+  });
+
+  it('token expirado é recusado', async () => {
+    jar.store.set('memo_session', await tokenValido('u1', '0s'));
+    await expect(getCurrentUser()).resolves.toBeNull();
+  });
+
+  it('token sem sujeito é recusado', async () => {
+    const semSub = await new SignJWT({}).setProtectedHeader({ alg: 'HS256' }).setExpirationTime('8h').sign(SEGREDO);
+    jar.store.set('memo_session', semSub);
+    await expect(getCurrentUser()).resolves.toBeNull();
+  });
+});
+
+describe('requireUser / requireRole', () => {
+  it('sem sessão, manda ao login preservando o destino', async () => {
+    await expect(requireUser('/admin/itens/123')).rejects.toThrow('NEXT_REDIRECT');
+    expect(nav.redirect).toHaveBeenCalledWith('/entrar?proximo=%2Fadmin%2Fitens%2F123');
+  });
+
+  it('com sessão, devolve o usuário', async () => {
+    jar.store.set('memo_session', await tokenValido('u1'));
+    db.prisma.user.findUnique.mockResolvedValue(usuario());
+    await expect(requireUser()).resolves.toMatchObject({ id: 'u1' });
+    expect(nav.redirect).not.toHaveBeenCalled();
+  });
+
+  it('papel insuficiente vai para o painel com aviso de permissão', async () => {
+    jar.store.set('memo_session', await tokenValido('u1'));
+    db.prisma.user.findUnique.mockResolvedValue(usuario({ role: 'CONSULTA' }));
+    await expect(requireRole(CAN_EDIT)).rejects.toThrow('NEXT_REDIRECT');
+    expect(nav.redirect).toHaveBeenCalledWith('/admin?erro=permissao');
+  });
+
+  it('papel suficiente passa', async () => {
+    jar.store.set('memo_session', await tokenValido('u1'));
+    db.prisma.user.findUnique.mockResolvedValue(usuario({ role: 'ADMIN' }));
+    await expect(requireRole(CAN_PUBLISH)).resolves.toMatchObject({ role: 'ADMIN' });
+  });
+});
+
+describe('verifyCredentials', () => {
+  const senha = 'senha-do-curador';
+  let hash: string;
+
+  beforeEach(async () => {
+    hash = await bcrypt.hash(senha, 4);
+  });
+
+  it('aceita a senha certa de um usuário ativo', async () => {
+    db.prisma.user.findUnique.mockResolvedValue(usuario({ passwordHash: hash }));
+    await expect(verifyCredentials('curador@instituicao.org', senha)).resolves.toMatchObject({ id: 'u1' });
+  });
+
+  it('recusa a senha errada', async () => {
+    db.prisma.user.findUnique.mockResolvedValue(usuario({ passwordHash: hash }));
+    await expect(verifyCredentials('curador@instituicao.org', 'outra')).resolves.toBeNull();
+  });
+
+  it('recusa usuário desativado mesmo com a senha certa', async () => {
+    db.prisma.user.findUnique.mockResolvedValue(usuario({ passwordHash: hash, active: false }));
+    await expect(verifyCredentials('curador@instituicao.org', senha)).resolves.toBeNull();
+  });
+
+  it('normaliza o e-mail antes de consultar — maiúscula e espaço não são conta nova', async () => {
+    db.prisma.user.findUnique.mockResolvedValue(null);
+    await verifyCredentials('  Curador@Instituicao.ORG ', senha);
+    expect(db.prisma.user.findUnique).toHaveBeenCalledWith({
+      where: { email: 'curador@instituicao.org' },
+    });
+  });
+
+  it('compara mesmo sem usuário — responder rápido entregaria quais e-mails existem', async () => {
+    const compare = vi.spyOn(bcrypt, 'compare');
+    db.prisma.user.findUnique.mockResolvedValue(null);
+    await expect(verifyCredentials('ninguem@exemplo.org', senha)).resolves.toBeNull();
+    expect(compare).toHaveBeenCalled();
+    compare.mockRestore();
+  });
+
+  it('usuário sem hash gravado não entra com senha vazia', async () => {
+    db.prisma.user.findUnique.mockResolvedValue(usuario({ passwordHash: null as unknown as string }));
+    await expect(verifyCredentials('curador@instituicao.org', '')).resolves.toBeNull();
+  });
+});
+
+describe('audit', () => {
+  it('registra quem, o quê, em qual entidade e o valor anterior', async () => {
+    db.prisma.auditLog.create.mockResolvedValue({});
+    await audit({
+      userId: 'u1',
+      action: 'ITEM_ATUALIZADO',
+      entity: 'Item',
+      entityId: 'i1',
+      before: { title: 'antes' },
+      after: { title: 'depois' },
+    });
+    expect(db.prisma.auditLog.create).toHaveBeenCalledWith({
+      data: {
+        userId: 'u1',
+        action: 'ITEM_ATUALIZADO',
+        entity: 'Item',
+        entityId: 'i1',
+        before: { title: 'antes' },
+        after: { title: 'depois' },
+      },
+    });
+  });
+
+  it('aceita ação sem autor — provisionamento e rotina não têm usuário', async () => {
+    db.prisma.auditLog.create.mockResolvedValue({});
+    await audit({ userId: null, action: 'HOME_RESTAURADA', entity: 'SystemSetting', entityId: 'home_sections' });
+    const dados = db.prisma.auditLog.create.mock.calls[0][0].data;
+    expect(dados.userId).toBeNull();
+    expect(dados.before).toBeUndefined();
+    expect(dados.after).toBeUndefined();
+  });
+
+  it('converte null de before/after em ausência, para não gravar JSON null', async () => {
+    db.prisma.auditLog.create.mockResolvedValue({});
+    await audit({ userId: 'u1', action: 'X', entity: 'Y', entityId: 'z', before: null, after: null });
+    const dados = db.prisma.auditLog.create.mock.calls[0][0].data;
+    expect(dados.before).toBeUndefined();
+    expect(dados.after).toBeUndefined();
+  });
+});

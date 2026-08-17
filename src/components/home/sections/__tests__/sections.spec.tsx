@@ -1,0 +1,308 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen } from '@testing-library/react';
+
+// `next/link` fora do App Router precisa de contexto de roteador; a âncora
+// simples basta para verificar destino, alvo e rel.
+vi.mock('next/link', () => ({
+  default: ({ children, ...props }: React.ComponentProps<'a'>) => <a {...props}>{children}</a>,
+}));
+
+const tenant = vi.hoisted(() => ({ getTenantConfig: vi.fn(), getTenantSkin: vi.fn() }));
+vi.mock('@/lib/brand/tenant', () => tenant);
+
+import { Band, SectionHeader, GRID_COLUMNS } from '@/components/home/band';
+import { Intro } from '@/components/home/sections/intro';
+import { RichText } from '@/components/home/sections/rich-text';
+import { SectionTitle } from '@/components/home/sections/section-title';
+import { Banner } from '@/components/home/sections/banner';
+import { Hero } from '@/components/home/sections/hero';
+import { FALLBACK_CONFIG } from '@/lib/brand/fallback';
+import { SKINS } from '@/lib/brand/skins';
+import type { HomeSection } from '@/lib/brand/contract';
+
+/** Renderiza uma seção assíncrona (server component). */
+async function renderAsync(elemento: Promise<React.ReactNode> | React.ReactNode) {
+  return render((await elemento) as React.ReactElement);
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  tenant.getTenantConfig.mockResolvedValue(structuredClone(FALLBACK_CONFIG));
+  tenant.getTenantSkin.mockResolvedValue(SKINS['institucional-moderno']);
+});
+
+/* ══ Band ═════════════════════════════════════════════════════════════ */
+
+describe('Band — casca comum das seções', () => {
+  const secao = (patch: Partial<HomeSection> = {}) => ({ type: 'intro', body: '' , ...patch }) as HomeSection;
+
+  it('emite a âncora quando a seção declara id — é o que permite item de menu apontar para #videos', () => {
+    const { container } = render(<Band section={secao({ id: 'videos' })}>conteúdo</Band>);
+    expect(container.querySelector('section')).toHaveAttribute('id', 'videos');
+    expect(container.querySelector('section')!.className).toContain('scroll-mt-24');
+  });
+
+  it('sem id, não inventa âncora nem compensação de rolagem', () => {
+    const { container } = render(<Band section={secao()}>conteúdo</Band>);
+    const elemento = container.querySelector('section')!;
+    expect(elemento.getAttribute('id')).toBeNull();
+    expect(elemento.className).not.toContain('scroll-mt-24');
+  });
+
+  it('o tom "muted" usa a superfície rebaixada do tema, não uma cor inventada', () => {
+    const { container } = render(<Band section={secao({ tone: 'muted' })}>x</Band>);
+    expect(container.querySelector('section')!.className).toContain('bg-sunken');
+  });
+
+  it('o tom padrão não pinta fundo', () => {
+    const { container } = render(<Band section={secao({ tone: 'page' })}>x</Band>);
+    expect(container.querySelector('section')!.className).not.toContain('bg-sunken');
+  });
+
+  it('o conteúdo fica dentro do container do produto', () => {
+    const { container } = render(<Band section={secao()}><span>dentro</span></Band>);
+    expect(container.querySelector('.container-memo')).toHaveTextContent('dentro');
+  });
+
+  it('aceita espaçamento próprio da seção', () => {
+    const { container } = render(<Band section={secao()} className="py-16">x</Band>);
+    expect(container.querySelector('section')!.className).toContain('py-16');
+  });
+});
+
+describe('SectionHeader', () => {
+  it('à esquerda, reaproveita o cabeçalho padrão do acervo', () => {
+    render(<SectionHeader title="Destaques" description="<p>Texto</p>" />);
+    expect(screen.getByRole('heading', { name: 'Destaques' })).toBeInTheDocument();
+    expect(screen.getByText('Texto')).toBeInTheDocument();
+  });
+
+  it('centralizado é variante do mesmo elemento, não outro elemento', () => {
+    const { container } = render(<SectionHeader title="Destaques" align="center" />);
+    expect(container.querySelector('.text-center')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Destaques' })).toBeInTheDocument();
+  });
+
+  it('mostra a ação como link quando informada', () => {
+    render(<SectionHeader title="Destaques" align="center" action={{ label: 'Ver tudo', href: '/g/acervo' }} />);
+    expect(screen.getByRole('link', { name: /Ver tudo/ })).toHaveAttribute('href', '/g/acervo');
+  });
+
+  it('sem descrição nem ação, renderiza só o título', () => {
+    const { container } = render(<SectionHeader title="Só título" align="center" />);
+    expect(container.querySelectorAll('a')).toHaveLength(0);
+  });
+});
+
+describe('GRID_COLUMNS', () => {
+  it('cobre as quantidades de coluna que o contrato permite', () => {
+    for (const colunas of [2, 3, 4, 5]) expect(GRID_COLUMNS[colunas]).toBeTruthy();
+  });
+
+  it('toda variante começa no ponto de corte sm, para telefone ficar em coluna única', () => {
+    for (const classe of Object.values(GRID_COLUMNS)) expect(classe).toContain('sm:grid-cols-');
+  });
+});
+
+/* ══ Intro / RichText / SectionTitle ══════════════════════════════════ */
+
+describe('Intro', () => {
+  const secao = (patch = {}) => ({ type: 'intro', body: '<p>Texto de abertura</p>', ...patch }) as HomeSection;
+
+  it('renderiza o corpo como HTML — o campo vem do editor de texto rico', () => {
+    render(<Intro section={secao()} ctx={{ first: true, repo: {} as never }} />);
+    expect(screen.getByText('Texto de abertura')).toBeInTheDocument();
+  });
+
+  it('mostra o título só quando há um', () => {
+    render(<Intro section={secao({ title: 'Sobre o acervo' })} ctx={{ first: true, repo: {} as never }} />);
+    expect(screen.getByRole('heading', { name: 'Sobre o acervo' })).toBeInTheDocument();
+  });
+
+  it('sem título, não deixa cabeçalho vazio na página', () => {
+    const { container } = render(<Intro section={secao()} ctx={{ first: true, repo: {} as never }} />);
+    expect(container.querySelectorAll('h2')).toHaveLength(0);
+  });
+
+  it('corpo vazio não quebra a seção', () => {
+    expect(() =>
+      render(<Intro section={secao({ body: '' })} ctx={{ first: true, repo: {} as never }} />),
+    ).not.toThrow();
+  });
+
+  it('respeita o alinhamento declarado', () => {
+    const { container } = render(
+      <Intro section={secao({ align: 'center' })} ctx={{ first: true, repo: {} as never }} />,
+    );
+    expect(container.querySelector('.text-center')).toBeTruthy();
+  });
+});
+
+describe('RichText', () => {
+  it('renderiza o corpo com a tipografia de prosa do tema', () => {
+    const { container } = render(
+      <RichText
+        section={{ type: 'rich-text', body: '<p>Nota de contexto</p>' } as HomeSection}
+        ctx={{ first: false, repo: {} as never }}
+      />,
+    );
+    expect(screen.getByText('Nota de contexto')).toBeInTheDocument();
+    expect(container.querySelector('.prose-memo')).toBeTruthy();
+  });
+});
+
+describe('SectionTitle', () => {
+  const secao = (patch = {}) => ({ type: 'section-title', title: 'Audiovisual', ...patch }) as HomeSection;
+
+  it('abre o bloco temático com o título', () => {
+    render(<SectionTitle section={secao()} ctx={{ first: false, repo: {} as never }} />);
+    expect(screen.getByRole('heading', { name: 'Audiovisual' })).toBeInTheDocument();
+  });
+
+  it('mostra o subtítulo quando há', () => {
+    render(
+      <SectionTitle section={secao({ subtitle: 'Filmes e registros' })} ctx={{ first: false, repo: {} as never }} />,
+    );
+    expect(screen.getByText('Filmes e registros')).toBeInTheDocument();
+  });
+
+  it('sem subtítulo, não deixa parágrafo vazio', () => {
+    const { container } = render(<SectionTitle section={secao()} ctx={{ first: false, repo: {} as never }} />);
+    expect(container.querySelectorAll('p')).toHaveLength(0);
+  });
+});
+
+/* ══ Banner ═══════════════════════════════════════════════════════════ */
+
+describe('Banner', () => {
+  const imagem = { src: '/api/media/marca/campanha.png', alt: 'Campanha de 2026' };
+  const secao = (patch = {}) => ({ type: 'banner', image: imagem, ...patch }) as HomeSection;
+
+  it('exibe a arte com o texto alternativo da configuração', () => {
+    render(<Banner section={secao()} ctx={{ first: false, repo: {} as never }} />);
+    const img = screen.getByAltText('Campanha de 2026');
+    expect(img).toHaveAttribute('src', imagem.src);
+  });
+
+  it('não recorta a arte aprovada — altura automática, sem proporção fixa', () => {
+    render(<Banner section={secao()} ctx={{ first: false, repo: {} as never }} />);
+    expect(screen.getByAltText('Campanha de 2026').className).toContain('h-auto');
+  });
+
+  it('sem destino, a arte não vira link', () => {
+    const { container } = render(<Banner section={secao()} ctx={{ first: false, repo: {} as never }} />);
+    expect(container.querySelectorAll('a')).toHaveLength(0);
+  });
+
+  it('com destino interno, envolve em link sem abrir nova aba', () => {
+    render(<Banner section={secao({ href: '/c/campanhas' })} ctx={{ first: false, repo: {} as never }} />);
+    const link = screen.getByRole('link');
+    expect(link).toHaveAttribute('href', '/c/campanhas');
+    expect(link).not.toHaveAttribute('target');
+  });
+
+  it('destino externo abre em nova aba com rel de segurança', () => {
+    render(
+      <Banner
+        section={secao({ href: 'https://exemplo.org', external: true })}
+        ctx={{ first: false, repo: {} as never }}
+      />,
+    );
+    const link = screen.getByRole('link');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noreferrer');
+  });
+
+  it('repassa as dimensões declaradas, para o navegador reservar o espaço', () => {
+    render(
+      <Banner
+        section={secao({ image: { ...imagem, width: 1440, height: 400 } })}
+        ctx={{ first: false, repo: {} as never }}
+      />,
+    );
+    const img = screen.getByAltText('Campanha de 2026');
+    expect(img).toHaveAttribute('width', '1440');
+    expect(img).toHaveAttribute('height', '400');
+  });
+});
+
+/* ══ Hero ═════════════════════════════════════════════════════════════ */
+
+describe('Hero', () => {
+  const ctx = { first: true, repo: {} as never };
+  const secao = (patch = {}) => ({ type: 'hero', ...patch }) as HomeSection;
+
+  it('cai no nome e no tagline da instituição — a home nunca abre vazia', async () => {
+    await renderAsync(Hero({ section: secao(), ctx }));
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(FALLBACK_CONFIG.institution.name);
+    expect(screen.getByText(FALLBACK_CONFIG.institution.tagline)).toBeInTheDocument();
+  });
+
+  it('o texto da seção vence o da instituição', async () => {
+    await renderAsync(Hero({ section: secao({ title: 'Arquivo Público', subtitle: 'Memória do estado' }), ctx }));
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Arquivo Público');
+    expect(screen.getByText('Memória do estado')).toBeInTheDocument();
+  });
+
+  it('mostra a mantenedora acima do título', async () => {
+    await renderAsync(Hero({ section: secao(), ctx }));
+    expect(screen.getByText(FALLBACK_CONFIG.institution.organization)).toBeInTheDocument();
+  });
+
+  it('a estrutura vem da skin: full-bleed ocupa a tela', async () => {
+    tenant.getTenantSkin.mockResolvedValue(SKINS['museu-contemporaneo']);
+    const { container } = await renderAsync(Hero({ section: secao(), ctx }));
+    expect(container.querySelector('section')!.className).toContain('min-h-[60vh]');
+  });
+
+  it('a skin compacta cede espaço à busca', async () => {
+    tenant.getTenantSkin.mockResolvedValue(SKINS['arquivo-publico']);
+    const { container } = await renderAsync(Hero({ section: secao(), ctx }));
+    const classe = container.querySelector('section')!.className;
+    expect(classe).toContain('py-12');
+    expect(classe).not.toContain('min-h-[60vh]');
+  });
+
+  it('a imagem de fundo é decorativa — fica fora da árvore de acessibilidade', async () => {
+    const { container } = await renderAsync(
+      Hero({ section: secao({ image: { src: '/fundo.jpg', alt: '' } }), ctx }),
+    );
+    const img = container.querySelector('img')!;
+    expect(img).toHaveAttribute('alt', '');
+    expect(img).toHaveAttribute('aria-hidden');
+  });
+
+  it('com imagem de fundo, o texto vira branco sobre véu escuro', async () => {
+    await renderAsync(Hero({ section: secao({ image: { src: '/fundo.jpg', alt: '' } }), ctx }));
+    expect(screen.getByRole('heading', { level: 1 }).className).toContain('text-white');
+  });
+
+  it('sem imagem, não desenha véu nenhum', async () => {
+    const { container } = await renderAsync(Hero({ section: secao(), ctx }));
+    expect(container.querySelector('img')).toBeNull();
+  });
+
+  it('renderiza a chamada para ação quando declarada', async () => {
+    await renderAsync(
+      Hero({ section: secao({ cta: { label: 'Explorar o acervo', href: '/busca' } }), ctx }),
+    );
+    expect(screen.getByRole('link', { name: 'Explorar o acervo' })).toHaveAttribute('href', '/busca');
+  });
+
+  it('sem chamada declarada, não inventa botão', async () => {
+    const { container } = await renderAsync(Hero({ section: secao(), ctx }));
+    expect(container.querySelectorAll('a')).toHaveLength(0);
+  });
+
+  it('respeita a âncora declarada na seção', async () => {
+    const { container } = await renderAsync(Hero({ section: secao({ id: 'topo' }), ctx }));
+    expect(container.querySelector('section')).toHaveAttribute('id', 'topo');
+  });
+
+  it('alinhamento à esquerda vence o padrão centralizado da skin full-bleed', async () => {
+    tenant.getTenantSkin.mockResolvedValue(SKINS['museu-contemporaneo']);
+    const { container } = await renderAsync(Hero({ section: secao({ align: 'left' }), ctx }));
+    expect(container.querySelector('.container-memo')!.className).not.toContain('text-center');
+  });
+});

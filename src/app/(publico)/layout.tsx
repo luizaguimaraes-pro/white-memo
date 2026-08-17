@@ -5,15 +5,13 @@ import { SiteFooter } from '@/components/site-footer';
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      {/* Salto para o conteúdo — navegação por teclado e leitor de tela. */}
-      <a
-        href="#conteudo"
-        className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-3 focus:rounded-sm focus:bg-action focus:px-4 focus:py-2 focus:text-on-action"
-      >
-        Ir para o conteúdo
-      </a>
       <SiteHeader />
-      <main id="conteudo" className="flex-1">
+      {/*
+       * id="main-content" é o target do skip link (.a11y-skip-link em globals.css).
+       * tabIndex={-1} permite que o foco seja recebido programaticamente após
+       * troca de rota (useRouteChangeFocus) sem criar uma parada extra no Tab.
+       */}
+      <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
         {children}
       </main>
       <SiteFooter />
