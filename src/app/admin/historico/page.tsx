@@ -5,9 +5,18 @@ export const metadata = { title: 'Histórico de Alterações' };
 
 export default async function HistoryPage() {
   const entries = await prisma.auditLog.findMany({
+    where: {
+      OR: [
+        // 1. Usuários que NÃO são Visitantes (CONSULTA) ou ações do sistema
+        { user: { role: { not: 'CONSULTA' } } },
+        { userId: null },
+        // 2. Registro de criação de usuários (CADASTRO / USUARIO_CRIADO)
+        { action: { in: ['USUARIO_CRIADO', 'CADASTRO'] } },
+      ],
+    },
     orderBy: { createdAt: 'desc' },
     take: 200,
-    include: { user: { select: { name: true, email: true } } },
+    include: { user: { select: { name: true, email: true, role: true } } },
   });
 
   const serialized: SerializedAuditEntry[] = entries.map((entry) => ({
