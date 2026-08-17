@@ -10,7 +10,7 @@ import {
 import { toast } from "sonner";
 import { ROLE_MAP } from "@/lib/constants";
 
-type Role = "VISITOR" | "EDITOR" | "REVIEWER" | "APPROVER" | "ADMIN";
+type Role = "ADMIN" | "CURADOR" | "REVISOR" | "COLABORADOR" | "CONSULTA";
 
 type UserForm = {
   name: string;
@@ -19,10 +19,10 @@ type UserForm = {
 };
 
 const ROLES: { value: Role; description: string }[] = [
-  { value: "VISITOR", description: "Acesso somente leitura" },
-  { value: "EDITOR", description: "Upload e edição de conteúdo" },
-  { value: "REVIEWER", description: "Moderação e revisão" },
-  { value: "APPROVER", description: "Aprovação e publicação" },
+  { value: "CONSULTA", description: "Acesso somente leitura (Visitante)" },
+  { value: "COLABORADOR", description: "Upload e edição de conteúdo" },
+  { value: "REVISOR", description: "Moderação e revisão" },
+  { value: "CURADOR", description: "Aprovação e publicação" },
   { value: "ADMIN", description: "Acesso total ao sistema" },
 ];
 
@@ -31,7 +31,7 @@ export default function CreateUserPage() {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<UserForm>({ defaultValues: { role: "VISITOR" } });
+  } = useForm<UserForm>({ defaultValues: { role: "CONSULTA" } });
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
 

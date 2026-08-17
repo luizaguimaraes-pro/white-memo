@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions, getCurrentUser } from "@/lib/auth";
 import db from "@/lib/db";
-import { Role } from "@/generated/prisma";
+import { normalizeRole } from "@/lib/constants";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -28,9 +28,13 @@ export async function PATCH(req: Request, context: RouteContext) {
     const body = await req.json();
     const { name, email, role } = body;
 
-    // Validate role if provided
-    if (role && !Object.values(Role).includes(role as Role)) {
-      return NextResponse.json({ error: "Invalid role" }, { status: 400 });
+    let targetRole = undefined;
+    if (role) {
+      const normalized = normalizeRole(role);
+      if (!normalized) {
+        return NextResponse.json({ error: "Papel inválido" }, { status: 400 });
+      }
+      targetRole = normalized;
     }
 
     // If email is being changed, check uniqueness
@@ -51,7 +55,7 @@ export async function PATCH(req: Request, context: RouteContext) {
       data: {
         ...(name && { name }),
         ...(email && { email }),
-        ...(role && { role: role as Role }),
+        ...(targetRole && { role: targetRole }),
       },
     });
 

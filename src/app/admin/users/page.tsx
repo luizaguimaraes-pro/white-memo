@@ -12,7 +12,7 @@ import { ConfirmModal } from "@/components/admin/confirm-modal";
 import { ROLE_MAP } from "@/lib/constants";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
-type Role = "VISITOR" | "EDITOR" | "REVIEWER" | "APPROVER" | "ADMIN" | "CURADOR" | "COLABORADOR" | "CONSULTA";
+type Role = "ADMIN" | "CURADOR" | "REVISOR" | "COLABORADOR" | "CONSULTA" | "VISITOR" | "EDITOR" | "REVIEWER" | "APPROVER";
 
 interface User {
   id: string;
@@ -23,20 +23,21 @@ interface User {
 }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
-const ROLES: Role[] = ["ADMIN", "APPROVER", "REVIEWER", "EDITOR", "VISITOR"];
+const ROLES: Role[] = ["ADMIN", "CURADOR", "REVISOR", "COLABORADOR", "CONSULTA"];
 
 const ROLE_CONFIG: Record<
   string,
   { label: string; color: string; bg: string; icon: React.ReactNode }
 > = {
   ADMIN: { label: "Administrador", color: "text-red-700", bg: "bg-red-50 ring-red-200", icon: <Crown size={11} /> },
-  APPROVER: { label: "Aprovador", color: "text-violet-700", bg: "bg-violet-50 ring-violet-200", icon: <CheckCircle size={11} /> },
-  REVIEWER: { label: "Revisor", color: "text-blue-700", bg: "bg-blue-50 ring-blue-200", icon: <Eye size={11} /> },
-  EDITOR: { label: "Editor", color: "text-emerald-700", bg: "bg-emerald-50 ring-emerald-200", icon: <Pencil size={11} /> },
-  VISITOR: { label: "Visitante", color: "text-gray-600", bg: "bg-gray-100 ring-gray-200", icon: <Users size={11} /> },
   CURADOR: { label: "Curador", color: "text-violet-700", bg: "bg-violet-50 ring-violet-200", icon: <CheckCircle size={11} /> },
+  APPROVER: { label: "Curador", color: "text-violet-700", bg: "bg-violet-50 ring-violet-200", icon: <CheckCircle size={11} /> },
+  REVISOR: { label: "Revisor", color: "text-blue-700", bg: "bg-blue-50 ring-blue-200", icon: <Eye size={11} /> },
+  REVIEWER: { label: "Revisor", color: "text-blue-700", bg: "bg-blue-50 ring-blue-200", icon: <Eye size={11} /> },
   COLABORADOR: { label: "Colaborador", color: "text-emerald-700", bg: "bg-emerald-50 ring-emerald-200", icon: <Pencil size={11} /> },
+  EDITOR: { label: "Colaborador", color: "text-emerald-700", bg: "bg-emerald-50 ring-emerald-200", icon: <Pencil size={11} /> },
   CONSULTA: { label: "Consulta", color: "text-gray-600", bg: "bg-gray-100 ring-gray-200", icon: <Users size={11} /> },
+  VISITOR: { label: "Consulta", color: "text-gray-600", bg: "bg-gray-100 ring-gray-200", icon: <Users size={11} /> },
 };
 
 const METRIC_ROLES: {
@@ -46,10 +47,10 @@ const METRIC_ROLES: {
   color: string;
 }[] = [
   { key: "ADMIN", icon: <Crown size={18} />, label: "Admins", color: "text-action" },
-  { key: "APPROVER", icon: <CheckCircle size={18} />, label: "Aprovadores", color: "text-action" },
-  { key: "REVIEWER", icon: <Eye size={18} />, label: "Revisores", color: "text-action" },
-  { key: "EDITOR", icon: <Pencil size={18} />, label: "Editores", color: "text-action" },
-  { key: "VISITOR", icon: <Users size={18} />, label: "Visitantes", color: "text-ink-muted" },
+  { key: "CURADOR", icon: <CheckCircle size={18} />, label: "Curadores", color: "text-action" },
+  { key: "REVISOR", icon: <Eye size={18} />, label: "Revisores", color: "text-action" },
+  { key: "COLABORADOR", icon: <Pencil size={18} />, label: "Colaboradores", color: "text-action" },
+  { key: "CONSULTA", icon: <Users size={18} />, label: "Consulta", color: "text-ink-muted" },
 ];
 
 const PAGE_SIZE = 10;
@@ -143,7 +144,7 @@ interface EditModalProps {
 function EditModal({ user, onClose, onSaved }: EditModalProps) {
   const [name, setName] = useState(user?.name ?? "");
   const [email, setEmail] = useState(user?.email ?? "");
-  const [role, setRole] = useState<Role>(user?.role ?? "VISITOR");
+  const [role, setRole] = useState<Role>(user?.role ?? "CONSULTA");
   const [loading, setLoading] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
 
@@ -333,7 +334,7 @@ export default function UsersPage() {
   // Metrics per role
   const metrics = useMemo(() => {
     const counts: Record<string, number> = {
-      ADMIN: 0, APPROVER: 0, REVIEWER: 0, EDITOR: 0, VISITOR: 0,
+      ADMIN: 0, CURADOR: 0, APPROVER: 0, REVISOR: 0, REVIEWER: 0, COLABORADOR: 0, EDITOR: 0, CONSULTA: 0, VISITOR: 0,
     };
     for (const u of users) counts[u.role] = (counts[u.role] ?? 0) + 1;
     return counts;
