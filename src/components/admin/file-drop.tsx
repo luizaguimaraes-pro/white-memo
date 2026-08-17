@@ -295,7 +295,7 @@ function SortableFile({
       </div>
 
       {captionName && (
-        <div className="ml-9 pl-5">
+        <div className="pl-8 w-full min-w-0">
           <input
             type="text"
             name={captionName}
@@ -303,7 +303,7 @@ function SortableFile({
             onChange={(e) => onCaptionChange(e.target.value)}
             placeholder="Legenda (opcional) — ex.: verso da folha 3"
             aria-label={`Legenda de ${chosen.file.name}`}
-            className="w-full rounded-sm border border-line bg-page px-2.5 py-1.5 text-xs text-ink placeholder:text-ink-muted"
+            className="w-full rounded-sm border border-line bg-page px-2.5 py-1.5 text-xs text-ink placeholder:text-ink-muted focus:border-action focus:ring-1 focus:ring-action focus:outline-none"
             style={{ borderWidth: 'var(--t-border-width)' }}
           />
         </div>

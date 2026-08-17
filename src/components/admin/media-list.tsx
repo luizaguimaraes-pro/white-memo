@@ -248,15 +248,17 @@ function Row({
         arquivo do meio da lista sem depender da ordem — e o que evita o
         desalinhamento por índice que já pôs uma legenda no arquivo errado.
       */}
-      <input
-        type="text"
-        name={`${captionPrefix}${media.id}`}
-        defaultValue={media.caption ?? ''}
-        placeholder={captionPlaceholder}
-        aria-label={`Legenda de ${media.fileName}`}
-        className="ml-8 w-full rounded-sm border border-line bg-page px-2.5 py-1.5 text-xs text-ink placeholder:text-ink-muted"
-        style={{ borderWidth: 'var(--t-border-width)' }}
-      />
+      <div className="pl-8 w-full min-w-0">
+        <input
+          type="text"
+          name={`${captionPrefix}${media.id}`}
+          defaultValue={media.caption ?? ''}
+          placeholder={captionPlaceholder}
+          aria-label={`Legenda de ${media.fileName}`}
+          className="w-full rounded-sm border border-line bg-page px-2.5 py-1.5 text-xs text-ink placeholder:text-ink-muted focus:border-action focus:ring-1 focus:ring-action focus:outline-none"
+          style={{ borderWidth: 'var(--t-border-width)' }}
+        />
+      </div>
     </li>
   );
 }
