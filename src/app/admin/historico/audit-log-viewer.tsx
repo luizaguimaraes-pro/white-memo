@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useMemo, useRef, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
 import {
   ShieldCheck,
   Search,
@@ -31,6 +33,8 @@ import {
   ChevronDown,
   Sparkles,
   Code,
+  Filter,
+  RefreshCw,
 } from 'lucide-react';
 import {
   type PeriodFilter,
@@ -41,6 +45,7 @@ import {
   exportToPDF,
 } from './export-utils';
 import { FormattedDataView } from './formatted-data-view';
+import { rollbackAuditAction } from './actions';
 
 export interface SerializedAuditEntry {
   id: string;
@@ -260,11 +265,15 @@ function getInitials(name: string) {
 
 
 export function AuditLogViewer({ entries }: { entries: SerializedAuditEntry[] }) {
+  const router = useRouter();
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<'all' | 'home' | 'acervo' | 'pessoas' | 'usuarios' | 'sistema'>('all');
+  const [selectedUser, setSelectedUser] = useState<string>('all');
+  const [selectedOperation, setSelectedOperation] = useState<string>('all');
   const [period, setPeriod] = useState<PeriodFilter>('tudo');
   const [inspectingEntry, setInspectingEntry] = useState<SerializedAuditEntry | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
+  const [isRestoring, setIsRestoring] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -277,6 +286,16 @@ export function AuditLogViewer({ entries }: { entries: SerializedAuditEntry[] })
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  const uniqueUsers = useMemo(() => {
+    const userMap = new Map<string, { email: string; name: string }>();
+    entries.forEach((e) => {
+      if (e.user) {
+        userMap.set(e.user.email, { email: e.user.email, name: e.user.name });
+      }
+    });
+    return Array.from(userMap.values());
+  }, [entries]);
+
   const periodEntries = useMemo(() => {
     return filterEntriesByPeriod(entries, period);
   }, [entries, period]);
@@ -284,8 +303,33 @@ export function AuditLogViewer({ entries }: { entries: SerializedAuditEntry[] })
   const filteredEntries = useMemo(() => {
     return periodEntries.filter((entry) => {
       const meta = ACTION_CONFIG[entry.action];
+
       if (selectedCategory !== 'all' && meta?.category !== selectedCategory) {
         return false;
+      }
+
+      if (selectedUser !== 'all') {
+        if (selectedUser === 'sistema') {
+          if (entry.user) return false;
+        } else {
+          if (entry.user?.email !== selectedUser) return false;
+        }
+      }
+
+      if (selectedOperation !== 'all') {
+        const act = entry.action.toUpperCase();
+        if (selectedOperation === 'create' && !act.includes('CRIAD') && !act.includes('CADASTRO') && !act.includes('ENVIAD')) {
+          return false;
+        }
+        if (selectedOperation === 'update' && !act.includes('ATUALIZAD') && !act.includes('EDITAD') && !act.includes('ALTERAD') && !act.includes('RESTAURAD')) {
+          return false;
+        }
+        if (selectedOperation === 'delete' && !act.includes('REMOVID') && !act.includes('EXCLUID') && !act.includes('DELETAD')) {
+          return false;
+        }
+        if (selectedOperation === 'auth' && !act.includes('LOGIN') && !act.includes('SAIDA') && !act.includes('ENTRAR')) {
+          return false;
+        }
       }
 
       if (!search.trim()) return true;
@@ -305,7 +349,44 @@ export function AuditLogViewer({ entries }: { entries: SerializedAuditEntry[] })
         entityId.includes(term)
       );
     });
-  }, [periodEntries, search, selectedCategory]);
+  }, [periodEntries, search, selectedCategory, selectedUser, selectedOperation]);
+
+  const hasActiveFilters =
+    search.trim() !== '' ||
+    selectedCategory !== 'all' ||
+    selectedUser !== 'all' ||
+    selectedOperation !== 'all' ||
+    period !== 'tudo';
+
+  const clearFilters = () => {
+    setSearch('');
+    setSelectedCategory('all');
+    setSelectedUser('all');
+    setSelectedOperation('all');
+    setPeriod('tudo');
+  };
+
+  const handleRollback = async () => {
+    if (!inspectingEntry) return;
+    const confirmed = window.confirm(
+      `Tem certeza que deseja restaurar a configuração '${inspectingEntry.entityId}' para o estado anterior registrado?`
+    );
+    if (!confirmed) return;
+
+    setIsRestoring(true);
+    const toastId = toast.loading('Restaurando versão do sistema...');
+    try {
+      const res = await rollbackAuditAction(inspectingEntry.id);
+      toast.success(res.message, { id: toastId });
+      setInspectingEntry(null);
+      router.refresh();
+    } catch (err) {
+      console.error(err);
+      toast.error(err instanceof Error ? err.message : 'Falha ao restaurar a versão', { id: toastId });
+    } finally {
+      setIsRestoring(false);
+    }
+  };
 
   const stats = useMemo(() => {
     const today = new Date().toDateString();
@@ -483,6 +564,54 @@ export function AuditLogViewer({ entries }: { entries: SerializedAuditEntry[] })
             </button>
           ))}
         </div>
+      </div>
+
+      {/* Barra de Filtros Combinados Avançados */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line-subtle bg-surface p-3 shadow-xs">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-ink-2 mr-1">
+            <Filter size={15} className="text-action" />
+            <span>Filtros Avançados:</span>
+          </div>
+
+          {/* Filtro por Autor */}
+          <select
+            value={selectedUser}
+            onChange={(e) => setSelectedUser(e.target.value)}
+            className="rounded-pill border border-line-subtle bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 focus:border-action focus:outline-none shadow-2xs cursor-pointer"
+          >
+            <option value="all">Todos os Autores</option>
+            <option value="sistema">Sistema (Automático)</option>
+            {uniqueUsers.map((u) => (
+              <option key={u.email} value={u.email}>
+                {u.name}
+              </option>
+            ))}
+          </select>
+
+          {/* Filtro por Operação */}
+          <select
+            value={selectedOperation}
+            onChange={(e) => setSelectedOperation(e.target.value)}
+            className="rounded-pill border border-line-subtle bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 focus:border-action focus:outline-none shadow-2xs cursor-pointer"
+          >
+            <option value="all">Todas as Operações</option>
+            <option value="create">Criação / Adições</option>
+            <option value="update">Edição / Alterações</option>
+            <option value="delete">Exclusão / Remoções</option>
+            <option value="auth">Autenticação / Login</option>
+          </select>
+        </div>
+
+        {hasActiveFilters && (
+          <button
+            onClick={clearFilters}
+            className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 hover:text-rose-700 cursor-pointer transition-colors"
+          >
+            <RefreshCw size={13} />
+            <span>Limpar Filtros</span>
+          </button>
+        )}
       </div>
 
       {/* Lista de Registros do Histórico */}
@@ -686,8 +815,22 @@ export function AuditLogViewer({ entries }: { entries: SerializedAuditEntry[] })
               </div>
             </div>
 
-            {/* Rodapé Modal */}
-            <div className="border-t border-slate-200 bg-slate-50 px-6 py-4 text-right">
+            {/* Rodapé Modal com Ação de Rollback */}
+            <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-6 py-4">
+              <div>
+                {inspectingEntry.entity === 'SystemSetting' && Boolean(inspectingEntry.before) && (
+                  <button
+                    disabled={isRestoring}
+                    onClick={handleRollback}
+                    className="inline-flex items-center gap-2 rounded-pill bg-amber-500 px-5 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-amber-600 transition-colors cursor-pointer disabled:opacity-50"
+                    title="Restaurar a configuração para o estado anterior registrado"
+                  >
+                    <RotateCcw size={15} className={isRestoring ? 'animate-spin' : ''} />
+                    <span>{isRestoring ? 'Restaurando Versão...' : 'Restaurar esta Versão (Rollback)'}</span>
+                  </button>
+                )}
+              </div>
+
               <button
                 onClick={() => setInspectingEntry(null)}
                 className="rounded-pill bg-action px-8 py-2.5 text-xs font-bold text-on-action shadow-xs hover:bg-action-hover cursor-pointer"
