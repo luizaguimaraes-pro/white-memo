@@ -1,12 +1,32 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import type { MediaType } from '@/generated/prisma';
 import { getTenantSkin, getTenantVocabulary } from '@/lib/brand/tenant';
-import { getCollection } from '@/lib/queries';
-import { Breadcrumbs, EmptyState, Eyebrow, ItemCard } from '@/components/acervo';
+import { getCollectionWithPaginatedItems } from '@/lib/queries';
+import { Breadcrumbs, EmptyState, Eyebrow, ItemCard, Pagination } from '@/components/acervo';
 import { formatItemDate } from '@/lib/acervo';
+import { CollectionSearchInput } from './collection-search';
 
-type Props = { params: Promise<{ slug: string }> };
+const TYPES: Array<{ value: MediaType; label: string }> = [
+  { value: 'IMAGEM', label: 'Imagens' },
+  { value: 'DOCUMENTO', label: 'Documentos' },
+  { value: 'VIDEO', label: 'Vídeos' },
+  { value: 'AUDIO', label: 'Áudios' },
+];
+
+const SORTS: Array<{ value: 'padrao' | 'recentes' | 'antigos' | 'titulo'; label: string }> = [
+  { value: 'padrao', label: 'Ordem original' },
+  { value: 'recentes', label: 'Mais recentes' },
+  { value: 'antigos', label: 'Mais antigos' },
+  { value: 'titulo', label: 'Título (A–Z)' },
+];
+
+type Props = {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ q?: string; tipo?: string; ordem?: string; pagina?: string }>;
+};
 
 /** Iniciais para quando a personalidade não tem retrato cadastrado. */
 function initials(name: string): string {
@@ -18,24 +38,65 @@ function initials(name: string): string {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const collection = await getCollection(slug);
-  if (!collection) return {};
+  const result = await getCollectionWithPaginatedItems(slug, { perPage: 1 });
+  if (!result) return {};
   return {
-    title: collection.title,
-    description: collection.description ?? undefined,
+    title: result.collection.title,
+    description: result.collection.description ?? undefined,
   };
 }
 
-export default async function CollectionPage({ params }: Props) {
+export default async function CollectionPage({ params, searchParams }: Props) {
   const skin = await getTenantSkin();
   const vocabulary = await getTenantVocabulary();
   const { slug } = await params;
-  const collection = await getCollection(slug);
-  if (!collection) notFound();
+  const sParams = await searchParams;
 
-  // A skin decide se o acervo é vitrine (grade) ou instrumento de pesquisa
-  // (lista densa). É a diferença entre um museu e um arquivo público.
+  const query = sParams.q ?? '';
+  const type = TYPES.find((entry) => entry.value === sParams.tipo)?.value ?? null;
+  const sort = SORTS.find((entry) => entry.value === sParams.ordem)?.value ?? 'padrao';
+  const page = Math.max(1, Number(sParams.pagina) || 1);
+  const perPage = 24;
+
+  const result = await getCollectionWithPaginatedItems(slug, {
+    query,
+    type,
+    sort,
+    page,
+    perPage,
+  });
+
+  if (!result) notFound();
+
+  const { collection, items, total, pages, typeCounts } = result;
+
+  // A skin decide se o acervo é vitrine (grade) ou instrumento de pesquisa (lista densa).
   const layout = skin.layout.itemDisplay === 'list' ? 'list' : 'grid';
+
+  const totalAllTypes = Object.values(typeCounts).reduce((acc, curr) => acc + curr, 0);
+
+  const buildHref = (next: Record<string, string | null | number>) => {
+    const search = new URLSearchParams();
+    const merged: Record<string, string | null> = {
+      q: query || null,
+      tipo: type,
+      ordem: sort === 'padrao' ? null : sort,
+      pagina: page > 1 ? String(page) : null,
+      ...Object.fromEntries(
+        Object.entries(next).map(([k, v]) => [k, v === null || v === undefined ? null : String(v)])
+      ),
+    };
+
+    for (const [key, value] of Object.entries(merged)) {
+      if (value && !(key === 'ordem' && value === 'padrao') && !(key === 'pagina' && value === '1')) {
+        search.set(key, value);
+      }
+    }
+    const queryString = search.toString();
+    return queryString ? `/c/${slug}?${queryString}` : `/c/${slug}`;
+  };
+
+  const hasFilters = Boolean(query || type || sort !== 'padrao');
 
   return (
     <div className="container-memo py-12">
@@ -69,27 +130,27 @@ export default async function CollectionPage({ params }: Props) {
                   href={`/p/${person.slug}`}
                   className="flex items-center gap-3 rounded-pill border border-line-subtle bg-raised py-1.5 pr-4 pl-1.5 transition-colors hover:border-line hover:bg-surface-2-hover"
                 >
-                {person.coverUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={person.coverUrl}
-                    alt=""
-                    className="size-8 shrink-0 rounded-full object-cover"
-                  />
-                ) : (
-                  <span
-                    aria-hidden
-                    className="grid size-8 shrink-0 place-items-center rounded-full bg-sunken text-[11px] font-bold text-ink-muted"
-                  >
-                    {initials(person.name)}
-                  </span>
-                )}
-                <span className="min-w-0">
-                  <span className="block text-sm font-medium text-ink">{person.name}</span>
-                  {person.role && (
-                    <span className="block text-xs text-ink-muted">{person.role}</span>
+                  {person.coverUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={person.coverUrl}
+                      alt=""
+                      className="size-8 shrink-0 rounded-full object-cover"
+                    />
+                  ) : (
+                    <span
+                      aria-hidden="true"
+                      className="grid size-8 shrink-0 place-items-center rounded-full bg-sunken text-[11px] font-bold text-ink-muted"
+                    >
+                      {initials(person.name)}
+                    </span>
                   )}
-                </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-medium text-ink">{person.name}</span>
+                    {person.role && (
+                      <span className="block text-xs text-ink-muted">{person.role}</span>
+                    )}
+                  </span>
                 </Link>
               </li>
             ))}
@@ -97,17 +158,88 @@ export default async function CollectionPage({ params }: Props) {
         </section>
       )}
 
-      <div className="mb-6 flex items-center justify-between border-b border-line-subtle pb-3">
-        <h2 className="text-xs font-bold tracking-widest text-ink-muted uppercase">
-          {collection.items.length} {collection.items.length === 1 ? 'item disponível' : 'itens disponíveis'}
-        </h2>
-      </div>
+      {/* Barra de Filtros e Busca da Coleção */}
+      <section aria-label="Filtros da coleção" className="mb-8 flex flex-col gap-5 border-b border-line-subtle pb-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <Suspense fallback={null}>
+            <CollectionSearchInput defaultValue={query} />
+          </Suspense>
 
-      {collection.items.length === 0 ? (
-        <EmptyState title="Esta coleção ainda não tem itens publicados" />
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-bold tracking-widest text-ink-muted uppercase">
+              {total === 0
+                ? '0 itens'
+                : total === 1
+                  ? '1 item'
+                  : `Exibindo ${(page - 1) * perPage + 1}–${Math.min(page * perPage, total)} de ${total} itens`}
+            </span>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          {/* Filtro por Tipo de Mídia */}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-bold tracking-widest text-ink-muted uppercase mr-1">Tipo:</span>
+            <FilterChip href={buildHref({ tipo: null, pagina: '1' })} active={!type}>
+              Todos
+              <span className="ml-1.5 opacity-60">({totalAllTypes})</span>
+            </FilterChip>
+            {TYPES.map((entry) => {
+              const count = typeCounts[entry.value] ?? 0;
+              return (
+                <FilterChip
+                  key={entry.value}
+                  href={buildHref({ tipo: entry.value, pagina: '1' })}
+                  active={type === entry.value}
+                >
+                  {entry.label}
+                  <span className="ml-1.5 opacity-60">({count})</span>
+                </FilterChip>
+              );
+            })}
+          </div>
+
+          {/* Filtro de Ordenação */}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-bold tracking-widest text-ink-muted uppercase mr-1">Ordem:</span>
+            {SORTS.map((entry) => (
+              <FilterChip
+                key={entry.value}
+                href={buildHref({ ordem: entry.value === 'padrao' ? null : entry.value, pagina: '1' })}
+                active={sort === entry.value}
+              >
+                {entry.label}
+              </FilterChip>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Listagem de Itens */}
+      {items.length === 0 ? (
+        <div className="py-8">
+          <EmptyState
+            title={hasFilters ? 'Nenhum item encontrado com os filtros atuais' : 'Esta coleção ainda não tem itens publicados'}
+            description={
+              hasFilters
+                ? 'Tente remover os filtros ou buscar por outro termo nesta coleção.'
+                : 'Os itens aparecerão aqui após a aprovação da curadoria.'
+            }
+          />
+          {hasFilters && (
+            <div className="mt-4 flex justify-center">
+              <Link
+                href={`/c/${slug}`}
+                className="inline-flex items-center rounded-pill border border-line bg-raised px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-2-hover"
+              >
+                Limpar todos os filtros
+              </Link>
+            </div>
+          )}
+        </div>
       ) : layout === 'list' ? (
-        <div>
-          {collection.items.map(({ item }) => (
+        <div className="divide-y divide-line-subtle">
+          {items.map(({ item }) => (
             <ItemCard
               key={item.id}
               layout="list"
@@ -122,7 +254,7 @@ export default async function CollectionPage({ params }: Props) {
         </div>
       ) : (
         <div className="grid gap-gutter sm:grid-cols-2 lg:grid-cols-4">
-          {collection.items.map(({ item }) => (
+          {items.map(({ item }) => (
             <ItemCard
               key={item.id}
               slug={item.slug}
@@ -135,6 +267,39 @@ export default async function CollectionPage({ params }: Props) {
           ))}
         </div>
       )}
+
+      {/* Paginação Inteligente */}
+      {pages > 1 && (
+        <Pagination
+          page={page}
+          pages={pages}
+          buildHref={(num) => buildHref({ pagina: String(num) })}
+          ariaLabel={`Paginação da coleção ${collection.title}`}
+        />
+      )}
     </div>
+  );
+}
+
+function FilterChip({
+  href,
+  active,
+  children,
+}: {
+  href: string;
+  active: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <Link
+      href={href}
+      className={`inline-flex items-center rounded-pill px-3 py-1 text-xs sm:text-sm font-medium transition-colors ${
+        active
+          ? 'bg-action text-on-action font-semibold shadow-sm'
+          : 'border border-line-subtle bg-raised text-ink-2 hover:border-line hover:bg-surface-2-hover'
+      }`}
+    >
+      {children}
+    </Link>
   );
 }

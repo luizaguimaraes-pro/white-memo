@@ -120,6 +120,109 @@ export async function getCollection(slug: string) {
   });
 }
 
+export interface CollectionSearchOptions {
+  query?: string;
+  type?: MediaType | null;
+  sort?: 'padrao' | 'recentes' | 'antigos' | 'titulo';
+  page?: number;
+  perPage?: number;
+}
+
+/**
+ * Consulta de coleção com paginação, filtros de tipo e busca textual por item.
+ *
+ * Utilizado para coleções com dezenas ou centenas de registros fotográficos/documentais,
+ * otimizando I/O de banco e tempo de renderização do DOM.
+ */
+export async function getCollectionWithPaginatedItems(
+  slug: string,
+  options: CollectionSearchOptions = {}
+) {
+  const { query, type = null, sort = 'padrao', page = 1, perPage = 24 } = options;
+  const term = query?.trim() ?? '';
+  const offset = Math.max(0, (page - 1) * perPage);
+
+  const collection = await prisma.collection.findUnique({
+    where: { slug },
+    include: {
+      group: true,
+      people: {
+        where: { person: PUBLICADO },
+        orderBy: { person: { name: 'asc' } },
+        include: { person: { select: { slug: true, name: true, role: true, coverUrl: true } } },
+      },
+    },
+  });
+
+  if (!collection) return null;
+
+  const itemWhere: Prisma.ItemWhereInput = {
+    ...PUBLICADO,
+    ...(type ? { type } : {}),
+    ...(term
+      ? {
+          OR: [
+            { title: { contains: term, mode: 'insensitive' } },
+            { description: { contains: term, mode: 'insensitive' } },
+          ],
+        }
+      : {}),
+  };
+
+  const whereCondition: Prisma.CollectionOnItemWhereInput = {
+    collectionId: collection.id,
+    item: itemWhere,
+  };
+
+  const orderByCondition: Prisma.CollectionOnItemOrderByWithRelationInput[] =
+    sort === 'recentes'
+      ? [{ item: { dateStart: 'desc' } }, { position: 'asc' }]
+      : sort === 'antigos'
+        ? [{ item: { dateStart: 'asc' } }, { position: 'asc' }]
+        : sort === 'titulo'
+          ? [{ item: { title: 'asc' } }]
+          : [{ position: 'asc' }, { item: { dateStart: 'desc' } }];
+
+  const [items, total, countsByType] = await Promise.all([
+    prisma.collectionOnItem.findMany({
+      where: whereCondition,
+      orderBy: orderByCondition,
+      skip: offset,
+      take: perPage,
+      include: {
+        item: {
+          include: {
+            files: { orderBy: { position: 'asc' }, take: 1 },
+          },
+        },
+      },
+    }),
+    prisma.collectionOnItem.count({ where: whereCondition }),
+    prisma.item.groupBy({
+      by: ['type'],
+      where: {
+        ...PUBLICADO,
+        collections: { some: { collectionId: collection.id } },
+      },
+      _count: true,
+    }),
+  ]);
+
+  const typeCounts = Object.fromEntries(
+    countsByType.map((c) => [c.type, typeof c._count === 'number' ? c._count : (c._count as { _all?: number })?._all ?? 0])
+  ) as Record<MediaType, number>;
+
+  return {
+    collection,
+    items,
+    total,
+    page,
+    perPage,
+    pages: Math.max(1, Math.ceil(total / perPage)),
+    typeCounts,
+  };
+}
+
 /**
  * Verbete público de uma personalidade.
  *

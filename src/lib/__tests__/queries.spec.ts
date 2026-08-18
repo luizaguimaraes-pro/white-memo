@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const db = vi.hoisted(() => ({
   prisma: {
     collection: { findMany: vi.fn(), findUnique: vi.fn() },
+    collectionOnItem: { findMany: vi.fn(), count: vi.fn() },
     person: { findMany: vi.fn(), findUnique: vi.fn() },
     group: { findUnique: vi.fn() },
     item: { findMany: vi.fn(), findUnique: vi.fn(), count: vi.fn(), groupBy: vi.fn() },
@@ -21,6 +22,7 @@ import {
   getCollectionsOfGroup,
   getGroupCollectionsWithItems,
   getCollection,
+  getCollectionWithPaginatedItems,
   getPerson,
   getItem,
   getRecentItems,
@@ -139,6 +141,38 @@ describe('grupo e coleção', () => {
     >;
     expect(include.people.where).toEqual({ person: { status: 'PUBLICADO' } });
     expect(include.items.where).toEqual({ item: { status: 'PUBLICADO' } });
+  });
+
+  it('getCollectionWithPaginatedItems filtra por tipo, busca textual e aplica paginação correta', async () => {
+    const mockCollection = { id: 'col-1', slug: 'campanhas', title: 'Campanhas' };
+    db.prisma.collection.findUnique.mockResolvedValue(mockCollection);
+    db.prisma.collectionOnItem.findMany.mockResolvedValue([]);
+    db.prisma.collectionOnItem.count.mockResolvedValue(45);
+    db.prisma.item.groupBy.mockResolvedValue([
+      { type: 'IMAGEM', _count: 40 },
+      { type: 'DOCUMENTO', _count: 5 },
+    ]);
+
+    const result = await getCollectionWithPaginatedItems('campanhas', {
+      query: 'foto histórica',
+      type: 'IMAGEM',
+      sort: 'recentes',
+      page: 2,
+      perPage: 20,
+    });
+
+    expect(result).not.toBeNull();
+    expect(result?.total).toBe(45);
+    expect(result?.pages).toBe(3);
+    expect(result?.typeCounts).toEqual({ IMAGEM: 40, DOCUMENTO: 5 });
+
+    const findArgs = ultimoArgumento(db.prisma.collectionOnItem.findMany);
+    expect(findArgs.skip).toBe(20);
+    expect(findArgs.take).toBe(20);
+    expect(findArgs.where.collectionId).toBe('col-1');
+    expect(findArgs.where.item.type).toBe('IMAGEM');
+    expect(findArgs.where.item.status).toBe('PUBLICADO');
+    expect(findArgs.orderBy).toEqual([{ item: { dateStart: 'desc' } }, { position: 'asc' }]);
   });
 
   it('o verbete da pessoa mostra a coleção dela — aqui a regra de vitrine não vale', async () => {
