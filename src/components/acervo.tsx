@@ -68,6 +68,8 @@ export function SectionHeading({
   );
 }
 
+import { parseMediaFraming } from '@/lib/media/framing';
+
 interface CardMedia {
   coverUrl?: string | null;
   title: string;
@@ -75,7 +77,8 @@ interface CardMedia {
 }
 
 async function Cover({ coverUrl, title, type = 'IMAGEM' }: CardMedia) {
-  const src = await coverFor(coverUrl, title, type);
+  const { cleanUrl, style: framingStyle } = parseMediaFraming(coverUrl);
+  const src = await coverFor(cleanUrl || coverUrl, title, type);
   return (
     <div className="relative aspect-[4/3] overflow-hidden bg-sunken">
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -83,8 +86,8 @@ async function Cover({ coverUrl, title, type = 'IMAGEM' }: CardMedia) {
         src={src}
         alt=""
         loading="lazy"
-        style={MOTION}
-        className="size-full object-cover transition-transform ease-out group-hover:scale-[1.04]"
+        style={{ ...MOTION, ...framingStyle }}
+        className="size-full transition-transform ease-out group-hover:scale-[1.04]"
       />
       {/* Fio interno: separa a capa do corpo do cartão quando a arte gerada
           termina em tom claro, sem precisar de borda dura. */}

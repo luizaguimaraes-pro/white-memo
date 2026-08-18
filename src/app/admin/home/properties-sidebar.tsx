@@ -1,7 +1,7 @@
 'use client';
 
 import type { ComponentType } from 'react';
-import { X } from 'lucide-react';
+import { X, SlidersHorizontal } from 'lucide-react';
 import type { HomeSection } from '@/lib/brand/contract';
 import { HOME_BLOCKS } from './blocks/registry';
 
@@ -23,6 +23,7 @@ export function PropertiesSidebar({
   onClose: () => void;
 }) {
   const block = HOME_BLOCKS[section.type];
+  const Icon = block?.icon ?? SlidersHorizontal;
 
   /*
     Conversão pontual, no único lugar que despacha para o bloco.
@@ -36,24 +37,33 @@ export function PropertiesSidebar({
     | undefined;
 
   return (
-    <div className="z-50 flex h-full w-80 shrink-0 flex-col border-l border-line-subtle bg-surface shadow-[-4px_0_15px_-3px_rgba(0,0,0,0.05)]">
-      <div className="flex items-center justify-between border-b border-line-subtle bg-surface-2 px-4 py-3">
-        <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
-          Propriedades
-          <span className="rounded-full bg-line-subtle px-2 py-0.5 text-[10px] text-ink-2">
-            {block?.label ?? section.type}
-          </span>
-        </h2>
+    <div className="z-50 flex h-full w-88 md:w-96 shrink-0 flex-col border-l border-line-subtle bg-surface shadow-2xl transition-all">
+      {/* Cabeçalho do Painel */}
+      <div className="flex items-center justify-between border-b border-line-subtle bg-surface-2 px-4 py-3.5">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-action/10 text-action">
+            <Icon size={16} />
+          </div>
+          <div className="min-w-0">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-ink truncate">
+              Propriedades do Bloco
+            </h2>
+            <span className="block text-[11px] font-medium text-ink-muted truncate">
+              {block?.label ?? section.type}
+            </span>
+          </div>
+        </div>
         <button
           onClick={onClose}
           aria-label="Fechar propriedades"
-          className="rounded-md p-1 text-ink-muted transition-colors hover:bg-line-subtle hover:text-ink"
+          className="rounded-lg p-1.5 text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink cursor-pointer"
         >
           <X size={16} />
         </button>
       </div>
 
-      <div className="flex flex-1 flex-col gap-5 overflow-y-auto p-4">
+      {/* Conteúdo dos Campos */}
+      <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4 scrollbar-thin">
         {Editor ? (
           <Editor
             section={section}
@@ -63,10 +73,11 @@ export function PropertiesSidebar({
             onChange={(patch) => onChange({ ...section, ...patch } as SectionWithUid)}
           />
         ) : (
-          <p className="text-sm text-ink-muted">
-            O bloco “{section.type}” não tem formulário neste editor. Ele pode ser reordenado e
-            removido, mas seus campos vivem no arquivo do cliente.
-          </p>
+          <div className="rounded-xl border border-line-subtle bg-surface-2 p-4 text-center">
+            <p className="text-xs text-ink-muted">
+              O bloco “{section.type}” não possui campos configuráveis neste painel.
+            </p>
+          </div>
         )}
       </div>
     </div>

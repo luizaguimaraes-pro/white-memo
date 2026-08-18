@@ -1,0 +1,114 @@
+import { describe, it, expect } from 'vitest';
+import { itemFormSchema } from '../item';
+
+describe('itemFormSchema (Zod Validation)', () => {
+  it('valida com sucesso um item com campos obrigatórios preenchidos', () => {
+    const validData = {
+      title: 'Ata de Inauguração',
+      type: 'DOCUMENTO',
+      status: 'RASCUNHO',
+      description: 'Documento histórico oficial.',
+    };
+
+    const result = itemFormSchema.safeParse(validData);
+    expect(result.success).toBe(true);
+  });
+
+  it('rejeita título vazio ou contendo apenas espaços', () => {
+    const invalidData = {
+      title: '   ',
+      type: 'DOCUMENTO',
+      status: 'RASCUNHO',
+    };
+
+    const result = itemFormSchema.safeParse(invalidData);
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues[0].message).toBe('O título é obrigatório.');
+    }
+  });
+
+  it('rejeita tipo ou situação inválidos', () => {
+    const invalidData = {
+      title: 'Item Válido',
+      type: 'TIPO_INEXISTENTE',
+      status: 'STATUS_INVALIDO',
+    };
+
+    const result = itemFormSchema.safeParse(invalidData);
+    expect(result.success).toBe(false);
+  });
+
+  it('rejeita slug com caracteres especiais ou maiúsculas', () => {
+    const invalidData = {
+      title: 'Item Teste',
+      slug: 'Slug Invalido Com Espacos!',
+      type: 'DOCUMENTO',
+      status: 'RASCUNHO',
+    };
+
+    const result = itemFormSchema.safeParse(invalidData);
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues[0].message).toContain('Slug inválido');
+    }
+  });
+
+  it('valida links válidos do YouTube e Vimeo e rejeita domínios arbitrários', () => {
+    const validYoutube = {
+      title: 'Vídeo Histórico',
+      type: 'VIDEO',
+      status: 'RASCUNHO',
+      embedUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    };
+    expect(itemFormSchema.safeParse(validYoutube).success).toBe(true);
+
+    const invalidEmbed = {
+      title: 'Vídeo Estranho',
+      type: 'VIDEO',
+      status: 'RASCUNHO',
+      embedUrl: 'https://malicious-site.com/exploit',
+    };
+    const result = itemFormSchema.safeParse(invalidEmbed);
+    expect(result.success).toBe(false);
+  });
+
+  it('valida período exigindo ano inicial e garantindo ano final >= ano inicial', () => {
+    const semInicio = {
+      title: 'Fotos da Década de 50',
+      type: 'IMAGEM',
+      status: 'RASCUNHO',
+      datePrecision: 'PERIODO',
+      dateYearEnd: '1959',
+    };
+    const res1 = itemFormSchema.safeParse(semInicio);
+    expect(res1.success).toBe(false);
+    if (!res1.success) {
+      expect(res1.error.issues[0].message).toBe('Informe o ano inicial do período.');
+    }
+
+    const fimMenorQueInicio = {
+      title: 'Fotos da Década de 50',
+      type: 'IMAGEM',
+      status: 'RASCUNHO',
+      datePrecision: 'PERIODO',
+      dateYearStart: '1960',
+      dateYearEnd: '1950',
+    };
+    const res2 = itemFormSchema.safeParse(fimMenorQueInicio);
+    expect(res2.success).toBe(false);
+    if (!res2.success) {
+      expect(res2.error.issues[0].message).toBe('O ano final não pode ser anterior ao ano inicial.');
+    }
+
+    const periodoValido = {
+      title: 'Fotos da Década de 50',
+      type: 'IMAGEM',
+      status: 'RASCUNHO',
+      datePrecision: 'PERIODO',
+      dateYearStart: '1950',
+      dateYearEnd: '1959',
+    };
+    expect(itemFormSchema.safeParse(periodoValido).success).toBe(true);
+  });
+});

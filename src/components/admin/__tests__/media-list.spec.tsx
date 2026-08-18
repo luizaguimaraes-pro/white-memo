@@ -1,0 +1,161 @@
+// @vitest-environment jsdom
+import React from 'react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import { MediaList, type StoredMedia } from '../media-list';
+
+vi.mock('@/hooks/use-body-scroll-lock', () => ({
+  useBodyScrollLock: () => {},
+  lockBodyScroll: () => {},
+  unlockBodyScroll: () => {},
+}));
+
+describe('MediaList Component', () => {
+  beforeEach(() => {
+    // Mock global URL.createObjectURL
+    if (!global.URL.createObjectURL) {
+      global.URL.createObjectURL = vi.fn(() => 'blob:mock-url');
+    }
+  });
+
+  const mockItems: StoredMedia[] = [
+    {
+      id: 'media-1',
+      url: '/api/media/acervos/foto1.jpg',
+      thumbnailUrl: '/api/media/acervos/thumbs/foto1.webp',
+      fileName: 'foto1.jpg',
+      originalName: 'foto1.jpg',
+      mimeType: 'image/jpeg',
+      sizeBytes: 102400,
+      checksum: 'abc123sha',
+      caption: 'Primeira página',
+    },
+    {
+      id: 'media-2',
+      url: '/api/media/acervos/doc.pdf',
+      thumbnailUrl: null,
+      fileName: 'decreto.pdf',
+      originalName: 'decreto.pdf',
+      mimeType: 'application/pdf',
+      sizeBytes: 2048000,
+      checksum: 'def456sha',
+      caption: 'Decreto assinado',
+    },
+  ];
+
+  it('renderiza o resumo de arquivos e métricas no topo', () => {
+    render(
+      <MediaList
+        items={mockItems}
+        orderName="ordem"
+        captionPrefix="legenda:"
+        removeName="remover"
+      />
+    );
+
+    expect(screen.getByText(/2 arquivos/i)).toBeInTheDocument();
+    expect(screen.getByText(/1 foto/i)).toBeInTheDocument();
+    expect(screen.getByText(/1 doc\(s\)/i)).toBeInTheDocument();
+  });
+
+  it('permite alternar entre os modos Grade e Lista', () => {
+    render(
+      <MediaList
+        items={mockItems}
+        orderName="ordem"
+        captionPrefix="legenda:"
+        removeName="remover"
+      />
+    );
+
+    const btnLista = screen.getByRole('button', { name: /Lista/i });
+    const btnGrade = screen.getByRole('button', { name: /Grade/i });
+
+    expect(btnGrade).toBeInTheDocument();
+    expect(btnLista).toBeInTheDocument();
+
+    // Clica para alternar para Lista
+    fireEvent.click(btnLista);
+    expect(screen.getByText('#1')).toBeInTheDocument();
+    expect(screen.getByText('#2')).toBeInTheDocument();
+
+    // Clica para voltar para Grade
+    fireEvent.click(btnGrade);
+    expect(screen.getByText('#1')).toBeInTheDocument();
+  });
+
+  it('permite selecionar todos os itens para remoção em massa', () => {
+    const { container } = render(
+      <MediaList
+        items={mockItems}
+        orderName="ordem"
+        captionPrefix="legenda:"
+        removeName="remover"
+      />
+    );
+
+    const btnSelectAll = screen.getByText(/Selecionar todos para remoção/i);
+    fireEvent.click(btnSelectAll);
+
+    // Deve haver 2 hidden inputs com name="remover"
+    const removeInputs = container.querySelectorAll('input[name="remover"]');
+    expect(removeInputs.length).toBe(2);
+
+    expect(screen.getByText(/Desmarcar todos/i)).toBeInTheDocument();
+  });
+
+  it('renderiza a indicação visual de Capa para o primeiro item e botão de Definir capa para documento sem imagem', () => {
+    render(
+      <MediaList
+        items={mockItems}
+        orderName="ordem"
+        captionPrefix="legenda:"
+        removeName="remover"
+      />
+    );
+
+    // foto1 (imagem) na posição #1 tem indicador de capa
+    expect(screen.getByText(/Capa do Acervo/i)).toBeInTheDocument();
+    // decreto.pdf (documento) na posição #2 tem o botão de ação para "Definir capa"
+    expect(screen.getAllByRole('button', { name: /Definir capa/i }).length).toBeGreaterThan(0);
+  });
+
+  it('permite que um documento receba uma imagem de capa e seja definido como capa do acervo', () => {
+    const itemsComDoc: StoredMedia[] = [
+      {
+        id: 'media-doc',
+        url: '/api/media/acervos/doc.pdf',
+        thumbnailUrl: null,
+        fileName: 'decreto.pdf',
+        originalName: 'decreto.pdf',
+        mimeType: 'application/pdf',
+        sizeBytes: 2048000,
+        checksum: 'def456sha',
+        caption: 'Decreto assinado',
+      },
+    ];
+
+    const { container } = render(
+      <MediaList
+        items={itemsComDoc}
+        orderName="ordem"
+        captionPrefix="legenda:"
+        removeName="remover"
+      />
+    );
+
+    const fileInput = container.querySelector('input[name="capaDocumento:media-doc"]') as HTMLInputElement;
+    expect(fileInput).toBeInTheDocument();
+
+    const mockCoverFile = new File(['mock content'], 'capa-doc.jpg', { type: 'image/jpeg' });
+    fireEvent.change(fileInput, { target: { files: [mockCoverFile] } });
+
+    // Após atribuir a capa, o documento passa a ter o badge de Capa do Acervo e a opção de Remover capa
+    expect(screen.getByText(/Capa do Acervo/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Remover imagem de capa/i })).toBeInTheDocument();
+
+    // Ao remover a capa, volta ao estado anterior
+    fireEvent.click(screen.getByRole('button', { name: /Remover imagem de capa/i }));
+    expect(screen.getAllByRole('button', { name: /Definir capa/i }).length).toBeGreaterThan(0);
+  });
+});

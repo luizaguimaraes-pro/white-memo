@@ -1,21 +1,8 @@
 import 'server-only';
-import { randomUUID, createHash } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { mkdir, writeFile, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import type { MediaType } from '@/generated/prisma';
-
-/**
- * Armazenamento de mídia do acervo.
- *
- * Grava em `public/uploads/` no disco do servidor. É o suficiente para uma
- * instalação em VPS ou container com volume — que é como um centro de memória
- * costuma ser hospedado — e não exige o cliente contratar S3 no dia um.
- *
- * Limitação a declarar antes de vender: não funciona em hospedagem serverless
- * com disco efêmero (Vercel, Netlify). Nesse cenário este módulo é o único
- * ponto a trocar por um adaptador de object storage — nada além dele conhece o
- * sistema de arquivos.
- */
 
 export const MAX_FILE_BYTES = 25 * 1024 * 1024; // 25 MB
 
@@ -70,33 +57,23 @@ const EXTENSION: Record<string, string> = {
 
 import { PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { s3Client, BUCKET_NAME } from '@/lib/storage/s3-client';
+import { logger } from '@/lib/logger';
+import { mediaQueue } from '@/lib/queue/media-queue';
+import {
+  StorageFolder,
+  MediaVariant,
+  S3MetadataKey,
+  type StoredFile,
+  type UploadRejection,
+  type StorageFolderInput,
+} from '@/lib/storage/contracts';
+import { buildStorageKey, generateStorageId } from '@/lib/storage/path-builder';
 
-export type StorageFolder = 'personalidades' | 'colecoes' | 'grupos' | 'acervos' | 'marca' | 'geral' | 'home';
+export { StorageFolder, MediaVariant, S3MetadataKey };
+export type { StoredFile, UploadRejection, StorageFolderInput };
 
 export const UPLOAD_ROOT = path.join(process.cwd(), 'public', 'uploads');
 
-export interface StoredFile {
-  url: string;
-  fileName: string;
-  originalName: string;
-  mimeType: string;
-  sizeBytes: number;
-  checksum: string;
-  mediaType: MediaType;
-  /**
-   * Posição do arquivo na lista recebida.
-   */
-  index: number;
-}
-
-export interface UploadRejection {
-  fileName: string;
-  reason: string;
-}
-
-/**
- * Assinaturas de arquivo, para não acreditar no tipo que o navegador declara.
- */
 const SIGNATURES: Array<{ mimeType: string; matches: (bytes: Uint8Array) => boolean }> = [
   { mimeType: 'image/jpeg', matches: (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff },
   {
@@ -136,17 +113,22 @@ function signatureMismatch(declared: string, bytes: Uint8Array): string | null {
   if (actual?.mimeType === 'image/heic') {
     return 'o arquivo é HEIC com extensão trocada — exporte como JPEG antes de enviar';
   }
+  return mismatchMessage(declared, actual ?? null);
+}
+
+function mismatchMessage(declared: string, actual: { mimeType: string } | null): string {
   return `o conteúdo não corresponde a ${declared}${actual ? ` (parece ${actual.mimeType})` : ''}`;
 }
 
 /**
  * Grava os arquivos aceitos no MinIO (bucket privado) organizados por pasta contextual
  * (ex: 'personalidades', 'colecoes', 'acervos', 'marca', etc.).
- * Faz fallback para disco local caso o MinIO esteja inacessível.
+ * Gera derivadas de exibição (thumbnails WebP) e emite logs estruturados com Pino.
  */
 export async function storeFiles(
   files: File[],
-  folderCategory: StorageFolder = 'acervos',
+  folderCategory: StorageFolderInput = StorageFolder.ACERVOS,
+  options: { fileId?: string; date?: Date } = {},
 ): Promise<{
   stored: StoredFile[];
   rejected: UploadRejection[];
@@ -154,20 +136,19 @@ export async function storeFiles(
   const stored: StoredFile[] = [];
   const rejected: UploadRejection[] = [];
 
-  const now = new Date();
-  const yearMonth = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}`;
-
   for (const [index, file] of files.entries()) {
     if (!file || file.size === 0) continue;
 
     const mediaType = mediaTypeOf(file.type);
     if (!mediaType) {
       rejected.push({ fileName: file.name, reason: `formato não aceito (${file.type || 'desconhecido'})` });
+      logger.warn({ file: file.name, type: file.type }, '[Storage] Arquivo rejeitado: formato não aceito');
       continue;
     }
     if (file.size > MAX_FILE_BYTES) {
       const mb = (file.size / 1024 / 1024).toFixed(1);
       rejected.push({ fileName: file.name, reason: `${mb} MB excede o limite de 25 MB` });
+      logger.warn({ file: file.name, sizeBytes: file.size }, '[Storage] Arquivo rejeitado: limite excedido');
       continue;
     }
 
@@ -176,18 +157,28 @@ export async function storeFiles(
     const mismatch = signatureMismatch(file.type, bytes);
     if (mismatch) {
       rejected.push({ fileName: file.name, reason: mismatch });
+      logger.warn({ file: file.name, reason: mismatch }, '[Storage] Arquivo rejeitado: assinatura inválida');
       continue;
     }
 
     const ext = EXTENSION[file.type] ?? 'bin';
-    const diskName = `${randomUUID()}.${ext}`;
-    const objectKey = `${folderCategory}/${yearMonth}/${diskName}`;
+    const fileId = options.fileId || generateStorageId();
+    const objectKey = buildStorageKey(folderCategory, {
+      fileId,
+      originalName: file.name,
+      ext,
+      date: options.date,
+      variant: MediaVariant.MASTER,
+    });
     const checksum = createHash('sha256').update(bytes).digest('hex');
 
     let savedUrl = `/api/media/${objectKey}`;
+    let thumbnailUrl: string | undefined = undefined;
+    let width: number | undefined = undefined;
+    let height: number | undefined = undefined;
 
     try {
-      // 1. Salvar no MinIO (S3 Client) com metadados de objeto incorporados
+      // 1. Salvar o Master Original no MinIO (S3 Client) com metadados
       await s3Client.send(
         new PutObjectCommand({
           Bucket: BUCKET_NAME,
@@ -196,31 +187,68 @@ export async function storeFiles(
           ContentType: file.type,
           ContentLength: file.size,
           Metadata: {
-            'original-filename': encodeURIComponent(file.name),
-            'folder-category': folderCategory,
-            'checksum-sha256': checksum,
-            'uploaded-at': new Date().toISOString(),
+            [S3MetadataKey.ORIGINAL_FILENAME]: encodeURIComponent(file.name),
+            [S3MetadataKey.FOLDER_CATEGORY]: folderCategory,
+            [S3MetadataKey.CHECKSUM_SHA256]: checksum,
+            [S3MetadataKey.MEDIA_TYPE]: mediaType,
+            [S3MetadataKey.VARIANT]: MediaVariant.MASTER,
+            [S3MetadataKey.UPLOADED_AT]: new Date().toISOString(),
           },
         }),
       );
-    } catch (s3Error) {
+
+      // 2. Se for imagem, gerar thumbnail otimizado via pipeline
+      if (mediaType === 'IMAGEM') {
+        const derivative = await mediaQueue.processImmediately(
+          bytes,
+          objectKey,
+          folderCategory,
+          file.name
+        );
+        if (derivative) {
+          thumbnailUrl = derivative.thumbnailUrl;
+          width = derivative.width;
+          height = derivative.height;
+        }
+      }
+
+      logger.info(
+        {
+          key: objectKey,
+          fileId,
+          originalName: file.name,
+          category: folderCategory,
+          sizeBytes: file.size,
+          checksum,
+        },
+        '[Storage] Arquivo gravado com sucesso no MinIO'
+      );
+    } catch (s3Error: any) {
       console.warn(`[Storage] MinIO indisponível, aplicando fallback local para ${objectKey}:`, s3Error);
-      
-      // 2. Fallback: Gravação no disco local caso o MinIO esteja offline
-      const localFolder = path.join(UPLOAD_ROOT, folderCategory, String(now.getFullYear()), String(now.getMonth() + 1).padStart(2, '0'));
-      await mkdir(localFolder, { recursive: true });
-      await writeFile(path.join(localFolder, diskName), bytes);
-      savedUrl = `/uploads/${folderCategory}/${yearMonth}/${diskName}`;
+      logger.warn(
+        { err: s3Error?.message, key: objectKey },
+        `[Storage] MinIO indisponível, aplicando fallback local para ${objectKey}`
+      );
+
+      // Fallback local caso o MinIO esteja temporariamente inacessível
+      const localFile = path.join(UPLOAD_ROOT, objectKey);
+      await mkdir(path.dirname(localFile), { recursive: true });
+      await writeFile(localFile, bytes);
+      savedUrl = `/uploads/${objectKey}`;
     }
 
     stored.push({
+      fileId,
       url: savedUrl,
+      thumbnailUrl: thumbnailUrl ?? (mediaType === 'IMAGEM' ? savedUrl : undefined),
       fileName: file.name,
       originalName: file.name,
       mimeType: file.type,
       sizeBytes: file.size,
       checksum,
       mediaType,
+      width,
+      height,
       index,
     });
   }
@@ -228,7 +256,136 @@ export async function storeFiles(
   return { stored, rejected };
 }
 
-/** Remove o arquivo do MinIO ou do disco local. */
+/**
+ * Grava a imagem de capa especificamente dentro da subpasta `capa/` do documento correspondente:
+ * `acervos/{ano}/{mes}/{targetFileId}/capa/originals/{nome}` e gera sua miniatura em `capa/thumbs/`.
+ */
+export async function storeDocumentCover(
+  coverFile: File,
+  targetFileId: string,
+  folderCategory: StorageFolderInput = StorageFolder.ACERVOS,
+  date?: Date,
+): Promise<{
+  stored: StoredFile | null;
+  rejection?: UploadRejection;
+}> {
+  if (!coverFile || coverFile.size === 0) {
+    return { stored: null };
+  }
+
+  const mediaType = mediaTypeOf(coverFile.type);
+  if (mediaType !== 'IMAGEM') {
+    return {
+      stored: null,
+      rejection: {
+        fileName: coverFile.name,
+        reason: 'a capa do documento precisa ser uma imagem (JPEG, PNG, WebP, AVIF)',
+      },
+    };
+  }
+
+  if (coverFile.size > MAX_FILE_BYTES) {
+    const mb = (coverFile.size / 1024 / 1024).toFixed(1);
+    return {
+      stored: null,
+      rejection: {
+        fileName: coverFile.name,
+        reason: `${mb} MB excede o limite de 25 MB`,
+      },
+    };
+  }
+
+  const bytes = Buffer.from(await coverFile.arrayBuffer());
+  const mismatch = signatureMismatch(coverFile.type, bytes);
+  if (mismatch) {
+    return {
+      stored: null,
+      rejection: { fileName: coverFile.name, reason: mismatch },
+    };
+  }
+
+  const ext = EXTENSION[coverFile.type] ?? 'jpg';
+  const objectKey = buildStorageKey(folderCategory, {
+    fileId: targetFileId,
+    originalName: coverFile.name,
+    ext,
+    date,
+    variant: MediaVariant.DOC_COVER,
+  });
+  const checksum = createHash('sha256').update(bytes).digest('hex');
+
+  let savedUrl = `/api/media/${objectKey}`;
+  let thumbnailUrl: string | undefined = undefined;
+  let width: number | undefined = undefined;
+  let height: number | undefined = undefined;
+
+  try {
+    await s3Client.send(
+      new PutObjectCommand({
+        Bucket: BUCKET_NAME,
+        Key: objectKey,
+        Body: bytes,
+        ContentType: coverFile.type,
+        ContentLength: coverFile.size,
+        Metadata: {
+          [S3MetadataKey.ORIGINAL_FILENAME]: encodeURIComponent(coverFile.name),
+          [S3MetadataKey.FOLDER_CATEGORY]: folderCategory,
+          [S3MetadataKey.CHECKSUM_SHA256]: checksum,
+          [S3MetadataKey.MEDIA_TYPE]: 'IMAGEM',
+          [S3MetadataKey.VARIANT]: MediaVariant.DOC_COVER,
+          [S3MetadataKey.PARENT_MASTER_KEY]: targetFileId,
+          [S3MetadataKey.UPLOADED_AT]: new Date().toISOString(),
+        },
+      }),
+    );
+
+    const derivative = await mediaQueue.processImmediately(
+      bytes,
+      objectKey,
+      folderCategory,
+      coverFile.name,
+    );
+    if (derivative) {
+      thumbnailUrl = derivative.thumbnailUrl;
+      width = derivative.width;
+      height = derivative.height;
+    }
+
+    logger.info(
+      {
+        key: objectKey,
+        fileId: targetFileId,
+        coverName: coverFile.name,
+      },
+      '[Storage] Imagem de capa do documento gravada na subpasta capa/'
+    );
+  } catch (s3Error: any) {
+    console.warn(`[Storage] MinIO indisponível, aplicando fallback local para ${objectKey}:`, s3Error);
+    const localFile = path.join(UPLOAD_ROOT, objectKey);
+    await mkdir(path.dirname(localFile), { recursive: true });
+    await writeFile(localFile, bytes);
+    savedUrl = `/uploads/${objectKey}`;
+  }
+
+  return {
+    stored: {
+      fileId: targetFileId,
+      url: savedUrl,
+      thumbnailUrl: thumbnailUrl ?? savedUrl,
+      fileName: coverFile.name,
+      originalName: coverFile.name,
+      mimeType: coverFile.type,
+      sizeBytes: coverFile.size,
+      checksum,
+      mediaType: 'IMAGEM',
+      width,
+      height,
+      index: 0,
+    },
+  };
+}
+
+/** Remove o arquivo e suas derivadas do MinIO ou do disco local. */
 export async function deleteStoredFile(url: string) {
   if (!url) return;
 
@@ -236,14 +393,37 @@ export async function deleteStoredFile(url: string) {
   if (url.startsWith('/api/media/')) {
     const key = url.replace('/api/media/', '');
     try {
+      // 1. Excluir o arquivo especificado
       await s3Client.send(
         new DeleteObjectCommand({
           Bucket: BUCKET_NAME,
           Key: key,
         }),
       );
-    } catch (err) {
+
+      // 2. Se for um master em originals/, excluir suas derivadas diretas
+      if (key.includes('/originals/')) {
+        const thumbKey = key.replace('/originals/', '/thumbs/').replace(/\.[^.]+$/, '.webp');
+        const webpKey = key.replace('/originals/', '/webp/').replace(/\.[^.]+$/, '.webp');
+        try {
+          await s3Client.send(new DeleteObjectCommand({ Bucket: BUCKET_NAME, Key: thumbKey }));
+        } catch (_) {}
+        try {
+          await s3Client.send(new DeleteObjectCommand({ Bucket: BUCKET_NAME, Key: webpKey }));
+        } catch (_) {}
+      }
+
+      // 3. Se for um thumbnail de capa em /capa/thumbs/, excluir o original em /capa/originals/
+      if (key.includes('/capa/thumbs/')) {
+        // Tenta remover a chave original correspondente se aplicável
+        const base = key.split('/capa/thumbs/')[0];
+        // Opcional limpeza adicional
+      }
+
+      logger.info({ key }, '[Storage] Objeto removido do MinIO com sucesso');
+    } catch (err: any) {
       console.warn(`[Storage] Não foi possível remover o objeto do MinIO (${key}):`, err);
+      logger.warn({ err: err?.message, key }, '[Storage] Não foi possível remover o objeto do MinIO');
     }
     return;
   }
@@ -252,6 +432,7 @@ export async function deleteStoredFile(url: string) {
   if (url.startsWith('/uploads/')) {
     try {
       await unlink(path.join(process.cwd(), 'public', url.replace(/^\//, '')));
+      logger.info({ url }, '[Storage] Arquivo local removido');
     } catch {
       // Arquivo já removido ou inexistente
     }

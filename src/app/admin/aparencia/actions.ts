@@ -22,21 +22,49 @@ export async function saveTenantConfig(_prevState: unknown, formData: FormData):
 
       const currentConfig = await getTenantConfig();
 
-      // ── Logo / Ícone da Marca ──
-      let markLogoUrl: string | undefined = currentConfig.brand.logo?.mark?.src;
-      const removeMark = formData.get('brand.removeLogoMark') === 'on';
-      const markFile = formData.get('brand.logoMarkFile') as File | null;
-      
-      if (removeMark) {
-        if (markLogoUrl) await deleteStoredFile(markLogoUrl);
-        markLogoUrl = undefined;
-      } else if (markFile && markFile.size > 0 && markFile.name) {
-        const { stored } = await storeFiles([markFile], 'marca');
-        if (stored[0]) {
-          if (markLogoUrl) await deleteStoredFile(markLogoUrl);
-          markLogoUrl = stored[0].url;
+      // ── Kit de Logos da Marca ──
+      async function processLogoSlot(
+        currentSrc: string | undefined,
+        removeKey: string,
+        fileKey: string
+      ): Promise<string | undefined> {
+        const remove = formData.get(removeKey) === 'on';
+        const file = formData.get(fileKey) as File | null;
+
+        if (remove) {
+          if (currentSrc) await deleteStoredFile(currentSrc);
+          return undefined;
         }
+        if (file && file.size > 0 && file.name) {
+          const { stored } = await storeFiles([file], 'marca');
+          if (stored[0]) {
+            if (currentSrc) await deleteStoredFile(currentSrc);
+            return stored[0].url;
+          }
+        }
+        return currentSrc;
       }
+
+      const headerLogoUrl = await processLogoSlot(
+        currentConfig.brand.logo?.header?.src,
+        'brand.removeLogoHeader',
+        'brand.logoHeaderFile'
+      );
+      const darkLogoUrl = await processLogoSlot(
+        currentConfig.brand.logo?.headerDark?.src,
+        'brand.removeLogoDark',
+        'brand.logoDarkFile'
+      );
+      const markLogoUrl = await processLogoSlot(
+        currentConfig.brand.logo?.mark?.src,
+        'brand.removeLogoMark',
+        'brand.logoMarkFile'
+      );
+      const secondaryLogoUrl = await processLogoSlot(
+        currentConfig.brand.logo?.secondary?.src,
+        'brand.removeLogoSecondary',
+        'brand.logoSecondaryFile'
+      );
 
       // ── Instituição ──
       const institution: MemoriaConfig['institution'] = {
@@ -51,18 +79,19 @@ export async function saveTenantConfig(_prevState: unknown, formData: FormData):
       };
 
       // ── Marca ──
-      const primary = formData.get('brand.primary') as string || currentConfig.brand.primary;
+      const primary = (formData.get('brand.primary') as string) || currentConfig.brand.primary;
       const secondary = (formData.get('brand.secondary') as string) || undefined;
-      const neutralTint = (formData.get('brand.neutralTint') as string || 'cool') as MemoriaConfig['brand']['neutralTint'];
+      const neutralTint = ((formData.get('brand.neutralTint') as string) || 'cool') as MemoriaConfig['brand']['neutralTint'];
+      const headerStyle = (formData.get('brand.headerStyle') as 'band' | 'clean') || undefined;
 
       // ── Skin & Aparência ──
-      const skinId = (formData.get('skin') as string || currentConfig.skin) as MemoriaConfig['skin'];
-      const appearance = (formData.get('appearance') as string || 'light') as MemoriaConfig['appearance'];
+      const skinId = ((formData.get('skin') as string) || currentConfig.skin) as MemoriaConfig['skin'];
+      const appearance = ((formData.get('appearance') as string) || 'light') as MemoriaConfig['appearance'];
       const skin = skinOf(skinId);
 
       // ── Forma ──
-      const radius = (formData.get('form.radius') as string || 'soft') as MemoriaConfig['form']['radius'];
-      const elevation = (formData.get('form.elevation') as string || 'layered') as MemoriaConfig['form']['elevation'];
+      const radius = ((formData.get('form.radius') as string) || 'soft') as MemoriaConfig['form']['radius'];
+      const elevation = ((formData.get('form.elevation') as string) || 'layered') as MemoriaConfig['form']['elevation'];
 
       // ── Navegação ──
       const navLabels = formData.getAll('nav.label') as string[];
@@ -75,17 +104,17 @@ export async function saveTenantConfig(_prevState: unknown, formData: FormData):
       const aiEnabled = formData.get('ai.enabled') === 'on';
       const ai: MemoriaConfig['ai'] = {
         enabled: aiEnabled,
-        assistantName: formData.get('ai.assistantName') as string || 'Assistente do Acervo',
-        greeting: formData.get('ai.greeting') as string || '',
-        scope: formData.get('ai.scope') as string || '',
-        tone: formData.get('ai.tone') as string || '',
+        assistantName: (formData.get('ai.assistantName') as string) || 'Assistente do Acervo',
+        greeting: (formData.get('ai.greeting') as string) || '',
+        scope: (formData.get('ai.scope') as string) || '',
+        tone: (formData.get('ai.tone') as string) || '',
       };
 
       // ── Contato ──
       const contact: MemoriaConfig['contact'] = {
-        email: formData.get('contact.email') as string || undefined,
-        phone: formData.get('contact.phone') as string || undefined,
-        address: formData.get('contact.address') as string || undefined,
+        email: (formData.get('contact.email') as string) || undefined,
+        phone: (formData.get('contact.phone') as string) || undefined,
+        address: (formData.get('contact.address') as string) || undefined,
       };
 
       // ── Features ──
@@ -121,14 +150,14 @@ export async function saveTenantConfig(_prevState: unknown, formData: FormData):
           primary,
           ...(secondary && { secondary }),
           neutralTint,
-          logo: markLogoUrl
-            ? {
-                ...currentConfig.brand.logo,
-                mark: { src: markLogoUrl, alt: institution.name },
-              }
-            : currentConfig.brand.logo
-              ? { ...currentConfig.brand.logo, mark: undefined }
-              : undefined,
+          ...(headerStyle && { headerStyle }),
+          favicon: markLogoUrl || currentConfig.brand.favicon,
+          logo: {
+            ...(headerLogoUrl && { header: { src: headerLogoUrl, alt: institution.name } }),
+            ...(darkLogoUrl && { headerDark: { src: darkLogoUrl, alt: `${institution.name} (Versão Negativa)` } }),
+            ...(markLogoUrl && { mark: { src: markLogoUrl, alt: institution.name } }),
+            ...(secondaryLogoUrl && { secondary: { src: secondaryLogoUrl, alt: `${institution.name} Secundário` } }),
+          },
         },
         typography: {
           ...skin.typography,

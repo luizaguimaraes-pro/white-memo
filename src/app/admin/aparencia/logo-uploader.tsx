@@ -1,72 +1,140 @@
 'use client';
 
 import { useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import { Trash2, Image as ImageIcon, Sparkles } from 'lucide-react';
 
-export function LogoUploader({ currentLogoUrl }: { currentLogoUrl?: string }) {
+interface LogoSlotProps {
+  label: string;
+  description: string;
+  currentUrl?: string;
+  fieldName: string;
+  removeFieldName: string;
+  isDarkPreview?: boolean;
+}
+
+function LogoSlot({
+  label,
+  description,
+  currentUrl,
+  fieldName,
+  removeFieldName,
+  isDarkPreview = false,
+}: LogoSlotProps) {
   const [willRemove, setWillRemove] = useState(false);
 
   return (
-    <div className="flex flex-wrap items-center gap-4">
-      {/* Indicador visual / Pré-visualização da Logo */}
-      {!willRemove && currentLogoUrl ? (
-        <div className="flex items-center gap-4 rounded-card border border-line-subtle bg-sunken p-3">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={currentLogoUrl}
-            alt="Logo ativa"
-            className="h-12 w-auto max-w-[220px] object-contain"
-          />
-          <div className="flex flex-col">
-            <span className="text-xs font-semibold text-ink">Logo ativa</span>
-            <span className="text-[11px] text-ink-muted">Exibida no cabeçalho e rodapé</span>
-          </div>
+    <div className="flex flex-col gap-3 rounded-card border border-line-subtle bg-raised p-4 shadow-2xs">
+      <div className="flex items-center justify-between">
+        <div>
+          <h4 className="text-sm font-semibold text-ink">{label}</h4>
+          <p className="text-xs text-ink-muted">{description}</p>
         </div>
-      ) : (
-        <div className="flex items-center gap-3 rounded-card border border-dashed border-line p-3">
-          <span className="grid size-11 place-items-center rounded-[12px] bg-action text-sm font-bold text-on-action">
-            CM
-          </span>
-          <div className="flex flex-col">
-            <span className="text-xs font-medium text-ink-2">Padrão do sistema</span>
-            <span className="text-[11px] text-ink-muted">Lockup tipográfico com iniciais</span>
-          </div>
-        </div>
-      )}
+      </div>
 
-      {/* Inputs e Botão Remover */}
-      <div className="flex flex-wrap items-center gap-3">
-        <input
-          type="hidden"
-          name="brand.removeLogoMark"
-          value={willRemove ? 'on' : 'off'}
-        />
+      {/* Preview Box */}
+      <div
+        className={`flex h-24 w-full items-center justify-center rounded-lg border border-dashed transition-all ${
+          isDarkPreview
+            ? 'border-white/20 bg-[#004E91] text-white'
+            : 'border-line bg-sunken text-ink-muted'
+        }`}
+      >
+        {!willRemove && currentUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={currentUrl}
+            alt={label}
+            className="max-h-16 w-auto max-w-[85%] object-contain"
+          />
+        ) : (
+          <div className="flex flex-col items-center gap-1">
+            <ImageIcon size={20} className="opacity-40" />
+            <span className="text-[11px] opacity-60">Nenhum arquivo enviado</span>
+          </div>
+        )}
+      </div>
+
+      {/* Action controls */}
+      <div className="flex flex-col gap-2 pt-1">
+        <input type="hidden" name={removeFieldName} value={willRemove ? 'on' : 'off'} />
 
         <input
           type="file"
-          name="brand.logoMarkFile"
-          accept="image/*"
+          name={fieldName}
+          accept="image/png,image/svg+xml,image/jpeg,image/webp"
           onChange={() => setWillRemove(false)}
-          className="block w-full max-w-xs text-xs text-ink-muted file:mr-3 file:rounded-pill file:border-0 file:bg-surface-2 file:px-4 file:py-2 file:text-xs file:font-semibold file:text-ink hover:file:bg-surface-2-hover cursor-pointer"
+          className="block w-full text-xs text-ink-muted file:mr-2 file:rounded-pill file:border-0 file:bg-surface-2 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-ink hover:file:bg-surface-2-hover cursor-pointer"
         />
 
-        {currentLogoUrl && !willRemove && (
+        {currentUrl && !willRemove && (
           <button
             type="button"
             onClick={() => setWillRemove(true)}
-            className="flex items-center gap-1.5 rounded-pill border border-red-200 bg-red-50/50 px-3 py-1.5 text-xs font-medium text-red-600 transition-colors hover:bg-red-100 hover:text-red-700"
+            className="inline-flex w-fit items-center gap-1 text-[11px] font-medium text-red-600 hover:text-red-700"
           >
-            <Trash2 size={13} />
-            Remover logo
+            <Trash2 size={12} />
+            Remover esta versão
           </button>
         )}
 
         {willRemove && (
-          <span className="text-xs font-medium text-red-600">
-            A logo será removida ao clicar em &quot;Salvar configuração&quot;
+          <span className="text-[11px] font-medium text-red-600">
+            Será removido ao salvar.
           </span>
         )}
       </div>
+    </div>
+  );
+}
+
+export function LogoUploader({
+  logos,
+  currentLogoUrl,
+}: {
+  logos?: {
+    header?: { src: string };
+    headerDark?: { src: string };
+    mark?: { src: string };
+    secondary?: { src: string };
+  };
+  currentLogoUrl?: string;
+}) {
+  const headerUrl = logos?.header?.src || currentLogoUrl;
+  const headerDarkUrl = logos?.headerDark?.src;
+  const markUrl = logos?.mark?.src;
+  const secondaryUrl = logos?.secondary?.src;
+
+  return (
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <LogoSlot
+        label="1. Logotipo Principal (Fundo Claro)"
+        description="Versão padrão colorida para fundos brancos, documentos e cabeçalho claro."
+        currentUrl={headerUrl}
+        fieldName="brand.logoHeaderFile"
+        removeFieldName="brand.removeLogoHeader"
+      />
+      <LogoSlot
+        label="2. Logotipo Negativo (Fundo Escuro)"
+        description="Versão clara/monocromática para fundos escuros, faixa institucional e rodapé."
+        currentUrl={headerDarkUrl}
+        fieldName="brand.logoDarkFile"
+        removeFieldName="brand.removeLogoDark"
+        isDarkPreview
+      />
+      <LogoSlot
+        label="3. Símbolo / Monograma (Favicon)"
+        description="Símbolo isolado para Favicon da aba do navegador, aplicativo PWA e ícones."
+        currentUrl={markUrl}
+        fieldName="brand.logoMarkFile"
+        removeFieldName="brand.removeLogoMark"
+      />
+      <LogoSlot
+        label="4. Submarca / Canal Especial"
+        description="Logo secundário para acervo audiovisual, canais temáticos e projetos de mídia."
+        currentUrl={secondaryUrl}
+        fieldName="brand.logoSecondaryFile"
+        removeFieldName="brand.removeLogoSecondary"
+      />
     </div>
   );
 }

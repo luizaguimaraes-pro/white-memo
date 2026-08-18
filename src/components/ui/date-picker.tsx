@@ -193,7 +193,7 @@ export function DatePicker({
             <CalendarIcon className="h-4 w-4" />
           </button>
         </PopoverTrigger>
-        <PopoverContent className="w-auto p-0" align="end">
+        <PopoverContent className="w-auto p-0 border-none bg-transparent shadow-none" align="end">
           <Calendar
             mode="single"
             selected={date}
@@ -204,7 +204,7 @@ export function DatePicker({
                 setIsOpen(false);
               }
             }}
-            initialFocus
+            autoFocus
           />
         </PopoverContent>
       </Popover>

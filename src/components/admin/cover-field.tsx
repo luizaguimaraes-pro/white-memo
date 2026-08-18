@@ -4,18 +4,36 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ImagePrepError, PREPARABLE_ACCEPT, prepareImage } from '@/lib/admin/image-prep';
 import { formatBytes } from '@/components/admin/ui';
 import { Checkbox as RadixCheckbox } from '@/components/ui/checkbox';
+import { parseMediaFraming } from '@/lib/media/framing';
+import {
+  ArrowUpLeft,
+  ArrowUp,
+  ArrowUpRight,
+  ArrowLeft,
+  CircleDot,
+  ArrowRight,
+  ArrowDownLeft,
+  ArrowDown,
+  ArrowDownRight,
+  Crosshair,
+  Maximize2,
+  Minimize2,
+} from 'lucide-react';
+
+const PRESETS = [
+  { icon: ArrowUpLeft, x: 0, y: 0, title: 'Superior Esquerdo' },
+  { icon: ArrowUp, x: 50, y: 0, title: 'Superior Centro' },
+  { icon: ArrowUpRight, x: 100, y: 0, title: 'Superior Direito' },
+  { icon: ArrowLeft, x: 0, y: 50, title: 'Centro Esquerdo' },
+  { icon: CircleDot, x: 50, y: 50, title: 'Centro' },
+  { icon: ArrowRight, x: 100, y: 50, title: 'Centro Direito' },
+  { icon: ArrowDownLeft, x: 0, y: 100, title: 'Inferior Esquerdo' },
+  { icon: ArrowDown, x: 50, y: 100, title: 'Inferior Centro' },
+  { icon: ArrowDownRight, x: 100, y: 100, title: 'Inferior Direito' },
+];
 
 /**
- * Capa de grupo, coleção ou personalidade.
- *
- * Uma imagem só, substituível. Quando não há capa definida, o acervo público
- * usa a arte gerada na marca do cliente — então este campo é sempre opcional:
- * uma coleção sem imagem escolhida continua apresentável.
- *
- * A imagem escolhida passa por `image-prep` antes de entrar no formulário:
- * HEIC de iPhone vira JPEG e digitalização acima do limite é reduzida. Sem
- * isso o curador só descobre o problema depois de esperar o envio inteiro,
- * e recebe de volta um "formato não aceito" que não explica o que fazer.
+ * Capa de grupo, coleção ou personalidade com seletor de ponto focal e enquadramento.
  */
 export function CoverField({
   name,
@@ -32,6 +50,7 @@ export function CoverField({
   initialFile?: File | null;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const canvasRef = useRef<HTMLDivElement>(null);
   const [file, setFile] = useState<File | null>(initialFile);
   const [remove, setRemove] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -39,11 +58,16 @@ export function CoverField({
   const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  // Inicializa o ponto focal e fitMode a partir da URL atual
+  const initialFraming = useMemo(() => parseMediaFraming(currentUrl), [currentUrl]);
+  const [focalPoint, setFocalPoint] = useState<{ x: number; y: number }>(initialFraming.focalPoint);
+  const [fitMode, setFitMode] = useState<'cover' | 'contain'>(initialFraming.fitMode);
+  const [showFocalPicker, setShowFocalPicker] = useState(false);
+
   const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 
-  // A capa restaurada de um rascunho precisa entrar no input: o estado do
-  // React sozinho não faz o arquivo ser enviado com o formulário.
+  // A capa restaurada de um rascunho precisa entrar no input
   useEffect(() => {
     if (initialFile) write(inputRef.current, initialFile);
   }, [initialFile]);
@@ -66,9 +90,8 @@ export function CoverField({
       setFile(prepared.file);
       setNote(prepared.note);
       setRemove(false);
+      setShowFocalPicker(true);
     } catch (failure) {
-      // Uma capa recusada não pode ficar meio aplicada: o input volta vazio,
-      // e a capa que já estava na coleção permanece como está.
       write(inputRef.current, null);
       setFile(null);
       setError(
@@ -81,14 +104,33 @@ export function CoverField({
     }
   }
 
-  // A capa atual só desaparece da tela quando o curador pede para removê-la ou
-  // escolhe outra — trocar a imagem não pode parecer que apagou a anterior sem
-  // aviso.
-  const showing = preview ?? (remove ? null : currentUrl);
+  function handleCanvasClick(e: React.MouseEvent<HTMLDivElement>) {
+    if (!canvasRef.current) return;
+    const rect = canvasRef.current.getBoundingClientRect();
+    const clickX = e.clientX - rect.left;
+    const clickY = e.clientY - rect.top;
+    const x = Math.max(0, Math.min(100, Math.round((clickX / rect.width) * 100)));
+    const y = Math.max(0, Math.min(100, Math.round((clickY / rect.height) * 100)));
+    setFocalPoint({ x, y });
+  }
+
+  const showing = preview ?? (remove ? null : initialFraming.cleanUrl || currentUrl);
 
   return (
-    <div className="flex flex-col gap-3">
-      <span className="text-sm font-semibold text-ink-2">Capa</span>
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center justify-between">
+        <span className="text-sm font-semibold text-ink-2">Capa e Enquadramento</span>
+        {showing && (
+          <button
+            type="button"
+            onClick={() => setShowFocalPicker(!showFocalPicker)}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-link hover:underline"
+          >
+            <Crosshair size={14} />
+            {showFocalPicker ? 'Ocultar ajuste de foco' : 'Ajustar área de visualização'}
+          </button>
+        )}
+      </div>
 
       <div
         onDragOver={(event) => {
@@ -105,10 +147,19 @@ export function CoverField({
           dragging ? 'border-focus bg-brand-soft' : 'border-line bg-page'
         }`}
       >
-        <div className="relative grid aspect-[4/3] w-full sm:w-32 shrink-0 place-items-center overflow-hidden rounded-sm border border-line-subtle bg-sunken">
+        {/* Preview com o enquadramento e ponto focal em tempo real */}
+        <div className="relative grid aspect-[4/3] w-full sm:w-36 shrink-0 place-items-center overflow-hidden rounded-sm border border-line-subtle bg-sunken">
           {showing ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={showing} alt="" className="size-full object-cover" />
+            <img
+              src={showing}
+              alt="Prévia da capa"
+              style={{
+                objectPosition: `${focalPoint.x}% ${focalPoint.y}%`,
+                objectFit: fitMode,
+              }}
+              className="size-full transition-all"
+            />
           ) : (
             <span className="px-2 text-center text-[11px] leading-tight text-ink-muted">
               Sem capa — o sistema gera uma na marca do cliente
@@ -138,11 +189,21 @@ export function CoverField({
             ref={inputRef}
             type="file"
             name={name}
-            // HEIC entra no seletor mesmo sem o servidor aceitá-lo: a conversão
-            // acontece aqui, e o que sobe é sempre um JPEG.
             accept={`${accept},${PREPARABLE_ACCEPT}`}
             onChange={(event) => void choose(event.target.files?.[0])}
             className="sr-only"
+          />
+
+          {/* Hidden inputs para persistir as diretivas de enquadramento */}
+          <input
+            type="hidden"
+            name="capaFocalPoint"
+            value={`${focalPoint.x},${focalPoint.y}`}
+          />
+          <input
+            type="hidden"
+            name="capaFitMode"
+            value={fitMode}
           />
 
           {file ? (
@@ -193,21 +254,121 @@ export function CoverField({
           )}
         </div>
       </div>
+
+      {/* Painel Interativo de Ponto Focal e Enquadramento */}
+      {showing && (showFocalPicker || file) && (
+        <div className="flex flex-col gap-4 rounded-card border border-line-subtle bg-raised p-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-line-subtle pb-3">
+            <div>
+              <h4 className="text-xs font-bold text-ink uppercase tracking-wider">
+                Área de Foco e Enquadramento
+              </h4>
+              <p className="text-[11px] text-ink-muted">
+                Clique na imagem abaixo para definir o detalhe principal que nunca será cortado.
+              </p>
+            </div>
+
+            {/* Segmented Control Moderno e Espaçoso */}
+            <div className="inline-flex items-center shrink-0 rounded-xl bg-sunken p-1 border border-line-subtle">
+              <button
+                type="button"
+                onClick={() => setFitMode('cover')}
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                  fitMode === 'cover'
+                    ? 'bg-action text-on-action shadow-sm'
+                    : 'text-ink-muted hover:text-ink hover:bg-page/50'
+                }`}
+              >
+                <Maximize2 size={13} strokeWidth={2.2} />
+                <span>Preencher (Cover)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setFitMode('contain')}
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                  fitMode === 'contain'
+                    ? 'bg-action text-on-action shadow-sm'
+                    : 'text-ink-muted hover:text-ink hover:bg-page/50'
+                }`}
+              >
+                <Minimize2 size={13} strokeWidth={2.2} />
+                <span>Conter Inteira</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-4 items-center">
+            {/* Canvas interativo com mira de ponto focal */}
+            <div
+              ref={canvasRef}
+              onClick={handleCanvasClick}
+              className="group relative h-52 w-full cursor-crosshair overflow-hidden rounded-lg border border-line bg-sunken/80 select-none shadow-inner"
+              title="Clique em qualquer lugar da imagem para reposicionar o ponto focal"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={showing}
+                alt=""
+                className="size-full object-contain pointer-events-none"
+              />
+
+              {/* Mira / Crosshair indicador de ponto focal */}
+              <div
+                style={{
+                  left: `${focalPoint.x}%`,
+                  top: `${focalPoint.y}%`,
+                }}
+                className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center transition-all duration-75"
+              >
+                <span className="absolute size-9 rounded-full border-2 border-white bg-action/40 shadow-lg animate-pulse ring-2 ring-black/20" />
+                <span className="size-2.5 rounded-full bg-white shadow-sm ring-1 ring-black/30" />
+              </div>
+            </div>
+
+            {/* Presets Rápidos 3x3 Modernizados */}
+            <div className="flex flex-col items-center gap-2 shrink-0 bg-page/60 p-2.5 rounded-xl border border-line-subtle">
+              <span className="text-[10px] font-bold text-ink-muted uppercase tracking-wider">
+                Posições Rápidas
+              </span>
+              <div className="grid grid-cols-3 gap-1.5 rounded-lg border border-line bg-sunken/60 p-1.5">
+                {PRESETS.map((preset, idx) => {
+                  const Icon = preset.icon;
+                  const isSelected =
+                    Math.abs(focalPoint.x - preset.x) <= 5 && Math.abs(focalPoint.y - preset.y) <= 5;
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      title={preset.title}
+                      onClick={() => setFocalPoint({ x: preset.x, y: preset.y })}
+                      className={`flex size-9 items-center justify-center rounded-md text-xs font-bold transition-all ${
+                        isSelected
+                          ? 'bg-action text-on-action shadow-md scale-105 ring-2 ring-action/30'
+                          : 'text-ink-muted bg-page hover:text-ink hover:bg-surface-2-hover hover:border-line border border-transparent shadow-2xs'
+                      }`}
+                    >
+                      <Icon size={16} strokeWidth={isSelected ? 2.5 : 2} />
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex items-center gap-1 text-[11px] font-mono font-semibold text-ink-2 bg-sunken px-2.5 py-0.5 rounded-pill border border-line-subtle">
+                <span>X: {focalPoint.x}%</span>
+                <span className="text-ink-muted">·</span>
+                <span>Y: {focalPoint.y}%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
-/**
- * Escreve o arquivo no `<input type="file">`.
- *
- * O input é o que o formulário envia, e sua `FileList` não é atribuível
- * diretamente — só através de um `DataTransfer`. É o mesmo caminho que o
- * `FileDrop` usa, e é o que permite arrastar-e-soltar e conversão sem trocar
- * o envio comum de formulário por upload via XHR.
- */
 function write(input: HTMLInputElement | null, file: File | null) {
   if (!input) return;
   const transfer = new DataTransfer();
   if (file) transfer.items.add(file);
   input.files = transfer.files;
 }
+

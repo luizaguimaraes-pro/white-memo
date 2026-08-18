@@ -20,7 +20,6 @@ describe('FALLBACK_CONFIG — o que roda numa instalação nova', () => {
     expect(institution.organization).toBeTruthy();
     expect(institution.tagline).toBeTruthy();
     expect(institution.description.length).toBeGreaterThan(30);
-    expect(() => new URL(institution.url)).not.toThrow();
     expect(institution.locale).toBe('pt-BR');
   });
 

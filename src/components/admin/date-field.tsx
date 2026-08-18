@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { AlertCircle } from 'lucide-react';
 import { DATE_PRECISION_LABEL } from '@/lib/acervo';
 import type { DatePrecision } from '@/generated/prisma';
 import { DatePicker } from '@/components/ui/date-picker';
@@ -18,6 +19,15 @@ export interface DateFieldValue {
   yearEnd: string | null;
 }
 
+export interface DateFieldErrors {
+  datePrecision?: string;
+  dateDay?: string;
+  dateMonth?: string;
+  dateYear?: string;
+  dateYearStart?: string;
+  dateYearEnd?: string;
+}
+
 /**
  * Datação do item.
  *
@@ -26,7 +36,13 @@ export interface DateFieldValue {
  * registros meio preenchidos que nenhuma consulta consegue interpretar: "1950"
  * e "01/01/1950" viram indistinguíveis no banco.
  */
-export function DateField({ value }: { value: DateFieldValue }) {
+export function DateField({
+  value,
+  errors,
+}: {
+  value: DateFieldValue;
+  errors?: DateFieldErrors;
+}) {
   const [precision, setPrecision] = useState<string>(value.precision ?? '');
 
   return (
@@ -45,63 +61,85 @@ export function DateField({ value }: { value: DateFieldValue }) {
             }))
           ]}
         />
+        {errors?.datePrecision && (
+          <span role="alert" className="flex items-center gap-1.5 text-xs font-semibold text-danger-ink">
+            <AlertCircle size={13} className="shrink-0" />
+            {errors.datePrecision}
+          </span>
+        )}
       </label>
 
       {precision === 'DIA' && (
-        <Wrapper label="Dia">
+        <Wrapper label="Dia" error={errors?.dateDay}>
           <DatePicker name="dateDay" defaultValue={value.day ?? undefined} />
         </Wrapper>
       )}
 
       {precision === 'MES' && (
-        <Wrapper label="Mês e ano">
+        <Wrapper label="Mês e ano" error={errors?.dateMonth}>
           <input type="month" name="dateMonth" defaultValue={value.month ?? ''} className={INPUT} />
         </Wrapper>
       )}
 
       {precision === 'ANO' && (
-        <Wrapper label="Ano">
+        <Wrapper label="Ano" error={errors?.dateYear}>
           <NumberInput
             name="dateYear"
             min={1000}
             max={2999}
-            placeholder="1962"
+            placeholder="ex.: 1980"
             defaultValue={value.year ?? ''}
           />
         </Wrapper>
       )}
 
       {precision === 'PERIODO' && (
-        <div className="grid grid-cols-2 gap-3">
-          <Wrapper label="De">
-            <NumberInput
-              name="dateYearStart"
-              min={1000}
-              max={2999}
-              placeholder="1950"
-              defaultValue={value.year ?? ''}
-            />
-          </Wrapper>
-          <Wrapper label="Até">
-            <NumberInput
-              name="dateYearEnd"
-              min={1000}
-              max={2999}
-              placeholder="1959"
-              defaultValue={value.yearEnd ?? ''}
-            />
-          </Wrapper>
+        <div className="flex flex-col gap-2">
+          <div className="grid grid-cols-2 gap-3">
+            <Wrapper label="De" error={errors?.dateYearStart}>
+              <NumberInput
+                name="dateYearStart"
+                min={1000}
+                max={2999}
+                placeholder="ex.: 1970"
+                defaultValue={value.year ?? ''}
+              />
+            </Wrapper>
+            <Wrapper label="Até" error={errors?.dateYearEnd}>
+              <NumberInput
+                name="dateYearEnd"
+                min={1000}
+                max={2999}
+                placeholder="ex.: 1979"
+                defaultValue={value.yearEnd ?? ''}
+              />
+            </Wrapper>
+          </div>
         </div>
       )}
     </div>
   );
 }
 
-function Wrapper({ label, children }: { label: string; children: React.ReactNode }) {
+function Wrapper({
+  label,
+  error,
+  children,
+}: {
+  label: string;
+  error?: string;
+  children: React.ReactNode;
+}) {
   return (
     <label className="flex flex-col gap-1.5">
       <span className="text-xs font-semibold text-ink-muted">{label}</span>
       {children}
+      {error && (
+        <span role="alert" className="flex items-center gap-1.5 text-xs font-semibold text-danger-ink">
+          <AlertCircle size={13} className="shrink-0" />
+          {error}
+        </span>
+      )}
     </label>
   );
 }

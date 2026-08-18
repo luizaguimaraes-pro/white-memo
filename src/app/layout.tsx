@@ -1,35 +1,140 @@
 import type { Metadata, Viewport } from 'next';
+import { headers } from 'next/headers';
 import Script from 'next/script';
 import { getTenantConfig, getTenantTheme, getTenantSkin } from '@/lib/brand/tenant';
 import { Providers } from '@/components/providers';
 import { SkipToContent } from '@/components/accessibility/SkipToContent';
 import { AccessibilityWidget } from '@/components/accessibility/AccessibilityWidget';
 import { RouteChangeFocusManager } from '@/components/accessibility/RouteChangeFocusManager';
+import { StructuredData } from '@/components/seo/structured-data';
 import './globals.css';
 
 /**
- * Metadata e viewport são gerados dinamicamente porque agora vêm do banco.
+ * Metadata completo e otimizado para motores de busca (SEO/SSO), indexadores culturais e redes sociais.
  */
 export async function generateMetadata(): Promise<Metadata> {
   const config = await getTenantConfig();
-  const { institution, brand } = config;
+  const { institution, brand, contact } = config;
+
+  let siteUrl: URL | undefined;
+  if (institution.url?.startsWith('http://') || institution.url?.startsWith('https://')) {
+    try {
+      siteUrl = new URL(institution.url);
+    } catch (_) {}
+  }
+
+  if (!siteUrl) {
+    const headerList = await headers();
+    const host = headerList.get('x-forwarded-host') || headerList.get('host');
+    const proto = headerList.get('x-forwarded-proto') || 'https';
+    if (host) {
+      try {
+        siteUrl = new URL(`${proto}://${host}`);
+      } catch (_) {}
+    }
+  }
+
+  const ogImage = brand.logo?.header?.src || brand.logo?.mark?.src || '/favicon.png';
+  const ogImageUrl = ogImage.startsWith('http')
+    ? ogImage
+    : siteUrl
+    ? `${siteUrl.origin}${ogImage.startsWith('/') ? '' : '/'}${ogImage}`
+    : ogImage;
+
+  const description =
+    institution.description ||
+    institution.tagline ||
+    'Centro de Memória digital com acervo de documentos, fotografias, vídeos e registros históricos.';
+
+  const keywords = [
+    institution.name,
+    institution.shortName,
+    institution.organization,
+    institution.legalName,
+    'Centro de Memória',
+    'Acervo Histórico',
+    'Memória Institucional',
+    'Documentos Históricos',
+    'Fotografias de Acervo',
+    'Patrimônio Cultural e Histórico',
+    'Arquivos Digitais',
+  ].filter(Boolean) as string[];
+
+  const twitterHandle = contact?.social?.find((s) => s.href?.includes('twitter.com') || s.href?.includes('x.com'))?.label;
 
   return {
     title: {
-      default: `${institution.name} — ${institution.organization}`,
-      template: `%s | ${institution.shortName}`,
+      default: `${institution.name} — ${institution.organization || 'Memória Institucional'}`,
+      template: `%s | ${institution.shortName || institution.name}`,
     },
-    description: institution.description,
+    description,
+    keywords,
     applicationName: institution.name,
-    metadataBase: new URL(institution.url),
-    openGraph: {
-      title: institution.name,
-      description: institution.description,
-      siteName: institution.name,
-      locale: institution.locale,
-      type: 'website',
+    generator: 'WhiteMemo - Sistema de Gestão de Centros de Memória',
+    category: 'Cultural Heritage & Historical Archives',
+    classification: 'Institucional, Cultural e Histórico',
+    authors: siteUrl ? [{ name: institution.organization || institution.name, url: siteUrl.toString() }] : [{ name: institution.organization || institution.name }],
+    creator: institution.name,
+    publisher: institution.organization || institution.name,
+    metadataBase: siteUrl ?? null,
+    alternates: {
+      canonical: siteUrl ? siteUrl.toString() : '/',
     },
-    icons: brand.favicon ? { icon: brand.favicon } : undefined,
+    robots: {
+      index: true,
+      follow: true,
+      nocache: false,
+      googleBot: {
+        index: true,
+        follow: true,
+        'max-video-preview': -1,
+        'max-image-preview': 'large',
+        'max-snippet': -1,
+      },
+    },
+    openGraph: {
+      title: `${institution.name} — ${institution.organization || 'Acervo Histórico'}`,
+      description,
+      url: siteUrl ? siteUrl.toString() : '/',
+      siteName: institution.name,
+      locale: institution.locale || 'pt_BR',
+      type: 'website',
+      images: [
+        {
+          url: ogImageUrl,
+          width: 1200,
+          height: 630,
+          alt: institution.name,
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${institution.name} — ${institution.organization || 'Acervo Histórico'}`,
+      description,
+      images: [ogImageUrl],
+      creator: twitterHandle || institution.shortName || institution.name,
+      site: twitterHandle || institution.shortName || institution.name,
+    },
+    icons: {
+      icon: [
+        { url: brand.favicon || brand.logo?.mark?.src || '/favicon.ico', sizes: 'any' },
+        { url: brand.favicon || brand.logo?.mark?.src || '/icon.png', type: 'image/png' },
+      ],
+      apple: [
+        { url: brand.favicon || brand.logo?.mark?.src || '/icon.png', sizes: '180x180', type: 'image/png' },
+      ],
+      shortcut: brand.favicon || brand.logo?.mark?.src || '/favicon.ico',
+    },
+    other: {
+      'DC.title': institution.name,
+      'DC.creator': institution.organization || institution.name,
+      'DC.description': description,
+      'DC.publisher': institution.organization || institution.name,
+      'DC.type': 'Collection',
+      'DC.format': 'text/html',
+      'DC.language': institution.locale || 'pt-BR',
+    },
   };
 }
 
@@ -38,6 +143,8 @@ export async function generateViewport(): Promise<Viewport> {
   const theme = await getTenantTheme();
 
   return {
+    width: 'device-width',
+    initialScale: 1,
     themeColor:
       (config.appearance ?? 'light') === 'system'
         ? [
@@ -49,7 +156,6 @@ export async function generateViewport(): Promise<Viewport> {
           : theme.brandScale[600],
   };
 }
-
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const config = await getTenantConfig();
@@ -80,6 +186,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <link rel="stylesheet" href={typography.stylesheet} />
           </>
         )}
+        {/* Metadados Estruturados Schema.org JSON-LD para indexadores e buscadores de IA */}
+        <StructuredData config={config} />
         {/* Anti-FOUC: reflete preferências de acessibilidade antes do primeiro paint */}
         <Script id="anti-fouc" strategy="beforeInteractive" src="/fouc.js" />
       </head>

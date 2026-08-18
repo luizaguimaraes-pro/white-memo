@@ -20,6 +20,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { GripVertical, X } from 'lucide-react';
+import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock';
 
 export interface ReorderItem {
   id: string;
@@ -35,6 +36,7 @@ interface ReorderModalProps {
 }
 
 export function ReorderModal({ title, items: initialItems, onSave, onClose }: ReorderModalProps) {
+  useBodyScrollLock(true);
   const [items, setItems] = useState(initialItems);
   const [isPending, startTransition] = useTransition();
 

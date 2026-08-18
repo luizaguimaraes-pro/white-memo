@@ -21,7 +21,8 @@ export async function SiteHeader() {
   const config = await getTenantConfig();
   const skin = await getTenantSkin();
   const user = await getCurrentUser();
-  return skin.layout.header === 'clean'
+  const headerStyle = (config.brand as { headerStyle?: 'band' | 'clean' })?.headerStyle ?? skin.layout.header;
+  return headerStyle === 'clean'
     ? <CleanHeader config={config} skin={skin} user={user} />
     : <BandHeader config={config} skin={skin} user={user} />;
 }
@@ -42,25 +43,26 @@ function CleanHeader({
   return (
     <header className={sticky ? 'sticky top-0 z-40' : 'relative z-40'}>
       {/*
-        Fio de marca no topo. Custa 3px e resolve um problema real do cabeçalho
-        claro: sem ele, a identidade do cliente só aparece bem abaixo da dobra.
+        Fio de marca institucional no topo com gradiente sutil.
       */}
       <div
         aria-hidden
-        className="h-[3px] w-full"
-        style={{ background: 'var(--t-action-primary-bg)' }}
+        className="h-[4px] w-full"
+        style={{
+          background:
+            'linear-gradient(90deg, var(--t-action-primary-bg) 0%, var(--t-accent-500, var(--t-action-primary-bg)) 50%, var(--t-action-primary-bg) 100%)',
+        }}
       />
 
-      <div className="border-b border-line-subtle bg-raised/85 backdrop-blur-xl supports-[backdrop-filter]:bg-raised/70">
-        <div className="container-memo flex h-20 items-center gap-4 md:h-28 md:gap-6">
-          {/* `min-w-0` em vez de `shrink-0`: quem cede espaço aqui é o nome,
-              truncando, e não o botão de entrar, saindo da tela. */}
+      <div className="border-b border-line-subtle bg-raised/95 backdrop-blur-xl supports-[backdrop-filter]:bg-raised/85 shadow-xs">
+        <div className="container-memo flex h-20 items-center gap-4 md:h-24 md:gap-6">
+          {/* Logo do Centro de Memória */}
           <Link href="/" className="min-w-0" aria-label={`${config.institution.name} — início`}>
             <Logo />
           </Link>
 
           <nav aria-label="Navegação principal" className="hidden lg:block">
-            <ul className="flex items-center gap-0.5">
+            <ul className="flex items-center gap-1">
               {config.navigation.map((entry) => (
                 <CleanNavEntry key={entry.href + entry.label} item={entry} />
               ))}
@@ -75,13 +77,13 @@ function CleanHeader({
             </div>
             {user ? (
               <div className="flex items-center gap-3">
-                <span className="hidden text-sm font-medium text-ink-2 md:inline-block">
+                <span className="hidden text-sm font-semibold text-ink-2 md:inline-block">
                   {user.name}
                 </span>
                 {CAN_EDIT.includes(user.role) && (
                   <Link
                     href="/admin"
-                    className="rounded-pill border border-line px-4 py-2 text-sm font-semibold text-ink-2 transition-colors hover:bg-surface-2-hover"
+                    className="rounded-pill border border-line px-4 py-2 text-sm font-semibold text-ink-2 transition-colors hover:bg-surface-2-hover hover:text-ink"
                   >
                     Painel
                   </Link>
@@ -89,7 +91,7 @@ function CleanHeader({
                 <form action={logout}>
                   <button
                     type="submit"
-                    className="flex items-center gap-1.5 rounded-pill bg-action px-4 py-2 text-sm font-semibold text-on-action transition-colors hover:bg-action-hover"
+                    className="flex items-center gap-1.5 rounded-pill bg-action px-4 py-2 text-sm font-semibold text-on-action transition-all hover:bg-action-hover shadow-xs hover:shadow-md"
                   >
                     <LogOut size={14} />
                     Sair
@@ -108,7 +110,7 @@ function CleanHeader({
                 )}
                 <Link
                   href="/entrar"
-                  className="rounded-pill bg-action px-4 py-2 text-sm font-semibold text-on-action transition-colors hover:bg-action-hover"
+                  className="rounded-pill bg-action px-4 py-2 text-sm font-semibold text-on-action transition-all hover:bg-action-hover shadow-xs hover:shadow-md"
                 >
                   Entrar
                 </Link>
@@ -124,7 +126,7 @@ function CleanHeader({
               <li key={entry.href + entry.label} className="shrink-0">
                 <Link
                   href={entry.href}
-                  className="block rounded-pill px-3 py-1.5 text-sm font-medium whitespace-nowrap text-ink-2"
+                  className="block rounded-pill px-3 py-1.5 text-sm font-medium whitespace-nowrap text-ink-2 hover:text-ink"
                 >
                   {entry.label}
                 </Link>
@@ -146,7 +148,7 @@ function CleanNavEntry({ item }: { item: NavItem }) {
         href={item.href}
         target={item.external ? '_blank' : undefined}
         rel={item.external ? 'noreferrer' : undefined}
-        className="flex items-center gap-1.5 rounded-pill px-3 py-2 text-sm font-medium whitespace-nowrap text-ink-2 transition-colors hover:bg-surface-2-hover hover:text-ink"
+        className="flex items-center gap-1.5 rounded-pill px-3.5 py-2 text-sm font-semibold whitespace-nowrap text-ink-2 transition-all hover:bg-brand-soft hover:text-action"
       >
         {item.label}
         {hasChildren && (
@@ -177,14 +179,13 @@ function BandHeader({
   user: User | null;
 }) {
   const sticky = skin.layout.headerBehavior === 'sticky';
-  const editorial = skin.layout.hero !== 'compact';
 
   return (
-    <header className={sticky ? 'sticky top-0 z-40' : 'relative z-40'}>
-      <div className="bg-action text-on-action">
-        <div className="container-memo flex items-center gap-4 py-4">
+    <header className={sticky ? 'sticky top-0 z-40 shadow-xs' : 'relative z-40'}>
+      <div className="bg-action text-on-action shadow-xs py-3">
+        <div className="container-memo flex items-center gap-4">
           <Link href="/" className="min-w-0" aria-label={`${config.institution.name} — início`}>
-            <Logo tone="on-action" compact={!editorial} />
+            <Logo tone="on-action" />
           </Link>
           <div className="ml-auto hidden w-full max-w-sm md:block">
             <Suspense fallback={null}>
@@ -194,16 +195,19 @@ function BandHeader({
           <div className="ml-auto flex shrink-0 items-center gap-3 md:ml-0">
             {user ? (
               <div className="flex items-center gap-3">
+                <span className="hidden text-sm font-semibold opacity-90 md:inline-block">{user.name}</span>
                 {CAN_EDIT.includes(user.role) && (
-                  <Link href="/admin" className="text-sm underline-offset-4 opacity-80 hover:underline">
+                  <Link
+                    href="/admin"
+                    className="rounded-pill bg-white/15 px-3.5 py-1 text-sm font-semibold transition-colors hover:bg-white/25"
+                  >
                     Painel
                   </Link>
                 )}
-                <span className="hidden text-sm font-medium md:inline-block">{user.name}</span>
                 <form action={logout}>
                   <button
                     type="submit"
-                    className="flex items-center gap-1 text-sm font-semibold underline-offset-4 hover:underline"
+                    className="flex items-center gap-1 rounded-pill bg-white/15 px-3.5 py-1 text-sm font-semibold transition-colors hover:bg-white/25"
                   >
                     <LogOut size={14} />
                     Sair
@@ -213,11 +217,14 @@ function BandHeader({
             ) : (
               <>
                 {config.features.publicRegistration && (
-                  <Link href="/cadastro" className="text-sm underline-offset-4 opacity-80 hover:underline">
+                  <Link href="/cadastro" className="text-sm font-semibold underline-offset-4 hover:underline">
                     Criar conta
                   </Link>
                 )}
-                <Link href="/entrar" className="text-sm font-semibold underline-offset-4 hover:underline">
+                <Link
+                  href="/entrar"
+                  className="rounded-pill bg-white px-4 py-1.5 text-sm font-semibold text-action transition-all hover:bg-white/90 shadow-2xs"
+                >
                   Entrar
                 </Link>
               </>
@@ -226,19 +233,9 @@ function BandHeader({
         </div>
       </div>
 
-      {editorial && (
-        <div className="border-b border-line-subtle bg-raised">
-          <div className="container-memo flex items-center justify-center py-8">
-            <Link href="/" aria-label="Início">
-              <Logo />
-            </Link>
-          </div>
-        </div>
-      )}
-
       <nav
         aria-label="Navegação principal"
-        className="border-b border-line-subtle bg-raised/95 backdrop-blur supports-[backdrop-filter]:bg-raised/80"
+        className="border-b border-line-subtle bg-raised/95 backdrop-blur supports-[backdrop-filter]:bg-raised/85 shadow-xs"
       >
         <ul className="carousel-track container-memo flex items-stretch gap-1 overflow-x-auto">
           {config.navigation.map((entry) => (

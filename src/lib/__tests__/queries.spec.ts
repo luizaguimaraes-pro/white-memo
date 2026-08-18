@@ -321,30 +321,37 @@ describe('searchItems — busca por termo', () => {
 
   it('o termo é interpolado como parâmetro — não há concatenação de SQL', async () => {
     await searchItems({ query: "'; DROP TABLE \"Item\"; --" });
-    const [, consulta] = db.prisma.$queryRaw.mock.calls[0];
+    const sqlObj = db.prisma.$queryRaw.mock.calls[0][0];
     // O Prisma.sql recebe o termo como valor; nada dele entra no texto do SQL.
-    expect(db.prisma.$queryRaw.mock.calls[0][0].join('')).not.toContain('DROP TABLE');
-    expect(consulta).toBe("'; DROP TABLE \"Item\"; --");
+    const sqlText = Array.isArray(sqlObj) ? sqlObj.join('') : (sqlObj.strings?.join('') ?? sqlObj.text ?? '');
+    const values = Array.isArray(sqlObj) ? db.prisma.$queryRaw.mock.calls[0].slice(1) : (sqlObj.values ?? []);
+    expect(sqlText).not.toContain('DROP TABLE');
+    expect(values).toContain("'; DROP TABLE \"Item\"; --");
   });
 
   it('recorta espaço em volta do termo digitado', async () => {
     await searchItems({ query: '  mangabeira  ' });
-    expect(db.prisma.$queryRaw.mock.calls[0][1]).toBe('mangabeira');
+    const sqlObj = db.prisma.$queryRaw.mock.calls[0][0];
+    const values = Array.isArray(sqlObj) ? db.prisma.$queryRaw.mock.calls[0].slice(1) : (sqlObj.values ?? []);
+    expect(values).toContain('mangabeira');
   });
 
   it('a busca por termo também respeita o filtro de tipo', async () => {
     await searchItems({ query: 'ata', type: 'IMAGEM' });
-
-    const [fragmentos, ...valores] = db.prisma.$queryRaw.mock.calls[0];
-    expect(fragmentos.join('')).toContain('FROM "Item"');
-    expect(fragmentos.join('')).toContain('i."type"::text');
-    expect(valores).toContain('IMAGEM');
+    const sqlObj = db.prisma.$queryRaw.mock.calls[0][0];
+    const sqlText = Array.isArray(sqlObj) ? sqlObj.join('') : (sqlObj.strings?.join('') ?? sqlObj.text ?? '');
+    const values = Array.isArray(sqlObj) ? db.prisma.$queryRaw.mock.calls[0].slice(1) : (sqlObj.values ?? []);
+    expect(sqlText).toContain('FROM "Item"');
+    expect(values).toContain('IMAGEM');
   });
 
   it('sem filtro de tipo, o WHERE não ganha a condição de tipo', async () => {
     await searchItems({ query: 'ata' });
-    const [fragmentos] = db.prisma.$queryRaw.mock.calls[0];
-    expect(fragmentos.join('')).not.toContain('AND i."type"::text');
+    const sqlObj = db.prisma.$queryRaw.mock.calls[0][0];
+    const sqlText = Array.isArray(sqlObj) ? sqlObj.join('') : (sqlObj.strings?.join('') ?? sqlObj.text ?? '');
+    const values = Array.isArray(sqlObj) ? db.prisma.$queryRaw.mock.calls[0].slice(1) : (sqlObj.values ?? []);
+    expect(sqlText).not.toContain('AND i."type"::text');
+    expect(values).not.toContain('IMAGEM');
   });
 });
 

@@ -150,6 +150,43 @@
 }
 
 @layer base {
+  /* ─── Scrollbar Dinâmica e Moderna com Tokens Semânticos ──────────────── */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--t-border-strong, #94a3b8) 60%, transparent) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: color-mix(in srgb, var(--t-border-strong, #94a3b8) 50%, transparent);
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+    transition: background-color 0.2s ease;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in srgb, var(--t-action-primary-bg, #64748b) 80%, var(--t-border-strong, #94a3b8));
+  }
+
+  *::-webkit-scrollbar-thumb:active {
+    background-color: var(--t-action-primary-bg, #334155);
+  }
+
+  *::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+}
+
+@layer base {
   button,
   [role="button"],
   input[type="button"],
@@ -163,6 +200,7 @@
     cursor: not-allowed;
   }
 }
+
 @layer components {
   /*
    * Container do produto. Existe como classe para que a margem lateral seja
@@ -187,12 +225,39 @@
    * gesto, e a barra nativa no meio dos cartões lê como defeito. Usada pelo
    * carrossel da home e pelas navegações que rolam no telefone.
    */
-  .carousel-track {
+  .carousel-track,
+  .no-scrollbar {
+    -ms-overflow-style: none;
     scrollbar-width: none;
   }
 
-  .carousel-track::-webkit-scrollbar {
+  .carousel-track::-webkit-scrollbar,
+  .no-scrollbar::-webkit-scrollbar {
     display: none;
+  }
+
+  /* Scrollbar fina para modais, dropdowns, diálogos e painéis */
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--t-border-strong, #94a3b8) 50%, transparent) transparent;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background-color: color-mix(in srgb, var(--t-border-strong, #94a3b8) 45%, transparent);
+    border-radius: 9999px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+    background-color: var(--t-action-primary-bg, #64748b);
   }
 
   /* Corpo de texto longo: largura controlada pela skin, por legibilidade. */

@@ -1,29 +1,70 @@
 'use client';
 
 import { useState, useRef } from 'react';
-import { Upload, Trash2, Image as ImageIcon, Loader2 } from 'lucide-react';
+import {
+  Upload,
+  Trash2,
+  Image as ImageIcon,
+  Loader2,
+  AlignLeft,
+  AlignCenter,
+  ChevronDown,
+  Crosshair,
+  RotateCcw,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { RichTextEditor } from '@/components/admin/rich-text-editor';
 import { SmartSelect } from '@/components/ui/smart-select';
+import { MediaFramingModal } from '@/components/admin/media-framing-modal';
 import { uploadHomeImageAction, deleteHomeImageAction } from '../actions';
 
 /**
- * Campos do painel de propriedades.
- *
- * Ficam aqui e não em `components/admin/ui.tsx` porque são controlados: o
- * editor da home mantém a seção em estado para desenhar a prévia a cada
- * tecla, enquanto os formulários do acervo são `defaultValue` + `FormData`.
- * Misturar os dois modelos no mesmo módulo confunde qual usar.
+ * Design Tokens e Estilos dos Campos de Propriedades.
  */
-
 const INPUT =
-  'flex w-full rounded-sm border border-line-subtle bg-surface px-3 py-2 text-sm placeholder:text-ink-muted focus:border-link focus:ring-1 focus:ring-link focus:outline-none';
+  'flex w-full rounded-lg border border-line bg-surface px-3.5 py-2 text-sm text-ink placeholder:text-ink-muted/60 transition-all focus:border-action focus:ring-2 focus:ring-action/20 focus:bg-surface focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed hover:border-line-strong';
 
-const LABEL = 'mb-1.5 block text-xs font-semibold text-ink-2';
+const LABEL = 'mb-1.5 block text-xs font-bold uppercase tracking-wider text-ink-2';
 
 function Help({ children }: { children?: React.ReactNode }) {
   if (!children) return null;
-  return <p className="mt-1 text-[10px] text-ink-muted">{children}</p>;
+  return <p className="mt-1.5 text-[11px] text-ink-muted leading-normal">{children}</p>;
+}
+
+/** Card de Agrupamento Visual de Campos */
+export function FieldGroup({
+  title,
+  icon: Icon,
+  description,
+  children,
+}: {
+  title: string;
+  icon?: React.ComponentType<{ size?: number; className?: string }>;
+  description?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="space-y-3.5 rounded-xl border border-line-subtle bg-surface-2/60 p-4 shadow-xs">
+      <div className="flex items-center gap-2 border-b border-line-subtle pb-2.5">
+        {Icon && (
+          <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-action/10 text-action">
+            <Icon size={13} />
+          </div>
+        )}
+        <div className="min-w-0 flex-1">
+          <span className="block text-xs font-bold uppercase tracking-wider text-ink">
+            {title}
+          </span>
+          {description && (
+            <span className="block text-[11px] text-ink-muted truncate">
+              {description}
+            </span>
+          )}
+        </div>
+      </div>
+      <div className="space-y-3 pt-0.5">{children}</div>
+    </div>
+  );
 }
 
 export function TextField({
@@ -71,7 +112,7 @@ export function AreaField({
     <div>
       <label className={LABEL}>{label}</label>
       <textarea
-        className={INPUT}
+        className={`${INPUT} resize-y min-h-[70px]`}
         rows={rows}
         value={value ?? ''}
         onChange={(event) => onChange(event.target.value)}
@@ -83,9 +124,6 @@ export function AreaField({
 
 /**
  * Número opcional.
- *
- * Devolve `undefined` quando o campo é esvaziado, e não `0` nem `NaN`: um
- * limite `0` esconderia a seção inteira, e `NaN` vaza para o JSON salvo.
  */
 export function NumberField({
   label,
@@ -132,17 +170,26 @@ export function SelectField<T extends string>({
   return (
     <div>
       <label className={LABEL}>{label}</label>
-      <SmartSelect
-        value={value ?? options[0].value}
-        onValueChange={(val: string) => onChange(val as T)}
-        options={options.map(opt => ({ value: String(opt.value), label: opt.label }))}
-      />
+      <div className="relative">
+        <select
+          value={value ?? options[0].value}
+          onChange={(event) => onChange(event.target.value as T)}
+          className="flex h-10 w-full cursor-pointer appearance-none items-center justify-between rounded-lg border border-line bg-surface px-3.5 py-2 text-sm text-ink transition-all focus:border-action focus:ring-2 focus:ring-action/20 focus:outline-none hover:border-line-strong pr-9"
+        >
+          {options.map((opt) => (
+            <option key={opt.value} value={opt.value} className="bg-surface text-ink">
+              {opt.label}
+            </option>
+          ))}
+        </select>
+        <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-muted" />
+      </div>
       <Help>{help}</Help>
     </div>
   );
 }
 
-/** Alinhamento do cabeçalho. Comum a quase todo bloco, daí o atalho. */
+/** Alinhamento com seletor visual segmentado */
 export function AlignField({
   value,
   onChange,
@@ -150,25 +197,87 @@ export function AlignField({
   value: 'left' | 'center' | undefined;
   onChange: (value: 'left' | 'center') => void;
 }) {
+  const current = value ?? 'left';
   return (
-    <SelectField
-      label="Alinhamento"
-      value={value ?? 'left'}
-      onChange={onChange}
-      options={[
-        { value: 'left', label: 'Esquerda' },
-        { value: 'center', label: 'Centralizado' },
-      ]}
-    />
+    <div>
+      <label className={LABEL}>Alinhamento do Conteúdo</label>
+      <div className="grid grid-cols-2 gap-1.5 rounded-lg border border-line bg-surface-2 p-1">
+        <button
+          type="button"
+          onClick={() => onChange('left')}
+          className={`flex items-center justify-center gap-2 rounded-md py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+            current === 'left'
+              ? 'bg-surface text-ink shadow-xs border border-line-subtle'
+              : 'text-ink-muted hover:text-ink'
+          }`}
+        >
+          <AlignLeft size={14} />
+          <span>Esquerda</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => onChange('center')}
+          className={`flex items-center justify-center gap-2 rounded-md py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+            current === 'center'
+              ? 'bg-surface text-ink shadow-xs border border-line-subtle'
+              : 'text-ink-muted hover:text-ink'
+          }`}
+        >
+          <AlignCenter size={14} />
+          <span>Centralizado</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Toggle Switch Booleano Moderno
+ */
+export function BooleanField({
+  label,
+  value,
+  onChange,
+  help,
+}: {
+  label: string;
+  value: boolean | undefined;
+  onChange: (value: boolean) => void;
+  help?: React.ReactNode;
+}) {
+  const checked = Boolean(value);
+  return (
+    <div className="flex items-center justify-between rounded-xl border border-line-subtle bg-surface p-3.5 shadow-xs transition-all hover:border-line">
+      <div className="min-w-0 flex-1 pr-3">
+        <label
+          className="text-xs font-bold uppercase tracking-wider text-ink block cursor-pointer select-none"
+          onClick={() => onChange(!checked)}
+        >
+          {label}
+        </label>
+        <Help>{help}</Help>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        onClick={() => onChange(!checked)}
+        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-action/30 ${
+          checked ? 'bg-action' : 'bg-line-strong'
+        }`}
+      >
+        <span
+          className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
+            checked ? 'translate-x-5' : 'translate-x-0'
+          }`}
+        />
+      </button>
+    </div>
   );
 }
 
 /**
  * Texto formatado.
- *
- * Só existe para seção da home, que é texto de configuração escrito pela
- * curadoria. Descrição de coleção e de item continuam texto puro — HTML ali
- * quebraria cartão, `line-clamp` e o índice de busca.
  */
 export function RichField({
   label,
@@ -187,6 +296,9 @@ export function RichField({
   );
 }
 
+/**
+ * Upload de Imagens direto no MinIO
+ */
 export function ImageUploadField({
   label,
   value,
@@ -230,10 +342,10 @@ export function ImageUploadField({
   const handleRemove = async () => {
     if (!value) return;
     setUploading(true);
-    const toastId = toast.loading('Removendo imagem do MinIO e do banco de dados...');
+    const toastId = toast.loading('Removendo imagem do MinIO...');
     try {
       await deleteHomeImageAction(value);
-      toast.success('Imagem removida do MinIO e do banco de dados com sucesso!', { id: toastId });
+      toast.success('Imagem removida com sucesso!', { id: toastId });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Erro ao remover imagem', { id: toastId });
     } finally {
@@ -246,50 +358,50 @@ export function ImageUploadField({
     <div>
       <label className={LABEL}>{label}</label>
       {value ? (
-        <div className="relative group overflow-hidden rounded-md border border-line-subtle bg-surface p-2">
-          <div className="relative aspect-video w-full overflow-hidden rounded bg-ink/5">
+        <div className="relative group overflow-hidden rounded-xl border border-line bg-surface p-2 shadow-sm">
+          <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-ink/5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={value} alt="Prévia" className="size-full object-cover" />
-            <div className="absolute inset-0 bg-ink/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+            <div className="absolute inset-0 bg-ink/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={uploading}
-                className="inline-flex items-center gap-1.5 rounded-pill bg-white px-3 py-1.5 text-xs font-semibold text-ink shadow hover:bg-surface cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-ink shadow hover:bg-surface cursor-pointer disabled:opacity-50"
               >
-                <Upload size={14} />
+                <Upload size={13} />
                 Trocar
               </button>
               <button
                 type="button"
                 onClick={handleRemove}
                 disabled={uploading}
-                className="inline-flex items-center gap-1.5 rounded-pill bg-red-600 px-3 py-1.5 text-xs font-semibold text-white shadow hover:bg-red-700 cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-full bg-red-600 px-3 py-1.5 text-xs font-semibold text-white shadow hover:bg-red-700 cursor-pointer disabled:opacity-50"
               >
-                <Trash2 size={14} />
+                <Trash2 size={13} />
                 Remover
               </button>
             </div>
           </div>
-          <p className="mt-1.5 truncate text-[11px] font-mono text-ink-muted px-1">{value}</p>
+          <p className="mt-2 truncate text-[11px] font-mono text-ink-muted px-1">{value}</p>
         </div>
       ) : (
         <div
           onClick={() => fileInputRef.current?.click()}
-          className="flex flex-col items-center justify-center cursor-pointer rounded-md border-2 border-dashed border-line-subtle bg-surface p-5 text-center transition hover:border-action hover:bg-surface-hover"
+          className="flex flex-col items-center justify-center cursor-pointer rounded-xl border-2 border-dashed border-line bg-surface p-5 text-center transition hover:border-action hover:bg-action/5"
         >
           {uploading ? (
             <div className="flex flex-col items-center gap-2 py-2">
               <Loader2 className="animate-spin text-action" size={24} />
-              <span className="text-xs text-ink-2 font-medium">Processando...</span>
+              <span className="text-xs text-ink-2 font-medium">Processando imagem...</span>
             </div>
           ) : (
             <>
-              <div className="mb-2 rounded-full bg-action/10 p-2.5 text-action">
-                <ImageIcon size={18} />
+              <div className="mb-2 rounded-full bg-action/10 p-3 text-action">
+                <ImageIcon size={20} />
               </div>
-              <span className="text-xs font-semibold text-ink">Fazer upload de imagem</span>
-              <span className="mt-0.5 text-[11px] text-ink-muted">Clique para escolher imagem (salva em home/ no MinIO)</span>
+              <span className="text-xs font-bold text-ink">Enviar Imagem de Fundo</span>
+              <span className="mt-0.5 text-[11px] text-ink-muted">Formatos JPG, PNG ou WebP (salvo em MinIO)</span>
             </>
           )}
         </div>
@@ -303,6 +415,130 @@ export function ImageUploadField({
         className="hidden"
       />
       <Help>{help}</Help>
+    </div>
+  );
+}
+
+/** Controle de Enquadramento, Ponto Focal e Zoom Manual */
+export function FocalPointControl({
+  imageUrl,
+  focalPoint,
+  imageScale,
+  onChangeFocalPoint,
+  onChangeScale,
+}: {
+  imageUrl?: string;
+  focalPoint?: { x: number; y: number };
+  imageScale?: number;
+  onChangeFocalPoint: (point: { x: number; y: number }) => void;
+  onChangeScale?: (scale: number) => void;
+}) {
+  const [modalOpen, setModalOpen] = useState(false);
+  const currentFocal = focalPoint ?? { x: 50, y: 50 };
+  const currentScale = imageScale ?? 100;
+
+  return (
+    <div className="space-y-3 rounded-lg border border-line bg-surface p-3.5 shadow-xs">
+      <div className="flex items-center justify-between">
+        <label className="text-xs font-bold uppercase tracking-wider text-ink-2">
+          Ponto Focal e Enquadramento
+        </label>
+        <button
+          type="button"
+          onClick={() => {
+            onChangeFocalPoint({ x: 50, y: 50 });
+            onChangeScale?.(100);
+          }}
+          className="flex items-center gap-1 text-[11px] text-ink-muted hover:text-ink transition-colors cursor-pointer"
+          title="Redefinir para o centro (50%, 50%)"
+        >
+          <RotateCcw size={12} />
+          <span>Redefinir</span>
+        </button>
+      </div>
+
+      {imageUrl && (
+        <>
+          <button
+            type="button"
+            onClick={() => setModalOpen(true)}
+            className="flex w-full items-center justify-center gap-2 rounded-lg border border-line bg-page px-3 py-2 text-xs font-semibold text-ink transition-all hover:bg-surface-2-hover hover:border-focus cursor-pointer shadow-xs"
+          >
+            <Crosshair size={15} className="text-action" />
+            <span>Ajustar Ponto Focal no Canvas</span>
+          </button>
+
+          <MediaFramingModal
+            isOpen={modalOpen}
+            onClose={() => setModalOpen(false)}
+            onSave={(fp) => onChangeFocalPoint(fp)}
+            imageUrl={imageUrl}
+            fileName="Imagem do Banner"
+            initialFocalPoint={currentFocal}
+          />
+        </>
+      )}
+
+      {/* Sliders Manuais de Precisão */}
+      <div className="space-y-3 pt-1">
+        <div>
+          <div className="flex items-center justify-between text-[11px] text-ink-2 mb-1">
+            <span>Posição Vertical (Y)</span>
+            <span className="font-mono font-semibold text-action">{currentFocal.y}%</span>
+          </div>
+          <input
+            type="range"
+            min="0"
+            max="100"
+            value={currentFocal.y}
+            onChange={(e) => onChangeFocalPoint({ ...currentFocal, y: Number(e.target.value) })}
+            className="w-full accent-action cursor-pointer h-1.5 bg-line-strong rounded-lg"
+          />
+          <div className="flex justify-between text-[10px] text-ink-muted mt-0.5">
+            <span>Topo (0%)</span>
+            <span>Centro (50%)</span>
+            <span>Base (100%)</span>
+          </div>
+        </div>
+
+        <div>
+          <div className="flex items-center justify-between text-[11px] text-ink-2 mb-1">
+            <span>Posição Horizontal (X)</span>
+            <span className="font-mono font-semibold text-action">{currentFocal.x}%</span>
+          </div>
+          <input
+            type="range"
+            min="0"
+            max="100"
+            value={currentFocal.x}
+            onChange={(e) => onChangeFocalPoint({ ...currentFocal, x: Number(e.target.value) })}
+            className="w-full accent-action cursor-pointer h-1.5 bg-line-strong rounded-lg"
+          />
+          <div className="flex justify-between text-[10px] text-ink-muted mt-0.5">
+            <span>Esquerda (0%)</span>
+            <span>Centro (50%)</span>
+            <span>Direita (100%)</span>
+          </div>
+        </div>
+
+        {onChangeScale && (
+          <div>
+            <div className="flex items-center justify-between text-[11px] text-ink-2 mb-1">
+              <span>Zoom / Escala da Imagem</span>
+              <span className="font-mono font-semibold text-action">{(currentScale / 100).toFixed(1)}x</span>
+            </div>
+            <input
+              type="range"
+              min="100"
+              max="180"
+              step="5"
+              value={currentScale}
+              onChange={(e) => onChangeScale(Number(e.target.value))}
+              className="w-full accent-action cursor-pointer h-1.5 bg-line-strong rounded-lg"
+            />
+          </div>
+        )}
+      </div>
     </div>
   );
 }

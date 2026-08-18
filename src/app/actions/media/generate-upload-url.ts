@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { PutObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { s3Client, BUCKET_NAME } from '@/lib/storage/s3-client';
-import { randomUUID } from 'crypto';
+import { generateStorageId } from '@/lib/storage/path-builder';
 // Assumindo que você possui uma função de verificação de sessão admin em @/lib/auth
 // import { requireAdmin } from '@/lib/auth';
 
@@ -32,7 +32,7 @@ export async function generateUploadUrl(payload: UploadRequestInput) {
 
   // 3. Geração de Chave (Key) anti-colisão
   // Utiliza o diretório /tmp/ para que uma rotina do Control Plane possa limpar uploads abandonados (cron job cleanup)
-  const uuid = randomUUID();
+  const uuid = generateStorageId();
   // Sanitizar o nome do arquivo para remover espaços ou caracteres especiais problemáticos no S3
   const sanitizedFileName = fileName.replace(/[^a-zA-Z0-9.\-_]/g, '_');
   const fileKey = `uploads/tmp/${uuid}-${sanitizedFileName}`;

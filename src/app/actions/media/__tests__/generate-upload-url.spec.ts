@@ -7,10 +7,14 @@ vi.mock('@aws-sdk/s3-request-presigner', () => ({
   getSignedUrl: vi.fn().mockResolvedValue('https://fake-s3-url.com/signed-url'),
 }));
 
-// UUID fixo para a chave gerada ser previsível.
-vi.mock('crypto', () => ({
-  randomUUID: () => '123e4567-e89b-12d3-a456-426614174000',
-}));
+// ID fixo para a chave gerada ser previsível.
+vi.mock('@/lib/storage/path-builder', async () => {
+  const actual = await vi.importActual<typeof import('@/lib/storage/path-builder')>('@/lib/storage/path-builder');
+  return {
+    ...actual,
+    generateStorageId: () => '123e4567-e89b-12d3-a456-426614174000',
+  };
+});
 
 import { generateUploadUrl } from '../generate-upload-url';
 

@@ -10,6 +10,7 @@ import {
   highlightsBlock,
   recentItemsBlock,
 } from './acervo-blocks';
+import { partnerGalleryBlock } from './partner-gallery';
 
 /**
  * Catálogo de blocos do editor da home.
@@ -26,6 +27,7 @@ export const HOME_BLOCKS: BlockRegistry = {
   'collection-rows': collectionRowsBlock,
   'recent-items': recentItemsBlock,
   'rich-text': richTextBlock,
+  'partner-gallery': partnerGalleryBlock,
 };
 
 /** Categorias para filtro da paleta do editor. */
@@ -43,6 +45,7 @@ export const BLOCK_CATEGORY_MAP: Partial<Record<HomeSection['type'], BlockCatego
   hero: 'media',
   search: 'media',
   banner: 'media',
+  'partner-gallery': 'media',
   intro: 'text',
   'section-title': 'text',
   'rich-text': 'text',
@@ -65,5 +68,6 @@ export const PALETTE_ORDER = [
   'recent-items',
   'highlights',
   'banner',
+  'partner-gallery',
   'rich-text',
 ] as const satisfies ReadonlyArray<keyof typeof HOME_BLOCKS>;

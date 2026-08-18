@@ -1,13 +1,18 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { ChevronLeft, ChevronRight, Maximize2, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Maximize2, X, ExternalLink } from 'lucide-react';
+import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock';
+import { isImageMedia } from '@/lib/acervo';
+import { MediaPlaceholder } from '@/components/admin/media-placeholder';
 
 export interface MediaFileItem {
   id: string;
   url: string;
   thumbnailUrl?: string | null;
   caption?: string | null;
+  mimeType?: string | null;
+  fileName?: string | null;
 }
 
 interface MediaViewerProps {
@@ -19,6 +24,9 @@ interface MediaViewerProps {
 export function MediaViewer({ files, itemTitle, rights }: MediaViewerProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
+
+  // Bloqueia o scroll da página de fundo quando o visualizador de tela cheia estiver ativo
+  useBodyScrollLock(isFullscreen);
 
   const activeFile = files[currentIndex] || files[0];
   const hasMultiple = files.length > 1;
@@ -51,27 +59,72 @@ export function MediaViewer({ files, itemTitle, rights }: MediaViewerProps) {
 
   if (!files || files.length === 0) return null;
 
+  const isDirectImage = isImageMedia(activeFile.mimeType, activeFile.fileName || activeFile.url);
+  const isPdf = (activeFile.mimeType?.includes('pdf') || activeFile.fileName?.toLowerCase().endsWith('.pdf') || activeFile.url.toLowerCase().split(/[?#]/)[0].endsWith('.pdf'));
+  const cleanUrl = activeFile.url.split('?')[0];
+
   return (
     <div>
       {/* Visualizador Principal */}
       <figure className="group relative overflow-hidden rounded-card border border-line-subtle bg-sunken">
         <div className="relative flex min-h-[350px] max-h-[600px] w-full items-center justify-center bg-black/5">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={activeFile.url}
-            alt={activeFile.caption ? '' : itemTitle}
-            className="max-h-[600px] w-full object-contain"
-          />
+          {isDirectImage ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={activeFile.url}
+              alt={activeFile.caption ? '' : itemTitle}
+              className="max-h-[600px] w-full object-contain"
+            />
+          ) : isPdf ? (
+            <div className="relative h-[550px] w-full flex flex-col">
+              <iframe
+                src={cleanUrl}
+                title={activeFile.caption || itemTitle}
+                className="h-full w-full border-0 rounded-card"
+              />
+              <div className="absolute top-3 right-3 z-10">
+                <a
+                  href={cleanUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  title="Abrir PDF em nova aba"
+                  className="flex items-center gap-1.5 rounded-full bg-page/95 px-3 py-1.5 text-xs font-semibold text-ink shadow-md border border-line hover:border-action hover:text-action transition-all"
+                >
+                  <ExternalLink size={13} />
+                  <span>Abrir original</span>
+                </a>
+              </div>
+            </div>
+          ) : (
+            <div className="h-[350px] w-full flex flex-col items-center justify-center p-6 text-center">
+              <MediaPlaceholder
+                kind="DOCUMENTO"
+                label={(activeFile.fileName?.split('.').pop() ?? 'DOC').toUpperCase()}
+                className="h-48 w-full"
+              />
+              <a
+                href={cleanUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-4 inline-flex items-center gap-2 rounded-full bg-action px-4 py-2 text-xs font-semibold text-on-action shadow-xs hover:bg-action-hover transition-colors"
+              >
+                <ExternalLink size={14} />
+                <span>Visualizar / Baixar documento</span>
+              </a>
+            </div>
+          )}
 
-          {/* Botão de Ampliar / Tela Cheia */}
-          <button
-            type="button"
-            onClick={() => setIsFullscreen(true)}
-            title="Ver em tela cheia"
-            className="absolute top-3 right-3 z-10 flex size-9 items-center justify-center rounded-pill bg-raised/90 text-ink shadow-md opacity-80 backdrop-blur-sm transition-all hover:opacity-100 hover:scale-105"
-          >
-            <Maximize2 size={16} />
-          </button>
+          {/* Botão de Ampliar / Tela Cheia (apenas para imagens) */}
+          {isDirectImage && (
+            <button
+              type="button"
+              onClick={() => setIsFullscreen(true)}
+              title="Ver em tela cheia"
+              className="absolute top-3 right-3 z-10 flex size-9 items-center justify-center rounded-pill bg-raised/90 text-ink shadow-md opacity-80 backdrop-blur-sm transition-all hover:opacity-100 hover:scale-105"
+            >
+              <Maximize2 size={16} />
+            </button>
+          )}
 
           {/* Setas de Navegação (Anterior / Próxima) */}
           {hasMultiple && (
@@ -116,24 +169,35 @@ export function MediaViewer({ files, itemTitle, rights }: MediaViewerProps) {
         <div className="mt-4 grid grid-cols-4 gap-3">
           {files.map((file, idx) => {
             const isActive = idx === currentIndex;
+            const isThumbImage = isImageMedia(file.mimeType, file.fileName || file.url) || !!file.thumbnailUrl;
+            const isThumbPdf = file.mimeType?.includes('pdf') || file.fileName?.toLowerCase().endsWith('.pdf') || file.url.toLowerCase().split(/[?#]/)[0].endsWith('.pdf');
+
             return (
               <button
                 key={file.id}
                 type="button"
                 onClick={() => setCurrentIndex(idx)}
-                className={`group relative flex flex-col gap-1.5 overflow-hidden rounded-sm border p-1 text-left transition-all ${
+                className={`group relative flex flex-col gap-1.5 overflow-hidden rounded-sm border p-1 text-left transition-all cursor-pointer ${
                   isActive
                     ? 'border-action ring-2 ring-action/20 bg-action/5'
                     : 'border-line-subtle bg-page hover:border-line'
                 }`}
               >
-                <div className="aspect-square w-full overflow-hidden rounded-sm bg-sunken">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={file.thumbnailUrl ?? file.url}
-                    alt=""
-                    className="h-full w-full object-cover transition-transform group-hover:scale-105"
-                  />
+                <div className="aspect-square w-full overflow-hidden rounded-sm bg-sunken flex items-center justify-center">
+                  {isThumbImage ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={file.thumbnailUrl ?? file.url}
+                      alt=""
+                      className="h-full w-full object-cover transition-transform group-hover:scale-105"
+                    />
+                  ) : (
+                    <MediaPlaceholder
+                      kind={isThumbPdf ? 'DOCUMENTO' : 'DOCUMENTO'}
+                      label={(file.fileName?.split('.').pop() ?? 'DOC').toUpperCase()}
+                      className="h-full w-full"
+                    />
+                  )}
                 </div>
                 {file.caption && (
                   <span className="line-clamp-1 break-all text-[11px] leading-snug text-ink-muted px-1">
@@ -147,7 +211,7 @@ export function MediaViewer({ files, itemTitle, rights }: MediaViewerProps) {
       )}
 
       {/* Modal Tela Cheia (Lightbox com navegação por teclado) */}
-      {isFullscreen && (
+      {isFullscreen && isImage && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-md"
           onClick={() => setIsFullscreen(false)}

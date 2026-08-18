@@ -1,88 +1,282 @@
+import { Suspense } from 'react';
 import Link from 'next/link';
+import { ArrowRight, ExternalLink, Sparkles } from 'lucide-react';
 import { getTenantConfig, getTenantSkin } from '@/lib/brand/tenant';
+import { SearchBar } from '@/components/search-bar';
 import type { SectionComponent } from '@/components/home/types';
 
 /**
- * Hero. A estrutura vem da skin — full-bleed, banner ou compacto —, o conteúdo
- * vem da configuração, e o texto cai para o nome e o tagline da instituição
- * quando a seção não traz os seus. Uma home nunca abre vazia.
+ * Hero (Banner Principal do Acervo).
+ *
+ * Suporta imagens imersivas de fundo com overlay ajustável, enquadramento (cover / contain),
+ * posicionamento focal (top / center / bottom), modo contido em caixa (boxed / full-width),
+ * iluminação difusa de marca (Aurora Glow), badges dinâmicos, CTAs primário e secundário,
+ * barra de pesquisa integrada e métricas de autoridade.
  */
 export const Hero: SectionComponent<'hero'> = async ({ section }) => {
   const config = await getTenantConfig();
   const skin = await getTenantSkin();
-  const fullBleed = skin.layout.hero === 'full-bleed';
-  const compact = skin.layout.hero === 'compact';
-  
-  const alignCenter = section.align === 'center' || (fullBleed && section.align !== 'left');
+
+  const isCompact = section.height ? section.height === 'compact' : skin.layout.hero === 'compact';
+  const isLarge = section.height === 'large';
+  const isFullscreen = section.height ? section.height === 'fullscreen' : skin.layout.hero === 'full-bleed';
+  const isBoxed = section.containerStyle === 'boxed';
+
+  const alignCenter = section.align === 'center' || (isFullscreen && section.align !== 'left');
   const hasImage = Boolean(section.image?.src);
 
-  return (
+  const fitClass = section.imageFit === 'contain' ? 'object-contain' : 'object-cover';
+  const focalX = section.focalPoint?.x ?? (section.imagePosition === 'top' ? 50 : section.imagePosition === 'bottom' ? 50 : 50);
+  const focalY = section.focalPoint?.y ?? (section.imagePosition === 'top' ? 0 : section.imagePosition === 'bottom' ? 100 : 50);
+  const objectPosition = `${focalX}% ${focalY}%`;
+  const imageTransform = section.imageScale && section.imageScale !== 100 ? `scale(${section.imageScale / 100})` : undefined;
+
+  // Overlay de contraste dinâmico para imagens
+  const overlayClass = (() => {
+    switch (section.overlay) {
+      case 'subtle':
+        return 'bg-black/40 backdrop-blur-[1px]';
+      case 'medium':
+        return 'bg-black/60 backdrop-blur-[2px]';
+      case 'dark':
+        return 'bg-black/80 backdrop-blur-[2px]';
+      case 'gradient':
+        return 'bg-gradient-to-t from-black/95 via-black/60 to-black/35 backdrop-blur-[1.5px]';
+      default:
+        return 'bg-ink/75 backdrop-blur-[2px]';
+    }
+  })();
+
+  // Altura do container
+  const paddingClass = isFullscreen
+    ? 'min-h-[60vh] md:min-h-[80vh] py-20 md:py-28 flex flex-col justify-center'
+    : isLarge
+    ? 'min-h-[600px] py-20 md:py-28'
+    : isCompact
+    ? 'min-h-[380px] py-12 md:py-16'
+    : 'min-h-[500px] py-16 md:py-24';
+
+  const badgeText = section.showBadge === false ? null : (section.badge?.trim() || null);
+  const titleText = section.title?.trim() || null;
+  const subtitleText = section.subtitle?.trim() || null;
+
+  const content = (
     <section
       id={section.id}
-      className={
-        fullBleed
-          ? 'relative isolate flex min-h-[60vh] flex-col justify-center overflow-hidden border-b border-line-subtle py-20'
-          : `relative isolate overflow-hidden border-b border-line-subtle ${compact ? 'py-12' : 'py-20 md:py-24'}`
+      style={
+        !hasImage
+          ? {
+              background:
+                'linear-gradient(180deg, color-mix(in oklab, var(--t-action-primary-bg) 10%, var(--t-surface-page)) 0%, color-mix(in oklab, var(--t-accent-500, var(--t-action-primary-bg)) 5%, var(--t-surface-page)) 75%, var(--t-surface-page) 100%)',
+            }
+          : undefined
       }
+      className={`relative isolate overflow-hidden transition-all ${
+        isBoxed
+          ? `rounded-3xl border border-line-subtle shadow-raised ${paddingClass}`
+          : `border-b border-line-subtle ${paddingClass}`
+      }`}
     >
-      {hasImage && (
+      {hasImage ? (
         <>
+          {/* Fundo ambiente desfocado quando a imagem estiver em modo contain */}
+          {section.imageFit === 'contain' && (
+            <div
+              aria-hidden
+              className="absolute inset-0 -z-30 size-full bg-cover bg-center blur-2xl opacity-40 scale-110"
+              style={{ backgroundImage: `url(${section.image!.src})` }}
+            />
+          )}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={section.image!.src}
-            alt=""
-            className="absolute inset-0 -z-20 size-full object-cover"
+            alt={section.image!.alt || ''}
+            style={{ objectPosition, transform: imageTransform }}
+            className={`absolute inset-0 -z-20 size-full ${fitClass}`}
             aria-hidden
           />
-          <div aria-hidden className="absolute inset-0 -z-10 bg-ink/70" />
+          <div aria-hidden className={`absolute inset-0 -z-10 ${overlayClass}`} />
         </>
+      ) : (
+        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+          {/* Luz difusa de marca (Aurora Glow) */}
+          <div
+            className="absolute -top-32 left-1/2 -translate-x-1/2 h-[550px] w-[950px] max-w-full rounded-full blur-3xl opacity-35"
+            style={{
+              background:
+                'radial-gradient(ellipse at center, var(--t-action-primary-bg) 0%, var(--t-accent-500, var(--t-action-primary-bg)) 45%, transparent 80%)',
+            }}
+          />
+          {/* Textura sutil geométrica */}
+          <div
+            className="absolute inset-0 opacity-[0.035]"
+            style={{
+              backgroundImage: 'radial-gradient(var(--t-text-primary) 1.2px, transparent 1.2px)',
+              backgroundSize: '24px 24px',
+            }}
+          />
+        </div>
       )}
 
-      <div className={`container-memo ${alignCenter ? 'flex flex-col items-center text-center' : ''}`}>
-        <span
-          className={`mb-6 inline-flex items-center gap-2 rounded-pill px-3 py-1 text-xs font-semibold tracking-wide backdrop-blur ${
-            hasImage
-              ? 'border border-white/20 bg-black/40 text-white'
-              : 'border border-line-subtle bg-raised/70 text-ink-2'
-          }`}
-        >
-          <span aria-hidden className={`size-1.5 rounded-pill ${hasImage ? 'bg-white' : 'bg-accent'}`} />
-          {config.institution.organization}
-        </span>
-
-        <h1
-          className={`font-display font-extrabold tracking-tight text-balance ${
-            hasImage ? 'text-white' : ''
-          } ${
-            fullBleed ? 'text-5xl md:text-7xl lg:max-w-4xl' : compact ? 'text-3xl' : 'text-5xl md:text-6xl'
-          }`}
-        >
-          {section.title ?? config.institution.name}
-        </h1>
-
-        {(section.subtitle ?? config.institution.tagline) && (
-          <p
-            className={`mt-6 text-lg leading-relaxed ${
-              hasImage ? 'text-white/90' : 'text-ink-2'
-            } ${fullBleed ? 'max-w-3xl md:text-xl' : 'max-w-2xl'}`}
+      <div className={`container-memo relative z-10 ${alignCenter ? 'flex flex-col items-center text-center' : ''}`}>
+        {/* 1. Badge Dinâmico Superior */}
+        {badgeText && (
+          <span
+            className={`mb-5 inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-xs font-semibold tracking-wide backdrop-blur transition-all ${
+              hasImage
+                ? 'border border-white/20 bg-black/40 text-white/95 shadow-xs'
+                : 'border border-line bg-raised/85 text-ink-2 shadow-xs hover:border-focus hover:text-ink'
+            }`}
           >
-            {section.subtitle ?? config.institution.tagline}
+            <span
+              aria-hidden
+              className={`size-1.5 rounded-full ${
+                hasImage ? 'bg-white shadow-[0_0_8px_rgba(255,255,255,0.8)]' : 'bg-action shadow-[0_0_8px_var(--t-action-primary-bg)]'
+              }`}
+            />
+            <span>{badgeText}</span>
+          </span>
+        )}
+
+        {/* 2. Título Principal Monumental */}
+        {titleText && (
+          <h1
+            className={`font-display font-black tracking-tight text-balance text-ink ${
+              hasImage ? '!text-white' : ''
+            } ${
+              isFullscreen
+                ? 'text-4xl sm:text-6xl md:text-7xl lg:max-w-4xl'
+                : isCompact
+                ? 'text-3xl sm:text-4xl md:text-5xl max-w-3xl'
+                : 'text-4xl sm:text-5xl md:text-6xl lg:max-w-4xl'
+            }`}
+          >
+            {titleText}
+          </h1>
+        )}
+
+        {/* 3. Subtítulo / Apresentação */}
+        {subtitleText && (
+          <p
+            className={`mt-5 text-base sm:text-lg leading-relaxed ${
+              hasImage ? 'text-white/90' : 'text-ink-2'
+            } ${isFullscreen ? 'max-w-3xl md:text-xl' : 'max-w-2xl'}`}
+          >
+            {subtitleText}
           </p>
         )}
 
-        {section.cta && (
-          <Link
-            href={section.cta.href}
-            className={`mt-8 inline-flex items-center rounded-pill px-8 py-4 text-sm font-semibold tracking-wide shadow-raised transition-all hover:scale-105 ${
-              hasImage
-                ? 'bg-white text-ink hover:bg-white/90'
-                : 'bg-action text-on-action hover:bg-action-hover'
-            }`}
+        {/* 4. Barra de Pesquisa Integrada (Opcional) */}
+        {section.showSearch && (
+          <div className={`mt-8 w-full ${alignCenter ? 'mx-auto max-w-2xl' : 'max-w-2xl'}`}>
+            <div
+              className={`rounded-2xl p-2 sm:p-2.5 backdrop-blur-md transition-all shadow-raised border ${
+                hasImage
+                  ? 'bg-white/10 border-white/20 hover:border-white/40'
+                  : 'bg-raised/90 border-line hover:border-focus'
+              }`}
+            >
+              <Suspense fallback={<div className="h-12 w-full animate-pulse rounded-xl bg-surface" />}>
+                <SearchBar
+                  size="lg"
+                  placeholder={section.searchPlaceholder || 'Pesquise por títulos, documentos, datas, locais…'}
+                />
+              </Suspense>
+            </div>
+          </div>
+        )}
+
+        {/* 5. CTAs Duplos (Ação Primária e Secundária) */}
+        {(section.cta || section.secondaryCta) && (
+          <div className={`mt-8 flex flex-wrap items-center gap-3.5 ${alignCenter ? 'justify-center' : 'justify-start'}`}>
+            {section.cta && (
+              section.cta.external ? (
+                <a
+                  href={section.cta.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={`inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-sm font-semibold tracking-wide shadow-raised transition-all hover:scale-[1.03] cursor-pointer ${
+                    hasImage
+                      ? 'bg-white text-ink hover:bg-white/90'
+                      : 'bg-action text-on-action hover:bg-action-hover'
+                  }`}
+                >
+                  <span>{section.cta.label}</span>
+                  <ExternalLink size={15} />
+                </a>
+              ) : (
+                <Link
+                  href={section.cta.href}
+                  className={`inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-sm font-semibold tracking-wide shadow-raised transition-all hover:scale-[1.03] cursor-pointer ${
+                    hasImage
+                      ? 'bg-white text-ink hover:bg-white/90'
+                      : 'bg-action text-on-action hover:bg-action-hover'
+                  }`}
+                >
+                  <span>{section.cta.label}</span>
+                  <ArrowRight size={15} />
+                </Link>
+              )
+            )}
+
+            {section.secondaryCta && (
+              section.secondaryCta.external ? (
+                <a
+                  href={section.secondaryCta.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={`inline-flex items-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold tracking-wide transition-all hover:scale-[1.02] cursor-pointer ${
+                    hasImage
+                      ? 'border border-white/30 bg-black/30 text-white hover:bg-white/15'
+                      : 'border border-line bg-surface/80 text-ink hover:bg-surface-2-hover hover:border-focus'
+                  }`}
+                >
+                  <span>{section.secondaryCta.label}</span>
+                  <ExternalLink size={14} />
+                </a>
+              ) : (
+                <Link
+                  href={section.secondaryCta.href}
+                  className={`inline-flex items-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold tracking-wide transition-all hover:scale-[1.02] cursor-pointer ${
+                    hasImage
+                      ? 'border border-white/30 bg-black/30 text-white hover:bg-white/15'
+                      : 'border border-line bg-surface/80 text-ink hover:bg-surface-2-hover hover:border-focus'
+                  }`}
+                >
+                  <span>{section.secondaryCta.label}</span>
+                  <Sparkles size={14} className="text-action" />
+                </Link>
+              )
+            )}
+          </div>
+        )}
+
+        {/* 6. Estatísticas / Métricas em Destaque (Opcional) */}
+        {section.stats && section.stats.length > 0 && (
+          <div
+            className={`mt-12 pt-8 border-t flex flex-wrap gap-8 sm:gap-12 ${
+              hasImage ? 'border-white/15' : 'border-line-subtle'
+            } ${alignCenter ? 'justify-center' : 'justify-start'}`}
           >
-            {section.cta.label}
-          </Link>
+            {section.stats.map((stat, idx) => (
+              <div key={`stat-${idx}`} className={`flex flex-col ${alignCenter ? 'items-center text-center' : 'items-start'}`}>
+                <span className={`text-2xl sm:text-3xl font-black font-display tracking-tight ${hasImage ? 'text-white' : 'text-ink'}`}>
+                  {stat.value}
+                </span>
+                <span className={`text-xs uppercase tracking-wider font-semibold mt-0.5 ${hasImage ? 'text-white/70' : 'text-ink-muted'}`}>
+                  {stat.label}
+                </span>
+              </div>
+            ))}
+          </div>
         )}
       </div>
     </section>
   );
+
+  if (isBoxed) {
+    return <div className="container-memo my-6 md:my-8">{content}</div>;
+  }
+
+  return content;
 };

@@ -15,6 +15,18 @@ process.env.LOG_LEVEL = 'error';
 
 // Matchers de DOM só existem quando o arquivo pediu o ambiente jsdom.
 if (typeof document !== 'undefined') {
+  if (typeof (globalThis as any).ResizeObserver === 'undefined') {
+    class ResizeObserverMock {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+    (globalThis as any).ResizeObserver = ResizeObserverMock;
+    if (typeof window !== 'undefined') {
+      (window as any).ResizeObserver = ResizeObserverMock;
+    }
+  }
+
   import('@testing-library/jest-dom/vitest');
   import('@testing-library/react').then(({ cleanup }) => {
     import('vitest').then(({ afterEach }) => {

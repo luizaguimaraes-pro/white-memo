@@ -10,6 +10,7 @@ import { GroupShowcase } from '@/components/home/sections/group-showcase';
 import { CollectionRows } from '@/components/home/sections/collection-rows';
 import { RecentItems } from '@/components/home/sections/recent-items';
 import { RichText } from '@/components/home/sections/rich-text';
+import { PartnerGallery } from '@/components/home/sections/partner-gallery';
 
 /**
  * Catálogo de seções da home.
@@ -37,4 +38,5 @@ export const SECTIONS: SectionRegistry = {
   'collection-rows': CollectionRows,
   'recent-items': RecentItems,
   'rich-text': RichText,
+  'partner-gallery': PartnerGallery,
 };

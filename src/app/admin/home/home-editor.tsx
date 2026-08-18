@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState, useEffect, useTransition } from 'react';
 import Link from 'next/link';
 import {
   DndContext,
@@ -55,6 +55,15 @@ import {
   type BlockCategoryId,
 } from './blocks/registry';
 
+/** Hook para garantir que listeners e atributos de drag só sejam aplicados após hidratação no cliente */
+function useMounted() {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+  return mounted;
+}
+
 /**
  * `uid` é identidade de tela, não do contrato.
  */
@@ -88,6 +97,7 @@ const customCollisionDetectionAlgorithm: CollisionDetection = (args) => {
 /* ── Item de Bloco na Paleta ───────────────────────────────────────────── */
 
 function PaletteItem({ type }: { type: keyof typeof HOME_BLOCKS }) {
+  const mounted = useMounted();
   const block = HOME_BLOCKS[type]!;
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `palette-${type}`,
@@ -98,8 +108,8 @@ function PaletteItem({ type }: { type: keyof typeof HOME_BLOCKS }) {
   return (
     <div
       ref={setNodeRef}
-      {...listeners}
-      {...attributes}
+      {...(mounted ? listeners : {})}
+      {...(mounted ? attributes : {})}
       className={`group relative flex cursor-grab items-center gap-3.5 rounded-card border border-line bg-raised p-3.5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md hover:border-action/40 active:cursor-grabbing ${
         isDragging ? 'opacity-40 ring-2 ring-action' : ''
       }`}
@@ -232,6 +242,7 @@ function SortableSection({
   onEdit: () => void;
   onDelete: () => void;
 }) {
+  const mounted = useMounted();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: section.uid,
@@ -258,8 +269,8 @@ function SortableSection({
         </span>
         <div className="h-4 w-px bg-slate-200" />
         <button
-          {...attributes}
-          {...listeners}
+          {...(mounted ? attributes : {})}
+          {...(mounted ? listeners : {})}
           className="cursor-grab rounded-full p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 active:cursor-grabbing"
           title="Arraste para reordenar"
         >
@@ -550,6 +561,7 @@ export function HomeEditor({
 
       {/* DND Context */}
       <DndContext
+        id="home-builder-dnd-context"
         sensors={sensors}
         collisionDetection={customCollisionDetectionAlgorithm}
         onDragStart={(event) => setActiveDragId(String(event.active.id))}

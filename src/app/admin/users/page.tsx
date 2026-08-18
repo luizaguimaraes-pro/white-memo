@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmModal } from "@/components/admin/confirm-modal";
+import { useBodyScrollLock } from "@/hooks/use-body-scroll-lock";
 import { ROLE_MAP } from "@/lib/constants";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -142,6 +143,7 @@ interface EditModalProps {
 }
 
 function EditModal({ user, onClose, onSaved }: EditModalProps) {
+  useBodyScrollLock(Boolean(user));
   const [name, setName] = useState(user?.name ?? "");
   const [email, setEmail] = useState(user?.email ?? "");
   const [role, setRole] = useState<Role>(user?.role ?? "CONSULTA");
@@ -233,7 +235,7 @@ function EditModal({ user, onClose, onSaved }: EditModalProps) {
               onChange={(e) => setName(e.target.value)}
               required
               className="w-full rounded-sm border border-line bg-page px-3.5 py-2.5 text-sm text-ink outline-none transition-all placeholder:text-ink-muted focus:border-action focus:ring-1 focus:ring-action/20"
-              placeholder="Nome do usuário"
+              placeholder="Nome completo do usuário"
             />
           </div>
 
@@ -249,7 +251,7 @@ function EditModal({ user, onClose, onSaved }: EditModalProps) {
                 onChange={(e) => setEmail(e.target.value)}
                 required
                 className="w-full rounded-sm border border-line bg-page py-2.5 pr-3.5 pl-10 text-sm text-ink outline-none transition-all placeholder:text-ink-muted focus:border-action focus:ring-1 focus:ring-action/20"
-                placeholder="email@exemplo.com"
+                placeholder="usuario@instituicao.org.br"
               />
             </div>
           </div>

@@ -7,8 +7,10 @@ import { prisma } from '@/lib/db';
 import { Prisma } from '@/generated/prisma';
 import { audit, can, CAN_EDIT, CAN_PUBLISH, getCurrentUser } from '@/lib/auth';
 import { AuditAction, AuditEntity } from '@/lib/constants';
-import { storeFiles, deleteStoredFile } from '@/lib/uploads';
+import { storeFiles, storeDocumentCover, deleteStoredFile } from '@/lib/uploads';
 import { toEmbedUrl, STATUS_LABEL } from '@/lib/acervo';
+import { decodeFramingValue, stringifyMediaFraming } from '@/lib/media/framing';
+import { StorageFolder, type StorageFolderInput } from '@/lib/storage/contracts';
 import type { Role, PublishStatus, CollectionKind } from '@/generated/prisma';
 
 export interface FormState {
@@ -140,15 +142,25 @@ function parseDate(form: FormData) {
 /**
  * Trata o envio de capa em formulários que têm imagem principal única.
  *
- * Devolve a nova URL quando um arquivo foi enviado, `null` quando o curador
- * pediu remoção, e mantém a `currentUrl` quando o campo veio vazio.
+ * Devolve a nova URL com diretivas de enquadramento quando um arquivo foi enviado,
+ * `null` quando o curador pediu remoção, e mantém a `currentUrl` quando o campo veio vazio.
  */
 async function resolveCover(
   form: FormData,
   currentUrl: string | null,
-  folder: import('@/lib/uploads').StorageFolder = 'geral',
+  folder: StorageFolderInput = StorageFolder.GERAL,
 ): Promise<{ url: string | null; error?: string }> {
   const incoming = form.get('capa');
+  const focalPointStr = form.get('capaFocalPoint') as string | null;
+  const fitMode = (form.get('capaFitMode') as 'cover' | 'contain' | null) || 'cover';
+
+  let focalPoint: { x: number; y: number } | undefined = undefined;
+  if (focalPointStr) {
+    const [x, y] = focalPointStr.split(',').map(Number);
+    if (!isNaN(x) && !isNaN(y)) {
+      focalPoint = { x, y };
+    }
+  }
 
   if (incoming instanceof File && incoming.size > 0) {
     const { stored, rejected } = await storeFiles([incoming], folder);
@@ -157,12 +169,19 @@ async function resolveCover(
     }
     // A imagem anterior sai do storage: capa substituída não tem mais uso.
     if (currentUrl) await deleteStoredFile(currentUrl);
-    return { url: stored[0].url };
+    const framedUrl = stringifyMediaFraming(stored[0].url, focalPoint, fitMode);
+    return { url: framedUrl };
   }
 
   if (form.get('removerCapa')) {
     if (currentUrl) await deleteStoredFile(currentUrl);
     return { url: null };
+  }
+
+  // Se a imagem não foi trocada, mas o enquadramento foi ajustado:
+  if (currentUrl && (focalPointStr || fitMode)) {
+    const framedUrl = stringifyMediaFraming(currentUrl, focalPoint, fitMode);
+    return { url: framedUrl };
   }
 
   return { url: currentUrl };
@@ -295,6 +314,7 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
 
   const incoming = form.getAll('arquivos').filter((entry): entry is File => entry instanceof File);
   const { stored, rejected } = await storeFiles(incoming, 'acervos');
+  const createdFiles: { id: string }[] = [];
 
   if (stored.length > 0) {
     const last = await prisma.mediaFile.findFirst({
@@ -304,27 +324,51 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
     });
     let position = (last?.position ?? -1) + 1;
 
-    // Uma legenda por arquivo escolhido, na ordem em que aparecem no FileDrop.
+    // Uma legenda e enquadramento por arquivo escolhido, na ordem do FileDrop.
     const captions = form.getAll('captions').map(String);
+    const framings = form.getAll('framing').map(String);
+
+    // Processar capas de imagem atribuídas a novos documentos enviados
+    for (let i = 0; i < stored.length; i++) {
+      const coverFile = form.get(`capaNovoArquivo:${i}`);
+      if (coverFile instanceof File && coverFile.size > 0 && stored[i]) {
+        const { stored: uploadedCover } = await storeDocumentCover(
+          coverFile,
+          stored[i].fileId,
+          'acervos',
+          saved.createdAt,
+        );
+        if (uploadedCover) {
+          stored[i].thumbnailUrl = uploadedCover.thumbnailUrl ?? uploadedCover.url;
+        }
+      }
+    }
 
     await prisma.mediaFile.createMany({
-      data: stored.map((file) => ({
-        itemId: saved.id,
-        url: file.url,
-        thumbnailUrl: file.mediaType === 'IMAGEM' ? file.url : null,
-        fileName: file.fileName,
-        originalName: file.originalName,
-        mimeType: file.mimeType,
-        sizeBytes: file.sizeBytes,
-        checksum: file.checksum,
-        position: position++,
-        // Casa pelo índice na lista ENVIADA (`file.index`), não pela posição
-        // em `stored`. Um arquivo recusado no meio do lote — formato inválido
-        // ou acima do limite — não entra em `stored`, e usar o índice daqui
-        // deslocaria todas as legendas seguintes para o arquivo errado. Em
-        // silêncio: ninguém percebe até ver "verso da folha 3" sob a capa.
-        caption: captions[file.index]?.trim() || null,
-      })),
+      data: stored.map((file) => {
+        const framingStr = framings[file.index] || '';
+        const { focalPoint, fitMode } = decodeFramingValue(framingStr);
+        const url = stringifyMediaFraming(file.url, focalPoint, fitMode);
+        const thumbnailUrl = file.thumbnailUrl
+          ? stringifyMediaFraming(file.thumbnailUrl, focalPoint, fitMode)
+          : file.mediaType === 'IMAGEM'
+          ? stringifyMediaFraming(file.url, focalPoint, fitMode)
+          : null;
+
+        return {
+          id: file.fileId,
+          itemId: saved.id,
+          url,
+          thumbnailUrl,
+          fileName: file.fileName,
+          originalName: file.originalName,
+          mimeType: file.mimeType,
+          sizeBytes: file.sizeBytes,
+          checksum: file.checksum,
+          position: position++,
+          caption: captions[file.index]?.trim() || null,
+        };
+      }),
     });
 
     // O tipo passa a vir do arquivo. Deixar o select mandar produziria o erro
@@ -336,21 +380,26 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
     }
   }
 
-  /* ── Legendas dos arquivos já enviados ── */
+  /* ── Legendas e Enquadramentos dos arquivos já enviados ── */
 
   // O campo se chama `legenda:<id>`, então não há lista paralela para
   // desalinhar: cada valor já vem sabendo a que arquivo pertence.
   const editedCaptions = new Map<string, string | null>();
+  const editedFramings = new Map<string, { focalPoint: { x: number; y: number }; fitMode: 'cover' | 'contain' }>();
+
   for (const [key, value] of form.entries()) {
-    if (!key.startsWith('legenda:')) continue;
-    const trimmed = String(value).trim();
-    editedCaptions.set(key.slice('legenda:'.length), trimmed || null);
+    if (key.startsWith('legenda:')) {
+      const trimmed = String(value).trim();
+      editedCaptions.set(key.slice('legenda:'.length), trimmed || null);
+    } else if (key.startsWith('enquadramento:')) {
+      const trimmed = String(value).trim();
+      if (trimmed) {
+        editedFramings.set(key.slice('enquadramento:'.length), decodeFramingValue(trimmed));
+      }
+    }
   }
 
   if (editedCaptions.size > 0) {
-    // `updateMany` com o `itemId` no filtro, e não `update` por id: sem esse
-    // escopo, um envio forjado com o id de um arquivo de outro item
-    // reescreveria a legenda alheia.
     await Promise.all(
       [...editedCaptions].map(([fileId, caption]) =>
         prisma.mediaFile.updateMany({
@@ -361,15 +410,91 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
     );
   }
 
-  /* ── Ordem dos arquivos ── */
+  if (editedFramings.size > 0) {
+    const existingFiles = await prisma.mediaFile.findMany({
+      where: { id: { in: [...editedFramings.keys()] }, itemId: saved.id },
+      select: { id: true, url: true, thumbnailUrl: true },
+    });
+
+    await Promise.all(
+      existingFiles.map((file) => {
+        const framing = editedFramings.get(file.id);
+        if (!framing) return null;
+        const newUrl = stringifyMediaFraming(file.url, framing.focalPoint, framing.fitMode);
+        const newThumb = file.thumbnailUrl
+          ? stringifyMediaFraming(file.thumbnailUrl, framing.focalPoint, framing.fitMode)
+          : null;
+
+        return prisma.mediaFile.update({
+          where: { id: file.id },
+          data: { url: newUrl, thumbnailUrl: newThumb },
+        });
+      }),
+    );
+  }
+
+  /* ── Capas personalizadas para documentos existentes (PDF, etc.) ── */
+  for (const [key, value] of form.entries()) {
+    if (key.startsWith('capaDocumento:') && value instanceof File && value.size > 0) {
+      const fileId = key.slice('capaDocumento:'.length);
+      const existingFile = await prisma.mediaFile.findUnique({
+        where: { id: fileId },
+        include: { item: { select: { createdAt: true } } },
+      });
+      const { stored: storedCover } = await storeDocumentCover(
+        value,
+        fileId,
+        'acervos',
+        existingFile?.item?.createdAt || new Date(),
+      );
+      if (storedCover) {
+        const coverThumbUrl = storedCover.thumbnailUrl ?? storedCover.url;
+        await prisma.mediaFile.updateMany({
+          where: { id: fileId, itemId: saved.id },
+          data: { thumbnailUrl: coverThumbUrl },
+        });
+      }
+    }
+  }
+
+  const removedDocCovers = form.getAll('removerCapaDocumento').map(String).filter(Boolean);
+  if (removedDocCovers.length > 0) {
+    const files = await prisma.mediaFile.findMany({
+      where: { id: { in: removedDocCovers }, itemId: saved.id },
+      select: { id: true, thumbnailUrl: true },
+    });
+    await prisma.mediaFile.updateMany({
+      where: { id: { in: removedDocCovers }, itemId: saved.id },
+      data: { thumbnailUrl: null },
+    });
+    for (const f of files) {
+      if (f.thumbnailUrl) await deleteStoredFile(f.thumbnailUrl);
+    }
+  }
+
+  /* ── Ordem dos arquivos e Definição de Capa ── */
 
   // Capa do item: o acervo público usa sempre o primeiro arquivo, então
-  // "definir como capa" é reordenar — não há um segundo conceito de imagem
-  // principal para manter em sincronia.
+  // "definir como capa" é reordenar para a primeira posição.
   const coverFileId = text(form, 'capaArquivo');
   const requestedOrder = (text(form, 'ordemArquivos') ?? '').split(',').filter(Boolean);
 
-  if (coverFileId || requestedOrder.length > 0) {
+  let newlyUploadedCoverId: string | null = null;
+  if (coverFileId?.startsWith('novo:')) {
+    const newIndex = parseInt(coverFileId.slice('novo:'.length), 10);
+    const allFiles = await prisma.mediaFile.findMany({
+      where: { itemId: saved.id },
+      orderBy: { position: 'asc' },
+      select: { id: true },
+    });
+    if (!isNaN(newIndex) && allFiles[newIndex]) {
+      newlyUploadedCoverId = allFiles[newIndex].id;
+    }
+  }
+
+  const effectiveCoverId = newlyUploadedCoverId ?? (coverFileId && !coverFileId.startsWith('novo:') ? coverFileId : null);
+
+  if (effectiveCoverId || requestedOrder.length > 0) {
     const remaining = await prisma.mediaFile.findMany({
       where: { itemId: saved.id },
       orderBy: { position: 'asc' },
@@ -385,8 +510,10 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
       ...remaining.map((file) => file.id).filter((id) => !requestedOrder.includes(id)),
     ];
 
-    const ordered = coverFileId
-      ? [...sorted.filter((id) => id === coverFileId), ...sorted.filter((id) => id !== coverFileId)]
+    const effectiveCoverId = newlyUploadedCoverId ?? (coverFileId && !coverFileId.startsWith('novo:') ? coverFileId : null);
+
+    const ordered = effectiveCoverId
+      ? [...sorted.filter((id) => id === effectiveCoverId), ...sorted.filter((id) => id !== effectiveCoverId)]
       : sorted;
 
     await prisma.$transaction(

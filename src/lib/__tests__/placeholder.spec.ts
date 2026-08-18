@@ -61,16 +61,9 @@ describe('coverFor', () => {
     await expect(coverFor(undefined, 'Título')).resolves.toContain('/api/placeholder?');
   });
 
-  /*
-   * `??` só cobre null e undefined. Uma coluna `coverUrl` gravada como string
-   * vazia — que o formulário produz quando o campo é enviado em branco sem
-   * passar por `text()` — atravessa e vira `<img src="">` na vitrine, que o
-   * navegador resolve como um novo GET da própria página.
-   *
-   * O teste documenta o comportamento atual; vira `toContain('/api/placeholder')`
-   * no dia em que a checagem passar a ser por conteúdo.
-   */
-  it('DEFEITO: string vazia atravessa em vez de virar capa gerada', async () => {
-    await expect(coverFor('', 'Título')).resolves.toBe('');
+  it('gera a arte na marca do cliente quando a URL é vazia ou aponta para um documento não-imagem', async () => {
+    await expect(coverFor('', 'Título')).resolves.toContain('/api/placeholder?');
+    await expect(coverFor('/api/media/acervos/documento.pdf', 'Título', 'DOCUMENTO')).resolves.toContain('/api/placeholder?');
+    await expect(coverFor('/api/media/acervos/ata.docx', 'Título', 'DOCUMENTO')).resolves.toContain('/api/placeholder?');
   });
 });

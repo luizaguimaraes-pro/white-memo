@@ -94,14 +94,17 @@ export default async function AparenciaPage() {
                         Marca e Cores
                     </legend>
                     <div className="mt-4 grid gap-6 sm:grid-cols-3">
-                        <div className="sm:col-span-3 pb-2 border-b border-line-subtle">
-                            <label className="mb-1.5 block text-sm font-medium text-ink-2">
-                                Logotipo da Instituição / Centro de Memória
+                        <div className="sm:col-span-3 pb-4 border-b border-line-subtle">
+                            <label className="mb-1.5 block text-sm font-bold text-ink">
+                                Kit de Logos e Identidade Visual
                             </label>
-                            <p className="text-xs text-ink-muted mb-3">
-                                Logo principal exibida no cabeçalho, rodapé e painel administrativo. Recomenda-se formato PNG com fundo transparente ou SVG com proporções naturais.
+                            <p className="text-xs text-ink-muted mb-4">
+                                Gerencie as variações oficiais da marca previstas no Manual de Identidade Visual. O sistema aplicará a versão ideal automaticamente em cada contexto.
                             </p>
-                            <LogoUploader currentLogoUrl={config.brand.logo?.header?.src || config.brand.logo?.mark?.src} />
+                            <LogoUploader
+                                logos={config.brand.logo}
+                                currentLogoUrl={config.brand.logo?.header?.src || config.brand.logo?.mark?.src}
+                            />
                         </div>
 
                         <div>
@@ -131,6 +134,15 @@ export default async function AparenciaPage() {
                                 { value: "warm", label: "Quente" },
                                 { value: "cool", label: "Frio" },
                                 { value: "brand", label: "Marca" },
+                            ]}
+                        />
+                        <SelectField
+                            label="Estilo do cabeçalho"
+                            name="brand.headerStyle"
+                            defaultValue={config.brand.headerStyle || "band"}
+                            options={[
+                                { value: "band", label: "Faixa Institucional (cor da marca no topo)" },
+                                { value: "clean", label: "Claro Contemporâneo (fundo claro com fio de marca)" },
                             ]}
                         />
                     </div>

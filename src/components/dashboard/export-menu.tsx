@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { Download, FileSpreadsheet, FileText, ChevronDown, X } from 'lucide-react';
+import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock';
 import {
   type DashboardStatsData,
   exportDashboardData,
@@ -21,6 +22,7 @@ export default function ExportMenu({ stats }: ExportMenuProps) {
 
   // PDF Modal State
   const [showPdfModal, setShowPdfModal] = useState(false);
+  useBodyScrollLock(showPdfModal);
   const [pdfOptions, setPdfOptions] = useState({
     period: 'all',
     includeRecent: true,

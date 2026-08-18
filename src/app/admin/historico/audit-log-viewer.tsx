@@ -3,6 +3,7 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
+import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock';
 import {
   ShieldCheck,
   Search,
@@ -272,6 +273,7 @@ export function AuditLogViewer({ entries }: { entries: SerializedAuditEntry[] })
   const [selectedOperation, setSelectedOperation] = useState<string>('all');
   const [period, setPeriod] = useState<PeriodFilter>('tudo');
   const [inspectingEntry, setInspectingEntry] = useState<SerializedAuditEntry | null>(null);
+  useBodyScrollLock(Boolean(inspectingEntry));
   const [exportOpen, setExportOpen] = useState(false);
   const [isRestoring, setIsRestoring] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);

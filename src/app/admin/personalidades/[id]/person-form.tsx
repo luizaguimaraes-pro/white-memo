@@ -1,8 +1,13 @@
 'use client';
 
+import { useState, useRef, useTransition } from 'react';
 import Link from 'next/link';
-import { useActionState } from 'react';
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { toast } from 'sonner';
 import { savePerson } from '@/app/admin/actions';
+import { personFormSchema, type PersonFormValues } from '@/lib/schemas/person';
+import { slugify } from '@/lib/utils/strings';
 import {
   Field,
   TextArea,
@@ -11,6 +16,7 @@ import {
   Fieldset,
   SubmitButton,
   FormError,
+  SlugField,
 } from '@/components/admin/ui';
 import { CoverField } from '@/components/admin/cover-field';
 import { FileDrop } from '@/components/admin/file-drop';
@@ -51,40 +57,133 @@ export function PersonForm({
   accept: string;
   maxBytes: number;
 }) {
-  const [state, action] = useActionState(savePerson, {});
+  const formRef = useRef<HTMLFormElement>(null);
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+  const [isCustomSlug, setIsCustomSlug] = useState(
+    Boolean(person.slug && person.slug !== slugify(person.name ?? ''))
+  );
+  const isNew = !person.id;
+
+  const {
+    register,
+    handleSubmit,
+    control,
+    setValue,
+    watch,
+    getValues,
+    formState: { errors, isSubmitting },
+  } = useForm<PersonFormValues>({
+    resolver: zodResolver(personFormSchema),
+    mode: 'onTouched',
+    defaultValues: {
+      id: person.id,
+      name: person.name ?? '',
+      slug: person.slug ?? '',
+      role: person.role ?? '',
+      biography: person.biography ?? '',
+      status: (person.status as PersonFormValues['status']) ?? 'RASCUNHO',
+      birthDate: person.birthDate ?? '',
+      deathDate: person.deathDate ?? '',
+      featured: person.featured ?? false,
+      showCollections: person.showCollections ?? true,
+    },
+  });
+
+  const slugValue = watch('slug') ?? '';
+  const nameProps = register('name');
+
+  const onSubmit = async () => {
+    if (!formRef.current) return;
+    setServerError(null);
+    const formData = new FormData(formRef.current);
+    formData.set('slug', slugValue);
+
+    startTransition(async () => {
+      try {
+        const result = await savePerson({}, formData);
+        if (result?.error) {
+          setServerError(result.error);
+          toast.error(result.error);
+        } else {
+          toast.success(isNew ? 'Personalidade criada com sucesso!' : 'Alterações salvas com sucesso!');
+        }
+      } catch (err: unknown) {
+        if (
+          err &&
+          typeof err === 'object' &&
+          'digest' in err &&
+          typeof (err as { digest: string }).digest === 'string' &&
+          (err as { digest: string }).digest.startsWith('NEXT_REDIRECT')
+        ) {
+          throw err;
+        }
+        const msg = err instanceof Error ? err.message : 'Ocorreu um erro ao salvar a personalidade.';
+        setServerError(msg);
+        toast.error(msg);
+      }
+    });
+  };
+
+  const onError = () => {
+    toast.error('Por favor, revise os campos destacados em vermelho.');
+  };
 
   return (
-    <form action={action} className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+    <form
+      ref={formRef}
+      noValidate
+      onSubmit={handleSubmit(onSubmit, onError)}
+      className="grid grid-cols-1 gap-8 lg:grid-cols-3"
+    >
       {person.id && <input type="hidden" name="id" value={person.id} />}
 
       <div className="flex flex-col gap-6 lg:col-span-2">
         <Fieldset legend="Identificação">
           <Field
             label="Nome"
-            name="name"
             required
-            defaultValue={person.name ?? ''}
-            help="Como a personalidade é conhecida publicamente."
+            placeholder="Nome completo"
+            {...nameProps}
+            onChange={(e) => {
+              nameProps.onChange(e);
+              const val = e.target.value;
+              if (!isCustomSlug) {
+                setValue('slug', slugify(val), { shouldValidate: true });
+              }
+            }}
+            error={errors.name?.message}
+            help="Nome público da personalidade."
           />
-          <Field
-            label="Endereço (slug)"
-            name="slug"
-            required
-            defaultValue={person.slug ?? ''}
-            help="Identificador na URL — ex.: 'miguel-arraes'."
+          <SlugField
+            value={slugValue}
+            onChange={(e) => setValue('slug', e.target.value, { shouldValidate: true })}
+            isManual={isCustomSlug}
+            onManualChange={(manual) => {
+              setIsCustomSlug(manual);
+              if (!manual) {
+                setValue('slug', slugify(getValues('name')), { shouldValidate: true });
+              }
+            }}
+            error={errors.slug?.message}
+            placeholder="Gerado automaticamente a partir do nome"
+            manualPlaceholder="ex.: nome-da-personalidade"
+            help="Identificador único na URL (ex.: 'nome-da-personalidade')."
           />
           <Field
             label="Cargo ou atuação principal"
-            name="role"
-            defaultValue={person.role ?? ''}
-            help="Ex.: 'Governador de Pernambuco', 'Deputado Federal'."
+            placeholder="ex.: Presidente, Diretor, Conselheiro, Pesquisador"
+            {...register('role')}
+            error={errors.role?.message}
+            help="Cargo, função ou atuação de destaque na instituição."
           />
           <TextArea
             label="Biografia"
-            name="biography"
-            defaultValue={person.biography ?? ''}
+            placeholder="Trajetória, marcos históricos e realizações..."
             rows={8}
-            help="Texto corrido com a trajetória da personalidade."
+            {...register('biography')}
+            error={errors.biography?.message}
+            help="Biografia descritiva e trajetória da personalidade."
           />
         </Fieldset>
 
@@ -103,7 +202,7 @@ export function PersonForm({
             orderName="ordemAlbum"
             captionPrefix="albumLegenda:"
             removeName="removerAlbum"
-            captionPlaceholder="Legenda (opcional) — ex.: no gabinete, 1962"
+            captionPlaceholder="Legenda (opcional) — ex.: posse oficial, reunião de diretoria"
           />
 
           <FileDrop
@@ -126,33 +225,41 @@ export function PersonForm({
         </Fieldset>
 
         <Fieldset legend="Organização">
-          <Select
-            label="Situação"
+          <Controller
+            control={control}
             name="status"
-            defaultValue={person.status ?? 'RASCUNHO'}
-            options={[
-              { value: 'RASCUNHO', label: 'Incompletos' },
-              { value: 'EM_REVISAO', label: 'Em revisão' },
-              ...(canPublish
-                ? [
-                    { value: 'APROVADO', label: 'Aprovado' },
-                    { value: 'PUBLICADO', label: 'Publicado' },
-                    { value: 'ARQUIVADO', label: 'Arquivado' },
-                  ]
-                : []),
-            ]}
+            render={({ field }) => (
+              <Select
+                label="Situação"
+                name="status"
+                value={field.value}
+                onValueChange={field.onChange}
+                options={[
+                  { value: 'RASCUNHO', label: 'Incompletos' },
+                  { value: 'EM_REVISAO', label: 'Em revisão' },
+                  ...(canPublish
+                    ? [
+                        { value: 'APROVADO', label: 'Aprovado' },
+                        { value: 'PUBLICADO', label: 'Publicado' },
+                        { value: 'ARQUIVADO', label: 'Arquivado' },
+                      ]
+                    : []),
+                ]}
+                error={errors.status?.message}
+              />
+            )}
           />
           <Field
             label="Data de nascimento"
-            name="birthDate"
             type="date"
-            defaultValue={person.birthDate ?? ''}
+            {...register('birthDate')}
+            error={errors.birthDate?.message}
           />
           <Field
             label="Data de falecimento"
-            name="deathDate"
             type="date"
-            defaultValue={person.deathDate ?? ''}
+            {...register('deathDate')}
+            error={errors.deathDate?.message}
           />
           <Checkbox
             label="Exibir em destaque"
@@ -168,10 +275,12 @@ export function PersonForm({
           />
         </Fieldset>
 
-        <FormError message={state.error} />
+        <FormError message={serverError ?? undefined} />
 
         <div className="flex flex-wrap items-center gap-3">
-          <SubmitButton>{person.id ? 'Salvar alterações' : 'Criar personalidade'}</SubmitButton>
+          <SubmitButton disabled={isSubmitting || isPending}>
+            {person.id ? 'Salvar alterações' : 'Criar personalidade'}
+          </SubmitButton>
           <Link
             href="/admin/personalidades"
             className="rounded-pill border border-line px-5 py-2.5 text-sm font-semibold text-ink-2 hover:bg-surface-2-hover"

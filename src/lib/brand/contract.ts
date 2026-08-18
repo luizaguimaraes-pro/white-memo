@@ -65,8 +65,12 @@ export interface BrandConfig {
     footer?: ImageRef;
     /** Símbolo isolado, sem tipografia — favicon, PWA, OG image. */
     mark?: ImageRef;
+    /** Logo secundário ou submarca para projetos especiais. */
+    secondary?: ImageRef;
   };
   favicon?: string;
+  /** Estilo do cabeçalho (faixa institucional ou claro contemporâneo) */
+  headerStyle?: 'band' | 'clean';
 }
 
 export interface TypographyConfig {
@@ -185,14 +189,65 @@ export interface HomeSectionBase {
   align?: 'left' | 'center';
 }
 
+export interface HeroCta {
+  label: string;
+  href: string;
+  external?: boolean;
+}
+
+export interface HeroStat {
+  value: string;
+  label: string;
+}
+
+export type HeroHeight = 'compact' | 'medium' | 'large' | 'fullscreen';
+export type HeroOverlay = 'subtle' | 'medium' | 'dark' | 'gradient';
+export type ImageFit = 'cover' | 'contain';
+export type ImagePosition = 'center' | 'top' | 'bottom';
+export type BannerContainer = 'full' | 'boxed';
+
+export interface FocalPoint {
+  x: number; // 0 a 100%
+  y: number; // 0 a 100%
+}
+
 export type HomeSectionBody =
-  | { type: 'hero'; title?: string; subtitle?: string; image?: ImageRef; cta?: { label: string; href: string } }
+  | {
+      type: 'hero';
+      title?: string;
+      subtitle?: string;
+      badge?: string;
+      showBadge?: boolean;
+      image?: ImageRef;
+      imageFit?: ImageFit;
+      imagePosition?: ImagePosition;
+      focalPoint?: FocalPoint;
+      imageScale?: number; // 100 a 200 (%)
+      containerStyle?: BannerContainer;
+      height?: HeroHeight;
+      overlay?: HeroOverlay;
+      cta?: HeroCta;
+      secondaryCta?: HeroCta;
+      showSearch?: boolean;
+      searchPlaceholder?: string;
+      stats?: HeroStat[];
+    }
   /**
    * Imagem institucional de largura total — a peça que a comunicação do cliente
    * troca por campanha. Fica na configuração, e não no banco, porque não é
    * acervo: é material de divulgação com data para sair.
    */
-  | { type: 'banner'; image: ImageRef; href?: string; external?: boolean }
+  | {
+      type: 'banner';
+      image: ImageRef;
+      href?: string;
+      external?: boolean;
+      fit?: ImageFit;
+      position?: ImagePosition;
+      focalPoint?: FocalPoint;
+      imageScale?: number;
+      container?: BannerContainer;
+    }
   | { type: 'intro'; title?: string; body: string }
   | { type: 'search'; placeholder?: string }
   /** Só título e subtítulo — abre um bloco temático composto de várias seções. */
@@ -241,6 +296,14 @@ export type HomeSectionBody =
     }
   | { type: 'recent-items'; title: string; limit?: number }
   | { type: 'timeline'; title: string; groupSlug: string }
+  | {
+      type: 'partner-gallery';
+      title?: string;
+      description?: string;
+      columns?: 3 | 4 | 5 | 6;
+      logos: Array<{ image: ImageRef; label?: string; href?: string }>;
+    }
+  /** Bloco editorial com tipografia de leitura contínua. */
   | { type: 'rich-text'; title?: string; body: string };
 
 export type HomeSection = HomeSectionBase & HomeSectionBody;

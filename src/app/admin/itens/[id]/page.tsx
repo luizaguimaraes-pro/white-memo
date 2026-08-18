@@ -78,6 +78,7 @@ export default async function ItemEditorPage({ params, searchParams }: Props) {
     item?.files.map((file) => ({
       id: file.id,
       url: file.url,
+      thumbnailUrl: file.thumbnailUrl,
       fileName: file.fileName,
       originalName: file.originalName,
       mimeType: file.mimeType,

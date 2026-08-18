@@ -150,3 +150,19 @@ export function toEmbedUrl(raw: string | null): string | null {
 
   return null;
 }
+
+export const IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif', '.svg', '.tif', '.tiff', '.bmp'] as const;
+
+/**
+ * Identifica com precisão se o mimeType ou o caminho/nome de arquivo corresponde a uma imagem visual
+ * passível de ser utilizada como capa de item/acervo.
+ */
+export function isImageMedia(mimeType?: string | null, fileNameOrUrl?: string | null): boolean {
+  if (mimeType && mimeType.startsWith('image/')) return true;
+  if (fileNameOrUrl) {
+    const clean = fileNameOrUrl.split(/[?#]/)[0].toLowerCase();
+    return IMAGE_EXTENSIONS.some((ext) => clean.endsWith(ext));
+  }
+  return false;
+}
+

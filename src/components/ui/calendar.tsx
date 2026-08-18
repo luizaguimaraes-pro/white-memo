@@ -6,34 +6,62 @@ import { DayPicker } from "react-day-picker"
 import { ptBR } from 'date-fns/locale'
 
 import { cn } from "@/lib/utils"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+} from "@/components/ui/select"
 
 export type CalendarProps = React.ComponentProps<typeof DayPicker>
 
 interface CustomDropdownProps {
-  value?: string | number
+  options?: Array<{ value: number | string; label: string; disabled?: boolean }>
+  value?: string | number | readonly string[] | undefined
   onChange?: React.ChangeEventHandler<HTMLSelectElement>
-  children?: React.ReactNode
-  name?: string
+  disabled?: boolean
   'aria-label'?: string
 }
 
-function CustomDropdown({ value, onChange, children, 'aria-label': ariaLabel }: CustomDropdownProps) {
+function CustomDropdown({ options, value, onChange, disabled, 'aria-label': ariaLabel }: CustomDropdownProps) {
+  const currentValue = value !== undefined ? String(value) : ''
+  const selectedOption = options?.find((opt) => String(opt.value) === currentValue)
+
+  const handleValueChange = (val: string) => {
+    if (onChange) {
+      const syntheticEvent = {
+        target: { value: val },
+        currentTarget: { value: val },
+      } as unknown as React.ChangeEvent<HTMLSelectElement>
+      onChange(syntheticEvent)
+    }
+  }
+
   return (
-    <div className="relative inline-flex items-center">
-      <select
-        value={value}
-        onChange={onChange}
+    <Select
+      value={currentValue}
+      onValueChange={handleValueChange}
+      disabled={disabled}
+    >
+      <SelectTrigger
         aria-label={ariaLabel}
-        className="appearance-none rounded-pill border border-line-subtle bg-surface-2/80 py-1.5 pl-3 pr-7 text-xs font-semibold text-ink shadow-2xs transition-all hover:bg-surface-2 hover:border-line focus:border-action focus:ring-1 focus:ring-action/20 focus:outline-none cursor-pointer capitalize"
+        className="h-7 w-auto gap-1.5 rounded-pill border border-line-subtle bg-surface-2 px-2.5 py-0.5 text-xs font-bold text-ink shadow-2xs hover:bg-surface-2-hover hover:border-line focus:border-action focus:ring-1 focus:ring-action/20 focus:outline-none cursor-pointer capitalize"
       >
-        {children}
-      </select>
-      <div className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 opacity-60">
-        <svg className="size-3 text-ink" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-        </svg>
-      </div>
-    </div>
+        <span className="capitalize">{selectedOption?.label ?? currentValue}</span>
+      </SelectTrigger>
+      <SelectContent className="max-h-60 min-w-[7.5rem] overflow-y-auto rounded-card border border-line-subtle bg-page p-1 shadow-xl z-[100]">
+        {options?.map((opt) => (
+          <SelectItem
+            key={opt.value}
+            value={String(opt.value)}
+            disabled={opt.disabled}
+            className="text-xs font-medium cursor-pointer rounded-xs py-1.5 pl-7 pr-2 capitalize hover:bg-surface-2 focus:bg-surface-2 focus:text-ink"
+          >
+            {opt.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   )
 }
 
@@ -41,9 +69,9 @@ function Calendar({
   className,
   classNames,
   showOutsideDays = true,
-  captionLayout = "dropdown-buttons",
-  fromYear = 1800,
-  toYear = 2050,
+  captionLayout = "dropdown",
+  startMonth = new Date(1800, 0),
+  endMonth = new Date(2050, 11),
   ...props
 }: CalendarProps) {
   return (
@@ -51,48 +79,40 @@ function Calendar({
       locale={ptBR}
       showOutsideDays={showOutsideDays}
       captionLayout={captionLayout}
-      fromYear={fromYear}
-      toYear={toYear}
-      className={cn("p-3.5", className)}
+      startMonth={startMonth}
+      endMonth={endMonth}
+      className={cn("p-3 bg-page rounded-card border border-line select-none", className)}
       classNames={{
-        months: "flex flex-col sm:flex-row space-y-4 sm:space-x-4 sm:space-y-0",
-        month: "space-y-3",
-        caption: "flex justify-center pt-0.5 relative items-center gap-1.5",
-        caption_label: "hidden",
-        caption_dropdowns: "flex justify-center items-center gap-2 z-10 w-full px-8",
-        dropdown_month: "flex-1",
-        dropdown_year: "w-auto",
-        dropdown: "hidden", // CustomDropdown handles this
+        months: "flex flex-col sm:flex-row gap-4 relative",
+        month: "flex flex-col gap-3 w-full",
+        month_caption: "flex justify-center pt-1 relative items-center h-8 font-bold text-sm text-ink",
+        caption_label: "text-sm font-bold text-ink capitalize tracking-tight",
+        dropdowns: "flex justify-center items-center gap-1.5 z-10",
         nav: "flex items-center gap-1",
-        nav_button: cn(
-          "h-7 w-7 bg-surface-2/60 p-0 opacity-70 hover:opacity-100 flex items-center justify-center rounded-pill hover:bg-surface-2 border border-line-subtle cursor-pointer transition-all active:scale-95"
-        ),
-        nav_button_previous: "absolute left-0",
-        nav_button_next: "absolute right-0",
-        table: "w-full border-collapse space-y-1 mt-1",
-        head_row: "flex justify-between",
-        head_cell:
-          "text-ink-muted rounded-md w-8 font-medium text-[0.75rem] uppercase tracking-wider text-center",
-        row: "flex w-full justify-between mt-1",
-        cell: "h-8 w-8 text-center text-sm p-0 relative focus-within:relative focus-within:z-20",
-        day: cn(
-          "h-8 w-8 p-0 text-xs font-medium aria-selected:opacity-100 flex items-center justify-center rounded-full hover:bg-surface-2 hover:text-ink transition-colors cursor-pointer"
-        ),
-        day_range_end: "day-range-end",
-        day_selected:
-          "bg-action text-on-action hover:bg-action hover:text-on-action focus:bg-action focus:text-on-action shadow-xs font-bold",
-        day_today: "bg-surface-2/70 text-action font-bold border border-action/30",
-        day_outside:
-          "day-outside text-ink-muted/40 opacity-40 aria-selected:bg-surface/50 aria-selected:text-ink-muted aria-selected:opacity-30",
-        day_disabled: "text-ink-muted/30 opacity-30 cursor-not-allowed",
-        day_range_middle:
-          "aria-selected:bg-surface aria-selected:text-ink",
-        day_hidden: "invisible",
+        button_previous: "h-7 w-7 bg-surface-2/70 p-0 opacity-80 hover:opacity-100 flex items-center justify-center rounded-pill hover:bg-surface-2 border border-line-subtle cursor-pointer transition-all active:scale-95 absolute left-1 top-1 z-20",
+        button_next: "h-7 w-7 bg-surface-2/70 p-0 opacity-80 hover:opacity-100 flex items-center justify-center rounded-pill hover:bg-surface-2 border border-line-subtle cursor-pointer transition-all active:scale-95 absolute right-1 top-1 z-20",
+        chevron: "size-4 text-ink fill-current",
+        month_grid: "w-full border-collapse",
+        weekdays: "grid grid-cols-7 w-full mb-1.5 border-b border-line-subtle pb-1",
+        weekday: "text-ink-muted font-semibold text-[0.72rem] uppercase tracking-wider text-center flex items-center justify-center h-8",
+        weeks: "flex flex-col gap-1 w-full mt-1",
+        week: "grid grid-cols-7 w-full",
+        day: "h-8 text-center text-sm p-0 relative flex items-center justify-center",
+        day_button: "size-8 p-0 text-xs font-medium flex items-center justify-center rounded-full hover:bg-surface-2 hover:text-ink transition-colors cursor-pointer border border-transparent select-none",
+        selected: "!bg-action !text-on-action hover:!bg-action hover:!text-on-action font-bold shadow-xs scale-105",
+        today: "bg-surface-2 text-action font-bold border border-action/40",
+        outside: "text-ink-muted/30 opacity-35",
+        disabled: "text-ink-muted/20 opacity-20 cursor-not-allowed",
+        hidden: "invisible",
         ...classNames,
       }}
       components={{
-        IconLeft: () => <ChevronLeft className="h-3.5 w-3.5 text-ink" />,
-        IconRight: () => <ChevronRight className="h-3.5 w-3.5 text-ink" />,
+        Chevron: ({ orientation }) =>
+          orientation === "left" ? (
+            <ChevronLeft className="h-4 w-4 text-ink" />
+          ) : (
+            <ChevronRight className="h-4 w-4 text-ink" />
+          ),
         Dropdown: CustomDropdown,
       }}
       {...props}

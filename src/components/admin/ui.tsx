@@ -1,10 +1,11 @@
 'use client';
 
-import Link from 'next/link';
+import * as React from 'react';
 import { useState } from 'react';
+import Link from 'next/link';
 import { useFormStatus, createPortal } from 'react-dom';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, FileText, Library, Users, History, User, Home, Palette } from 'lucide-react';
+import { LayoutDashboard, FileText, Library, Users, History, User, Home, Palette, Layers } from 'lucide-react';
 import type { PublishStatus } from '@/generated/prisma';
 import { STATUS_LABEL, STATUS_TOKEN } from '@/lib/acervo';
 import { itemsOfArchive, type Vocabulary } from '@/lib/brand/vocabulary';
@@ -13,6 +14,7 @@ import { SmartSelect } from '@/components/ui/smart-select';
 import { Checkbox as RadixCheckbox } from '@/components/ui/checkbox';
 import { NumberInput } from '@/components/ui/number-input';
 import { cn } from '@/lib/utils';
+import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock';
 
 /**
  * O vocabulário chega por prop porque este é componente cliente: importar
@@ -28,6 +30,7 @@ function navFor(vocabulary: Vocabulary) {
     { href: '/admin/grupos', label: vocabulary.group.many, icon: Users },
     { href: '/admin/personalidades', label: vocabulary.person.many, icon: User },
     { href: '/admin/users', label: 'Usuários', icon: Users },
+    { href: '/admin/filas', label: 'Filas', icon: Layers },
     { href: '/admin/historico', label: 'Histórico', icon: History },
     { href: '/admin/aparencia', label: 'Aparência', icon: Palette },
   ];
@@ -85,102 +88,143 @@ export function formatBytes(bytes: number): string {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
+import { AlertCircle, Loader2 } from 'lucide-react';
+
 const INPUT =
   'w-full rounded-sm border border-line bg-page px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-action focus:ring-1 focus:ring-action/20 disabled:cursor-not-allowed disabled:opacity-50 transition-colors';
 
-export function Field({
-  label,
-  name,
-  defaultValue,
-  type = 'text',
-  help,
-  required,
-  placeholder,
-}: {
+export interface FieldProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'defaultValue'> {
   label: string;
   name: string;
-  defaultValue?: string | null;
+  defaultValue?: string | number | readonly string[] | null;
   type?: string;
   help?: string;
   required?: boolean;
   placeholder?: string;
-}) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <label className="text-sm font-semibold text-ink-2">
-        {label} {required && <span className="text-danger-ink">*</span>}
-      </label>
-      {type === 'date' ? (
-        <DatePicker
-          name={name}
-          defaultValue={defaultValue ?? undefined}
-          placeholder={placeholder}
-          disabled={false}
-        />
-      ) : type === 'number' ? (
-        <NumberInput
-          name={name}
-          defaultValue={defaultValue ?? ''}
-          required={required}
-          placeholder={placeholder}
-          style={{ borderWidth: 'var(--t-border-width)' }}
-        />
-      ) : (
-        <input
-          name={name}
-          type={type}
-          defaultValue={defaultValue ?? ''}
-          required={required}
-          placeholder={placeholder}
-          className={cn(INPUT, "h-10")}
-          style={{ borderWidth: 'var(--t-border-width)' }}
-        />
-      )}
-      {help && <span className="text-xs text-ink-muted">{help}</span>}
-    </div>
-  );
+  error?: string;
 }
 
-export function TextArea({
-  label,
-  name,
-  defaultValue,
-  rows = 4,
-  help,
-}: {
+export const Field = React.forwardRef<HTMLInputElement, FieldProps>(
+  ({ label, name, defaultValue, type = 'text', help, required, placeholder, error, className, id, ...props }, ref) => {
+    const inputId = id ?? name;
+    return (
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor={inputId} className="text-sm font-semibold text-ink-2">
+          {label} {required && <span className="text-danger-ink">*</span>}
+        </label>
+        {type === 'date' ? (
+          <DatePicker
+            id={inputId}
+            name={name}
+            defaultValue={typeof defaultValue === 'string' ? defaultValue : undefined}
+            placeholder={placeholder}
+            disabled={props.disabled}
+          />
+        ) : type === 'number' ? (
+          <NumberInput
+            id={inputId}
+            name={name}
+            defaultValue={typeof defaultValue === 'string' || typeof defaultValue === 'number' ? defaultValue : ''}
+            required={required}
+            placeholder={placeholder}
+            style={{ borderWidth: 'var(--t-border-width)' }}
+          />
+        ) : (
+          <input
+            id={inputId}
+            ref={ref}
+            name={name}
+            type={type}
+            {...(props.value !== undefined ? {} : { defaultValue: defaultValue ?? '' })}
+            required={required}
+            placeholder={placeholder}
+            className={cn(
+              INPUT,
+              "h-10",
+              error && "border-danger-ink text-ink focus:border-danger-ink focus:ring-danger-ink/20",
+              className
+            )}
+            style={{ borderWidth: 'var(--t-border-width)' }}
+            aria-invalid={!!error}
+            {...props}
+          />
+        )}
+        {error ? (
+          <span role="alert" className="flex items-center gap-1.5 text-xs font-semibold text-danger-ink animate-in fade-in-50 duration-150">
+            <AlertCircle size={13} className="shrink-0" />
+            {error}
+          </span>
+        ) : help ? (
+          <span className="text-xs text-ink-muted">{help}</span>
+        ) : null}
+      </div>
+    );
+  }
+);
+Field.displayName = 'Field';
+
+export interface TextAreaProps extends Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, 'defaultValue'> {
   label: string;
   name: string;
-  defaultValue?: string | null;
+  defaultValue?: string | number | readonly string[] | null;
   rows?: number;
   help?: string;
-}) {
-  return (
-    <label className="flex flex-col gap-1.5">
-      <span className="text-sm font-semibold text-ink-2">{label}</span>
-      <textarea
-        name={name}
-        rows={rows}
-        defaultValue={defaultValue ?? ''}
-        className={INPUT}
-        style={{ borderWidth: 'var(--t-border-width)' }}
-      />
-      {help && <span className="text-xs text-ink-muted">{help}</span>}
-    </label>
-  );
+  error?: string;
 }
+
+export const TextArea = React.forwardRef<HTMLTextAreaElement, TextAreaProps>(
+  ({ label, name, defaultValue, rows = 4, help, error, className, id, ...props }, ref) => {
+    const inputId = id ?? name;
+    return (
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor={inputId} className="text-sm font-semibold text-ink-2">{label}</label>
+        <textarea
+          id={inputId}
+          ref={ref}
+          name={name}
+          rows={rows}
+          defaultValue={defaultValue ?? ''}
+          className={cn(
+            INPUT,
+            error && "border-danger-ink text-ink focus:border-danger-ink focus:ring-danger-ink/20",
+            className
+          )}
+          style={{ borderWidth: 'var(--t-border-width)' }}
+          aria-invalid={!!error}
+          {...props}
+        />
+        {error ? (
+          <span role="alert" className="flex items-center gap-1.5 text-xs font-semibold text-danger-ink animate-in fade-in-50 duration-150">
+            <AlertCircle size={13} className="shrink-0" />
+            {error}
+          </span>
+        ) : help ? (
+          <span className="text-xs text-ink-muted">{help}</span>
+        ) : null}
+      </div>
+    );
+  }
+);
+TextArea.displayName = 'TextArea';
 
 export function Select({
   label,
   name,
   defaultValue,
+  value,
+  onValueChange,
   options,
   help,
+  error,
 }: {
   label: string;
   name: string;
   defaultValue?: string | null;
+  value?: string;
+  onValueChange?: (val: string) => void;
   options: Array<{ value: string; label: string }>;
   help?: string;
+  error?: string;
 }) {
   return (
     <div className="flex flex-col gap-1.5">
@@ -188,9 +232,18 @@ export function Select({
       <SmartSelect
         name={name}
         defaultValue={defaultValue ?? undefined}
+        value={value}
+        onValueChange={onValueChange}
         options={options}
       />
-      {help && <span className="text-xs text-ink-muted">{help}</span>}
+      {error ? (
+        <span role="alert" className="flex items-center gap-1.5 text-xs font-semibold text-danger-ink animate-in fade-in-50 duration-150">
+          <AlertCircle size={13} className="shrink-0" />
+          {error}
+        </span>
+      ) : help ? (
+        <span className="text-xs text-ink-muted">{help}</span>
+      ) : null}
     </div>
   );
 }
@@ -221,15 +274,25 @@ export function Checkbox({
   );
 }
 
-export function SubmitButton({ children = 'Salvar' }: { children?: React.ReactNode }) {
+export function SubmitButton({
+  children = 'Salvar',
+  loading,
+  disabled,
+}: {
+  children?: React.ReactNode;
+  loading?: boolean;
+  disabled?: boolean;
+}) {
   const { pending } = useFormStatus();
+  const isPending = loading ?? pending;
   return (
     <button
       type="submit"
-      disabled={pending}
-      className="rounded-pill bg-action px-5 py-2.5 text-sm font-semibold text-on-action transition-colors hover:bg-action-hover disabled:bg-action-disabled"
+      disabled={isPending || disabled}
+      className="rounded-pill bg-action px-5 py-2.5 text-sm font-semibold text-on-action transition-colors hover:bg-action-hover disabled:bg-action-disabled flex items-center gap-2 cursor-pointer disabled:cursor-not-allowed shadow-sm"
     >
-      {pending ? 'Salvando…' : children}
+      {isPending && <Loader2 className="size-4 animate-spin" />}
+      {isPending ? 'Salvando…' : children}
     </button>
   );
 }
@@ -239,9 +302,10 @@ export function FormError({ message }: { message?: string }) {
   return (
     <p
       role="alert"
-      className="rounded-sm border border-danger-ink/20 bg-danger px-3 py-2 text-sm font-medium text-danger-ink"
+      className="rounded-sm border border-danger-ink/20 bg-danger px-3 py-2 text-sm font-medium text-danger-ink flex items-center gap-2"
     >
-      {message}
+      <AlertCircle size={16} className="shrink-0" />
+      <span>{message}</span>
     </p>
   );
 }
@@ -284,6 +348,7 @@ export function DeleteForm({
   itemName?: string;
 }) {
   const [isOpen, setIsOpen] = useState(false);
+  useBodyScrollLock(isOpen);
 
   return (
     <>
@@ -331,3 +396,6 @@ export function DeleteForm({
     </>
   );
 }
+
+export { SlugField } from './slug-field';
+

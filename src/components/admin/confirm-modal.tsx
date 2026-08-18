@@ -2,6 +2,7 @@
 
 import React, { useEffect } from "react";
 import { AlertTriangle, X } from "lucide-react";
+import { useBodyScrollLock } from "@/hooks/use-body-scroll-lock";
 
 interface ConfirmModalProps {
   isOpen: boolean;
@@ -24,6 +25,7 @@ export function ConfirmModal({
   confirmText = "Confirmar",
   cancelText = "Cancelar",
 }: ConfirmModalProps) {
+  useBodyScrollLock(isOpen);
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && isOpen && !loading) {

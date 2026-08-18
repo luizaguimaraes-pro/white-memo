@@ -1,9 +1,14 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useState, useRef, useTransition } from 'react';
 import Link from 'next/link';
-import { saveItem, deleteItem, type FormState } from '@/app/admin/actions';
-import { Field, TextArea, Select, SubmitButton, FormError } from '@/components/admin/ui';
+import { useForm, Controller, type FieldErrors } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { toast } from 'sonner';
+import { saveItem, deleteItem } from '@/app/admin/actions';
+import { itemFormSchema, type ItemFormValues } from '@/lib/schemas/item';
+import { slugify } from '@/lib/utils/strings';
+import { Field, TextArea, Select, SubmitButton, FormError, SlugField } from '@/components/admin/ui';
 import { FileDrop } from '@/components/admin/file-drop';
 import { MediaList } from '@/components/admin/media-list';
 import { DateField, type DateFieldValue } from '@/components/admin/date-field';
@@ -14,6 +19,7 @@ import { MEDIA_OPTIONS } from '@/lib/acervo';
 export interface ExistingFile {
   id: string;
   url: string;
+  thumbnailUrl?: string | null;
   fileName: string;
   originalName?: string | null;
   mimeType: string;
@@ -54,12 +60,88 @@ export function ItemForm({
   accept: string;
   maxBytes: number;
 }) {
-  const [state, action] = useActionState<FormState, FormData>(saveItem, {});
+  const formRef = useRef<HTMLFormElement>(null);
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+  const [isCustomSlug, setIsCustomSlug] = useState(
+    Boolean(item.slug && item.slug !== slugify(item.title ?? ''))
+  );
   const isNew = !item.id;
+
+  const {
+    register,
+    handleSubmit,
+    control,
+    setValue,
+    watch,
+    getValues,
+    formState: { errors, isSubmitting },
+  } = useForm<ItemFormValues>({
+    resolver: zodResolver(itemFormSchema) as any,
+    mode: 'onTouched',
+    defaultValues: {
+      id: item.id,
+      title: item.title ?? '',
+      slug: item.slug ?? '',
+      description: item.description ?? '',
+      type: (item.type as ItemFormValues['type']) ?? 'DOCUMENTO',
+      status: (item.status as ItemFormValues['status']) ?? 'RASCUNHO',
+      embedUrl: item.embedUrl ?? '',
+      locationState: item.locationState ?? '',
+      locationCity: item.locationCity ?? '',
+      people: item.people ?? '',
+      event: item.event ?? '',
+      rights: item.rights ?? '',
+      collectionIds: item.collectionIds ?? [],
+      datePrecision: (item.date.precision as ItemFormValues['datePrecision']) ?? '',
+      dateDay: item.date.day ?? '',
+      dateMonth: item.date.month ?? '',
+      dateYear: item.date.year ?? '',
+      dateYearStart: item.date.year ?? '',
+      dateYearEnd: item.date.yearEnd ?? '',
+    },
+  });
+
+  const slugValue = watch('slug') ?? '';
+  const titleProps = register('title');
+
+  const onSubmit = async () => {
+    if (!formRef.current) return;
+    setServerError(null);
+    const formData = new FormData(formRef.current);
+    formData.set('slug', slugValue);
+
+    startTransition(async () => {
+      try {
+        const result = await saveItem({}, formData);
+        if (result?.error) {
+          setServerError(result.error);
+          toast.error(result.error);
+        } else {
+          toast.success(isNew ? 'Item criado com sucesso!' : 'Alterações salvas com sucesso!');
+        }
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : 'Ocorreu um erro ao salvar o item.';
+        setServerError(msg);
+        toast.error(msg);
+      }
+    });
+  };
+
+  const onError = (formErrors: FieldErrors<ItemFormValues>) => {
+    const errorValues = Object.values(formErrors);
+    const firstErrorMessage = (errorValues[0]?.message as string) || 'Por favor, revise os campos destacados em vermelho.';
+    toast.error(firstErrorMessage);
+  };
 
   return (
     <>
-      <form action={action} className="pb-8">
+      <form
+        ref={formRef}
+        noValidate
+        onSubmit={handleSubmit(onSubmit, onError)}
+        className="pb-8"
+      >
         {item.id && <input type="hidden" name="id" value={item.id} />}
 
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
@@ -71,11 +153,7 @@ export function ItemForm({
             */}
             <Card
               title="Arquivos"
-              hint={
-                files.length > 1
-                  ? 'Arraste para ordenar e marque qual arquivo é a capa. Sem marcação, vale o primeiro da lista.'
-                  : 'A primeira imagem enviada vira a capa do item.'
-              }
+              hint="Defina a imagem de capa e ajuste a área de foco visual clicando em 'Área de foco'. Arraste para reordenar os arquivos."
             >
               <MediaList
                 items={files}
@@ -85,38 +163,60 @@ export function ItemForm({
                 coverName="capaArquivo"
                 captionPlaceholder="Legenda (opcional) — ex.: verso da folha 3"
               />
-              <FileDrop 
-                name="arquivos" 
-                accept={accept} 
-                maxBytes={maxBytes} 
-                captionName="captions" 
-                hasExistingFiles={files.length > 0} 
+              <FileDrop
+                name="arquivos"
+                accept={accept}
+                maxBytes={maxBytes}
+                captionName="captions"
+                hasExistingFiles={files.length > 0}
               />
 
               <Field
                 label="Ou link de vídeo"
-                name="embedUrl"
-                defaultValue={item.embedUrl}
+                {...register('embedUrl')}
+                error={errors.embedUrl?.message}
                 placeholder="https://www.youtube.com/watch?v=…"
-                help="YouTube ou Vimeo. Útil quando o audiovisual já está publicado fora e seria pesado demais hospedar aqui."
+                help="Link de vídeo externo do YouTube ou Vimeo."
               />
             </Card>
 
             <Card title="Identificação">
-              <Field label="Título" name="title" defaultValue={item.title} required />
               <Field
-                label="Endereço (slug)"
-                name="slug"
-                defaultValue={item.slug}
-                placeholder="gerado a partir do título"
-                help="Compõe a URL pública do item. Em branco, é gerado do título. Alterar depois quebra links já divulgados."
+                label="Título"
+                required
+                {...titleProps}
+                onChange={(e) => {
+                  titleProps.onChange(e);
+                  const val = e.target.value;
+                  if (!isCustomSlug) {
+                    setValue('slug', slugify(val), { shouldValidate: true });
+                  }
+                }}
+                error={errors.title?.message}
+                placeholder="Título do documento, fotografia, registro ou obra"
+              />
+              <SlugField
+                value={slugValue}
+                onChange={(e) => setValue('slug', e.target.value, { shouldValidate: true })}
+                isManual={isCustomSlug}
+                onManualChange={(manual) => {
+                  setIsCustomSlug(manual);
+                  if (!manual) {
+                    setValue('slug', slugify(getValues('title')), { shouldValidate: true });
+                  }
+                }}
+                error={errors.slug?.message}
+                placeholder="Gerado automaticamente a partir do título"
+                manualPlaceholder="ex.: documento-oficial-1970"
+                help="Identificador único na URL pública do item."
               />
               <TextArea
                 label="Descrição"
-                name="description"
-                defaultValue={item.description}
                 rows={6}
-                help="Texto único do item: aparece nos cartões, nos resultados de busca e na página."
+                placeholder="Resumo do conteúdo, contexto histórico, pessoas presentes e detalhes relevantes..."
+                {...register('description')}
+                error={errors.description?.message}
+                help="Descrição informativa exibida nos resultados de busca, cartões e página detalhada."
               />
             </Card>
 
@@ -128,60 +228,77 @@ export function ItemForm({
                 <StatePicker selected={item.locationState ?? null} />
                 <Field
                   label="Cidade"
-                  name="locationCity"
-                  defaultValue={item.locationCity}
-                  placeholder="opcional"
-                  help="Muitos documentos só permitem afirmar o estado."
+                  {...register('locationCity')}
+                  error={errors.locationCity?.message}
+                  placeholder="ex.: Brasília, São Paulo, Rio de Janeiro"
+                  help="Cidade onde o registro ou documento foi produzido."
                 />
               </div>
 
               <Field
                 label="Pessoas relacionadas"
-                name="people"
-                defaultValue={item.people}
-                placeholder="Maria Andrade, Joaquim Ferreira"
-                help="Separe por vírgula. Cada nome vira uma entidade reutilizável do acervo."
+                {...register('people')}
+                error={errors.people?.message}
+                placeholder="ex.: Maria Silva, Carlos Santos, Ana Souza"
+                help="Separe os nomes por vírgula para indexação no acervo."
               />
 
               <Field
                 label="Evento relacionado"
-                name="event"
-                defaultValue={item.event}
-                placeholder="XV Assembleia Geral"
+                {...register('event')}
+                error={errors.event?.message}
+                placeholder="ex.: 1º Congresso Nacional, Reunião Plenária, Posse Solene"
+                help="Evento, solenidade ou ocasião associada ao registro."
               />
             </Card>
-
           </div>
 
           <div className="flex flex-col gap-8">
             <Card title="Publicação">
-              <Select
-                label="Situação"
+              <Controller
                 name="status"
-                defaultValue={item.status ?? 'RASCUNHO'}
-                options={[
-                  { value: 'RASCUNHO', label: 'Rascunho' },
-                  { value: 'EM_REVISAO', label: 'Em revisão' },
-                  ...(canPublish
-                    ? [
-                        { value: 'APROVADO', label: 'Aprovado' },
-                        { value: 'PUBLICADO', label: 'Publicado' },
-                        { value: 'ARQUIVADO', label: 'Arquivado' },
-                      ]
-                    : []),
-                ]}
-                help={
-                  canPublish
-                    ? 'Só itens publicados aparecem no acervo público.'
-                    : 'Seu papel permite catalogar e enviar para revisão. A publicação é da curadoria.'
-                }
+                control={control}
+                render={({ field }) => (
+                  <Select
+                    label="Situação"
+                    name={field.name}
+                    value={field.value}
+                    onValueChange={field.onChange}
+                    error={errors.status?.message}
+                    options={[
+                      { value: 'RASCUNHO', label: 'Rascunho' },
+                      { value: 'EM_REVISAO', label: 'Em revisão' },
+                      ...(canPublish
+                        ? [
+                            { value: 'APROVADO', label: 'Aprovado' },
+                            { value: 'PUBLICADO', label: 'Publicado' },
+                            { value: 'ARQUIVADO', label: 'Arquivado' },
+                          ]
+                        : []),
+                    ]}
+                    help={
+                      canPublish
+                        ? 'Só itens publicados aparecem no acervo público.'
+                        : 'Seu papel permite catalogar e enviar para revisão. A publicação é da curadoria.'
+                    }
+                  />
+                )}
               />
-              <Select
-                label="Tipo de mídia"
+
+              <Controller
                 name="type"
-                defaultValue={item.type ?? 'DOCUMENTO'}
-                options={MEDIA_OPTIONS}
-                help="Ao enviar um arquivo, o tipo passa a ser o dele — evita um PDF catalogado como imagem."
+                control={control}
+                render={({ field }) => (
+                  <Select
+                    label="Tipo de mídia"
+                    name={field.name}
+                    value={field.value}
+                    onValueChange={field.onChange}
+                    error={errors.type?.message}
+                    options={MEDIA_OPTIONS}
+                    help="Ao enviar um arquivo, o tipo passa a ser o dele — evita um PDF catalogado como imagem."
+                  />
+                )}
               />
             </Card>
 
@@ -190,16 +307,27 @@ export function ItemForm({
             </Card>
 
             <Card title="Datação">
-              <DateField value={item.date} />
+              <DateField
+                value={item.date}
+                errors={{
+                  datePrecision: errors.datePrecision?.message,
+                  dateDay: errors.dateDay?.message,
+                  dateMonth: errors.dateMonth?.message,
+                  dateYear: errors.dateYear?.message,
+                  dateYearStart: errors.dateYearStart?.message,
+                  dateYearEnd: errors.dateYearEnd?.message,
+                }}
+              />
             </Card>
 
             <Card title="Direitos">
               <TextArea
                 label="Direitos autorais"
-                name="rights"
-                defaultValue={item.rights}
                 rows={3}
-                help="Titularidade, licença, crédito ou condição de uso — tudo num campo só."
+                placeholder="ex.: Acervo institucional, Domínio público, Direitos reservados"
+                {...register('rights')}
+                error={errors.rights?.message}
+                help="Titularidade, licença, créditos ou condições de uso."
               />
             </Card>
           </div>
@@ -211,15 +339,17 @@ export function ItemForm({
         */}
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line-subtle bg-raised/95 backdrop-blur-xl">
           <div className="container-memo flex flex-wrap items-center gap-4 py-3">
-            <FormError message={state.error} />
+            <FormError message={serverError ?? undefined} />
             <div className="ml-auto flex items-center gap-3">
               <Link
                 href="/admin/itens"
-                className="rounded-pill border border-line px-5 py-2.5 text-sm font-semibold text-ink-2 hover:bg-surface-2-hover"
+                className="rounded-pill border border-line px-5 py-2.5 text-sm font-semibold text-ink-2 hover:bg-surface-2-hover transition-colors"
               >
                 Cancelar
               </Link>
-              <SubmitButton>{isNew ? 'Criar item' : 'Salvar alterações'}</SubmitButton>
+              <SubmitButton loading={isPending || isSubmitting}>
+                {isNew ? 'Criar item' : 'Salvar alterações'}
+              </SubmitButton>
             </div>
           </div>
         </div>
@@ -285,7 +415,7 @@ function DangerZone({ id }: { id: string }) {
         </div>
         <button
           type="submit"
-          className="rounded-pill border border-danger-ink/30 px-4 py-2 text-sm font-semibold text-danger-ink hover:bg-danger-ink/10"
+          className="rounded-pill border border-danger-ink/30 px-4 py-2 text-sm font-semibold text-danger-ink hover:bg-danger-ink/10 cursor-pointer transition-colors"
         >
           Excluir
         </button>

@@ -1,5 +1,6 @@
 import { getTenantTheme } from '@/lib/brand/tenant';
 import type { MediaType } from '@/generated/prisma';
+import { isImageMedia } from '@/lib/acervo';
 
 /**
  * URL da capa provisória de um item ainda não digitalizado.
@@ -18,12 +19,18 @@ export async function placeholderFor(title: string, type: MediaType | string = '
   return `/api/placeholder?${params.toString()}`;
 }
 
-/** Capa real quando existe; arte gerada na marca do cliente quando não existe. */
+/**
+ * Capa real quando existe e é imagem; arte gerada na marca do cliente quando não existe
+ * ou quando o arquivo é um documento (evitando quebra de tags img com PDFs/documentos).
+ */
 export async function coverFor(
   coverUrl: string | null | undefined,
   title: string,
   type: MediaType | string = 'DOCUMENTO',
 ): Promise<string> {
-  return coverUrl ?? placeholderFor(title, type);
+  if (!coverUrl || !coverUrl.trim() || !isImageMedia(undefined, coverUrl)) {
+    return placeholderFor(title, type);
+  }
+  return coverUrl;
 }
 

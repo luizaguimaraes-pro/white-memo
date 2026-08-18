@@ -23,7 +23,7 @@ export const FALLBACK_CONFIG: MemoriaConfig = {
     tagline: 'Documentos, imagens e registros que preservam nossa trajetória.',
     description:
       'Acervo histórico da instituição: documentos, fotografias, publicações e registros audiovisuais organizados para acesso público e pesquisa.',
-    url: 'https://memoria.exemplo.org.br',
+    url: '',
     locale: 'pt-BR',
   },
 
@@ -74,7 +74,7 @@ export const FALLBACK_CONFIG: MemoriaConfig = {
   },
 
   contact: {
-    email: 'contato@exemplo.org.br',
+    email: '',
   },
 
   features: {

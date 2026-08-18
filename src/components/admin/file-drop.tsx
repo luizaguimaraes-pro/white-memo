@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { formatBytes } from '@/components/admin/ui';
+import { isImageMedia } from '@/lib/acervo';
 import {
   DndContext,
   closestCenter,
@@ -19,15 +20,32 @@ import {
   useSortable,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { GripVertical, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
+import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock';
+import {
+  GripVertical,
+  CheckCircle2,
+  AlertCircle,
+  Loader2,
+  Star,
+  Crosshair,
+  ImagePlus,
+  Trash2,
+} from 'lucide-react';
+import { encodeFramingValue } from '@/lib/media/framing';
+import { MediaFramingModal } from '@/components/admin/media-framing-modal';
+import { MediaPlaceholder } from '@/components/admin/media-placeholder';
 
 interface Chosen {
   id: string; // Needed for dnd-kit
   file: File;
+  coverFile?: File | null;
+  coverPreviewUrl?: string | null;
   caption: string;
   progress: number;
   status: 'pending' | 'uploading' | 'success' | 'error';
   fileKey?: string;
+  focalPoint: { x: number; y: number };
+  fitMode: 'cover' | 'contain';
 }
 
 export function FileDrop({
@@ -36,22 +54,26 @@ export function FileDrop({
   maxBytes,
   captionName,
   hasExistingFiles,
+  coverName = 'capaArquivo',
 }: {
   name: string;
   accept: string;
   maxBytes: number;
   captionName?: string;
   hasExistingFiles?: boolean;
+  coverName?: string;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [files, setFiles] = useState<Chosen[]>([]);
   const [dragging, setDragging] = useState(false);
+  const [selectedCoverIndex, setSelectedCoverIndex] = useState<number | null>(null);
+  const [activeFramingId, setActiveFramingId] = useState<string | null>(null);
 
   const nextId = useRef(0);
 
   const sensors = useSensors(
     useSensor(PointerSensor),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
   function updateFile(id: string, partial: Partial<Chosen>) {
@@ -72,7 +94,7 @@ export function FileDrop({
     if (!incoming?.length) return;
     const existing = new Set(files.map((c) => `${c.file.name}:${c.file.size}`));
     const newFiles: Chosen[] = [];
-    
+
     for (const file of Array.from(incoming)) {
       if (!existing.has(`${file.name}:${file.size}`)) {
         const id = `arquivo-${nextId.current++}`;
@@ -82,13 +104,26 @@ export function FileDrop({
           caption: '',
           progress: 0,
           status: 'pending',
+          focalPoint: { x: 50, y: 50 },
+          fitMode: 'cover',
         });
       }
     }
-    
+
     if (newFiles.length === 0) return;
-    
-    setFiles((prev) => [...prev, ...newFiles]);
+
+    setFiles((prev) => {
+      const updated = [...prev, ...newFiles];
+      if (selectedCoverIndex === null && !hasExistingFiles) {
+        const firstImgIdx = updated.findIndex(
+          (f) => isImageMedia(f.file.type, f.file.name) || !!f.coverPreviewUrl,
+        );
+        if (firstImgIdx !== -1) {
+          setSelectedCoverIndex(firstImgIdx);
+        }
+      }
+      return updated;
+    });
     newFiles.forEach((f) => uploadFile(f.id));
   }
 
@@ -98,6 +133,9 @@ export function FileDrop({
       const oldIndex = files.findIndex((f) => f.id === active.id);
       const newIndex = files.findIndex((f) => f.id === over.id);
       setFiles((prev) => arrayMove(prev, oldIndex, newIndex));
+      if (selectedCoverIndex === oldIndex) {
+        setSelectedCoverIndex(newIndex);
+      }
     }
   }
 
@@ -105,28 +143,98 @@ export function FileDrop({
     updateFile(id, { caption });
   }
 
+  function handleSetDocumentCover(id: string, coverFile: File) {
+    const coverPreviewUrl = URL.createObjectURL(coverFile);
+    updateFile(id, { coverFile, coverPreviewUrl });
+    const idx = files.findIndex((f) => f.id === id);
+    if (idx !== -1) {
+      setSelectedCoverIndex(idx);
+    }
+  }
+
+  function handleRemoveDocumentCover(id: string) {
+    updateFile(id, { coverFile: null, coverPreviewUrl: null });
+  }
+
+  function handleSaveFraming(id: string, focalPoint: { x: number; y: number }, fitMode: 'cover' | 'contain') {
+    updateFile(id, { focalPoint, fitMode });
+  }
+
   // Sincroniza os arquivos selecionados com o input file HTML para submissão multipart nativa
   useEffect(() => {
-    if (!inputRef.current) return;
+    if (!inputRef.current || typeof DataTransfer === 'undefined') return;
     const dt = new DataTransfer();
     files.forEach((f) => dt.items.add(f.file));
     inputRef.current.files = dt.files;
   }, [files]);
 
   function remove(id: string) {
-    setFiles((prev) => prev.filter((f) => f.id !== id));
+    setFiles((prev) => {
+      const idx = prev.findIndex((f) => f.id === id);
+      const next = prev.filter((f) => f.id !== id);
+      if (selectedCoverIndex === idx) {
+        const firstImgIdx = next.findIndex(
+          (f) => isImageMedia(f.file.type, f.file.name) || !!f.coverPreviewUrl,
+        );
+        setSelectedCoverIndex(firstImgIdx !== -1 && !hasExistingFiles ? firstImgIdx : null);
+      } else if (selectedCoverIndex !== null && selectedCoverIndex > idx) {
+        setSelectedCoverIndex(selectedCoverIndex - 1);
+      }
+      return next;
+    });
   }
 
+  const activeFramingChosen = files.find((f) => f.id === activeFramingId);
+  const [activeFramingUrl, setActiveFramingUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!activeFramingChosen) {
+      setActiveFramingUrl(null);
+      return;
+    }
+
+    if (activeFramingChosen.coverPreviewUrl) {
+      setActiveFramingUrl(activeFramingChosen.coverPreviewUrl);
+      return;
+    }
+
+    if (!activeFramingChosen.file.type.startsWith('image/')) {
+      setActiveFramingUrl(null);
+      return;
+    }
+
+    let active = true;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (active && typeof reader.result === 'string') {
+        setActiveFramingUrl(reader.result);
+      }
+    };
+    reader.readAsDataURL(activeFramingChosen.file);
+
+    return () => {
+      active = false;
+    };
+  }, [activeFramingChosen]);
+
   return (
-    <div className="flex flex-col gap-3">
-      {/* 
-        Injetamos chaves do S3 em inputs hidden para contornar o upload de buffers.
-        O formulário pai receberá essas strings em vez de objetos File no FormData. 
-      */}
-      {files.filter(f => f.status === 'success' && f.fileKey).map((f) => (
-        <input key={f.id} type="hidden" name={name} value={f.fileKey} />
+    <div className="flex flex-col gap-4">
+      {/* Campos escondidos de enquadramento enviados junto com o form */}
+      {files.map((chosen) => (
+        <input
+          key={`framing-${chosen.id}`}
+          type="hidden"
+          name="framing"
+          value={encodeFramingValue(chosen.focalPoint, chosen.fitMode)}
+        />
       ))}
-      
+
+      {/* Identificador da capa selecionada para novo arquivo (indexado) */}
+      {selectedCoverIndex !== null && (
+        <input type="hidden" name={coverName} value={`novo:${selectedCoverIndex}`} />
+      )}
+
+      {/* Drag & Drop Area */}
       <div
         onDragOver={(event) => {
           event.preventDefault();
@@ -159,7 +267,7 @@ export function FileDrop({
           <button
             type="button"
             onClick={() => inputRef.current?.click()}
-            className="text-link underline underline-offset-4"
+            className="text-link underline underline-offset-4 cursor-pointer hover:opacity-80"
           >
             escolha do computador
           </button>
@@ -187,8 +295,13 @@ export function FileDrop({
                 <SortableFile
                   key={chosen.id}
                   id={chosen.id}
+                  index={index}
                   chosen={chosen}
-                  isCover={index === 0 && !hasExistingFiles}
+                  isCover={selectedCoverIndex === index}
+                  onSetCover={() => setSelectedCoverIndex(index)}
+                  onSetDocumentCover={(f) => handleSetDocumentCover(chosen.id, f)}
+                  onRemoveDocumentCover={() => handleRemoveDocumentCover(chosen.id)}
+                  onOpenFraming={() => setActiveFramingId(chosen.id)}
                   captionName={captionName}
                   onCaptionChange={(c) => setCaption(chosen.id, c)}
                   onRemove={() => remove(chosen.id)}
@@ -198,69 +311,96 @@ export function FileDrop({
           </SortableContext>
         </DndContext>
       )}
+
+      {/* Modal de Ajuste de Área de Foco para novos arquivos */}
+      {activeFramingChosen && activeFramingUrl && (
+        <MediaFramingModal
+          isOpen={true}
+          onClose={() => setActiveFramingId(null)}
+          imageUrl={activeFramingUrl}
+          fileName={activeFramingChosen.file.name}
+          initialFocalPoint={activeFramingChosen.focalPoint}
+          initialFitMode={activeFramingChosen.fitMode}
+          onSave={(focalPoint, fitMode) => handleSaveFraming(activeFramingChosen.id, focalPoint, fitMode)}
+        />
+      )}
     </div>
   );
 }
 
 function SortableFile({
   id,
+  index,
   chosen,
   isCover,
+  onSetCover,
+  onSetDocumentCover,
+  onRemoveDocumentCover,
+  onOpenFraming,
   captionName,
   onCaptionChange,
   onRemove,
 }: {
   id: string;
+  index: number;
   chosen: Chosen;
   isCover: boolean;
+  onSetCover: () => void;
+  onSetDocumentCover: (file: File) => void;
+  onRemoveDocumentCover: () => void;
+  onOpenFraming: () => void;
   captionName?: string;
   onCaptionChange: (c: string) => void;
   onRemove: () => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
+  const coverInputRef = useRef<HTMLInputElement>(null);
 
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
   };
 
+  const isDirectImage = isImageMedia(chosen.file.type, chosen.file.name);
+  const hasVisualCover = isDirectImage || !!chosen.coverPreviewUrl;
+
   return (
     <li
       ref={setNodeRef}
       style={style}
-      className={`flex flex-col gap-2 rounded-sm border p-3 ${
+      className={`flex flex-col gap-2.5 rounded-lg border p-3.5 transition-colors ${
         isDragging
           ? 'z-10 border-action bg-action/5 shadow-md'
+          : isCover
+          ? 'border-action/40 bg-action/[0.02] shadow-2xs'
           : 'border-line-subtle bg-raised hover:border-line'
       }`}
     >
       <div className="flex items-center gap-3">
         <button
           type="button"
-          className="cursor-grab touch-none text-ink-muted hover:text-ink active:cursor-grabbing"
+          className="cursor-grab touch-none text-ink-muted hover:text-ink active:cursor-grabbing p-1 rounded-sm hover:bg-surface-2-hover"
           {...attributes}
           {...listeners}
         >
-          <GripVertical size={20} />
+          <GripVertical size={18} />
         </button>
-        <div className="relative">
-          <Preview file={chosen.file} />
-          {isCover && (
-            <span className="absolute -bottom-2 -right-2 rounded-sm bg-brand-main px-1.5 py-0.5 text-[9px] font-bold uppercase text-white shadow-sm ring-1 ring-white">
-              Capa
-            </span>
-          )}
-        </div>
+        <Preview
+          file={chosen.file}
+          customCoverUrl={chosen.coverPreviewUrl}
+          framing={{ focalPoint: chosen.focalPoint, fitMode: chosen.fitMode }}
+        />
+
         <div className="min-w-0 flex-1 flex flex-col justify-center">
-          <span className="truncate text-sm font-medium">{chosen.file.name}</span>
-          
-          {/* Feedback Visual de Estado da Rede */}
+          <span className="truncate text-sm font-semibold text-ink">{chosen.file.name}</span>
+
+          {/* Feedback Visual de Estado */}
           <div className="flex items-center gap-2 mt-0.5">
             {chosen.status === 'uploading' && (
               <>
                 <Loader2 size={12} className="animate-spin text-ink-muted" />
                 <div className="w-full h-1.5 bg-line rounded-full overflow-hidden">
-                  <div 
+                  <div
                     className="h-full bg-brand-main transition-all duration-300"
                     style={{ width: `${chosen.progress}%` }}
                   />
@@ -271,27 +411,82 @@ function SortableFile({
             {chosen.status === 'success' && (
               <>
                 <CheckCircle2 size={12} className="text-success-ink" />
-                <span className="text-xs text-success-ink">Enviado</span>
+                <span className="text-xs text-success-ink font-medium">Pronto para envio</span>
               </>
             )}
             {chosen.status === 'error' && (
               <>
                 <AlertCircle size={12} className="text-danger-ink" />
-                <span className="text-xs text-danger-ink">Falha na rede</span>
+                <span className="text-xs text-danger-ink">Falha na leitura</span>
               </>
             )}
           </div>
         </div>
+
         <span className="shrink-0 text-xs text-ink-muted tabular-nums">
           {formatBytes(chosen.file.size)}
         </span>
-        <button
-          type="button"
-          onClick={onRemove}
-          className="shrink-0 rounded-sm px-2 py-1 text-xs font-semibold text-danger-ink hover:bg-danger"
-        >
-          Remover
-        </button>
+
+        {/* Ações de Imagem: Foco e Capa */}
+        <div className="flex items-center gap-2 shrink-0">
+          {hasVisualCover && (
+            <button
+              type="button"
+              onClick={onOpenFraming}
+              title="Ajustar área de visualização e ponto focal"
+              className="inline-flex items-center gap-1.5 rounded-pill border border-line bg-page px-2.5 py-1 text-xs font-semibold text-ink-2 hover:border-action hover:text-action hover:bg-surface-2-hover transition-all cursor-pointer shadow-2xs"
+            >
+              <Crosshair size={13} className="text-action" />
+              <span>Área de foco</span>
+            </button>
+          )}
+
+          {hasVisualCover ? (
+            isCover ? (
+              <span className="inline-flex items-center gap-1.5 rounded-pill bg-action px-2.5 py-1 text-xs font-bold text-on-action shadow-xs animate-in fade-in-50 duration-150">
+                <Star size={12} className="fill-current" />
+                <span>Capa</span>
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={onSetCover}
+                className="inline-flex items-center gap-1.5 rounded-pill border border-line bg-page px-2.5 py-1 text-xs font-semibold text-ink-muted hover:border-action hover:text-action hover:bg-surface-2-hover transition-all cursor-pointer shadow-2xs"
+              >
+                <Star size={12} />
+                <span>Definir como capa</span>
+              </button>
+            )
+          ) : (
+            <button
+              type="button"
+              onClick={() => coverInputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 rounded-pill border border-action/30 bg-action/5 hover:bg-action/10 px-2.5 py-1 text-xs font-semibold text-action transition-all cursor-pointer shadow-2xs"
+              title={`Adicionar imagem de capa para ${chosen.file.name}`}
+            >
+              <ImagePlus size={12} />
+              <span>Definir capa</span>
+            </button>
+          )}
+
+          {!isDirectImage && chosen.coverPreviewUrl && (
+            <button
+              type="button"
+              onClick={onRemoveDocumentCover}
+              className="text-xs text-ink-muted hover:text-danger-ink underline cursor-pointer"
+            >
+              Remover capa
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={onRemove}
+            className="shrink-0 rounded-sm px-2 py-1 text-xs font-semibold text-danger-ink hover:bg-danger cursor-pointer transition-colors"
+          >
+            Remover
+          </button>
+        </div>
       </div>
 
       {captionName && (
@@ -303,22 +498,47 @@ function SortableFile({
             onChange={(e) => onCaptionChange(e.target.value)}
             placeholder="Legenda (opcional) — ex.: verso da folha 3"
             aria-label={`Legenda de ${chosen.file.name}`}
-            className="w-full rounded-sm border border-line bg-page px-2.5 py-1.5 text-xs text-ink placeholder:text-ink-muted focus:border-action focus:ring-1 focus:ring-action focus:outline-none"
+            className="w-full rounded-md border border-line bg-page px-3 py-1.5 text-xs text-ink placeholder:text-ink-muted focus:border-action focus:ring-1 focus:ring-action focus:outline-none transition-colors"
             style={{ borderWidth: 'var(--t-border-width)' }}
           />
         </div>
+      )}
+
+      {/* Input de capa para o novo documento */}
+      {!isDirectImage && (
+        <input
+          ref={coverInputRef}
+          type="file"
+          name={`capaNovoArquivo:${index}`}
+          accept="image/jpeg,image/png,image/webp,image/avif"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) onSetDocumentCover(f);
+          }}
+          className="sr-only"
+        />
       )}
     </li>
   );
 }
 
-function Preview({ file }: { file: File }) {
+function Preview({
+  file,
+  customCoverUrl,
+  framing,
+}: {
+  file: File;
+  customCoverUrl?: string | null;
+  framing?: { focalPoint: { x: number; y: number }; fitMode: 'cover' | 'contain' };
+}) {
   const [isOpen, setIsOpen] = useState(false);
+  useBodyScrollLock(isOpen);
   const [dataUrl, setDataUrl] = useState<string | null>(null);
-  const isImage = file.type.startsWith('image/');
+  const isDirectImage = file.type.startsWith('image/');
+  const isPdf = file.type.includes('pdf') || file.name.toLowerCase().endsWith('.pdf');
 
   useEffect(() => {
-    if (!isImage) return;
+    if (!isDirectImage) return;
     let active = true;
     const reader = new FileReader();
     reader.onload = () => {
@@ -327,63 +547,72 @@ function Preview({ file }: { file: File }) {
       }
     };
     reader.readAsDataURL(file);
+
     return () => {
       active = false;
     };
-  }, [file, isImage]);
+  }, [file, isDirectImage]);
 
-  if (dataUrl) {
+  const activeUrl = customCoverUrl ?? dataUrl;
+
+  if (activeUrl) {
     return (
-      <>
+      <div className="relative">
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          title="Clique para ampliar a imagem"
-          className="group/thumb relative size-12 shrink-0 overflow-hidden rounded-sm border border-line-subtle bg-sunken focus:outline-none focus:ring-2 focus:ring-action"
+          className="relative size-12 shrink-0 cursor-zoom-in overflow-hidden rounded-md border border-line bg-surface hover:opacity-90 transition-opacity"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={dataUrl} alt={file.name} className="h-full w-full object-cover transition-transform group-hover/thumb:scale-105" />
-          <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity group-hover/thumb:opacity-100">
-            <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="size-4 text-white">
-              <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </div>
+          <img
+            src={activeUrl}
+            alt={file.name}
+            style={{
+              objectPosition: framing ? `${framing.focalPoint.x}% ${framing.focalPoint.y}%` : 'center',
+              objectFit: framing?.fitMode || 'cover',
+            }}
+            className="size-full"
+          />
         </button>
 
-        {/* Modal para ver de perto (Ampliar imagem) */}
+        {!isDirectImage && (
+          <span className="absolute -bottom-1 -right-1 rounded bg-black/80 px-1 py-0.2 text-[8px] font-bold uppercase text-white shadow-xs">
+            {isPdf ? 'PDF' : 'DOC'}
+          </span>
+        )}
+
         {isOpen && (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-xs"
             onClick={() => setIsOpen(false)}
           >
-            <div className="relative max-h-[90vh] max-w-[90vw] overflow-hidden rounded-card bg-raised p-2 shadow-overlay" onClick={(e) => e.stopPropagation()}>
-              <div className="flex items-center justify-between border-b border-line-subtle pb-2 px-3">
-                <span className="truncate text-xs font-semibold text-ink">{file.name}</span>
-                <button
-                  type="button"
-                  onClick={() => setIsOpen(false)}
-                  className="rounded-pill p-1 text-ink-muted hover:bg-surface-2-hover hover:text-ink"
-                >
-                  ✕
-                </button>
-              </div>
-              <div className="mt-2 max-h-[80vh] overflow-auto flex justify-center">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={dataUrl} alt={file.name} className="max-h-[75vh] w-auto rounded-sm object-contain" />
-              </div>
+            <div
+              className="relative max-h-[90vh] max-w-[90vw] overflow-hidden rounded-lg bg-raised p-2 shadow-overlay"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={activeUrl}
+                alt={file.name}
+                className="max-h-[85vh] max-w-[85vw] object-contain rounded-md"
+              />
+              <button
+                type="button"
+                onClick={() => setIsOpen(false)}
+                className="mt-2 block w-full text-center text-xs font-semibold text-action hover:underline"
+              >
+                Fechar
+              </button>
             </div>
           </div>
         )}
-      </>
+      </div>
     );
   }
 
   return (
-    <span
-      aria-hidden
-      className="grid size-12 shrink-0 place-items-center rounded-sm bg-sunken text-[10px] font-bold text-ink-muted"
-    >
-      {(file.name.split('.').pop() ?? '?').slice(0, 4).toUpperCase()}
-    </span>
+    <div className="size-12 shrink-0 rounded-md overflow-hidden border border-line bg-sunken flex items-center justify-center">
+      <MediaPlaceholder kind={isPdf ? 'DOCUMENTO' : 'DOCUMENTO'} label={isPdf ? 'PDF' : 'DOC'} />
+    </div>
   );
 }

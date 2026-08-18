@@ -15,6 +15,7 @@ import {
   UPLOAD_ROOT,
   mediaTypeOf,
   storeFiles,
+  storeDocumentCover,
   deleteStoredFile,
 } from '@/lib/uploads';
 
@@ -103,7 +104,8 @@ describe('storeFiles — aceitação', () => {
 
     expect(rejected).toEqual([]);
     expect(stored).toHaveLength(1);
-    expect(stored[0].url).toMatch(/^\/api\/media\/acervos\/2026\/03\/[0-9a-f-]{36}\.png$/);
+    expect(stored[0].url).toMatch(/^\/api\/media\/acervos\/\d{4}\/\d{2}\/c[a-z0-9]{20,24}\/originals\/foto\.png$/);
+    expect(stored[0].fileId).toMatch(/^c[a-z0-9]{20,24}$/);
     expect(stored[0].mediaType).toBe('IMAGEM');
     expect(stored[0].originalName).toBe('foto.png');
     expect(stored[0].mimeType).toBe('image/png');
@@ -112,9 +114,9 @@ describe('storeFiles — aceitação', () => {
     expect(stored[0].checksum).toMatch(/^[0-9a-f]{64}$/);
   });
 
-  it('organiza por pasta contextual e por ano/mês', async () => {
+  it('organiza por pasta contextual direta', async () => {
     const { stored } = await storeFiles([file('logo.png', 'image/png', PNG, 8)], 'marca');
-    expect(stored[0].url).toContain('/marca/2026/03/');
+    expect(stored[0].url).toMatch(/^\/api\/media\/marca\//);
   });
 
   it('usa "acervos" como pasta padrão', async () => {
@@ -179,6 +181,30 @@ describe('storeFiles — aceitação', () => {
     ]);
     expect(rejected).toEqual([]);
     expect(stored).toHaveLength(1);
+  });
+});
+
+describe('storeDocumentCover — capas de documentos', () => {
+  it('salva a imagem de capa dentro da subpasta capa/ do documento', async () => {
+    const targetFileId = 'cms-pdf-12345';
+    const coverImage = file('capa-livro.jpg', 'image/jpeg', JPEG, 32);
+
+    const { stored, rejection } = await storeDocumentCover(coverImage, targetFileId, 'acervos');
+
+    expect(rejection).toBeUndefined();
+    expect(stored).not.toBeNull();
+    expect(stored!.url).toBe('/api/media/acervos/2026/03/cms-pdf-12345/capa/originals/capa-livro.jpg');
+    expect(stored!.fileId).toBe(targetFileId);
+  });
+
+  it('recusa arquivo que não é imagem para capa de documento', async () => {
+    const targetFileId = 'cms-pdf-12345';
+    const invalidCover = file('outro.pdf', 'application/pdf', PDF, 32);
+
+    const { stored, rejection } = await storeDocumentCover(invalidCover, targetFileId, 'acervos');
+
+    expect(stored).toBeNull();
+    expect(rejection?.reason).toContain('precisa ser uma imagem');
   });
 });
 
@@ -275,8 +301,8 @@ describe('storeFiles — MinIO indisponível', () => {
     const { stored, rejected } = await storeFiles([file('foto.png', 'image/png', PNG, 32)], 'personalidades');
 
     expect(rejected).toEqual([]);
-    expect(stored[0].url).toMatch(/^\/uploads\/personalidades\/2026\/03\/[0-9a-f-]{36}\.png$/);
-    expect(fsMock.mkdir).toHaveBeenCalledWith(expect.stringContaining('/uploads/personalidades/2026/03'), {
+    expect(stored[0].url).toMatch(/^\/uploads\/personalidades\//);
+    expect(fsMock.mkdir).toHaveBeenCalledWith(expect.stringContaining('/uploads/personalidades'), {
       recursive: true,
     });
     expect(fsMock.writeFile).toHaveBeenCalledTimes(1);

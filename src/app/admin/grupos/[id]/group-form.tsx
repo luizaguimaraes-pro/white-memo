@@ -1,8 +1,13 @@
 'use client';
 
+import { useState, useRef, useTransition } from 'react';
 import Link from 'next/link';
-import { useActionState } from 'react';
-import { saveGroup, type FormState } from '@/app/admin/actions';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { toast } from 'sonner';
+import { saveGroup } from '@/app/admin/actions';
+import { groupFormSchema, type GroupFormValues } from '@/lib/schemas/group';
+import { slugify } from '@/lib/utils/strings';
 import {
   Field,
   TextArea,
@@ -10,6 +15,7 @@ import {
   Fieldset,
   SubmitButton,
   FormError,
+  SlugField,
 } from '@/components/admin/ui';
 import { CoverField } from '@/components/admin/cover-field';
 
@@ -33,36 +39,138 @@ export function GroupForm({
   accept: string;
   maxBytes: number;
 }) {
-  const [state, action] = useActionState<FormState, FormData>(saveGroup, {});
+  const formRef = useRef<HTMLFormElement>(null);
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+  const [isCustomSlug, setIsCustomSlug] = useState(
+    Boolean(group.slug && group.slug !== slugify(group.name ?? ''))
+  );
+  const isNew = !group.id;
+
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    watch,
+    getValues,
+    formState: { errors, isSubmitting },
+  } = useForm<GroupFormValues>({
+    resolver: zodResolver(groupFormSchema),
+    mode: 'onTouched',
+    defaultValues: {
+      id: group.id,
+      name: group.name ?? '',
+      slug: group.slug ?? '',
+      eyebrow: group.eyebrow ?? '',
+      description: group.description ?? '',
+      position: group.position ?? 0,
+      featured: group.featured ?? false,
+    },
+  });
+
+  const slugValue = watch('slug') ?? '';
+  const nameProps = register('name');
+
+  const onSubmit = async () => {
+    if (!formRef.current) return;
+    setServerError(null);
+    const formData = new FormData(formRef.current);
+    formData.set('slug', slugValue);
+
+    startTransition(async () => {
+      try {
+        const result = await saveGroup({}, formData);
+        if (result?.error) {
+          setServerError(result.error);
+          toast.error(result.error);
+        } else {
+          toast.success(isNew ? 'Grupo criado com sucesso!' : 'Alterações salvas com sucesso!');
+        }
+      } catch (err: unknown) {
+        if (
+          err &&
+          typeof err === 'object' &&
+          'digest' in err &&
+          typeof (err as { digest: string }).digest === 'string' &&
+          (err as { digest: string }).digest.startsWith('NEXT_REDIRECT')
+        ) {
+          throw err;
+        }
+        const msg = err instanceof Error ? err.message : 'Ocorreu um erro ao salvar o grupo.';
+        setServerError(msg);
+        toast.error(msg);
+      }
+    });
+  };
+
+  const onError = () => {
+    toast.error('Por favor, revise os campos destacados em vermelho.');
+  };
 
   return (
-    <form action={action} className="mt-8 max-w-2xl">
+    <form
+      ref={formRef}
+      noValidate
+      onSubmit={handleSubmit(onSubmit, onError)}
+      className="mt-8 max-w-2xl"
+    >
       {group.id && <input type="hidden" name="id" value={group.id} />}
 
       <Fieldset legend="Grupo">
-        <Field label="Nome" name="name" defaultValue={group.name} required />
         <Field
-          label="Endereço (slug)"
-          name="slug"
-          defaultValue={group.slug}
-          placeholder="gerado a partir do nome"
-          help="Compõe a URL /g/slug, que é o destino usado na navegação do cliente."
+          label="Nome"
+          required
+          placeholder="Nome do grupo ou fundo documental"
+          {...nameProps}
+          onChange={(e) => {
+            nameProps.onChange(e);
+            const val = e.target.value;
+            if (!isCustomSlug) {
+              setValue('slug', slugify(val), { shouldValidate: true });
+            }
+          }}
+          error={errors.name?.message}
+        />
+        <SlugField
+          value={slugValue}
+          onChange={(e) => setValue('slug', e.target.value, { shouldValidate: true })}
+          isManual={isCustomSlug}
+          onManualChange={(manual) => {
+            setIsCustomSlug(manual);
+            if (!manual) {
+              setValue('slug', slugify(getValues('name')), { shouldValidate: true });
+            }
+          }}
+          error={errors.slug?.message}
+          placeholder="Gerado automaticamente a partir do nome"
+          manualPlaceholder="ex.: fundo-institucional"
+          help="Identificador na URL usado na navegação do acervo."
         />
         <Field
           label="Rótulo curto"
-          name="eyebrow"
-          defaultValue={group.eyebrow}
-          placeholder="ex.: FUNDO, INSTÂNCIA, GALERIA"
+          {...register('eyebrow')}
+          error={errors.eyebrow?.message}
+          placeholder="ex.: FUNDO, SEÇÃO, NÚCLEO, DIRETORIA"
         />
-        <TextArea label="Descrição" name="description" defaultValue={group.description} rows={4} />
+        <TextArea
+          label="Descrição"
+          placeholder="Descrição do escopo, finalidade e conteúdo deste grupo..."
+          rows={4}
+          {...register('description')}
+          error={errors.description?.message}
+        />
         <Field
           label="Ordem"
-          name="position"
           type="number"
-          defaultValue={String(group.position ?? 0)}
-          help="Menor aparece primeiro."
+          {...register('position')}
+          error={errors.position?.message}
+          help="Ordem de exibição (valores menores aparecem primeiro)."
         />
-        <Checkbox label="Exibir em destaque" name="featured" defaultChecked={group.featured} />
+        <Checkbox
+          label="Exibir em destaque"
+          name="featured"
+          defaultChecked={group.featured}
+        />
       </Fieldset>
 
       <div className="mt-6">
@@ -77,9 +185,11 @@ export function GroupForm({
       </div>
 
       <div className="mt-6 flex flex-col gap-4">
-        <FormError message={state.error} />
+        <FormError message={serverError ?? undefined} />
         <div className="flex flex-wrap items-center gap-3">
-          <SubmitButton>{group.id ? 'Salvar alterações' : 'Criar grupo'}</SubmitButton>
+          <SubmitButton disabled={isSubmitting || isPending}>
+            {group.id ? 'Salvar alterações' : 'Criar grupo'}
+          </SubmitButton>
           <Link
             href="/admin/grupos"
             className="rounded-pill border border-line px-5 py-2.5 text-sm font-semibold text-ink-2 hover:bg-surface-2-hover"

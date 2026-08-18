@@ -20,11 +20,21 @@ export function Band({
   className?: string;
 }) {
   const muted = section.tone === 'muted';
+  const brand = (section as { tone?: string }).tone === 'brand';
+  const accent = (section as { tone?: string }).tone === 'accent';
+
+  const toneClass = brand
+    ? 'border-y border-line-subtle bg-brand-soft/50'
+    : accent
+      ? 'border-y border-line-subtle bg-accent-soft/50'
+      : muted
+        ? 'border-y border-line-subtle bg-sunken'
+        : '';
 
   return (
     <section
       id={section.id}
-      className={`${muted ? 'border-y border-line-subtle bg-sunken' : ''} ${
+      className={`${toneClass} ${
         section.id ? 'scroll-mt-24' : ''
       } ${className}`}
     >
@@ -56,14 +66,19 @@ export function SectionHeader({
   }
 
   return (
-    <div className="mb-8 flex flex-col items-center text-center">
-      <span aria-hidden className="mb-3 block h-1 w-10 rounded-pill bg-action" />
-      <h2 className="font-display text-3xl font-extrabold tracking-tight md:text-4xl">{title}</h2>
-      {description && <div className="mt-3 max-w-2xl text-ink-muted prose prose-sm sm:prose-base max-w-none prose-p:my-1" dangerouslySetInnerHTML={{ __html: description }} />}
+    <div className="mb-10 flex flex-col items-center text-center">
+      <span aria-hidden className="mb-3 block h-1.5 w-12 rounded-pill bg-action shadow-xs" />
+      <h2 className="font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">{title}</h2>
+      {description && (
+        <div
+          className="mt-3 max-w-2xl text-ink-2 font-normal leading-relaxed prose prose-sm sm:prose-base max-w-none prose-p:my-1"
+          dangerouslySetInnerHTML={{ __html: description }}
+        />
+      )}
       {action && (
         <Link
           href={action.href}
-          className="mt-4 text-sm font-semibold text-link underline-offset-4 hover:underline"
+          className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-link underline-offset-4 hover:underline"
         >
           {action.label} →
         </Link>

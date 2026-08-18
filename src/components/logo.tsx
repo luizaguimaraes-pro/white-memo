@@ -30,7 +30,10 @@ export async function Logo({
       : (brand.logo?.header ?? brand.logo?.mark);
 
   if (source?.src) {
-    return (
+    const isDarkBackground = tone === 'on-action';
+    const isDedicatedDarkLogo = Boolean(brand.logo?.headerDark?.src);
+
+    const imageElement = (
       <Image
         src={source.src}
         alt={source.alt || institution.name}
@@ -44,6 +47,16 @@ export async function Logo({
         } ${className}`}
       />
     );
+
+    if (isDarkBackground && !isDedicatedDarkLogo) {
+      return (
+        <div className="inline-flex items-center rounded-lg bg-white/95 px-3 py-1 shadow-2xs">
+          {imageElement}
+        </div>
+      );
+    }
+
+    return imageElement;
   }
 
   const inkClass = tone === 'on-action' ? 'text-on-action' : 'text-ink';

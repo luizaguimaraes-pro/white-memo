@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { Maximize2, X, Download, ExternalLink } from 'lucide-react';
+import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock';
 
 const FIELD_NAME_MAP: Record<string, string> = {
   type: 'Tipo de Bloco',
@@ -163,6 +164,7 @@ export function FormattedBlockArray({
 
 export function FormattedDataView({ data }: { data: unknown }) {
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
+  useBodyScrollLock(Boolean(lightboxUrl));
 
   if (!data) return <span className="text-xs italic text-slate-400">Sem dados registrados</span>;
 

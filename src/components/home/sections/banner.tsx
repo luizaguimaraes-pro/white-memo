@@ -4,14 +4,20 @@ import type { SectionComponent } from '@/components/home/types';
 /**
  * Banner institucional.
  *
- * Largura total e altura ditada pela própria arte: recortar a peça que a
- * comunicação do cliente aprovou é a forma mais rápida de perder a aprovação do
- * material. Por isso `h-auto` e nenhuma proporção fixa.
+ * Suporta largura total (full-bleed) ou em caixa (boxed com cantos arredondados),
+ * ajuste proporcional (cover / contain), ponto focal customizado (X e Y) e escala de zoom.
  */
 export const Banner: SectionComponent<'banner'> = ({ section }) => {
   if (!section.image?.src) {
     return null;
   }
+
+  const isBoxed = section.container === 'boxed';
+  const fitClass = section.fit === 'contain' ? 'object-contain' : 'object-cover';
+  const focalX = section.focalPoint?.x ?? (section.position === 'top' ? 50 : section.position === 'bottom' ? 50 : 50);
+  const focalY = section.focalPoint?.y ?? (section.position === 'top' ? 0 : section.position === 'bottom' ? 100 : 50);
+  const objectPosition = `${focalX}% ${focalY}%`;
+  const imageTransform = section.imageScale && section.imageScale !== 100 ? `scale(${section.imageScale / 100})` : undefined;
 
   const image = (
     /* eslint-disable-next-line @next/next/no-img-element */
@@ -20,24 +26,34 @@ export const Banner: SectionComponent<'banner'> = ({ section }) => {
       alt={section.image.alt || ''}
       width={section.image.width}
       height={section.image.height}
-      className="h-auto max-h-[360px] md:max-h-[400px] w-full object-cover"
+      style={{ objectPosition, transform: imageTransform }}
+      className={`h-auto max-h-[420px] md:max-h-[480px] w-full ${fitClass} ${
+        isBoxed ? 'rounded-2xl shadow-raised' : ''
+      }`}
     />
   );
 
+  const inner = section.href ? (
+    <Link
+      href={section.href}
+      target={section.external ? '_blank' : undefined}
+      rel={section.external ? 'noreferrer' : undefined}
+      className="block w-full transition-transform hover:scale-[1.005]"
+    >
+      {image}
+    </Link>
+  ) : (
+    image
+  );
+
   return (
-    <section id={section.id} className={`w-full overflow-hidden my-6 ${section.id ? 'scroll-mt-24' : ''}`}>
-      {section.href ? (
-        <Link
-          href={section.href}
-          target={section.external ? '_blank' : undefined}
-          rel={section.external ? 'noreferrer' : undefined}
-          className="block w-full"
-        >
-          {image}
-        </Link>
-      ) : (
-        image
-      )}
+    <section
+      id={section.id}
+      className={`w-full overflow-hidden my-6 ${section.id ? 'scroll-mt-24' : ''} ${
+        isBoxed ? 'container-memo' : ''
+      }`}
+    >
+      {inner}
     </section>
   );
 };

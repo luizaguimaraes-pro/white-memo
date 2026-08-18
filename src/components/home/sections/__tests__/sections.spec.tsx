@@ -8,6 +8,12 @@ vi.mock('next/link', () => ({
   default: ({ children, ...props }: React.ComponentProps<'a'>) => <a {...props}>{children}</a>,
 }));
 
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+  usePathname: () => '/',
+}));
+
 const tenant = vi.hoisted(() => ({ getTenantConfig: vi.fn(), getTenantSkin: vi.fn() }));
 vi.mock('@/lib/brand/tenant', () => tenant);
 
@@ -239,21 +245,21 @@ describe('Hero', () => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const secao = (patch = {}): any => ({ type: 'hero', ...patch });
 
-  it('cai no nome e no tagline da instituição — a home nunca abre vazia', async () => {
-    await renderAsync(Hero({ section: secao(), ctx }));
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(FALLBACK_CONFIG.institution.name);
-    expect(screen.getByText(FALLBACK_CONFIG.institution.tagline)).toBeInTheDocument();
+  it('quando em branco, não renderiza títulos ou subtítulos artificiais', async () => {
+    const { container } = await renderAsync(Hero({ section: secao(), ctx }));
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
+    expect(container.querySelector('p')).toBeNull();
   });
 
-  it('o texto da seção vence o da instituição', async () => {
+  it('o texto da seção é renderizado quando informado', async () => {
     await renderAsync(Hero({ section: secao({ title: 'Arquivo Público', subtitle: 'Memória do estado' }), ctx }));
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Arquivo Público');
     expect(screen.getByText('Memória do estado')).toBeInTheDocument();
   });
 
-  it('mostra a mantenedora acima do título', async () => {
-    await renderAsync(Hero({ section: secao(), ctx }));
-    expect(screen.getByText(FALLBACK_CONFIG.institution.organization)).toBeInTheDocument();
+  it('mostra o badge quando declarado', async () => {
+    await renderAsync(Hero({ section: secao({ badge: 'Centenário 1926-2026' }), ctx }));
+    expect(screen.getByText('Centenário 1926-2026')).toBeInTheDocument();
   });
 
   it('a estrutura vem da skin: full-bleed ocupa a tela', async () => {
@@ -280,8 +286,8 @@ describe('Hero', () => {
   });
 
   it('com imagem de fundo, o texto vira branco sobre véu escuro', async () => {
-    await renderAsync(Hero({ section: secao({ image: { src: '/fundo.jpg', alt: '' } }), ctx }));
-    expect(screen.getByRole('heading', { level: 1 }).className).toContain('text-white');
+    await renderAsync(Hero({ section: secao({ title: 'Título no Banner', image: { src: '/fundo.jpg', alt: '' } }), ctx }));
+    expect(screen.getByRole('heading', { level: 1 }).className).toContain('!text-white');
   });
 
   it('sem imagem, não desenha véu nenhum', async () => {
@@ -310,5 +316,71 @@ describe('Hero', () => {
     tenant.getTenantSkin.mockResolvedValue(SKINS['museu-contemporaneo']);
     const { container } = await renderAsync(Hero({ section: secao({ align: 'left' }), ctx }));
     expect(container.querySelector('.container-memo')!.className).not.toContain('text-center');
+  });
+
+  it('renderiza badge customizado quando informado', async () => {
+    await renderAsync(Hero({ section: secao({ badge: 'Centenário 1926-2026' }), ctx }));
+    expect(screen.getByText('Centenário 1926-2026')).toBeInTheDocument();
+  });
+
+  it('oculta o badge quando showBadge for false', async () => {
+    await renderAsync(Hero({ section: secao({ showBadge: false }), ctx }));
+    expect(screen.queryByText(FALLBACK_CONFIG.institution.organization)).toBeNull();
+  });
+
+  it('renderiza botão secundário e botão primário simultaneamente', async () => {
+    await renderAsync(
+      Hero({
+        section: secao({
+          cta: { label: 'Explorar', href: '/busca' },
+          secondaryCta: { label: 'Coleções', href: '/colecoes' },
+        }),
+        ctx,
+      }),
+    );
+    expect(screen.getByRole('link', { name: /Explorar/ })).toHaveAttribute('href', '/busca');
+    expect(screen.getByRole('link', { name: /Coleções/ })).toHaveAttribute('href', '/colecoes');
+  });
+
+  it('renderiza link externo no CTA com target _blank e rel', async () => {
+    await renderAsync(
+      Hero({
+        section: secao({
+          cta: { label: 'Portal Externo', href: 'https://exemplo.org', external: true },
+        }),
+        ctx,
+      }),
+    );
+    const link = screen.getByRole('link', { name: /Portal Externo/ });
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noreferrer');
+  });
+
+  it('renderiza barra de busca embutida quando showSearch for true', async () => {
+    await renderAsync(
+      Hero({
+        section: secao({ showSearch: true, searchPlaceholder: 'Buscar documentos históricos...' }),
+        ctx,
+      }),
+    );
+    expect(screen.getByPlaceholderText('Buscar documentos históricos...')).toBeInTheDocument();
+  });
+
+  it('renderiza estatísticas em destaque quando informadas', async () => {
+    await renderAsync(
+      Hero({
+        section: secao({
+          stats: [
+            { value: '50.000+', label: 'Itens Catalogados' },
+            { value: '100 Anos', label: 'História' },
+          ],
+        }),
+        ctx,
+      }),
+    );
+    expect(screen.getByText('50.000+')).toBeInTheDocument();
+    expect(screen.getByText('Itens Catalogados')).toBeInTheDocument();
+    expect(screen.getByText('100 Anos')).toBeInTheDocument();
+    expect(screen.getByText('História')).toBeInTheDocument();
   });
 });
