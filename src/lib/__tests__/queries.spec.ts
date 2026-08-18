@@ -4,8 +4,8 @@ const db = vi.hoisted(() => ({
   prisma: {
     collection: { findMany: vi.fn(), findUnique: vi.fn() },
     collectionOnItem: { findMany: vi.fn(), count: vi.fn() },
-    person: { findMany: vi.fn(), findUnique: vi.fn() },
-    group: { findUnique: vi.fn() },
+    person: { findMany: vi.fn(), findUnique: vi.fn(), count: vi.fn() },
+    group: { findUnique: vi.fn(), findMany: vi.fn() },
     item: { findMany: vi.fn(), findUnique: vi.fn(), count: vi.fn(), groupBy: vi.fn() },
     $transaction: vi.fn(),
     $executeRawUnsafe: vi.fn(),
@@ -23,6 +23,7 @@ import {
   getGroupCollectionsWithItems,
   getCollection,
   getCollectionWithPaginatedItems,
+  getDynamicNavigation,
   getPerson,
   getItem,
   getRecentItems,
@@ -404,3 +405,54 @@ describe('countByType', () => {
     await expect(countByType()).resolves.toEqual({});
   });
 });
+
+describe('getDynamicNavigation', () => {
+  it('gera itens com dropdown para grupos com múltiplas coleções e link de personalidades', async () => {
+    db.prisma.group.findMany.mockResolvedValue([
+      {
+        id: 'g1',
+        name: '59º Congresso Nacional da ABIPEM',
+        slug: '59-congresso-nacional-da-abipem',
+        collections: [
+          { slug: '59-congresso-1-dia-abertura', title: '1º Dia — Abertura' },
+          { slug: '59-congresso-2-dia-paineis', title: '2º Dia — Painéis' },
+        ],
+      },
+    ]);
+    db.prisma.collection.findMany.mockResolvedValue([]);
+    db.prisma.person.count.mockResolvedValue(5);
+
+    const nav = await getDynamicNavigation();
+
+    expect(nav).toEqual([
+      {
+        label: '59º Congresso Nacional da ABIPEM',
+        href: '/g/59-congresso-nacional-da-abipem',
+        children: [
+          { label: '1º Dia — Abertura', href: '/c/59-congresso-1-dia-abertura' },
+          { label: '2º Dia — Painéis', href: '/c/59-congresso-2-dia-paineis' },
+        ],
+      },
+      {
+        label: 'Personalidades',
+        href: '/p',
+      },
+    ]);
+  });
+
+  it('retorna link padrão para o acervo quando não há grupos ou coleções cadastrados', async () => {
+    db.prisma.group.findMany.mockResolvedValue([]);
+    db.prisma.collection.findMany.mockResolvedValue([]);
+    db.prisma.person.count.mockResolvedValue(0);
+
+    const nav = await getDynamicNavigation();
+
+    expect(nav).toEqual([
+      {
+        label: 'Acervo',
+        href: '/busca',
+      },
+    ]);
+  });
+});
+

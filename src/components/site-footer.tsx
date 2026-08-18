@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { getTenantConfig, getTenantVocabulary } from "@/lib/brand/tenant";
+import { getDynamicNavigation } from "@/lib/queries";
 import { Logo } from "@/components/logo";
 
 export async function SiteFooter() {
     const config = await getTenantConfig();
     const vocabulary = await getTenantVocabulary();
+    const dynamicNav = await getDynamicNavigation();
+    const navigation = dynamicNav.length > 0 ? dynamicNav : config.navigation;
     const { institution, contact, features } = config;
     const year = new Date().getFullYear();
 
@@ -39,7 +42,7 @@ export async function SiteFooter() {
                         {vocabulary.archive.one}
                     </h2>
                     <ul className="space-y-2.5 text-sm">
-                        {config.navigation.slice(0, 6).map((item) => (
+                        {navigation.slice(0, 6).map((item) => (
                             <li key={item.href + item.label}>
                                 <Link
                                     href={item.href}

@@ -1,5 +1,6 @@
 import { Prisma, type MediaType, type DatePrecision } from '@/generated/prisma';
 import { prisma } from '@/lib/db';
+import type { NavItem } from '@/lib/brand/contract';
 
 /** Só conteúdo publicado chega ao visitante. Rascunho é assunto da curadoria. */
 const PUBLICADO = { status: 'PUBLICADO' as const };
@@ -464,3 +465,85 @@ export async function countByType() {
   });
   return Object.fromEntries(rows.map((row) => [row.type, row._count._all])) as Record<MediaType, number>;
 }
+
+/**
+ * Resolve os itens da barra de navegação pública de forma dinâmica com base no banco de dados.
+ *
+ * Cada Grupo publicado que possui coleções vira um item do menu.
+ * Se o grupo tiver mais de uma coleção, as coleções aparecem como submenu dropdown.
+ * Se houver personalidades publicadas, inclui o link correspondente.
+ * Se o acervo estiver vazio, preserva o fallback para a busca.
+ */
+export async function getDynamicNavigation(): Promise<NavItem[]> {
+  const [groups, standaloneCollections, publishedPeopleCount] = await Promise.all([
+    prisma.group.findMany({
+      where: {
+        collections: {
+          some: LISTAVEL,
+        },
+      },
+      orderBy: [{ position: 'asc' }, { name: 'asc' }],
+      include: {
+        collections: {
+          where: LISTAVEL,
+          orderBy: [{ position: 'asc' }, { referenceDate: 'desc' }],
+          select: { slug: true, title: true },
+        },
+      },
+    }),
+    prisma.collection.findMany({
+      where: {
+        groupId: null,
+        ...LISTAVEL,
+      },
+      orderBy: [{ position: 'asc' }, { referenceDate: 'desc' }],
+      select: { slug: true, title: true },
+    }),
+    prisma.person.count({
+      where: PUBLICADO,
+    }),
+  ]);
+
+  const nav: NavItem[] = [];
+
+  // 1. Grupos com coleções (ex: 59º Congresso Nacional com submenu por dia)
+  for (const g of groups) {
+    const item: NavItem = {
+      label: g.name,
+      href: `/g/${g.slug}`,
+    };
+
+    if (g.collections.length > 1) {
+      item.children = g.collections.map((c) => ({
+        label: c.title,
+        href: `/c/${c.slug}`,
+      }));
+    }
+
+    nav.push(item);
+  }
+
+  // 2. Coleções avulsas (sem grupo)
+  for (const c of standaloneCollections) {
+    nav.push({
+      label: c.title,
+      href: `/c/${c.slug}`,
+    });
+  }
+
+  // 3. Personalidades (se houver alguma publicada)
+  if (publishedPeopleCount > 0) {
+    nav.push({
+      label: 'Personalidades',
+      href: '/p',
+    });
+  }
+
+  // 4. Se não houver nenhum grupo ou coleção ainda, preserva links padrão para busca
+  if (nav.length === 0) {
+    nav.push({ label: 'Acervo', href: '/busca' });
+  }
+
+  return nav;
+}
+

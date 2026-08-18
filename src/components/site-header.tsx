@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { getTenantConfig, getTenantSkin } from '@/lib/brand/tenant';
+import { getDynamicNavigation } from '@/lib/queries';
 import { Logo } from '@/components/logo';
 import { SearchBar } from '@/components/search-bar';
 import type { NavItem } from '@/lib/brand/contract';
@@ -21,10 +22,12 @@ export async function SiteHeader() {
   const config = await getTenantConfig();
   const skin = await getTenantSkin();
   const user = await getCurrentUser();
+  const dynamicNav = await getDynamicNavigation();
+  const navigation = dynamicNav.length > 0 ? dynamicNav : config.navigation;
   const headerStyle = (config.brand as { headerStyle?: 'band' | 'clean' })?.headerStyle ?? skin.layout.header;
   return headerStyle === 'clean'
-    ? <CleanHeader config={config} skin={skin} user={user} />
-    : <BandHeader config={config} skin={skin} user={user} />;
+    ? <CleanHeader config={config} skin={skin} user={user} navigation={navigation} />
+    : <BandHeader config={config} skin={skin} user={user} navigation={navigation} />;
 }
 
 /* ── Variante clara — uma linha, marca à esquerda, navegação à direita ── */
@@ -33,10 +36,12 @@ function CleanHeader({
   config,
   skin,
   user,
+  navigation,
 }: {
   config: import('@/lib/brand/contract').MemoriaConfig;
   skin: import('@/lib/brand/skins').SkinPreset;
   user: User | null;
+  navigation: NavItem[];
 }) {
   const sticky = skin.layout.headerBehavior === 'sticky';
 
@@ -63,7 +68,7 @@ function CleanHeader({
 
           <nav aria-label="Navegação principal" className="hidden lg:block">
             <ul className="flex items-center gap-1">
-              {config.navigation.map((entry) => (
+              {navigation.map((entry) => (
                 <CleanNavEntry key={entry.href + entry.label} item={entry} />
               ))}
             </ul>
@@ -122,7 +127,7 @@ function CleanHeader({
         {/* Abaixo de lg a navegação desce para uma faixa rolável própria. */}
         <nav aria-label="Navegação principal" className="lg:hidden">
           <ul className="carousel-track container-memo flex items-center gap-1 overflow-x-auto pb-2">
-            {config.navigation.map((entry) => (
+            {navigation.map((entry) => (
               <li key={entry.href + entry.label} className="shrink-0">
                 <Link
                   href={entry.href}
@@ -173,10 +178,12 @@ function BandHeader({
   config,
   skin,
   user,
+  navigation,
 }: {
   config: import('@/lib/brand/contract').MemoriaConfig;
   skin: import('@/lib/brand/skins').SkinPreset;
   user: User | null;
+  navigation: NavItem[];
 }) {
   const sticky = skin.layout.headerBehavior === 'sticky';
 
@@ -238,7 +245,7 @@ function BandHeader({
         className="border-b border-line-subtle bg-raised/95 backdrop-blur supports-[backdrop-filter]:bg-raised/85 shadow-xs"
       >
         <ul className="carousel-track container-memo flex items-stretch gap-1 overflow-x-auto">
-          {config.navigation.map((entry) => (
+          {navigation.map((entry) => (
             <BandNavEntry key={entry.href + entry.label} item={entry} />
           ))}
         </ul>
