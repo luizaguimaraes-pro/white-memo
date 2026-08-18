@@ -59,7 +59,7 @@ export function MediaViewer({ files, itemTitle, rights }: MediaViewerProps) {
 
   if (!files || files.length === 0) return null;
 
-  const isDirectImage = isImageMedia(activeFile.mimeType, activeFile.fileName || activeFile.url);
+  const isImage = isImageMedia(activeFile.mimeType, activeFile.fileName || activeFile.url);
   const isPdf = (activeFile.mimeType?.includes('pdf') || activeFile.fileName?.toLowerCase().endsWith('.pdf') || activeFile.url.toLowerCase().split(/[?#]/)[0].endsWith('.pdf'));
   const cleanUrl = activeFile.url.split('?')[0];
 
@@ -68,7 +68,7 @@ export function MediaViewer({ files, itemTitle, rights }: MediaViewerProps) {
       {/* Visualizador Principal */}
       <figure className="group relative overflow-hidden rounded-card border border-line-subtle bg-sunken">
         <div className="relative flex min-h-[350px] max-h-[600px] w-full items-center justify-center bg-black/5">
-          {isDirectImage ? (
+          {isImage ? (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img
               src={activeFile.url}
@@ -115,7 +115,7 @@ export function MediaViewer({ files, itemTitle, rights }: MediaViewerProps) {
           )}
 
           {/* Botão de Ampliar / Tela Cheia (apenas para imagens) */}
-          {isDirectImage && (
+          {isImage && (
             <button
               type="button"
               onClick={() => setIsFullscreen(true)}
