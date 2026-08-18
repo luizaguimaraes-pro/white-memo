@@ -112,6 +112,7 @@ export function StructuredData({ config }: { config: MemoriaConfig }) {
     <script
       type="application/ld+json"
       id="structured-data-jsonld"
+      suppressHydrationWarning
       dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
     />
   );
