@@ -107,12 +107,14 @@ export function AreaField({
   label,
   value,
   onChange,
+  placeholder,
   rows = 2,
   help,
 }: {
   label: string;
   value: string | undefined;
   onChange: (value: string) => void;
+  placeholder?: string;
   rows?: number;
   help?: React.ReactNode;
 }) {
@@ -123,6 +125,7 @@ export function AreaField({
         className={`${INPUT} resize-y min-h-[70px]`}
         rows={rows}
         value={value ?? ''}
+        placeholder={placeholder}
         onChange={(event) => onChange(event.target.value)}
       />
       <Help>{help}</Help>

@@ -106,7 +106,7 @@ export function CardGridPreview({
           ? 'sm:grid-cols-2 lg:grid-cols-5'
           : 'sm:grid-cols-2 lg:grid-cols-4';
 
-  const mockCards = [
+  const mockCards: Array<{ title: string; tag: string; items: string; desc: string; image?: string }> = [
     { title: 'Coleção A', tag: 'Categoria 1', items: '42 itens', desc: 'Conteúdo catalogado e organizado nesta coleção.' },
     { title: 'Coleção B', tag: 'Categoria 2', items: '128 itens', desc: 'Conteúdo catalogado e organizado nesta coleção.' },
     { title: 'Coleção C', tag: 'Categoria 3', items: '19 itens', desc: 'Conteúdo catalogado e organizado nesta coleção.' },

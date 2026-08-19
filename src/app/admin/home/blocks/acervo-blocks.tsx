@@ -16,21 +16,26 @@ import { CollectionsPicker, GroupPicker } from './pickers';
  * enquadramento — título, alinhamento, quantidade —, não o acervo.
  */
 
-const columnsField = (
-  value: 2 | 3 | 4 | undefined,
-  onChange: (columns: 2 | 3 | 4) => void,
-) => (
-  <SelectField
-    label="Colunas"
-    value={String(value ?? 4) as '2' | '3' | '4'}
-    onChange={(v) => onChange(Number(v) as 2 | 3 | 4)}
-    options={[
-      { value: '2', label: '2 colunas' },
-      { value: '3', label: '3 colunas' },
-      { value: '4', label: '4 colunas' },
-    ]}
-  />
-);
+function columnsField<C extends number>(
+  value: C | undefined,
+  onChange: (columns: C) => void,
+  include5 = false,
+) {
+  const options = [
+    { value: '2', label: '2 colunas' },
+    { value: '3', label: '3 colunas' },
+    { value: '4', label: '4 colunas' },
+    ...(include5 ? [{ value: '5', label: '5 colunas' }] : []),
+  ];
+  return (
+    <SelectField
+      label="Colunas"
+      value={String(value ?? 4)}
+      onChange={(v) => onChange(Number(v) as C)}
+      options={options}
+    />
+  );
+}
 
 export const featuredCollectionsBlock: BlockDefinition<'featured-collections'> = {
   label: 'Grade de coleções',
@@ -198,7 +203,7 @@ export const recentItemsBlock: BlockDefinition<'recent-items'> = {
         onChange={(limit) => onChange({ limit })}
         help="Padrão: 8 itens mais recentes."
       />
-      {columnsField(section.columns, (columns) => onChange({ columns }))}
+      {columnsField(section.columns, (columns) => onChange({ columns }), true)}
     </>
   ),
 
