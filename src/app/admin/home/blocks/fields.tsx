@@ -15,6 +15,14 @@ import {
 import { toast } from 'sonner';
 import { RichTextEditor } from '@/components/admin/rich-text-editor';
 import { SmartSelect } from '@/components/ui/smart-select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { NumberInput } from '@/components/ui/number-input';
 import { MediaFramingModal } from '@/components/admin/media-framing-modal';
 import { uploadHomeImageAction, deleteHomeImageAction } from '../actions';
 
@@ -123,30 +131,36 @@ export function AreaField({
 }
 
 /**
- * Número opcional.
+ * Número opcional (input de texto customizado que aceita apenas dígitos numéricos).
  */
 export function NumberField({
   label,
   value,
   onChange,
+  placeholder,
   help,
 }: {
   label: string;
   value: number | undefined;
   onChange: (value: number | undefined) => void;
+  placeholder?: string;
   help?: React.ReactNode;
 }) {
   return (
     <div>
       <label className={LABEL}>{label}</label>
-      <input
-        type="number"
-        min={1}
+      <NumberInput
         className={INPUT}
-        value={value ?? ''}
+        value={value !== undefined ? String(value) : ''}
+        placeholder={placeholder}
         onChange={(event) => {
-          const parsed = Number.parseInt(event.target.value, 10);
-          onChange(Number.isFinite(parsed) && parsed > 0 ? parsed : undefined);
+          const val = event.target.value;
+          if (val === '') {
+            onChange(undefined);
+          } else {
+            const parsed = Number.parseInt(val, 10);
+            onChange(Number.isFinite(parsed) ? parsed : undefined);
+          }
         }}
       />
       <Help>{help}</Help>
@@ -167,23 +181,26 @@ export function SelectField<T extends string>({
   options: Array<{ value: T; label: string }>;
   help?: React.ReactNode;
 }) {
+  const currentValue = value ?? options[0]?.value;
+
   return (
     <div>
       <label className={LABEL}>{label}</label>
-      <div className="relative">
-        <select
-          value={value ?? options[0].value}
-          onChange={(event) => onChange(event.target.value as T)}
-          className="flex h-10 w-full cursor-pointer appearance-none items-center justify-between rounded-lg border border-line bg-surface px-3.5 py-2 text-sm text-ink transition-all focus:border-action focus:ring-2 focus:ring-action/20 focus:outline-none hover:border-line-strong pr-9"
-        >
+      <Select
+        value={currentValue}
+        onValueChange={(val) => onChange(val as T)}
+      >
+        <SelectTrigger className="flex h-10 w-full cursor-pointer items-center justify-between rounded-lg border border-line bg-surface px-3.5 py-2 text-sm text-ink transition-all focus:border-action focus:ring-2 focus:ring-action/20 focus:outline-none hover:border-line-strong">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent className="border border-line-subtle bg-surface text-ink shadow-md z-[100]">
           {options.map((opt) => (
-            <option key={opt.value} value={opt.value} className="bg-surface text-ink">
+            <SelectItem key={opt.value} value={opt.value} className="cursor-pointer">
               {opt.label}
-            </option>
+            </SelectItem>
           ))}
-        </select>
-        <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-muted" />
-      </div>
+        </SelectContent>
+      </Select>
       <Help>{help}</Help>
     </div>
   );

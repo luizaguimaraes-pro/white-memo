@@ -62,7 +62,7 @@ function useSearch(kind: 'collection' | 'group', term: string) {
 
 const BOX = 'rounded-md border border-line-subtle bg-surface p-3';
 const SMALL_INPUT =
-  'flex w-full rounded-sm border border-line-subtle bg-surface py-1.5 pr-3 pl-8 text-xs placeholder:text-ink-muted focus:border-link focus:ring-1 focus:ring-link focus:outline-none';
+  'flex w-full rounded-lg border border-line bg-surface py-1.5 pr-3 pl-8 text-xs text-ink placeholder:text-ink-muted/60 transition-all focus:border-action focus:ring-2 focus:ring-action/20 focus:outline-none hover:border-line-strong';
 
 function SearchBox({
   placeholder,
