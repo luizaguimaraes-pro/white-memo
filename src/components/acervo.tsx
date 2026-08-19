@@ -186,7 +186,7 @@ export function ItemCard({
   return (
     <article
       style={MOTION}
-      className="group relative flex flex-col overflow-hidden rounded-3xl bg-raised shadow-sm ring-1 ring-black/5 transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-lg hover:ring-black/10"
+      className="group relative flex h-full flex-col overflow-hidden rounded-3xl bg-raised shadow-sm ring-1 ring-black/5 transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-lg hover:ring-black/10"
     >
       <Cover coverUrl={coverUrl} title={title} type={type} />
       <div className="flex flex-1 flex-col gap-2.5 p-gutter">

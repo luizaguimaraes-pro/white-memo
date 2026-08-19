@@ -177,25 +177,39 @@ export const collectionRowsBlock: BlockDefinition<'collection-rows'> = {
 export const recentItemsBlock: BlockDefinition<'recent-items'> = {
   label: 'Adicionados recentemente',
   icon: Clock,
-  create: () => ({ type: 'recent-items', title: 'Novidades no acervo' }),
+  create: () => ({ type: 'recent-items', title: 'Novidades no acervo', display: 'grid' }),
 
   Editor: ({ section, onChange }) => (
     <>
       <TextField label="Título" value={section.title} onChange={(title) => onChange({ title })} />
       <AlignField value={section.align} onChange={(align) => onChange({ align })} />
+      <SelectField<'grid' | 'carousel'>
+        label="Modo de Exibição"
+        value={section.display ?? 'grid'}
+        onChange={(display) => onChange({ display })}
+        options={[
+          { value: 'grid', label: 'Grade (Grid)' },
+          { value: 'carousel', label: 'Carrossel (Horizontal)' },
+        ]}
+      />
       <NumberField
         label="Quantidade"
         value={section.limit}
         onChange={(limit) => onChange({ limit })}
         help="Padrão: 8 itens mais recentes."
       />
+      {columnsField(section.columns, (columns) => onChange({ columns }))}
     </>
   ),
 
   Preview: ({ section }) => (
     <PreviewBand>
       <PreviewHeading title={section.title} align={section.align} />
-      <CardGridPreview count={section.limit ?? 8} columns={4} />
+      <CardGridPreview
+        count={section.limit ?? 8}
+        columns={section.columns ?? 4}
+        display={section.display}
+      />
     </PreviewBand>
   ),
 };

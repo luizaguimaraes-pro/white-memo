@@ -307,7 +307,7 @@ export type HomeSectionBody =
       /** Botão ao pé do bloco — normalmente leva ao grupo completo. */
       more?: { label: string; href: string };
     }
-  | { type: 'recent-items'; title: string; limit?: number }
+  | { type: 'recent-items'; title: string; limit?: number; display?: 'grid' | 'carousel'; columns?: 2 | 3 | 4 | 5 }
   | { type: 'timeline'; title: string; groupSlug: string }
   | {
       type: 'partner-gallery';
