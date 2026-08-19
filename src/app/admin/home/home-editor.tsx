@@ -266,24 +266,24 @@ function SortableSection({
       <div className="pointer-events-none absolute inset-0 z-20 transition-all duration-150 ring-2 ring-transparent group-hover:ring-action/80" />
 
       {/* Overlay de Ações Flutuante (Aparece no Hover da Seção) */}
-      <div className="absolute top-3 right-4 z-40 flex items-center gap-1.5 rounded-full border border-line bg-surface/95 backdrop-blur-md px-3 py-1.5 shadow-xl transition-all duration-150 opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto">
-        <span className="flex items-center gap-1.5 text-xs font-bold text-ink pr-1">
-          <span className="size-2 rounded-full bg-action shrink-0 shadow-xs" />
+      <div className="absolute top-3 right-4 z-40 flex items-center gap-2 rounded-full border border-slate-200 bg-white/98 text-slate-900 shadow-2xl px-3.5 py-1.5 backdrop-blur-md transition-all duration-150 opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto">
+        <span className="flex items-center gap-1.5 text-xs font-bold text-slate-800 pr-1">
+          <span className="size-2 rounded-full bg-blue-600 shrink-0 shadow-xs" />
           {blockLabel}
         </span>
-        <div className="h-3.5 w-px bg-line" />
+        <div className="h-3.5 w-px bg-slate-200" />
         <button
           {...(mounted ? attributes : {})}
           {...(mounted ? listeners : {})}
-          className="cursor-grab rounded-md p-1 text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink active:cursor-grabbing"
+          className="cursor-grab rounded-md p-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 active:cursor-grabbing"
           title="Arraste para reordenar"
         >
-          <GripVertical size={13} />
+          <GripVertical size={14} />
         </button>
         <button
           type="button"
           onClick={onEdit}
-          className="flex items-center gap-1 rounded-full bg-action px-2.5 py-0.5 text-xs font-bold text-on-action transition-all hover:bg-action-hover hover:shadow-xs cursor-pointer"
+          className="flex items-center gap-1.5 rounded-full bg-blue-600 px-3 py-1 text-xs font-bold text-white shadow-sm transition-all hover:bg-blue-700 hover:shadow cursor-pointer"
           title="Editar propriedades"
         >
           <Settings size={12} />
@@ -295,10 +295,10 @@ function SortableSection({
             e.stopPropagation();
             onDelete();
           }}
-          className="rounded-md p-1 text-ink-muted transition-colors hover:bg-danger/10 hover:text-danger cursor-pointer"
+          className="rounded-md p-1 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 cursor-pointer"
           title="Remover bloco"
         >
-          <Trash2 size={13} />
+          <Trash2 size={14} />
         </button>
       </div>
 

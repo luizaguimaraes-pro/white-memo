@@ -16,6 +16,7 @@
   /* Superfícies */
   --color-page: var(--t-surface-page);
   --color-raised: var(--t-surface-raised);
+  --color-surface: var(--t-surface-raised);
   --color-sunken: var(--t-surface-sunken);
   --color-inverse: var(--t-surface-inverse);
 
