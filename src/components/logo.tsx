@@ -37,8 +37,8 @@ export async function Logo({
             <Image
                 src={source.src}
                 alt={source.alt || institution.name}
-                width={source.width ?? 280}
-                height={source.height ?? 64}
+                width={source.width ?? 200}
+                height={source.height ?? 48}
                 priority
                 className={`w-auto object-contain transition-opacity duration-150 hover:opacity-95 ${
                     compact

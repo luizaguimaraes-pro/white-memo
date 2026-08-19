@@ -15,14 +15,38 @@ const PUBLICADO = { status: 'PUBLICADO' as const };
 const LISTAVEL = { ...PUBLICADO, kind: 'PADRAO' as const };
 
 export async function getFeaturedCollections(limit = 6, slugs?: string[]) {
-  return prisma.collection.findMany({
-    // Com `slugs` explícitos a configuração mandou buscar aquilo — inclusive
-    // uma coleção de personalidade, se foi o que o cliente pediu na home.
-    where: slugs?.length ? { slug: { in: slugs }, ...PUBLICADO } : { featured: true, ...LISTAVEL },
+  if (slugs?.length) {
+    return prisma.collection.findMany({
+      where: { slug: { in: slugs }, ...PUBLICADO },
+      orderBy: [{ position: 'asc' }, { createdAt: 'desc' }],
+      take: limit,
+      include: { _count: { select: { items: true } } },
+    });
+  }
+
+  const featured = await prisma.collection.findMany({
+    where: { featured: true, ...LISTAVEL },
     orderBy: [{ position: 'asc' }, { createdAt: 'desc' }],
     take: limit,
     include: { _count: { select: { items: true } } },
   });
+
+  if (featured.length > 0 && featured.length < limit) {
+    const remaining = limit - featured.length;
+    const featuredIds = featured.map((c) => c.id).filter(Boolean);
+    const fallback = await prisma.collection.findMany({
+      where: {
+        ...(featuredIds.length ? { id: { notIn: featuredIds } } : {}),
+        ...LISTAVEL,
+      },
+      orderBy: [{ position: 'asc' }, { createdAt: 'desc' }],
+      take: remaining,
+      include: { _count: { select: { items: true } } },
+    });
+    return [...featured, ...fallback];
+  }
+
+  return featured;
 }
 
 export async function getFeaturedPeople(limit = 12) {
