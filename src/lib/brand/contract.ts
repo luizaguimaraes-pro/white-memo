@@ -201,7 +201,7 @@ export interface HeroStat {
 }
 
 export type HeroHeight = 'compact' | 'medium' | 'large' | 'fullscreen';
-export type HeroOverlay = 'subtle' | 'medium' | 'dark' | 'gradient';
+export type HeroOverlay = 'none' | 'subtle' | 'medium' | 'dark' | 'gradient';
 export type ImageFit = 'cover' | 'contain';
 export type ImagePosition = 'center' | 'top' | 'bottom';
 export type BannerContainer = 'full' | 'boxed';

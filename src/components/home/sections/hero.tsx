@@ -34,6 +34,8 @@ export const Hero: SectionComponent<'hero'> = async ({ section }) => {
   // Overlay de contraste dinâmico para imagens
   const overlayClass = (() => {
     switch (section.overlay) {
+      case 'none':
+        return 'bg-transparent';
       case 'subtle':
         return 'bg-black/40 backdrop-blur-[1px]';
       case 'medium':

@@ -217,10 +217,11 @@ export const heroBlock: BlockDefinition<'hero'> = {
               value={section.overlay ?? 'gradient'}
               onChange={(overlay) => onChange({ overlay })}
               options={[
+                { value: 'none', label: 'Sem contraste (Original / Sem overlay)' },
                 { value: 'gradient', label: 'Gradiente Suave (Recomendado)' },
+                { value: 'subtle', label: 'Suave (40%)' },
                 { value: 'medium', label: 'Escurecimento Médio (60%)' },
                 { value: 'dark', label: 'Escurecimento Intenso (80%)' },
-                { value: 'subtle', label: 'Suave (40%)' },
               ]}
             />
           </>
@@ -291,6 +292,8 @@ export const heroBlock: BlockDefinition<'hero'> = {
 
     const overlayClass = (() => {
       switch (section.overlay) {
+        case 'none':
+          return 'bg-transparent';
         case 'subtle':
           return 'bg-black/40 backdrop-blur-[1px]';
         case 'medium':
