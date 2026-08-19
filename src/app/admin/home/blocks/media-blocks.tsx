@@ -120,17 +120,22 @@ export const searchBlock: BlockDefinition<"search"> = {
     ),
 
     Preview: ({ section }) => (
-        <section className="pt-12 pb-10">
+        <section className="py-8">
             <div className="container-memo">
-                <div className={section.align === "center" ? "mx-auto max-w-2xl" : "max-w-2xl"}>
-                    <div className="relative flex items-center">
-                        <SearchIcon className="absolute left-4 text-ink-muted" size={20} />
-                        <input
-                            type="text"
-                            disabled
-                            placeholder={section.placeholder || "Pesquise por palavras-chave…"}
-                            className="w-full rounded-full border border-line bg-surface py-4 pr-6 pl-12 text-lg shadow-sm"
-                        />
+                <div className={section.align === "center" ? "mx-auto max-w-3xl" : "max-w-3xl"}>
+                    <div className="relative flex items-center rounded-2xl border border-line bg-surface p-2 shadow-sm transition-all">
+                        <SearchIcon className="text-action ml-3 shrink-0" size={20} />
+                        <span className="flex-1 px-3 text-sm text-ink-muted truncate">
+                            {section.placeholder || "Pesquise por títulos, datas, locais, personalidades…"}
+                        </span>
+                        <div className="flex items-center gap-2">
+                            <span className="hidden sm:inline-flex rounded-lg bg-surface-2 px-2.5 py-1 text-[11px] font-semibold text-ink-muted border border-line-subtle">
+                                ⌘K
+                            </span>
+                            <span className="rounded-xl bg-action px-4 py-2 text-xs font-bold text-on-action shadow-xs">
+                                Buscar
+                            </span>
+                        </div>
                     </div>
                 </div>
             </div>

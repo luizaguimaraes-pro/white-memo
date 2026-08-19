@@ -39,23 +39,48 @@ function BodyPreview({
   body,
   align,
   narrow,
+  isCard,
 }: {
   title?: string;
   body: string;
   align?: 'left' | 'center';
   narrow?: boolean;
+  isCard?: boolean;
 }) {
-  return (
-    <section
-      className={`container-memo my-12 ${narrow ? 'max-w-3xl' : 'max-w-4xl'} ${
-        align === 'center' ? 'text-center' : ''
-      }`}
-    >
-      {title && <h2 className="font-display mb-4 text-2xl font-bold text-ink">{title}</h2>}
+  const content = (
+    <>
+      {title && (
+        <div className={align === 'center' ? 'flex flex-col items-center' : ''}>
+          <span aria-hidden className="mb-3 block h-1 w-10 rounded-pill bg-action shadow-xs" />
+          <h2 className="mb-4 text-2xl md:text-3xl font-display font-bold text-ink">{title}</h2>
+        </div>
+      )}
       <div
-        className="prose prose-sm sm:prose-base max-w-none text-ink-2"
-        dangerouslySetInnerHTML={{ __html: body }}
+        className="text-base md:text-lg leading-relaxed text-ink-2 font-normal prose prose-sm sm:prose-base max-w-none prose-p:my-2"
+        dangerouslySetInnerHTML={{ __html: body || '' }}
       />
+    </>
+  );
+
+  return (
+    <section className="container-memo my-8">
+      {isCard ? (
+        <div
+          className={`mx-auto max-w-4xl rounded-card border border-line bg-raised/60 backdrop-blur-sm p-6 sm:p-10 md:p-12 shadow-xs ${
+            align === 'center' ? 'text-center' : 'text-left'
+          }`}
+        >
+          {content}
+        </div>
+      ) : (
+        <div
+          className={`mx-auto ${narrow ? 'max-w-3xl' : 'max-w-4xl'} ${
+            align === 'center' ? 'text-center' : 'text-left'
+          }`}
+        >
+          {content}
+        </div>
+      )}
     </section>
   );
 }
@@ -73,7 +98,7 @@ export const introBlock: BlockDefinition<'intro'> = {
     />
   ),
   Preview: ({ section }) => (
-    <BodyPreview title={section.title} body={section.body} align={section.align} />
+    <BodyPreview title={section.title} body={section.body} align={section.align} isCard />
   ),
 };
 

@@ -257,42 +257,45 @@ function SortableSection({
       style={{
         transform: CSS.Transform.toString(transform),
         transition,
-        zIndex: isDragging ? 10 : 1,
-        opacity: isDragging ? 0.3 : 1,
+        zIndex: isDragging ? 20 : 1,
+        opacity: isDragging ? 0.35 : 1,
       }}
-      className="group relative transition-all hover:ring-2 hover:ring-action/30 rounded-xl overflow-hidden"
+      className="group relative transition-all duration-200 rounded-2xl border border-line-subtle/40 bg-surface hover:border-action/40 hover:shadow-lg hover:shadow-action/5 overflow-hidden my-1.5"
     >
       {/* Overlay de Ações Flutuante (Canto Superior Direito) */}
-      <div className="absolute top-3 right-4 z-30 flex items-center gap-2 rounded-pill border border-slate-200 bg-white px-3.5 py-1.5 shadow-xl transition-all group-hover:opacity-100">
-        <span className="mr-1 text-xs font-bold text-slate-800">
+      <div className="absolute top-3 right-4 z-30 flex items-center gap-1.5 rounded-full border border-line bg-surface/95 backdrop-blur-md px-3 py-1.5 shadow-md transition-all duration-200 opacity-90 group-hover:opacity-100 group-hover:border-action/40 group-hover:shadow-lg">
+        <span className="flex items-center gap-1.5 text-xs font-bold text-ink pr-1">
+          <span className="size-1.5 rounded-full bg-action shrink-0" />
           {blockLabel}
         </span>
-        <div className="h-4 w-px bg-slate-200" />
+        <div className="h-3.5 w-px bg-line" />
         <button
           {...(mounted ? attributes : {})}
           {...(mounted ? listeners : {})}
-          className="cursor-grab rounded-full p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 active:cursor-grabbing"
+          className="cursor-grab rounded-md p-1 text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink active:cursor-grabbing"
           title="Arraste para reordenar"
         >
-          <GripVertical size={14} />
+          <GripVertical size={13} />
         </button>
         <button
+          type="button"
           onClick={onEdit}
-          className="flex items-center gap-1.5 rounded-pill bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-100"
+          className="flex items-center gap-1 rounded-full bg-action/10 px-2.5 py-0.5 text-xs font-bold text-action transition-all hover:bg-action hover:text-on-action hover:shadow-xs cursor-pointer"
           title="Editar propriedades"
         >
-          <Settings size={13} className="text-blue-700" />
+          <Settings size={12} />
           Editar
         </button>
         <button
+          type="button"
           onClick={(e) => {
             e.stopPropagation();
             onDelete();
           }}
-          className="rounded-full p-1.5 text-red-600 transition-colors hover:bg-red-50 hover:text-red-700"
+          className="rounded-md p-1 text-ink-muted transition-colors hover:bg-danger/10 hover:text-danger cursor-pointer"
           title="Remover bloco"
         >
-          <Trash2 size={14} />
+          <Trash2 size={13} />
         </button>
       </div>
 

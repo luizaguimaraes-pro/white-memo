@@ -60,21 +60,49 @@ export function CardGridPreview({ count = 4, columns }: { count?: number; column
           ? 'sm:grid-cols-2 lg:grid-cols-5'
           : 'sm:grid-cols-2 lg:grid-cols-4';
 
+  const mockCards = [
+    { title: 'Fotografias Históricas', tag: 'Acervo Iconográfico', items: '42 itens' },
+    { title: 'Atas e Documentos Oficiais', tag: 'Textual', items: '128 itens' },
+    { title: 'Entrevistas e História Oral', tag: 'Audiovisual', items: '19 itens' },
+    { title: 'Publicações e Revistas', tag: 'Hemeroteca', items: '64 itens' },
+    { title: 'Discursos Presidenciais', tag: 'Acervo Sonoro', items: '31 itens' },
+    { title: 'Cartazes de Campanhas', tag: 'Iconográfico', items: '55 itens' },
+  ];
+
   return (
-    <div className={`grid gap-gutter ${cols}`}>
-      {Array.from({ length: Math.min(count, 8) }).map((_, index) => (
-        <div
-          key={index}
-          className="flex h-80 flex-col overflow-hidden rounded-3xl bg-raised shadow-sm ring-1 ring-black/5"
-        >
-          <div className="h-48 animate-pulse bg-surface-2" />
-          <div className="flex flex-col gap-2 p-5">
-            <div className="h-4 w-12 rounded bg-line" />
-            <div className="mt-2 h-5 w-3/4 rounded bg-line-subtle" />
-            <div className="h-4 w-1/2 rounded bg-surface-2" />
+    <div className={`grid gap-5 md:gap-6 ${cols}`}>
+      {Array.from({ length: Math.min(count, 8) }).map((_, index) => {
+        const item = mockCards[index % mockCards.length]!;
+        return (
+          <div
+            key={index}
+            className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-xs transition-all hover:shadow-md hover:border-line-strong"
+          >
+            <div className="relative aspect-[16/10] w-full bg-gradient-to-br from-surface-2 via-surface-2/80 to-surface-3 flex items-center justify-center overflow-hidden">
+              <div className="size-9 rounded-full bg-surface/80 backdrop-blur-xs flex items-center justify-center text-ink-muted border border-line-subtle shadow-2xs">
+                <span className="text-xs font-bold">{index + 1}</span>
+              </div>
+              <span className="absolute bottom-2.5 left-3 rounded-md bg-surface/90 backdrop-blur-xs px-2 py-0.5 text-[10px] font-semibold text-ink-muted border border-line-subtle">
+                {item.tag}
+              </span>
+            </div>
+            <div className="flex flex-1 flex-col justify-between p-4">
+              <div>
+                <h3 className="text-sm font-bold tracking-tight text-ink line-clamp-1">
+                  {item.title}
+                </h3>
+                <p className="mt-1 text-[11px] text-ink-muted line-clamp-2 leading-relaxed">
+                  Registro histórico catalogado e indexado no acervo permanente.
+                </p>
+              </div>
+              <div className="mt-3 flex items-center justify-between border-t border-line-subtle pt-2.5 text-[10px] font-medium text-ink-muted">
+                <span>{item.items}</span>
+                <span className="text-action font-semibold">Ver acervo →</span>
+              </div>
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

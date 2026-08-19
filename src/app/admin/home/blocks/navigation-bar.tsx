@@ -209,23 +209,50 @@ export const navigationBarBlock: BlockDefinition<'navigation-bar'> = {
     const items = section.items ?? [];
 
     return (
-      <div className="w-full border-b border-line-subtle bg-raised py-3 px-4 shadow-xs">
-        <div className="container-memo flex flex-wrap items-center justify-center gap-6">
-          {items.length > 0 ? (
-            items.map((item, idx) => (
-              <div
-                key={item.href + item.label + idx}
-                className="flex items-center gap-1 text-[11px] font-semibold tracking-wider text-ink-2 uppercase transition-colors hover:text-action cursor-default"
-              >
-                <span>{item.label}</span>
-                {item.children && item.children.length > 0 && (
-                  <ChevronDown size={12} className="opacity-60" />
-                )}
-              </div>
-            ))
-          ) : (
-            <span className="text-xs text-ink-muted italic">Barra de navegação vazia</span>
-          )}
+      <div className="w-full bg-surface">
+        {/* Faixa com a Logo Centralizada */}
+        <div className="flex w-full items-center justify-center border-b border-line-subtle bg-raised py-6">
+          <div className="flex items-center gap-3">
+            <span
+              aria-hidden
+              className="grid size-11 shrink-0 place-items-center rounded-[12px] text-base font-bold tracking-tight text-on-action"
+              style={{
+                background: 'var(--t-action-primary-bg)',
+                boxShadow: '0 1px 2px rgb(0 0 0 / 0.12)',
+              }}
+            >
+              CM
+            </span>
+            <span className="flex flex-col leading-tight">
+              <span className="font-display text-[15px] font-bold tracking-tight text-ink">
+                Centro de Memória
+              </span>
+              <span className="text-[11px] font-medium tracking-wide uppercase text-ink-muted">
+                Acervo Histórico Digital
+              </span>
+            </span>
+          </div>
+        </div>
+
+        {/* Faixa com os links de navegação */}
+        <div className="border-b border-line-subtle bg-raised/95 py-2.5 px-4 shadow-2xs">
+          <div className="container-memo flex flex-wrap items-center justify-center gap-6">
+            {items.length > 0 ? (
+              items.map((item, idx) => (
+                <div
+                  key={item.href + item.label + idx}
+                  className="flex items-center gap-1.5 border-t-2 border-transparent px-3 py-1.5 text-[11px] font-semibold tracking-wider text-ink-2 uppercase transition-colors hover:border-action hover:text-action cursor-default"
+                >
+                  <span>{item.label}</span>
+                  {item.children && item.children.length > 0 && (
+                    <ChevronDown size={12} className="opacity-60" />
+                  )}
+                </div>
+              ))
+            ) : (
+              <span className="text-xs text-ink-muted italic">Nenhum link adicionado na navegação</span>
+            )}
+          </div>
         </div>
       </div>
     );
