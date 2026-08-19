@@ -44,7 +44,7 @@ export const navigationBarBlock: BlockDefinition<'navigation-bar'> = {
   icon: Compass,
   create: () => ({
     type: 'navigation-bar',
-    isSticky: false,
+    isSticky: true,
     items: [
       { label: 'Início', href: '/' },
       { label: 'Acervo', href: '/busca' },
