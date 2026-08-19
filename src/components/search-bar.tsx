@@ -89,11 +89,8 @@ export function SearchBar({
         className={`w-full rounded-pill border border-line bg-raised text-ink placeholder:text-ink-muted transition-all duration-300 hover:shadow-raised hover:border-link focus:border-link focus:bg-page focus:shadow-[0_0_0_4px_var(--color-brand-soft)] outline-none pr-[140px] sm:pr-[160px] ${dimensions}`}
         style={{ borderWidth: 'var(--t-border-width)' }}
       />
-      {/* Atalho ⌘K e botão de submit */}
+      {/* Botão de submit */}
       <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
-        <kbd className={`hidden sm:inline-flex items-center rounded-md bg-surface-2 border border-line-subtle font-mono font-semibold text-ink-muted select-none ${kbdSize}`}>
-          ⌘K
-        </kbd>
         <button
           type="submit"
           className={`rounded-pill bg-action font-bold text-on-action shadow-xs transition-all hover:bg-action-hover hover:shadow-sm active:scale-[0.97] cursor-pointer ${btnSize}`}

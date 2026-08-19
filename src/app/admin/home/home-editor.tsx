@@ -43,8 +43,10 @@ import { toast } from "sonner";
 import type { HomeSection, MemoriaConfig } from "@/lib/brand/contract";
 import type { SkinPreset } from "@/lib/brand/skins";
 import { ConfirmModal } from "@/components/admin/confirm-modal";
+import { ClientLogo } from "@/components/client-logo";
 import { resetHomeSections, saveHomeSections } from "./actions";
 import { setHeroBlockContext } from "./blocks/hero";
+import { setNavigationBarBlockContext } from "./blocks/navigation-bar";
 import { MockHomeSections } from "./visual-builder-preview";
 import { PropertiesSidebar } from "./properties-sidebar";
 import {
@@ -326,10 +328,12 @@ function MainCanvas({
     sections,
     onEdit,
     onDelete,
+    config,
 }: {
     sections: SectionWithUid[];
     onEdit: (section: SectionWithUid) => void;
     onDelete: (uid: string) => void;
+    config: MemoriaConfig;
 }) {
     const { isOver, setNodeRef } = useDroppable({
         id: "main-canvas-dropzone",
@@ -342,32 +346,12 @@ function MainCanvas({
                 ref={setNodeRef}
                 className="mx-auto flex min-h-[800px] max-w-[1440px] flex-col overflow-hidden border border-line-subtle bg-surface shadow-2xl ring-1 ring-black/5"
             >
-                {/* Mock do Header do Site — contexto visual, não editável */}
+                {/* Mock do Header do Site — contexto visual com logo real do cliente */}
                 <div className="w-full bg-action text-on-action py-3 px-6 shrink-0">
                     <div className="mx-auto flex max-w-7xl items-center gap-4">
-                        {/* Logo placeholder */}
-                        <div className="flex items-center gap-2.5 shrink-0">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                                src="/logo.png"
-                                alt="Logo"
-                                className="h-10 w-auto object-contain brightness-0 invert opacity-90"
-                                onError={(e) => {
-                                    const t = e.currentTarget;
-                                    t.style.display = 'none';
-                                    const fb = t.nextElementSibling as HTMLElement | null;
-                                    if (fb) fb.style.display = 'flex';
-                                }}
-                            />
-                            <div className="hidden items-center gap-2">
-                                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-white/15 text-sm font-bold">
-                                    LG
-                                </span>
-                                <span className="flex flex-col leading-tight">
-                                    <span className="text-sm font-bold">Logo da Instituição</span>
-                                    <span className="text-[10px] font-medium uppercase opacity-70">Subtítulo</span>
-                                </span>
-                            </div>
+                        {/* Logo real do cliente */}
+                        <div className="flex items-center shrink-0">
+                            <ClientLogo config={config} tone="on-action" />
                         </div>
                         {/* Busca placeholder */}
                         <div className="ml-auto hidden max-w-xs flex-1 md:block">
@@ -456,6 +440,7 @@ export function HomeEditor({
     skin: SkinPreset;
 }) {
     setHeroBlockContext({ config, skin });
+    setNavigationBarBlockContext({ config, skin });
     const [sections, setSections] = useState<SectionWithUid[]>(() =>
         initialSections.map((section) => ({ ...section, uid: newUid() })),
     );
@@ -642,6 +627,7 @@ export function HomeEditor({
                     {/* Canvas Principal */}
                     <MainCanvas
                         sections={sections}
+                        config={config}
                         onEdit={(sec) => setEditing(sec)}
                         onDelete={(uid) => {
                             const target = sections.find((s) => s.uid === uid);

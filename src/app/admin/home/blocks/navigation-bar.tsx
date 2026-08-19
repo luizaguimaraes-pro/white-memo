@@ -29,9 +29,26 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 
-import type { NavItem } from '@/lib/brand/contract';
+import type { MemoriaConfig, NavItem } from '@/lib/brand/contract';
+import type { SkinPreset } from '@/lib/brand/skins';
+import { ClientLogo } from '@/components/client-logo';
 import type { BlockDefinition } from './types';
 import { FieldGroup, BooleanField } from './fields';
+
+export interface NavigationBarBlockContext {
+  config: MemoriaConfig;
+  skin: SkinPreset;
+}
+
+let _navCtx: NavigationBarBlockContext | null = null;
+
+export function setNavigationBarBlockContext(ctx: NavigationBarBlockContext) {
+  _navCtx = ctx;
+}
+
+function navCtx(): NavigationBarBlockContext | null {
+  return _navCtx;
+}
 
 interface NavItemExtended extends NavItem {
   id?: string;
@@ -207,44 +224,14 @@ export const navigationBarBlock: BlockDefinition<'navigation-bar'> = {
 
   Preview: ({ section }) => {
     const items = section.items ?? [];
+    const context = navCtx();
 
     return (
       <div className="w-full bg-surface">
         {/* Faixa com a Logo Centralizada */}
         <div className="flex w-full items-center justify-center border-b border-line-subtle bg-raised py-6">
           <div className="flex items-center justify-center">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/logo.png"
-              alt="Logo"
-              className="h-12 md:h-14 lg:h-16 w-auto object-contain"
-              onError={(e) => {
-                const target = e.currentTarget;
-                target.style.display = 'none';
-                const fallback = target.nextElementSibling as HTMLElement | null;
-                if (fallback) fallback.style.display = 'flex';
-              }}
-            />
-            <div className="hidden items-center gap-3">
-              <span
-                aria-hidden
-                className="grid size-11 shrink-0 place-items-center rounded-[12px] text-base font-bold tracking-tight text-on-action"
-                style={{
-                  background: 'var(--t-action-primary-bg)',
-                  boxShadow: '0 1px 2px rgb(0 0 0 / 0.12)',
-                }}
-              >
-                LG
-              </span>
-              <span className="flex flex-col leading-tight">
-                <span className="font-display text-[15px] font-bold tracking-tight text-ink">
-                  Logo da Instituição
-                </span>
-                <span className="text-[11px] font-medium tracking-wide uppercase text-ink-muted">
-                  Subtítulo da Marca
-                </span>
-              </span>
-            </div>
+            <ClientLogo config={context?.config} tone="on-page" />
           </div>
         </div>
 
