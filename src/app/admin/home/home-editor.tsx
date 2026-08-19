@@ -361,11 +361,11 @@ function MainCanvas({
                             />
                             <div className="hidden items-center gap-2">
                                 <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-white/15 text-sm font-bold">
-                                    CM
+                                    LG
                                 </span>
                                 <span className="flex flex-col leading-tight">
-                                    <span className="text-sm font-bold">Centro de Memória</span>
-                                    <span className="text-[10px] font-medium uppercase opacity-70">Acervo Digital</span>
+                                    <span className="text-sm font-bold">Logo da Instituição</span>
+                                    <span className="text-[10px] font-medium uppercase opacity-70">Subtítulo</span>
                                 </span>
                             </div>
                         </div>

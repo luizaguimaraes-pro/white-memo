@@ -61,12 +61,12 @@ export function CardGridPreview({ count = 4, columns }: { count?: number; column
           : 'sm:grid-cols-2 lg:grid-cols-4';
 
   const mockCards = [
-    { title: 'Fotografias Históricas', tag: 'Acervo Iconográfico', items: '42 itens' },
-    { title: 'Atas e Documentos Oficiais', tag: 'Textual', items: '128 itens' },
-    { title: 'Entrevistas e História Oral', tag: 'Audiovisual', items: '19 itens' },
-    { title: 'Publicações e Revistas', tag: 'Hemeroteca', items: '64 itens' },
-    { title: 'Discursos Presidenciais', tag: 'Acervo Sonoro', items: '31 itens' },
-    { title: 'Cartazes de Campanhas', tag: 'Iconográfico', items: '55 itens' },
+    { title: 'Coleção A', tag: 'Categoria 1', items: '42 itens' },
+    { title: 'Coleção B', tag: 'Categoria 2', items: '128 itens' },
+    { title: 'Coleção C', tag: 'Categoria 3', items: '19 itens' },
+    { title: 'Coleção D', tag: 'Categoria 4', items: '64 itens' },
+    { title: 'Coleção E', tag: 'Categoria 5', items: '31 itens' },
+    { title: 'Coleção F', tag: 'Categoria 6', items: '55 itens' },
   ];
 
   return (
@@ -92,12 +92,12 @@ export function CardGridPreview({ count = 4, columns }: { count?: number; column
                   {item.title}
                 </h3>
                 <p className="mt-1 text-[11px] text-ink-muted line-clamp-2 leading-relaxed">
-                  Registro histórico catalogado e indexado no acervo permanente.
+                  Conteúdo catalogado e organizado nesta coleção.
                 </p>
               </div>
               <div className="mt-3 flex items-center justify-between border-t border-line-subtle pt-2.5 text-[10px] font-medium text-ink-muted">
                 <span>{item.items}</span>
-                <span className="text-action font-semibold">Ver acervo →</span>
+                <span className="text-action font-semibold">Ver coleção →</span>
               </div>
             </div>
           </div>

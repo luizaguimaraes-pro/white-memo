@@ -234,14 +234,14 @@ export const navigationBarBlock: BlockDefinition<'navigation-bar'> = {
                   boxShadow: '0 1px 2px rgb(0 0 0 / 0.12)',
                 }}
               >
-                CM
+                LG
               </span>
               <span className="flex flex-col leading-tight">
                 <span className="font-display text-[15px] font-bold tracking-tight text-ink">
-                  Centro de Memória
+                  Logo da Instituição
                 </span>
                 <span className="text-[11px] font-medium tracking-wide uppercase text-ink-muted">
-                  Acervo Histórico Digital
+                  Subtítulo da Marca
                 </span>
               </span>
             </div>
