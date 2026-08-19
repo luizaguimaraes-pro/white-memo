@@ -4,7 +4,7 @@ import { prisma } from '@/lib/db';
 import { deletePerson } from '@/app/admin/actions';
 import { DeleteForm, StatusBadge } from '@/components/admin/ui';
 import { getTenantVocabulary } from '@/lib/brand/tenant';
-import { agree, newLabel, noneLabel, of, withArticle } from '@/lib/brand/vocabulary';
+import { newLabel, noneLabel, of, withArticle } from '@/lib/brand/vocabulary';
 import { AdminSearch, ResultCount } from '@/components/admin/search-field';
 import { AdminRow, FeaturedBadge, RowThumb } from '@/components/admin/admin-row';
 
@@ -13,14 +13,14 @@ export async function generateMetadata() {
   return { title: vocabulary.person.many };
 }
 
-type Props = { searchParams: Promise<{ salvo?: string; q?: string }> };
+type Props = { searchParams: Promise<{ q?: string }> };
 
 /** Teto da listagem. Acima disso o caminho é a busca, não a rolagem. */
 const LIMIT = 100;
 
 export default async function PersonalidadesPage({ searchParams }: Props) {
   const vocabulary = await getTenantVocabulary();
-  const { salvo, q } = await searchParams;
+  const { q } = await searchParams;
   const term = q?.trim() ?? '';
 
   const people = await prisma.person.findMany({
@@ -63,11 +63,7 @@ export default async function PersonalidadesPage({ searchParams }: Props) {
         </Link>
       </div>
 
-      {salvo && (
-        <p className="mt-4 rounded-sm border border-success-ink/20 bg-success px-4 py-2.5 text-sm font-medium text-success-ink">
-          {agree(vocabulary.person, 'salv')}.
-        </p>
-      )}
+
 
       <AdminSearch placeholder="Filtrar por nome ou cargo…" defaultValue={term} />
 

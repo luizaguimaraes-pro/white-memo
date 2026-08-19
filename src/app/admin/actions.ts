@@ -561,7 +561,7 @@ export async function deleteItem(form: FormData) {
 
   revalidatePath('/admin/itens');
   revalidatePath('/');
-  redirect('/admin/itens?excluido=1');
+  redirect('/admin/itens');
 }
 
 /* ── Coleções ─────────────────────────────────────────────────────────── */
@@ -703,7 +703,7 @@ export async function deleteGroup(form: FormData) {
 
   revalidatePath('/admin/grupos');
   revalidatePath('/');
-  redirect('/admin/grupos?excluido=1');
+  redirect('/admin/grupos');
 }
 
 export async function deleteCollection(form: FormData) {
@@ -720,7 +720,7 @@ export async function deleteCollection(form: FormData) {
 
   revalidatePath('/admin/colecoes');
   revalidatePath('/');
-  redirect('/admin/colecoes?excluido=1');
+  redirect('/admin/colecoes');
 }
 
 export async function savePerson(_state: FormState, form: FormData): Promise<FormState> {
@@ -881,7 +881,7 @@ export async function savePerson(_state: FormState, form: FormData): Promise<For
     redirect(`/admin/personalidades/${saved.id}?recusados=${encodeURIComponent(detalhe)}`);
   }
 
-  redirect('/admin/personalidades?salvo=1');
+  redirect('/admin/personalidades');
 }
 
 
@@ -911,7 +911,7 @@ export async function deletePerson(form: FormData) {
   revalidatePath('/admin/personalidades');
   revalidatePath('/p');
   revalidatePath('/');
-  redirect('/admin/personalidades?excluido=1');
+  redirect('/admin/personalidades');
 }
 
 /* ── Reordenação ──────────────────────────────────────────────────────── */

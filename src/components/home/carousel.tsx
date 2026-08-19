@@ -128,5 +128,5 @@ export function Slide({ perView = 4, children }: { perView?: 2 | 3 | 4 | 5; chil
           ? 'basis-[85%] sm:basis-[48%] lg:basis-[calc(33.333%-var(--t-space-gutter)*2/3)] xl:basis-[calc(20%-var(--t-space-gutter)*4/5)]'
           : 'basis-[85%] sm:basis-[48%] lg:basis-[calc(33.333%-var(--t-space-gutter)*2/3)] xl:basis-[calc(25%-var(--t-space-gutter)*3/4)]';
 
-  return <div className={`min-w-0 shrink-0 grow-0 snap-start ${width}`}>{children}</div>;
+  return <div className={`min-w-0 shrink-0 grow-0 snap-start h-full ${width}`}>{children}</div>;
 }

@@ -140,11 +140,13 @@ function BandHeader({
 
   return (
     <header className={sticky ? 'sticky top-0 z-40 shadow-xs' : 'relative z-40'}>
-      <div className="bg-action text-on-action shadow-xs py-3 relative z-10">
-        <div className="container-memo flex items-center gap-4 md:gap-6 min-h-[60px] md:min-h-[68px]">
+      <div className="bg-action text-on-action shadow-xs relative z-10">
+        {/* Faixa principal: logo + auth */}
+        <div className="container-memo flex items-center gap-4 md:gap-6 py-3 min-h-[60px] md:min-h-[68px]">
           <Link href="/" className="min-w-0 shrink-0" aria-label={`${config.institution.name} — início`}>
             <Logo tone="on-action" className="!h-11 md:!h-13 lg:!h-15 !max-h-15 !max-w-[300px] md:!max-w-[380px]" />
           </Link>
+          {/* Busca — visível no desktop inline */}
           <div className="ml-auto hidden w-full max-w-sm md:block">
             <Suspense fallback={null}>
               <SearchBar size="sm" placeholder="Pesquisar…" />
@@ -188,20 +190,13 @@ function BandHeader({
               </>
             )}
           </div>
-          
-          <div className="lg:hidden flex items-center shrink-0 border-l border-white/20 pl-4 ml-2">
-            <button
-              id="mobile-nav-trigger-band"
-              className="text-on-action p-2"
-            >
-               {/* Isso será substituído por react state ou deixaremos o navbar lidar com isso renderizando nele.
-                   Para manter limpo, vamos renderizar o GlobalNavbar que já tem seu próprio trigger.*/}
-            </button>
-          </div>
-          {/* Para Band, o menu mobile trigger deve ser branco pois o fundo é bg-action. Vamos injetar um className via props ou apenas renderizar GlobalNavbar */}
-          <div className="lg:hidden shrink-0 pl-2">
-            <GlobalNavbar navItems={navigation} variant="band" />
-          </div>
+        </div>
+
+        {/* Busca mobile — segunda faixa, visível apenas em mobile */}
+        <div className="container-memo pb-3 md:hidden">
+          <Suspense fallback={null}>
+            <SearchBar size="sm" placeholder="Pesquisar…" />
+          </Suspense>
         </div>
       </div>
     </header>

@@ -23,7 +23,7 @@ const PER_PAGE = 24;
 const STATUSES: PublishStatus[] = ['RASCUNHO', 'EM_REVISAO', 'APROVADO', 'PUBLICADO', 'ARQUIVADO'];
 
 type Props = {
-  searchParams: Promise<{ status?: string; q?: string; pagina?: string; salvo?: string; excluido?: string }>;
+  searchParams: Promise<{ status?: string; q?: string; pagina?: string }>;
 };
 
 export default async function ItemsPage({ searchParams }: Props) {
@@ -102,8 +102,7 @@ export default async function ItemsPage({ searchParams }: Props) {
         </Link>
       </div>
 
-      {params.salvo && <Toast>Item salvo.</Toast>}
-      {params.excluido && <Toast>Item excluído.</Toast>}
+
 
       <AdminSearch
         placeholder="Filtrar por título…"
@@ -226,10 +225,3 @@ function Chip({
   );
 }
 
-function Toast({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="mt-4 rounded-sm border border-success-ink/20 bg-success px-4 py-2.5 text-sm font-medium text-success-ink">
-      {children}
-    </p>
-  );
-}

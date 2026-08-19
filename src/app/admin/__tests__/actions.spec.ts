@@ -692,7 +692,7 @@ describe('deleteItem', () => {
     expect(uploads.deleteStoredFile).toHaveBeenCalledWith('/api/media/a.png');
     expect(uploads.deleteStoredFile).toHaveBeenCalledWith('/api/media/b.png');
     expect(auth.audit).toHaveBeenCalledWith(expect.objectContaining({ action: 'ITEM_EXCLUIDO' }));
-    expect(destino()).toBe('/admin/itens?excluido=1');
+    expect(destino()).toBe('/admin/itens');
   });
 });
 
@@ -825,7 +825,7 @@ describe('deleteGroup e deleteCollection', () => {
     await esperandoRedirect(deleteGroup(formulario({ id: 'g1' })));
     expect(db.prisma.group.delete).toHaveBeenCalledWith({ where: { id: 'g1' } });
     expect(uploads.deleteStoredFile).toHaveBeenCalledWith('/api/media/g.png');
-    expect(destino()).toBe('/admin/grupos?excluido=1');
+    expect(destino()).toBe('/admin/grupos');
   });
 
   it('grupo sem capa não tenta apagar arquivo nenhum', async () => {
@@ -839,7 +839,7 @@ describe('deleteGroup e deleteCollection', () => {
     await esperandoRedirect(deleteCollection(formulario({ id: 'c1' })));
     expect(db.prisma.collection.delete).toHaveBeenCalledWith({ where: { id: 'c1' } });
     expect(uploads.deleteStoredFile).toHaveBeenCalledWith('/api/media/c.png');
-    expect(destino()).toBe('/admin/colecoes?excluido=1');
+    expect(destino()).toBe('/admin/colecoes');
   });
 
   it('coleção inexistente só volta à listagem', async () => {
@@ -972,7 +972,7 @@ describe('savePerson', () => {
     await esperandoRedirect(savePerson({}, formulario({ ...BASE, name: 'Alguém da Silva' })));
     expect(cache.revalidatePath).toHaveBeenCalledWith('/p');
     expect(cache.revalidatePath).toHaveBeenCalledWith('/p/alguem-da-silva');
-    expect(destino()).toBe('/admin/personalidades?salvo=1');
+    expect(destino()).toBe('/admin/personalidades');
   });
 });
 
@@ -1016,7 +1016,7 @@ describe('deletePerson', () => {
     db.prisma.person.findUnique.mockResolvedValue({ id: 'p1', coverUrl: null, albumImages: [] });
     await esperandoRedirect(deletePerson(formulario({ id: 'p1' })));
     expect(uploads.deleteStoredFile).not.toHaveBeenCalled();
-    expect(destino()).toBe('/admin/personalidades?excluido=1');
+    expect(destino()).toBe('/admin/personalidades');
   });
 });
 

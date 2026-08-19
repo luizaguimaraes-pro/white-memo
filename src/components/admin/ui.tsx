@@ -15,6 +15,7 @@ import { Checkbox as RadixCheckbox } from '@/components/ui/checkbox';
 import { NumberInput } from '@/components/ui/number-input';
 import { cn } from '@/lib/utils';
 import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock';
+import { toast } from 'sonner';
 
 /**
  * O vocabulário chega por prop porque este é componente cliente: importar
@@ -379,7 +380,13 @@ export function DeleteForm({
               >
                 Cancelar
               </button>
-              <form action={action}>
+              <form
+                action={action}
+                onSubmit={() => {
+                  setIsOpen(false);
+                  toast.success(`${itemName ?? 'Item'} excluído com sucesso.`);
+                }}
+              >
                 <input type="hidden" name="id" value={id} />
                 <button
                   type="submit"
