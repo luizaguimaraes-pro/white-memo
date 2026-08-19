@@ -12,6 +12,9 @@
  * um acervo que não existe — e ele só descobriria a diferença ao publicar.
  */
 
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+
 export function PreviewHeading({
   title,
   description,
@@ -41,8 +44,6 @@ export function PreviewHeading({
       {description && (
         <div
           className="prose prose-sm mt-2 max-w-2xl text-ink-muted prose-p:my-1"
-          // Mesma origem e mesmo tratamento da home pública: texto de
-          // configuração escrito pela curadoria, não conteúdo do acervo.
           dangerouslySetInnerHTML={{ __html: description }}
         />
       )}
@@ -54,11 +55,48 @@ export function CardGridPreview({
   count = 4,
   columns,
   display = 'grid',
+  customCards,
 }: {
   count?: number;
   columns?: number;
   display?: 'grid' | 'carousel';
+  customCards?: Array<{
+    title: string;
+    description?: string;
+    href?: string;
+    image?: { src: string; alt?: string };
+  }>;
 }) {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [atStart, setAtStart] = useState(true);
+  const [atEnd, setAtEnd] = useState(false);
+  const [hasOverflow, setHasOverflow] = useState(false);
+
+  const sync = useCallback(() => {
+    const el = trackRef.current;
+    if (!el) return;
+    const max = el.scrollWidth - el.clientWidth;
+    setHasOverflow(max > 4);
+    setAtStart(el.scrollLeft <= 4);
+    setAtEnd(el.scrollLeft >= max - 4);
+  }, []);
+
+  useEffect(() => {
+    sync();
+    const el = trackRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver(sync);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [sync]);
+
+  const scrollByPage = (direction: 1 | -1) => {
+    const el = trackRef.current;
+    if (!el) return;
+    el.scrollBy({ left: direction * (el.clientWidth * 0.75), behavior: 'smooth' });
+    setTimeout(sync, 350);
+  };
+
   const cols =
     columns === 2
       ? 'sm:grid-cols-2'
@@ -69,101 +107,144 @@ export function CardGridPreview({
           : 'sm:grid-cols-2 lg:grid-cols-4';
 
   const mockCards = [
-    { title: 'Coleção A', tag: 'Categoria 1', items: '42 itens' },
-    { title: 'Coleção B', tag: 'Categoria 2', items: '128 itens' },
-    { title: 'Coleção C', tag: 'Categoria 3', items: '19 itens' },
-    { title: 'Coleção D', tag: 'Categoria 4', items: '64 itens' },
-    { title: 'Coleção E', tag: 'Categoria 5', items: '31 itens' },
-    { title: 'Coleção F', tag: 'Categoria 6', items: '55 itens' },
+    { title: 'Coleção A', tag: 'Categoria 1', items: '42 itens', desc: 'Conteúdo catalogado e organizado nesta coleção.' },
+    { title: 'Coleção B', tag: 'Categoria 2', items: '128 itens', desc: 'Conteúdo catalogado e organizado nesta coleção.' },
+    { title: 'Coleção C', tag: 'Categoria 3', items: '19 itens', desc: 'Conteúdo catalogado e organizado nesta coleção.' },
+    { title: 'Coleção D', tag: 'Categoria 4', items: '64 itens', desc: 'Conteúdo catalogado e organizado nesta coleção.' },
+    { title: 'Coleção E', tag: 'Categoria 5', items: '31 itens', desc: 'Conteúdo catalogado e organizado nesta coleção.' },
+    { title: 'Coleção F', tag: 'Categoria 6', items: '55 itens', desc: 'Conteúdo catalogado e organizado nesta coleção.' },
   ];
+
+  const items =
+    customCards && customCards.length > 0
+      ? customCards.map((c, i) => ({
+          title: c.title || `Destaque ${i + 1}`,
+          desc: c.description || 'Destino e detalhes configurados no painel.',
+          image: c.image?.src,
+          tag: c.href || 'Link interno',
+          items: 'Destaque',
+        }))
+      : mockCards.slice(0, Math.max(count, 4));
 
   if (display === 'carousel') {
     const itemWidth =
       columns === 2
-        ? 'min-w-[300px] max-w-[380px]'
+        ? 'min-w-[280px] max-w-[360px]'
         : columns === 3
-          ? 'min-w-[240px] max-w-[300px]'
+          ? 'min-w-[230px] max-w-[290px]'
           : columns === 5
-            ? 'min-w-[190px] max-w-[230px]'
-            : 'min-w-[210px] max-w-[260px]';
+            ? 'min-w-[180px] max-w-[220px]'
+            : 'min-w-[200px] max-w-[250px]';
 
     return (
-      <div className="relative space-y-2">
-        <div className="flex gap-4 overflow-x-auto pb-3 pt-1 scrollbar-thin">
-          {Array.from({ length: Math.max(count, 5) }).map((_, index) => {
-            const item = mockCards[index % mockCards.length]!;
-            return (
-              <div
-                key={index}
-                className={`group flex shrink-0 flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-xs ${itemWidth}`}
-              >
-                <div className="relative aspect-[16/10] w-full bg-gradient-to-br from-surface-2 via-surface-2/80 to-surface-3 flex items-center justify-center overflow-hidden">
-                  <div className="size-9 rounded-full bg-surface/80 backdrop-blur-xs flex items-center justify-center text-ink-muted border border-line-subtle shadow-2xs">
-                    <span className="text-xs font-bold">{index + 1}</span>
-                  </div>
-                  <span className="absolute bottom-2.5 left-3 rounded-md bg-surface/90 backdrop-blur-xs px-2 py-0.5 text-[10px] font-semibold text-ink-muted border border-line-subtle">
-                    {item.tag}
-                  </span>
+      <div className="group/preview-carousel relative">
+        <div
+          ref={trackRef}
+          onScroll={sync}
+          className="flex gap-4 overflow-x-auto scroll-smooth pb-3 pt-1 scrollbar-none"
+        >
+          {items.map((item, index) => (
+            <div
+              key={index}
+              className={`group flex shrink-0 flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-xs transition-all hover:shadow-md hover:border-line-strong ${itemWidth}`}
+            >
+              <div className="relative aspect-[16/10] w-full bg-gradient-to-br from-surface-2 via-surface-2/80 to-surface-3 flex items-center justify-center overflow-hidden">
+                {item.image ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={item.image} alt="" className="size-full object-cover" />
+                ) : (
+                  <>
+                    <div className="size-9 rounded-full bg-surface/80 backdrop-blur-xs flex items-center justify-center text-ink-muted border border-line-subtle shadow-2xs">
+                      <span className="text-xs font-bold">{index + 1}</span>
+                    </div>
+                    <span className="absolute bottom-2.5 left-3 rounded-md bg-surface/90 backdrop-blur-xs px-2 py-0.5 text-[10px] font-semibold text-ink-muted border border-line-subtle truncate max-w-[80%]">
+                      {item.tag}
+                    </span>
+                  </>
+                )}
+              </div>
+              <div className="flex flex-1 flex-col justify-between p-4">
+                <div>
+                  <h3 className="text-sm font-bold tracking-tight text-ink line-clamp-1">
+                    {item.title}
+                  </h3>
+                  <p className="mt-1 text-[11px] text-ink-muted line-clamp-2 leading-relaxed">
+                    {item.desc}
+                  </p>
                 </div>
-                <div className="flex flex-1 flex-col justify-between p-4">
-                  <div>
-                    <h3 className="text-sm font-bold tracking-tight text-ink line-clamp-1">
-                      {item.title}
-                    </h3>
-                    <p className="mt-1 text-[11px] text-ink-muted line-clamp-2 leading-relaxed">
-                      Conteúdo catalogado e organizado nesta coleção.
-                    </p>
-                  </div>
-                  <div className="mt-3 flex items-center justify-between border-t border-line-subtle pt-2.5 text-[10px] font-medium text-ink-muted">
-                    <span>{item.items}</span>
-                    <span className="text-action font-semibold">Ver coleção →</span>
-                  </div>
+                <div className="mt-3 flex items-center justify-between border-t border-line-subtle pt-2.5 text-[10px] font-medium text-ink-muted">
+                  <span>{item.items}</span>
+                  <span className="text-action font-semibold">Acessar →</span>
                 </div>
               </div>
-            );
-          })}
+            </div>
+          ))}
         </div>
-        <div className="flex items-center justify-center gap-1.5 text-[11px] text-ink-muted">
-          <span>⟵ Arraste horizontalmente para navegar no carrossel ⟶</span>
-        </div>
+
+        {hasOverflow && (
+          <>
+            <button
+              type="button"
+              onClick={() => scrollByPage(-1)}
+              disabled={atStart}
+              aria-label="Item anterior"
+              className="absolute top-1/2 left-0 md:-left-3 z-20 flex size-9 md:size-10 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface/95 backdrop-blur-md text-ink shadow-md transition-all hover:bg-action hover:text-on-action hover:border-action hover:scale-105 active:scale-95 disabled:opacity-0 disabled:pointer-events-none cursor-pointer"
+            >
+              <ChevronLeft size={18} />
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollByPage(1)}
+              disabled={atEnd}
+              aria-label="Próximo item"
+              className="absolute top-1/2 right-0 md:-right-3 z-20 flex size-9 md:size-10 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface/95 backdrop-blur-md text-ink shadow-md transition-all hover:bg-action hover:text-on-action hover:border-action hover:scale-105 active:scale-95 disabled:opacity-0 disabled:pointer-events-none cursor-pointer"
+            >
+              <ChevronRight size={18} />
+            </button>
+          </>
+        )}
       </div>
     );
   }
 
   return (
     <div className={`grid gap-5 md:gap-6 ${cols}`}>
-      {Array.from({ length: Math.min(count, 8) }).map((_, index) => {
-        const item = mockCards[index % mockCards.length]!;
-        return (
-          <div
-            key={index}
-            className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-xs transition-all hover:shadow-md hover:border-line-strong"
-          >
-            <div className="relative aspect-[16/10] w-full bg-gradient-to-br from-surface-2 via-surface-2/80 to-surface-3 flex items-center justify-center overflow-hidden">
-              <div className="size-9 rounded-full bg-surface/80 backdrop-blur-xs flex items-center justify-center text-ink-muted border border-line-subtle shadow-2xs">
-                <span className="text-xs font-bold">{index + 1}</span>
-              </div>
-              <span className="absolute bottom-2.5 left-3 rounded-md bg-surface/90 backdrop-blur-xs px-2 py-0.5 text-[10px] font-semibold text-ink-muted border border-line-subtle">
-                {item.tag}
-              </span>
+      {items.map((item, index) => (
+        <div
+          key={index}
+          className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-xs transition-all hover:shadow-md hover:border-line-strong"
+        >
+          <div className="relative aspect-[16/10] w-full bg-gradient-to-br from-surface-2 via-surface-2/80 to-surface-3 flex items-center justify-center overflow-hidden">
+            {item.image ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={item.image} alt="" className="size-full object-cover" />
+            ) : (
+              <>
+                <div className="size-9 rounded-full bg-surface/80 backdrop-blur-xs flex items-center justify-center text-ink-muted border border-line-subtle shadow-2xs">
+                  <span className="text-xs font-bold">{index + 1}</span>
+                </div>
+                <span className="absolute bottom-2.5 left-3 rounded-md bg-surface/90 backdrop-blur-xs px-2 py-0.5 text-[10px] font-semibold text-ink-muted border border-line-subtle truncate max-w-[80%]">
+                  {item.tag}
+                </span>
+              </>
+            )}
+          </div>
+          <div className="flex flex-1 flex-col justify-between p-4">
+            <div>
+              <h3 className="text-sm font-bold tracking-tight text-ink line-clamp-1">
+                {item.title}
+              </h3>
+              <p className="mt-1 text-[11px] text-ink-muted line-clamp-2 leading-relaxed">
+                {item.desc}
+              </p>
             </div>
-            <div className="flex flex-1 flex-col justify-between p-4">
-              <div>
-                <h3 className="text-sm font-bold tracking-tight text-ink line-clamp-1">
-                  {item.title}
-                </h3>
-                <p className="mt-1 text-[11px] text-ink-muted line-clamp-2 leading-relaxed">
-                  Conteúdo catalogado e organizado nesta coleção.
-                </p>
-              </div>
-              <div className="mt-3 flex items-center justify-between border-t border-line-subtle pt-2.5 text-[10px] font-medium text-ink-muted">
-                <span>{item.items}</span>
-                <span className="text-action font-semibold">Ver coleção →</span>
-              </div>
+            <div className="mt-3 flex items-center justify-between border-t border-line-subtle pt-2.5 text-[10px] font-medium text-ink-muted">
+              <span>{item.items}</span>
+              <span className="text-action font-semibold">Acessar →</span>
             </div>
           </div>
-        );
-      })}
+        </div>
+      ))}
     </div>
   );
 }

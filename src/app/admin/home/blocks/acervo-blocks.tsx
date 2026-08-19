@@ -259,6 +259,7 @@ export const highlightsBlock: BlockDefinition<'highlights'> = {
         count={section.cards.length || 4}
         columns={section.columns ?? 4}
         display={section.display}
+        customCards={section.cards}
       />
     </PreviewBand>
   ),

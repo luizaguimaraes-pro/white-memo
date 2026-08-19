@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 /**
  * Carrossel horizontal do acervo.
@@ -26,15 +27,16 @@ export function Carousel({
 }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const [atStart, setAtStart] = useState(true);
-  const [atEnd, setAtEnd] = useState(true);
+  const [atEnd, setAtEnd] = useState(false);
+  const [hasOverflow, setHasOverflow] = useState(false);
 
   const sync = useCallback(() => {
     const el = trackRef.current;
     if (!el) return;
     const max = el.scrollWidth - el.clientWidth;
-    setAtStart(el.scrollLeft <= 1);
-    // Margem de 1px: zoom do navegador produz fração e travaria a seta ativa.
-    setAtEnd(el.scrollLeft >= max - 1);
+    setHasOverflow(max > 4);
+    setAtStart(el.scrollLeft <= 4);
+    setAtEnd(el.scrollLeft >= max - 4);
   }, []);
 
   useEffect(() => {
@@ -49,12 +51,9 @@ export function Carousel({
   const scrollByPage = (direction: 1 | -1) => {
     const el = trackRef.current;
     if (!el) return;
-    el.scrollBy({ left: direction * el.clientWidth * 0.9, behavior: 'smooth' });
+    el.scrollBy({ left: direction * el.clientWidth * 0.8, behavior: 'smooth' });
+    setTimeout(sync, 350);
   };
-
-  // Sem transbordo não há o que navegar: esconder as setas evita o controle
-  // morto que sobra quando a coleção tem menos itens que a largura da tela.
-  const overflows = !(atStart && atEnd);
 
   return (
     <div className="group/carousel relative">
@@ -64,26 +63,24 @@ export function Carousel({
         role="region"
         aria-label={label}
         tabIndex={0}
-        className="carousel-track flex snap-x snap-mandatory gap-gutter overflow-x-auto scroll-smooth pb-2"
+        className="carousel-track flex snap-x snap-mandatory gap-gutter overflow-x-auto scroll-smooth pb-3 pt-1"
       >
         {children}
       </div>
 
-      {overflows && (
+      {hasOverflow && (
         <>
           <Arrow
             side="left"
             disabled={atStart}
             onClick={() => scrollByPage(-1)}
-            label="Anterior"
-            perView={perView}
+            label="Item anterior"
           />
           <Arrow
             side="right"
             disabled={atEnd}
             onClick={() => scrollByPage(1)}
-            label="Próximo"
-            perView={perView}
+            label="Próximo item"
           />
         </>
       )}
@@ -101,7 +98,6 @@ function Arrow({
   disabled: boolean;
   onClick: () => void;
   label: string;
-  perView: number;
 }) {
   return (
     <button
@@ -109,17 +105,11 @@ function Arrow({
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
-      className={`absolute top-1/2 z-10 hidden size-11 -translate-y-1/2 items-center justify-center rounded-pill border border-line-subtle bg-raised text-ink shadow-overlay transition-opacity md:flex ${
-        side === 'left' ? '-left-3 lg:-left-5' : '-right-3 lg:-right-5'
-      } ${disabled ? 'pointer-events-none opacity-0' : 'opacity-0 group-hover/carousel:opacity-100 focus-visible:opacity-100'}`}
+      className={`absolute top-1/2 z-20 flex size-10 md:size-11 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface/95 backdrop-blur-md text-ink shadow-md transition-all hover:bg-action hover:text-on-action hover:border-action hover:scale-105 active:scale-95 disabled:opacity-0 disabled:pointer-events-none cursor-pointer ${
+        side === 'left' ? 'left-1 md:-left-4 lg:-left-5' : 'right-1 md:-right-4 lg:-right-5'
+      }`}
     >
-      <svg aria-hidden viewBox="0 0 20 20" className="size-5" fill="currentColor">
-        {side === 'left' ? (
-          <path d="M12.5 4 7 10l5.5 6 1.2-1.2L9.4 10l4.3-4.8z" />
-        ) : (
-          <path d="M7.5 4 13 10l-5.5 6-1.2-1.2L10.6 10 6.3 5.2z" />
-        )}
-      </svg>
+      {side === 'left' ? <ChevronLeft size={22} /> : <ChevronRight size={22} />}
     </button>
   );
 }
