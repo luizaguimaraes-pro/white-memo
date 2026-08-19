@@ -257,15 +257,18 @@ function SortableSection({
       style={{
         transform: CSS.Transform.toString(transform),
         transition,
-        zIndex: isDragging ? 20 : 1,
+        zIndex: isDragging ? 30 : 1,
         opacity: isDragging ? 0.35 : 1,
       }}
-      className="group relative transition-all duration-200 rounded-2xl border border-line-subtle/40 bg-surface hover:border-action/40 hover:shadow-lg hover:shadow-action/5 overflow-hidden my-1.5"
+      className="group relative transition-all duration-150"
     >
-      {/* Overlay de Ações Flutuante (Canto Superior Direito) */}
-      <div className="absolute top-3 right-4 z-30 flex items-center gap-1.5 rounded-full border border-line bg-surface/95 backdrop-blur-md px-3 py-1.5 shadow-md transition-all duration-200 opacity-90 group-hover:opacity-100 group-hover:border-action/40 group-hover:shadow-lg">
+      {/* Contorno sutil e interativo apenas no Hover */}
+      <div className="pointer-events-none absolute inset-0 z-20 transition-all duration-150 ring-2 ring-transparent group-hover:ring-action/80" />
+
+      {/* Overlay de Ações Flutuante (Aparece no Hover da Seção) */}
+      <div className="absolute top-3 right-4 z-40 flex items-center gap-1.5 rounded-full border border-line bg-surface/95 backdrop-blur-md px-3 py-1.5 shadow-xl transition-all duration-150 opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto">
         <span className="flex items-center gap-1.5 text-xs font-bold text-ink pr-1">
-          <span className="size-1.5 rounded-full bg-action shrink-0" />
+          <span className="size-2 rounded-full bg-action shrink-0 shadow-xs" />
           {blockLabel}
         </span>
         <div className="h-3.5 w-px bg-line" />
@@ -280,7 +283,7 @@ function SortableSection({
         <button
           type="button"
           onClick={onEdit}
-          className="flex items-center gap-1 rounded-full bg-action/10 px-2.5 py-0.5 text-xs font-bold text-action transition-all hover:bg-action hover:text-on-action hover:shadow-xs cursor-pointer"
+          className="flex items-center gap-1 rounded-full bg-action px-2.5 py-0.5 text-xs font-bold text-on-action transition-all hover:bg-action-hover hover:shadow-xs cursor-pointer"
           title="Editar propriedades"
         >
           <Settings size={12} />
@@ -299,7 +302,7 @@ function SortableSection({
         </button>
       </div>
 
-      {/* Conteúdo do Bloco */}
+      {/* Conteúdo do Bloco com 100% de fidelidade visual */}
       <div className="relative">
         <div className="pointer-events-none">
           <MockHomeSections sections={[section]} />

@@ -212,25 +212,39 @@ export const navigationBarBlock: BlockDefinition<'navigation-bar'> = {
       <div className="w-full bg-surface">
         {/* Faixa com a Logo Centralizada */}
         <div className="flex w-full items-center justify-center border-b border-line-subtle bg-raised py-6">
-          <div className="flex items-center gap-3">
-            <span
-              aria-hidden
-              className="grid size-11 shrink-0 place-items-center rounded-[12px] text-base font-bold tracking-tight text-on-action"
-              style={{
-                background: 'var(--t-action-primary-bg)',
-                boxShadow: '0 1px 2px rgb(0 0 0 / 0.12)',
+          <div className="flex items-center justify-center">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/logo.png"
+              alt="Logo"
+              className="h-12 md:h-14 lg:h-16 w-auto object-contain"
+              onError={(e) => {
+                const target = e.currentTarget;
+                target.style.display = 'none';
+                const fallback = target.nextElementSibling as HTMLElement | null;
+                if (fallback) fallback.style.display = 'flex';
               }}
-            >
-              CM
-            </span>
-            <span className="flex flex-col leading-tight">
-              <span className="font-display text-[15px] font-bold tracking-tight text-ink">
-                Centro de Memória
+            />
+            <div className="hidden items-center gap-3">
+              <span
+                aria-hidden
+                className="grid size-11 shrink-0 place-items-center rounded-[12px] text-base font-bold tracking-tight text-on-action"
+                style={{
+                  background: 'var(--t-action-primary-bg)',
+                  boxShadow: '0 1px 2px rgb(0 0 0 / 0.12)',
+                }}
+              >
+                CM
               </span>
-              <span className="text-[11px] font-medium tracking-wide uppercase text-ink-muted">
-                Acervo Histórico Digital
+              <span className="flex flex-col leading-tight">
+                <span className="font-display text-[15px] font-bold tracking-tight text-ink">
+                  Centro de Memória
+                </span>
+                <span className="text-[11px] font-medium tracking-wide uppercase text-ink-muted">
+                  Acervo Histórico Digital
+                </span>
               </span>
-            </span>
+            </div>
           </div>
         </div>
 
