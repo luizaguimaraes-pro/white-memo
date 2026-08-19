@@ -142,10 +142,10 @@ function BandHeader({
 
   return (
     <header className={sticky ? 'sticky top-0 z-40 shadow-xs' : 'relative z-40'}>
-      <div className="bg-action text-on-action shadow-xs py-3 md:py-4 relative z-10">
-        <div className="container-memo flex items-center gap-4 md:gap-6 min-h-[64px] md:min-h-[72px]">
+      <div className="bg-action text-on-action shadow-xs py-3 relative z-10">
+        <div className="container-memo flex items-center gap-4 md:gap-6 min-h-[60px] md:min-h-[68px]">
           <Link href="/" className="min-w-0 shrink-0" aria-label={`${config.institution.name} — início`}>
-            <Logo tone="on-action" className="!h-12 md:!h-16 lg:!h-20 !max-h-20 !max-w-[340px] md:!max-w-[440px]" />
+            <Logo tone="on-action" className="!h-11 md:!h-13 lg:!h-15 !max-h-15 !max-w-[300px] md:!max-w-[380px]" />
           </Link>
           <div className="ml-auto hidden w-full max-w-sm md:block">
             <Suspense fallback={null}>
