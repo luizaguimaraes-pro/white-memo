@@ -35,7 +35,7 @@ const columnsField = (
 export const featuredCollectionsBlock: BlockDefinition<'featured-collections'> = {
   label: 'Grade de coleções',
   icon: LayoutGrid,
-  create: () => ({ type: 'featured-collections', title: 'Destaques' }),
+  create: () => ({ type: 'featured-collections', title: 'Destaques', display: 'grid' }),
 
   Editor: ({ section, onChange }) => (
     <>
@@ -46,6 +46,15 @@ export const featuredCollectionsBlock: BlockDefinition<'featured-collections'> =
         onChange={(description) => onChange({ description })}
       />
       <AlignField value={section.align} onChange={(align) => onChange({ align })} />
+      <SelectField<'grid' | 'carousel'>
+        label="Modo de Exibição"
+        value={section.display ?? 'grid'}
+        onChange={(display) => onChange({ display })}
+        options={[
+          { value: 'grid', label: 'Grade (Grid)' },
+          { value: 'carousel', label: 'Carrossel (Horizontal)' },
+        ]}
+      />
       <NumberField
         label="Quantidade"
         value={section.limit}
@@ -67,7 +76,11 @@ export const featuredCollectionsBlock: BlockDefinition<'featured-collections'> =
         description={section.description}
         align={section.align}
       />
-      <CardGridPreview count={section.limit ?? 4} columns={section.columns} />
+      <CardGridPreview
+        count={section.limit ?? 4}
+        columns={section.columns}
+        display={section.display}
+      />
     </PreviewBand>
   ),
 };
@@ -75,7 +88,7 @@ export const featuredCollectionsBlock: BlockDefinition<'featured-collections'> =
 export const groupShowcaseBlock: BlockDefinition<'group-showcase'> = {
   label: 'Vitrine de um grupo',
   icon: Sparkles,
-  create: () => ({ type: 'group-showcase', title: 'Nova vitrine', groupSlug: '' }),
+  create: () => ({ type: 'group-showcase', title: 'Nova vitrine', groupSlug: '', display: 'grid' }),
 
   Editor: ({ section, onChange }) => (
     <>
@@ -86,6 +99,15 @@ export const groupShowcaseBlock: BlockDefinition<'group-showcase'> = {
         onChange={(description) => onChange({ description })}
       />
       <AlignField value={section.align} onChange={(align) => onChange({ align })} />
+      <SelectField<'grid' | 'carousel'>
+        label="Modo de Exibição"
+        value={section.display ?? 'grid'}
+        onChange={(display) => onChange({ display })}
+        options={[
+          { value: 'grid', label: 'Grade (Grid)' },
+          { value: 'carousel', label: 'Carrossel (Horizontal)' },
+        ]}
+      />
       <NumberField label="Quantidade" value={section.limit} onChange={(limit) => onChange({ limit })} />
       {columnsField(section.columns, (columns) => onChange({ columns }))}
       <GroupPicker slug={section.groupSlug} onChange={(groupSlug) => onChange({ groupSlug })} />
@@ -100,7 +122,11 @@ export const groupShowcaseBlock: BlockDefinition<'group-showcase'> = {
           description={section.description}
           align={section.align}
         />
-        <CardGridPreview count={section.limit ?? 4} columns={section.columns} />
+        <CardGridPreview
+          count={section.limit ?? 4}
+          columns={section.columns}
+          display={section.display}
+        />
       </PreviewBand>
     ) : (
       <PreviewMissing>Vitrine sem grupo escolhido — não vai aparecer na home.</PreviewMissing>
@@ -121,12 +147,7 @@ export const collectionRowsBlock: BlockDefinition<'collection-rows'> = {
         onChange={(description) => onChange({ description })}
       />
       <AlignField value={section.align} onChange={(align) => onChange({ align })} />
-      <NumberField
-        label="Faixas"
-        value={section.limit}
-        onChange={(limit) => onChange({ limit })}
-        help="Quantas coleções do grupo viram faixa."
-      />
+      <NumberField label="Quantidade de faixas" value={section.limit} onChange={(limit) => onChange({ limit })} />
       <NumberField
         label="Itens por faixa"
         value={section.itemsPerRow}
@@ -144,13 +165,8 @@ export const collectionRowsBlock: BlockDefinition<'collection-rows'> = {
           description={section.description}
           align={section.align}
         />
-        <div className="flex flex-col gap-8">
-          {Array.from({ length: Math.min(section.limit ?? 2, 3) }).map((_, row) => (
-            <div key={row}>
-              <div className="mb-3 h-4 w-40 rounded bg-line-subtle" />
-              <CardGridPreview count={section.itemsPerRow ?? 4} />
-            </div>
-          ))}
+        <div className="space-y-8">
+          <CardGridPreview count={6} columns={3} display="carousel" />
         </div>
       </PreviewBand>
     ) : (
@@ -159,22 +175,27 @@ export const collectionRowsBlock: BlockDefinition<'collection-rows'> = {
 };
 
 export const recentItemsBlock: BlockDefinition<'recent-items'> = {
-  label: 'Itens recentes',
+  label: 'Adicionados recentemente',
   icon: Clock,
-  create: () => ({ type: 'recent-items', title: 'Adições recentes' }),
+  create: () => ({ type: 'recent-items', title: 'Novidades no acervo' }),
 
   Editor: ({ section, onChange }) => (
     <>
       <TextField label="Título" value={section.title} onChange={(title) => onChange({ title })} />
       <AlignField value={section.align} onChange={(align) => onChange({ align })} />
-      <NumberField label="Quantidade" value={section.limit} onChange={(limit) => onChange({ limit })} />
+      <NumberField
+        label="Quantidade"
+        value={section.limit}
+        onChange={(limit) => onChange({ limit })}
+        help="Padrão: 8 itens mais recentes."
+      />
     </>
   ),
 
   Preview: ({ section }) => (
     <PreviewBand>
       <PreviewHeading title={section.title} align={section.align} />
-      <CardGridPreview count={section.limit ?? 4} />
+      <CardGridPreview count={section.limit ?? 8} columns={4} />
     </PreviewBand>
   ),
 };
@@ -189,7 +210,7 @@ export const recentItemsBlock: BlockDefinition<'recent-items'> = {
 export const highlightsBlock: BlockDefinition<'highlights'> = {
   label: 'Destaques com destino livre',
   icon: Rows3,
-  create: () => ({ type: 'highlights', title: 'Destaques', cards: [] }),
+  create: () => ({ type: 'highlights', title: 'Destaques', cards: [], display: 'grid' }),
 
   Editor: ({ section, onChange }) => (
     <>
@@ -200,15 +221,24 @@ export const highlightsBlock: BlockDefinition<'highlights'> = {
         onChange={(description) => onChange({ description })}
       />
       <AlignField value={section.align} onChange={(align) => onChange({ align })} />
-      {/* O contrato deste bloco aceita 3 a 5 colunas, não 2 a 4 como os do acervo. */}
+      <SelectField<'grid' | 'carousel'>
+        label="Modo de Exibição"
+        value={section.display ?? 'grid'}
+        onChange={(display) => onChange({ display })}
+        options={[
+          { value: 'grid', label: 'Grade (Grid)' },
+          { value: 'carousel', label: 'Carrossel (Horizontal)' },
+        ]}
+      />
+      {/* O contrato deste bloco aceita 3 a 5 colunas */}
       <SelectField
-        label="Colunas"
-        value={String(section.columns ?? 3) as '3' | '4' | '5'}
+        label={section.display === 'carousel' ? 'Itens visíveis por vez' : 'Colunas'}
+        value={String(section.columns ?? 4) as '3' | '4' | '5'}
         onChange={(v) => onChange({ columns: Number(v) as 3 | 4 | 5 })}
         options={[
-          { value: '3', label: '3 colunas' },
-          { value: '4', label: '4 colunas' },
-          { value: '5', label: '5 colunas' },
+          { value: '3', label: '3 itens / colunas' },
+          { value: '4', label: '4 itens / colunas' },
+          { value: '5', label: '5 itens / colunas' },
         ]}
       />
       <HighlightCardsEditor
@@ -225,7 +255,11 @@ export const highlightsBlock: BlockDefinition<'highlights'> = {
         description={section.description}
         align={section.align}
       />
-      <CardGridPreview count={section.cards.length || 3} columns={section.columns ?? 3} />
+      <CardGridPreview
+        count={section.cards.length || 4}
+        columns={section.columns ?? 4}
+        display={section.display}
+      />
     </PreviewBand>
   ),
 };

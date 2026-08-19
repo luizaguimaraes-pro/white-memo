@@ -264,7 +264,14 @@ export type HomeSectionBody =
    * filtrada ou a um site externo — que é como a home de um centro de memória
    * costuma abrir.
    */
-  | { type: 'highlights'; title?: string; description?: string; columns?: 3 | 4 | 5; cards: HighlightCard[] }
+  | {
+      type: 'highlights';
+      title?: string;
+      description?: string;
+      columns?: 3 | 4 | 5;
+      display?: 'grid' | 'carousel';
+      cards: HighlightCard[];
+    }
   | {
       type: 'featured-collections';
       title: string;

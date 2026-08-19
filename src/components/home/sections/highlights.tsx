@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { HighlightCard } from '@/lib/brand/contract';
 import { Band, SectionHeader, GRID_COLUMNS } from '@/components/home/band';
+import { Carousel, Slide } from '@/components/home/carousel';
 import type { SectionComponent } from '@/components/home/types';
 
 /**
@@ -14,16 +15,29 @@ import type { SectionComponent } from '@/components/home/types';
 export const Highlights: SectionComponent<'highlights'> = ({ section }) => {
   if (section.cards.length === 0) return null;
 
+  const display = section.display ?? 'grid';
+  const perView = (section.columns ?? 4) as 2 | 3 | 4 | 5;
+
   return (
     <Band section={section}>
       {section.title && (
         <SectionHeader title={section.title} description={section.description} align={section.align} />
       )}
-      <div className={`grid gap-gutter ${GRID_COLUMNS[section.columns ?? 4]}`}>
-        {section.cards.map((card) => (
-          <Tile key={card.href + card.title} card={card} />
-        ))}
-      </div>
+      {display === 'carousel' ? (
+        <Carousel label={section.title || 'Destaques'} perView={perView}>
+          {section.cards.map((card) => (
+            <Slide key={card.href + card.title} perView={perView}>
+              <Tile card={card} />
+            </Slide>
+          ))}
+        </Carousel>
+      ) : (
+        <div className={`grid gap-gutter ${GRID_COLUMNS[section.columns ?? 4]}`}>
+          {section.cards.map((card) => (
+            <Tile key={card.href + card.title} card={card} />
+          ))}
+        </div>
+      )}
     </Band>
   );
 };

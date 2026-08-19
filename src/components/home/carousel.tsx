@@ -22,7 +22,7 @@ export function Carousel({
 }: {
   children: React.ReactNode;
   label: string;
-  perView?: 2 | 3 | 4;
+  perView?: 2 | 3 | 4 | 5;
 }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const [atStart, setAtStart] = useState(true);
@@ -128,13 +128,15 @@ function Arrow({
  * Slide do carrossel. A largura é responsiva porque um cartão de acervo com
  * 25% da tela num celular vira ilegível.
  */
-export function Slide({ perView = 4, children }: { perView?: 2 | 3 | 4; children: React.ReactNode }) {
+export function Slide({ perView = 4, children }: { perView?: 2 | 3 | 4 | 5; children: React.ReactNode }) {
   const width =
     perView === 2
       ? 'basis-[85%] sm:basis-[60%] lg:basis-[calc(50%-var(--t-space-gutter)/2)]'
       : perView === 3
         ? 'basis-[85%] sm:basis-[48%] lg:basis-[calc(33.333%-var(--t-space-gutter)*2/3)]'
-        : 'basis-[85%] sm:basis-[48%] lg:basis-[calc(33.333%-var(--t-space-gutter)*2/3)] xl:basis-[calc(25%-var(--t-space-gutter)*3/4)]';
+        : perView === 5
+          ? 'basis-[85%] sm:basis-[48%] lg:basis-[calc(33.333%-var(--t-space-gutter)*2/3)] xl:basis-[calc(20%-var(--t-space-gutter)*4/5)]'
+          : 'basis-[85%] sm:basis-[48%] lg:basis-[calc(33.333%-var(--t-space-gutter)*2/3)] xl:basis-[calc(25%-var(--t-space-gutter)*3/4)]';
 
   return <div className={`min-w-0 shrink-0 grow-0 snap-start ${width}`}>{children}</div>;
 }
