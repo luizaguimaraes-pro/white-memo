@@ -8,7 +8,7 @@ import type { HomeRepository } from '@/lib/home/repository';
 
 /* Tipos declarados no contrato. Um por membro da união. */
 const TIPOS_DO_CONTRATO: HomeSectionBody['type'][] = [
-  'hero', 'banner', 'intro', 'search', 'section-title', 'highlights',
+  'hero', 'banner', 'intro', 'search', 'navigation-bar', 'section-title', 'highlights',
   'featured-collections', 'group-showcase', 'collection-rows', 'recent-items',
   'timeline', 'partner-gallery', 'rich-text',
 ];

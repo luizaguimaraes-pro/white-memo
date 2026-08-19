@@ -1,0 +1,441 @@
+'use client';
+
+import { useState } from 'react';
+import {
+  Compass,
+  Plus,
+  Trash2,
+  ChevronDown,
+  ChevronUp,
+  GripVertical,
+  ExternalLink,
+  Layers,
+} from 'lucide-react';
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+  useSortable,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+
+import type { NavItem } from '@/lib/brand/contract';
+import type { BlockDefinition } from './types';
+import { FieldGroup, BooleanField } from './fields';
+
+interface NavItemExtended extends NavItem {
+  id?: string;
+  type?: 'LINK' | 'DROPDOWN';
+  openInNewTab?: boolean;
+}
+
+export const navigationBarBlock: BlockDefinition<'navigation-bar'> = {
+  label: 'Barra de navegação',
+  icon: Compass,
+  create: () => ({
+    type: 'navigation-bar',
+    isSticky: false,
+    items: [
+      { label: 'Início', href: '/' },
+      { label: 'Acervo', href: '/busca' },
+      {
+        label: 'Coleções',
+        href: '/c',
+        children: [
+          { label: 'Destaques', href: '/c/destaques' },
+          { label: 'Documentos', href: '/c/documentos' },
+        ],
+      },
+    ],
+  }),
+
+  Editor: ({ section, onChange }) => {
+    const rawItems = (section.items ?? []) as NavItemExtended[];
+    // Garante que todo item tenha um id para DnD
+    const items: NavItemExtended[] = rawItems.map((item, idx) => ({
+      ...item,
+      id: item.id || `nav-item-${idx}-${item.label}`,
+      type: item.children && item.children.length > 0 ? 'DROPDOWN' : (item.type || 'LINK'),
+      children: item.children?.map((sub, sIdx) => ({
+        ...sub,
+        id: (sub as NavItemExtended).id || `nav-sub-${idx}-${sIdx}-${sub.label}`,
+      })),
+    }));
+
+    const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
+
+    const toggleExpand = (id: string) => {
+      setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
+    };
+
+    const sensors = useSensors(
+      useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+      useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+    );
+
+    const handleDragEnd = (event: DragEndEvent) => {
+      const { active, over } = event;
+      if (over && active.id !== over.id) {
+        const oldIndex = items.findIndex((i) => i.id === active.id);
+        const newIndex = items.findIndex((i) => i.id === over.id);
+        onChange({ items: arrayMove(items, oldIndex, newIndex) });
+      }
+    };
+
+    const addItem = () => {
+      const newItem: NavItemExtended = {
+        id: `nav-${Date.now()}`,
+        label: 'Novo Link',
+        href: '/',
+        type: 'LINK',
+      };
+      onChange({ items: [...items, newItem] });
+    };
+
+    const updateItem = (index: number, patch: Partial<NavItemExtended>) => {
+      const updated = [...items];
+      updated[index] = { ...updated[index], ...patch };
+      onChange({ items: updated });
+    };
+
+    const removeItem = (index: number) => {
+      onChange({ items: items.filter((_, i) => i !== index) });
+    };
+
+    const addSubItem = (parentIndex: number) => {
+      const parent = items[parentIndex];
+      const newSub: NavItemExtended = {
+        id: `sub-${Date.now()}`,
+        label: 'Sub-item',
+        href: '/',
+      };
+      const children = [...(parent.children || []), newSub];
+      updateItem(parentIndex, { children, type: 'DROPDOWN' });
+      if (parent.id && !expandedIds[parent.id]) {
+        toggleExpand(parent.id);
+      }
+    };
+
+    const updateSubItem = (
+      parentIndex: number,
+      subIndex: number,
+      patch: Partial<NavItemExtended>,
+    ) => {
+      const parent = items[parentIndex];
+      if (!parent.children) return;
+      const children = [...parent.children];
+      children[subIndex] = { ...children[subIndex], ...patch };
+      updateItem(parentIndex, { children });
+    };
+
+    const removeSubItem = (parentIndex: number, subIndex: number) => {
+      const parent = items[parentIndex];
+      if (!parent.children) return;
+      const children = parent.children.filter((_, i) => i !== subIndex);
+      updateItem(parentIndex, { children });
+    };
+
+    return (
+      <div className="space-y-4">
+        <FieldGroup title="Comportamento" icon={Compass}>
+          <BooleanField
+            label="Fixar no Topo (Sticky)"
+            value={section.isSticky ?? false}
+            onChange={(isSticky: boolean) => onChange({ isSticky })}
+            help="Mantém a barra de navegação visível no topo da tela ao rolar a página."
+          />
+        </FieldGroup>
+
+        <FieldGroup title="Itens de Navegação" icon={Layers}>
+          <div className="flex items-center justify-between pb-1">
+            <span className="text-[11px] font-bold tracking-wider text-ink-muted uppercase">
+              Links do Menu
+            </span>
+            <button
+              type="button"
+              onClick={addItem}
+              className="flex items-center gap-1 rounded-lg bg-action/10 px-2.5 py-1 text-xs font-bold text-action transition-colors hover:bg-action/20 cursor-pointer"
+            >
+              <Plus size={13} />
+              Adicionar Item
+            </button>
+          </div>
+
+          {items.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-line p-6 text-center text-xs text-ink-muted">
+              Nenhum item na navegação. Clique em "Adicionar Item" acima.
+            </div>
+          ) : (
+            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+              <SortableContext
+                items={items.map((i) => i.id!)}
+                strategy={verticalListSortingStrategy}
+              >
+                <div className="space-y-2.5">
+                  {items.map((item, index) => (
+                    <SortableNavItemRow
+                      key={item.id}
+                      item={item}
+                      index={index}
+                      isExpanded={Boolean(item.id && expandedIds[item.id])}
+                      onToggleExpand={() => item.id && toggleExpand(item.id)}
+                      onUpdate={(patch) => updateItem(index, patch)}
+                      onRemove={() => removeItem(index)}
+                      onAddSubItem={() => addSubItem(index)}
+                      onUpdateSubItem={(subIdx, patch) => updateSubItem(index, subIdx, patch)}
+                      onRemoveSubItem={(subIdx) => removeSubItem(index, subIdx)}
+                    />
+                  ))}
+                </div>
+              </SortableContext>
+            </DndContext>
+          )}
+        </FieldGroup>
+      </div>
+    );
+  },
+
+  Preview: ({ section }) => {
+    const items = section.items ?? [];
+
+    return (
+      <div className="w-full border-b border-line-subtle bg-raised py-3 px-4 shadow-xs">
+        <div className="container-memo flex flex-wrap items-center justify-center gap-6">
+          {items.length > 0 ? (
+            items.map((item, idx) => (
+              <div
+                key={item.href + item.label + idx}
+                className="flex items-center gap-1 text-[11px] font-semibold tracking-wider text-ink-2 uppercase transition-colors hover:text-action cursor-default"
+              >
+                <span>{item.label}</span>
+                {item.children && item.children.length > 0 && (
+                  <ChevronDown size={12} className="opacity-60" />
+                )}
+              </div>
+            ))
+          ) : (
+            <span className="text-xs text-ink-muted italic">Barra de navegação vazia</span>
+          )}
+        </div>
+      </div>
+    );
+  },
+};
+
+function SortableNavItemRow({
+  item,
+  isExpanded,
+  onToggleExpand,
+  onUpdate,
+  onRemove,
+  onAddSubItem,
+  onUpdateSubItem,
+  onRemoveSubItem,
+}: {
+  item: NavItemExtended;
+  index: number;
+  isExpanded: boolean;
+  onToggleExpand: () => void;
+  onUpdate: (patch: Partial<NavItemExtended>) => void;
+  onRemove: () => void;
+  onAddSubItem: () => void;
+  onUpdateSubItem: (subIndex: number, patch: Partial<NavItemExtended>) => void;
+  onRemoveSubItem: (subIndex: number) => void;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: item.id!,
+  });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.4 : 1,
+    zIndex: isDragging ? 50 : 1,
+  };
+
+  const isDropdown = item.type === 'DROPDOWN';
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      className="rounded-xl border border-line-subtle bg-surface shadow-xs transition-all overflow-hidden"
+    >
+      {/* Header da linha */}
+      <div className="flex items-center gap-2 bg-surface px-3 py-2.5 border-b border-line-subtle/50">
+        <div
+          {...attributes}
+          {...listeners}
+          className="cursor-grab p-1 text-ink-muted hover:text-ink transition-colors rounded"
+        >
+          <GripVertical size={14} />
+        </div>
+
+        <button
+          type="button"
+          onClick={onToggleExpand}
+          className="p-1 text-ink-muted hover:text-ink transition-colors cursor-pointer"
+        >
+          {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+        </button>
+
+        <span className="flex-1 truncate text-xs font-semibold text-ink">
+          {item.label || 'Sem rótulo'}
+          <span className="ml-1.5 rounded bg-surface-2 px-1.5 py-0.5 text-[9px] font-normal tracking-wider text-ink-muted uppercase">
+            {isDropdown ? 'Dropdown' : 'Link'}
+          </span>
+        </span>
+
+        {isDropdown && (
+          <button
+            type="button"
+            onClick={onAddSubItem}
+            title="Adicionar Sub-link"
+            className="rounded p-1 text-ink-muted transition-colors hover:bg-action/10 hover:text-action cursor-pointer"
+          >
+            <Plus size={14} />
+          </button>
+        )}
+
+        <button
+          type="button"
+          onClick={onRemove}
+          title="Remover"
+          className="rounded p-1 text-ink-muted transition-colors hover:bg-danger/10 hover:text-danger cursor-pointer"
+        >
+          <Trash2 size={14} />
+        </button>
+      </div>
+
+      {/* Corpo expansível */}
+      {isExpanded && (
+        <div className="space-y-3 bg-surface-2/40 p-3.5 border-t border-line-subtle">
+          <div className="grid grid-cols-2 gap-2.5">
+            <div>
+              <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+                Tipo
+              </label>
+              <select
+                value={item.type || 'LINK'}
+                onChange={(e) => {
+                  const val = e.target.value as 'LINK' | 'DROPDOWN';
+                  onUpdate({
+                    type: val,
+                    children: val === 'DROPDOWN' ? item.children || [] : undefined,
+                  });
+                }}
+                className="w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs text-ink focus:border-action focus:outline-none"
+              >
+                <option value="LINK">Link Simples</option>
+                <option value="DROPDOWN">Menu Dropdown</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+                Rótulo
+              </label>
+              <input
+                type="text"
+                value={item.label}
+                onChange={(e) => onUpdate({ label: e.target.value })}
+                placeholder="Ex: Galeria"
+                className="w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs text-ink focus:border-action focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+              URL / Destino {isDropdown && '(Opcional)'}
+            </label>
+            <input
+              type="text"
+              value={item.href || ''}
+              onChange={(e) => onUpdate({ href: e.target.value })}
+              placeholder="/c/colecao ou #ancora"
+              className="w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs text-ink focus:border-action focus:outline-none"
+            />
+          </div>
+
+          <label className="flex items-center gap-2 cursor-pointer pt-1">
+            <input
+              type="checkbox"
+              checked={item.external ?? false}
+              onChange={(e) => onUpdate({ external: e.target.checked })}
+              className="h-3.5 w-3.5 rounded border-line text-action focus:ring-action"
+            />
+            <span className="text-xs text-ink-2 flex items-center gap-1">
+              Abrir em nova aba <ExternalLink size={11} className="opacity-60" />
+            </span>
+          </label>
+
+          {/* Subitens para Dropdown */}
+          {isDropdown && (
+            <div className="mt-2 space-y-2 border-t border-line-subtle pt-2.5 pl-3 border-l-2 border-action/30">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-bold tracking-wider text-ink-muted uppercase">
+                  Sub-links Aninhados
+                </span>
+                <button
+                  type="button"
+                  onClick={onAddSubItem}
+                  className="text-[11px] font-semibold text-action hover:underline cursor-pointer"
+                >
+                  + Adicionar Sub-link
+                </button>
+              </div>
+
+              {(!item.children || item.children.length === 0) && (
+                <p className="text-[11px] text-ink-muted italic py-1">
+                  Nenhum sub-link anexado.
+                </p>
+              )}
+
+              <div className="space-y-2">
+                {item.children?.map((sub, sIdx) => (
+                  <div
+                    key={(sub as NavItemExtended).id || sIdx}
+                    className="flex items-center gap-2 rounded-lg border border-line bg-surface p-2 shadow-xs"
+                  >
+                    <input
+                      type="text"
+                      value={sub.label}
+                      onChange={(e) => onUpdateSubItem(sIdx, { label: e.target.value })}
+                      placeholder="Rótulo"
+                      className="flex-1 rounded border border-line bg-surface px-2 py-1 text-xs text-ink focus:border-action focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      value={sub.href}
+                      onChange={(e) => onUpdateSubItem(sIdx, { href: e.target.value })}
+                      placeholder="/link"
+                      className="flex-1 rounded border border-line bg-surface px-2 py-1 text-xs text-ink focus:border-action focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => onRemoveSubItem(sIdx)}
+                      className="p-1 text-ink-muted hover:text-danger rounded cursor-pointer"
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

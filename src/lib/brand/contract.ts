@@ -250,6 +250,12 @@ export type HomeSectionBody =
     }
   | { type: 'intro'; title?: string; body: string }
   | { type: 'search'; placeholder?: string }
+  | {
+      type: 'navigation-bar';
+      logoUrl?: string;
+      isSticky?: boolean;
+      items?: NavItem[];
+    }
   /** Só título e subtítulo — abre um bloco temático composto de várias seções. */
   | { type: 'section-title'; title: string; subtitle?: string }
   /**

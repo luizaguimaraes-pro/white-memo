@@ -11,11 +11,13 @@ import {
   recentItemsBlock,
 } from './acervo-blocks';
 import { partnerGalleryBlock } from './partner-gallery';
+import { navigationBarBlock } from './navigation-bar';
 
 /**
  * Catálogo de blocos do editor da home.
  */
 export const HOME_BLOCKS: BlockRegistry = {
+  'navigation-bar': navigationBarBlock,
   hero: heroBlock,
   banner: bannerBlock,
   intro: introBlock,
@@ -42,6 +44,7 @@ export type BlockCategoryId = (typeof BLOCK_CATEGORIES)[number]['id'];
 
 /** Mapeamento de tipo de bloco para sua categoria. */
 export const BLOCK_CATEGORY_MAP: Partial<Record<HomeSection['type'], BlockCategoryId>> = {
+  'navigation-bar': 'media',
   hero: 'media',
   search: 'media',
   banner: 'media',
@@ -59,6 +62,7 @@ export const BLOCK_CATEGORY_MAP: Partial<Record<HomeSection['type'], BlockCatego
 /** Ordem da paleta: do estrutural ao específico, que é a ordem de montagem. */
 export const PALETTE_ORDER = [
   'hero',
+  'navigation-bar',
   'search',
   'intro',
   'section-title',
