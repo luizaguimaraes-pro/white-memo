@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, type ReactNode } from 'react';
+import { useState, useEffect, useRef, useCallback, type ReactNode } from 'react';
 import Link from 'next/link';
 import { GlobalNavbar } from '@/components/global-navbar';
 import type { NavItem } from '@/lib/brand/contract';
@@ -13,8 +13,12 @@ interface NavigationBarClientProps {
 }
 
 /**
- * Componente cliente da barra de navegação da home com colapso suave da logo no scroll
- * e fixação inteligente logo abaixo da barra superior do site.
+ * Barra de navegação da home com colapso suave da logo no scroll
+ * e fixação inteligente logo abaixo do header superior.
+ *
+ * Mede a altura real do header superior (<header>) para posicionar o
+ * sticky exatamente no topo visível, sem valores hardcoded. Usa um
+ * único threshold para evitar flickering na zona de transição.
  */
 export function NavigationBarClient({
   id,
@@ -23,31 +27,47 @@ export function NavigationBarClient({
   logo,
 }: NavigationBarClientProps) {
   const [isScrolled, setIsScrolled] = useState(false);
+  const [headerHeight, setHeaderHeight] = useState(0);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  // ── Mede a altura real do header sticky do site ──────────────────────
+  useEffect(() => {
+    function measure() {
+      // O header superior é o <header> sticky mais próximo do topo
+      const siteHeader = document.querySelector('header.sticky, header[class*="sticky"]');
+      if (siteHeader) {
+        setHeaderHeight(siteHeader.getBoundingClientRect().height);
+      }
+    }
+
+    measure();
+
+    // Recalcula em resize (breakpoints diferentes = alturas diferentes)
+    window.addEventListener('resize', measure, { passive: true });
+    return () => window.removeEventListener('resize', measure);
+  }, []);
+
+  // ── Scroll: colapsa a logo e fixa a barra de links ───────────────────
+  const handleScroll = useCallback(() => {
+    // Threshold único: sem zona morta = sem flickering
+    setIsScrolled(window.scrollY > 60);
+  }, []);
 
   useEffect(() => {
     if (!isSticky) return;
 
-    const handleScroll = () => {
-      // Ao rolar mais de 40px, colapsa a logo central e ancora a barra abaixo do header
-      if (window.scrollY > 40) {
-        setIsScrolled(true);
-      } else if (window.scrollY < 15) {
-        setIsScrolled(false);
-      }
-    };
-
     window.addEventListener('scroll', handleScroll, { passive: true });
-    handleScroll();
+    handleScroll(); // Estado inicial
     return () => window.removeEventListener('scroll', handleScroll);
-  }, [isSticky]);
+  }, [isSticky, handleScroll]);
 
   return (
     <div
+      ref={rootRef}
       id={id}
+      style={isSticky ? { top: `${headerHeight}px` } : undefined}
       className={`w-full ${
-        isSticky
-          ? 'sticky top-[60px] md:top-[68px] z-30 transition-all duration-300'
-          : 'relative z-20'
+        isSticky ? 'sticky z-30' : 'relative z-20'
       }`}
     >
       {/* Faixa com a Logo Centralizada — Colapsa suavemente no scroll */}
@@ -55,7 +75,7 @@ export function NavigationBarClient({
         className={`flex w-full items-center justify-center border-b border-line-subtle bg-raised overflow-hidden transition-all duration-300 ease-in-out ${
           isScrolled
             ? 'max-h-0 py-0 opacity-0 pointer-events-none border-b-0'
-            : 'max-h-[180px] py-6 opacity-100'
+            : 'max-h-[200px] py-6 opacity-100'
         }`}
       >
         <div
@@ -69,9 +89,9 @@ export function NavigationBarClient({
         </div>
       </div>
 
-      {/* Faixa com os links de navegação — Fica grudada logo abaixo do header superior */}
+      {/* Faixa com os links de navegação — Fica grudada ao header */}
       <div
-        className={`w-full border-b border-line-subtle bg-raised/95 backdrop-blur-md supports-[backdrop-filter]:bg-raised/85 transition-all duration-300 ${
+        className={`w-full border-b border-line-subtle bg-raised/95 backdrop-blur-md supports-[backdrop-filter]:bg-raised/85 transition-shadow duration-300 ${
           isScrolled ? 'shadow-md' : 'shadow-2xs'
         }`}
       >
