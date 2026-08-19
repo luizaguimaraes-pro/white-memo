@@ -32,6 +32,14 @@ import { CSS } from '@dnd-kit/utilities';
 import type { MemoriaConfig, NavItem } from '@/lib/brand/contract';
 import type { SkinPreset } from '@/lib/brand/skins';
 import { ClientLogo } from '@/components/client-logo';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Checkbox } from '@/components/ui/checkbox';
 import type { BlockDefinition } from './types';
 import { FieldGroup, BooleanField } from './fields';
 
@@ -353,20 +361,23 @@ function SortableNavItemRow({
               <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-ink-muted">
                 Tipo
               </label>
-              <select
+              <Select
                 value={item.type || 'LINK'}
-                onChange={(e) => {
-                  const val = e.target.value as 'LINK' | 'DROPDOWN';
+                onValueChange={(val: 'LINK' | 'DROPDOWN') => {
                   onUpdate({
                     type: val,
                     children: val === 'DROPDOWN' ? item.children || [] : undefined,
                   });
                 }}
-                className="w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs text-ink focus:border-action focus:outline-none"
               >
-                <option value="LINK">Link Simples</option>
-                <option value="DROPDOWN">Menu Dropdown</option>
-              </select>
+                <SelectTrigger className="h-9 w-full rounded-lg border border-line bg-surface px-3 py-1.5 text-xs text-ink focus:border-action focus:ring-2 focus:ring-action/20">
+                  <SelectValue placeholder="Selecione o tipo" />
+                </SelectTrigger>
+                <SelectContent className="border border-line-subtle bg-surface text-ink shadow-md z-[100]">
+                  <SelectItem value="LINK">Link Simples</SelectItem>
+                  <SelectItem value="DROPDOWN">Menu Dropdown</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
             <div>
@@ -378,7 +389,7 @@ function SortableNavItemRow({
                 value={item.label}
                 onChange={(e) => onUpdate({ label: e.target.value })}
                 placeholder="Ex: Galeria"
-                className="w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs text-ink focus:border-action focus:outline-none"
+                className="flex h-9 w-full rounded-lg border border-line bg-surface px-3 py-1.5 text-xs text-ink placeholder:text-ink-muted/60 transition-all focus:border-action focus:ring-2 focus:ring-action/20 focus:bg-surface focus:outline-none hover:border-line-strong"
               />
             </div>
           </div>
@@ -392,21 +403,23 @@ function SortableNavItemRow({
               value={item.href || ''}
               onChange={(e) => onUpdate({ href: e.target.value })}
               placeholder="/c/colecao ou #ancora"
-              className="w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs text-ink focus:border-action focus:outline-none"
+              className="flex h-9 w-full rounded-lg border border-line bg-surface px-3 py-1.5 text-xs text-ink placeholder:text-ink-muted/60 transition-all focus:border-action focus:ring-2 focus:ring-action/20 focus:bg-surface focus:outline-none hover:border-line-strong"
             />
           </div>
 
-          <label className="flex items-center gap-2 cursor-pointer pt-1">
-            <input
-              type="checkbox"
+          <div className="flex items-center gap-2.5 pt-1">
+            <Checkbox
+              id={`external-${item.id}`}
               checked={item.external ?? false}
-              onChange={(e) => onUpdate({ external: e.target.checked })}
-              className="h-3.5 w-3.5 rounded border-line text-action focus:ring-action"
+              onCheckedChange={(checked) => onUpdate({ external: Boolean(checked) })}
             />
-            <span className="text-xs text-ink-2 flex items-center gap-1">
-              Abrir em nova aba <ExternalLink size={11} className="opacity-60" />
-            </span>
-          </label>
+            <label
+              htmlFor={`external-${item.id}`}
+              className="flex items-center gap-1.5 text-xs font-medium text-ink-2 cursor-pointer select-none"
+            >
+              Abrir em nova aba <ExternalLink size={12} className="opacity-60" />
+            </label>
+          </div>
 
           {/* Subitens para Dropdown */}
           {isDropdown && (
@@ -441,14 +454,14 @@ function SortableNavItemRow({
                       value={sub.label}
                       onChange={(e) => onUpdateSubItem(sIdx, { label: e.target.value })}
                       placeholder="Rótulo"
-                      className="flex-1 rounded border border-line bg-surface px-2 py-1 text-xs text-ink focus:border-action focus:outline-none"
+                      className="flex h-8 flex-1 rounded-lg border border-line bg-surface px-2.5 py-1 text-xs text-ink placeholder:text-ink-muted/60 transition-all focus:border-action focus:ring-1 focus:ring-action/20 focus:outline-none hover:border-line-strong"
                     />
                     <input
                       type="text"
                       value={sub.href}
                       onChange={(e) => onUpdateSubItem(sIdx, { href: e.target.value })}
                       placeholder="/link"
-                      className="flex-1 rounded border border-line bg-surface px-2 py-1 text-xs text-ink focus:border-action focus:outline-none"
+                      className="flex h-8 flex-1 rounded-lg border border-line bg-surface px-2.5 py-1 text-xs text-ink placeholder:text-ink-muted/60 transition-all focus:border-action focus:ring-1 focus:ring-action/20 focus:outline-none hover:border-line-strong"
                     />
                     <button
                       type="button"
