@@ -15,6 +15,7 @@ export const NavigationBar: SectionComponent<'navigation-bar'> = ({ section }) =
       isSticky={isSticky}
       items={items}
       logo={<Logo />}
+      compactLogo={<Logo compact />}
     />
   );
 };

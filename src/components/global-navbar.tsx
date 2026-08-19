@@ -83,17 +83,13 @@ export function GlobalNavbar({
       {/* Mobile Menu Trigger */}
       <button
         onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-        className={`rounded-lg p-2 focus:outline-none lg:hidden ${
-          variant === 'band' 
-            ? 'text-on-action hover:bg-white/10' 
-            : 'border border-line-subtle bg-surface text-ink-2 hover:text-action'
-        }`}
+        className="rounded-xl border border-line bg-surface p-2 text-ink shadow-2xs transition-colors hover:bg-surface-2-hover hover:text-action focus:outline-none lg:hidden cursor-pointer shrink-0"
         aria-label="Abrir Menu Principal"
       >
         {isMobileMenuOpen ? (
-          <X className="h-6 w-6" />
+          <X className="h-5 w-5" />
         ) : (
-          <Menu className="h-6 w-6" />
+          <Menu className="h-5 w-5" />
         )}
       </button>
 
