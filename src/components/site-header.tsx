@@ -10,6 +10,7 @@ import { logout } from '@/app/entrar/actions';
 import { LogOut } from 'lucide-react';
 import type { User } from '@/generated/prisma';
 import { GlobalNavbar } from '@/components/global-navbar';
+import { CollapsibleBrandSection } from '@/components/collapsible-brand-section';
 
 /**
  * Cabeçalho. A estrutura vem da skin, não da marca.
@@ -144,7 +145,7 @@ function BandHeader({
       <div className="bg-action text-on-action shadow-xs py-3 relative z-10">
         <div className="container-memo flex items-center gap-4">
           <Link href="/" className="min-w-0" aria-label={`${config.institution.name} — início`}>
-            <Logo tone="on-action" compact={editorial} />
+            <Logo tone="on-action" className="!h-10 md:!h-12 !max-h-12 !max-w-[280px] md:!max-w-[340px]" />
           </Link>
           <div className="ml-auto hidden w-full max-w-sm md:block">
             <Suspense fallback={null}>
@@ -207,13 +208,13 @@ function BandHeader({
       </div>
 
       {editorial && (
-        <div className="border-b border-line-subtle bg-raised relative z-0">
+        <CollapsibleBrandSection>
           <div className="container-memo flex items-center justify-center py-6">
             <Link href="/" aria-label="Início">
               <Logo />
             </Link>
           </div>
-        </div>
+        </CollapsibleBrandSection>
       )}
 
       <div className="border-b border-line-subtle bg-raised/95 backdrop-blur supports-[backdrop-filter]:bg-raised/85 shadow-xs relative hidden lg:block">

@@ -42,8 +42,8 @@ export async function Logo({
         priority
         className={`w-auto object-contain transition-opacity duration-150 hover:opacity-95 ${
           compact
-            ? 'h-8 md:h-9 max-h-9 max-w-[180px]'
-            : 'h-10 md:h-12 max-h-12 max-w-[240px] md:max-w-[320px]'
+            ? 'h-9 md:h-10 max-h-10 max-w-[200px]'
+            : 'h-11 md:h-14 max-h-14 max-w-[280px] md:max-w-[360px]'
         } ${className}`}
       />
     );
