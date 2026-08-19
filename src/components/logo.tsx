@@ -37,13 +37,13 @@ export async function Logo({
       <Image
         src={source.src}
         alt={source.alt || institution.name}
-        width={source.width ?? 200}
-        height={source.height ?? 48}
+        width={source.width ?? 320}
+        height={source.height ?? 80}
         priority
         className={`w-auto object-contain transition-opacity duration-150 hover:opacity-95 ${
           compact
-            ? 'h-9 md:h-10 max-h-10 max-w-[200px]'
-            : 'h-11 md:h-14 max-h-14 max-w-[280px] md:max-w-[360px]'
+            ? 'h-10 md:h-12 max-h-12 max-w-[240px]'
+            : 'h-14 md:h-18 lg:h-20 max-h-20 max-w-[340px] md:max-w-[440px]'
         } ${className}`}
       />
     );
