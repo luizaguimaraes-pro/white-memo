@@ -10,7 +10,6 @@ import { logout } from '@/app/entrar/actions';
 import { LogOut } from 'lucide-react';
 import type { User } from '@/generated/prisma';
 import { GlobalNavbar } from '@/components/global-navbar';
-import { CollapsibleBrandSection } from '@/components/collapsible-brand-section';
 
 /**
  * Cabeçalho. A estrutura vem da skin, não da marca.
@@ -138,7 +137,6 @@ function BandHeader({
   navigation: NavItem[];
 }) {
   const sticky = skin.layout.headerBehavior === 'sticky';
-  const editorial = skin.layout.hero !== 'compact';
 
   return (
     <header className={sticky ? 'sticky top-0 z-40 shadow-xs' : 'relative z-40'}>
@@ -204,22 +202,6 @@ function BandHeader({
           <div className="lg:hidden shrink-0 pl-2">
             <GlobalNavbar navItems={navigation} variant="band" />
           </div>
-        </div>
-      </div>
-
-      {editorial && (
-        <CollapsibleBrandSection>
-          <div className="container-memo flex items-center justify-center py-6">
-            <Link href="/" aria-label="Início">
-              <Logo />
-            </Link>
-          </div>
-        </CollapsibleBrandSection>
-      )}
-
-      <div className="border-b border-line-subtle bg-raised/95 backdrop-blur supports-[backdrop-filter]:bg-raised/85 shadow-xs relative hidden lg:block">
-        <div className="container-memo">
-          <GlobalNavbar navItems={navigation} variant="band" />
         </div>
       </div>
     </header>
