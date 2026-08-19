@@ -10,19 +10,20 @@ import { getTenantVocabulary } from '@/lib/brand/tenant';
 import { itemsOfArchive, newLabel, withArticle } from '@/lib/brand/vocabulary';
 import { AdminSearch, ResultCount } from '@/components/admin/search-field';
 import { AdminRow, RowThumb } from '@/components/admin/admin-row';
+import { Pagination } from '@/components/acervo';
 
 export async function generateMetadata() {
   const vocabulary = await getTenantVocabulary();
   return { title: itemsOfArchive(vocabulary) };
 }
 
-/** Teto da listagem. Acima disso o caminho é a busca, não a rolagem. */
-const LIMIT = 100;
+/** Itens por página. */
+const PER_PAGE = 24;
 
 const STATUSES: PublishStatus[] = ['RASCUNHO', 'EM_REVISAO', 'APROVADO', 'PUBLICADO', 'ARQUIVADO'];
 
 type Props = {
-  searchParams: Promise<{ status?: string; q?: string; salvo?: string; excluido?: string }>;
+  searchParams: Promise<{ status?: string; q?: string; pagina?: string; salvo?: string; excluido?: string }>;
 };
 
 export default async function ItemsPage({ searchParams }: Props) {
@@ -32,25 +33,50 @@ export default async function ItemsPage({ searchParams }: Props) {
     ? (params.status as PublishStatus)
     : null;
   const term = params.q?.trim() ?? '';
+  const page = Math.max(1, Number(params.pagina) || 1);
 
-  const items = await prisma.item.findMany({
-    where: {
-      ...(status ? { status } : {}),
-      // `mode: insensitive` é suficiente aqui: a busca da curadoria filtra uma
-      // lista de trabalho, não é a busca pública do acervo.
-      ...(term ? { title: { contains: term, mode: 'insensitive' as const } } : {}),
-    },
-    orderBy: { updatedAt: 'desc' },
-    take: LIMIT,
-    include: {
-      collections: { take: 1, orderBy: { position: 'asc' }, include: { collection: { select: { title: true } } } },
-      files: { take: 1, orderBy: { position: 'asc' }, select: { thumbnailUrl: true, url: true, mimeType: true } },
-    },
-  });
+  const where = {
+    ...(status ? { status } : {}),
+    // `mode: insensitive` é suficiente aqui: a busca da curadoria filtra uma
+    // lista de trabalho, não é a busca pública do acervo.
+    ...(term ? { title: { contains: term, mode: 'insensitive' as const } } : {}),
+  };
+
+  const [items, total] = await Promise.all([
+    prisma.item.findMany({
+      where,
+      orderBy: { updatedAt: 'desc' },
+      skip: (page - 1) * PER_PAGE,
+      take: PER_PAGE,
+      include: {
+        collections: { take: 1, orderBy: { position: 'asc' }, include: { collection: { select: { title: true } } } },
+        files: { take: 1, orderBy: { position: 'asc' }, select: { thumbnailUrl: true, url: true, mimeType: true } },
+      },
+    }),
+    prisma.item.count({ where }),
+  ]);
+
+  const pages = Math.max(1, Math.ceil(total / PER_PAGE));
 
   const counts = await prisma.item.groupBy({ by: ['status'], _count: { _all: true } });
   const countOf = (value: PublishStatus) =>
     counts.find((row) => row.status === value)?._count._all ?? 0;
+
+  /**
+   * Monta href preservando todos os filtros ativos.
+   * Ao trocar de filtro (status, busca), volta para a página 1.
+   */
+  function buildHref(overrides: Record<string, string | null>) {
+    const merged = { status: status ?? null, q: term || null, pagina: String(page), ...overrides };
+    const sp = new URLSearchParams();
+    for (const [key, value] of Object.entries(merged)) {
+      if (value && !(key === 'pagina' && value === '1')) {
+        sp.set(key, value);
+      }
+    }
+    const qs = sp.toString();
+    return `/admin/itens${qs ? `?${qs}` : ''}`;
+  }
 
   return (
     <div className="container-memo py-10">
@@ -60,8 +86,8 @@ export default async function ItemsPage({ searchParams }: Props) {
             {itemsOfArchive(vocabulary)}
           </h1>
           <ResultCount
-            shown={items.length}
-            limit={LIMIT}
+            shown={total}
+            limit={total + 1}
             term={term}
             singular={vocabulary.item.one.toLowerCase()}
             plural={vocabulary.item.many.toLowerCase()}
@@ -86,11 +112,11 @@ export default async function ItemsPage({ searchParams }: Props) {
       />
 
       <div className="mt-6 flex flex-wrap items-center gap-2 rounded-card border border-line-subtle bg-raised p-1 shadow-sm">
-        <Chip href="/admin/itens" active={!status}>
+        <Chip href={buildHref({ status: null, pagina: '1' })} active={!status}>
           Todos
         </Chip>
         {STATUSES.map((value) => (
-          <Chip key={value} href={`/admin/itens?status=${value}`} active={status === value}>
+          <Chip key={value} href={buildHref({ status: value, pagina: '1' })} active={status === value}>
             {STATUS_LABEL[value]} <span className="opacity-60">{countOf(value)}</span>
           </Chip>
         ))}
@@ -167,6 +193,12 @@ export default async function ItemsPage({ searchParams }: Props) {
           })}
         </div>
       )}
+
+      <Pagination
+        page={page}
+        pages={pages}
+        buildHref={(num) => buildHref({ pagina: String(num) })}
+      />
     </div>
   );
 }
