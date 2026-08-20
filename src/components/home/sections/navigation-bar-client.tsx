@@ -8,6 +8,7 @@ import type { NavItem } from "@/lib/brand/contract";
 interface NavigationBarClientProps {
     id?: string;
     isSticky?: boolean;
+    showLogo?: boolean;
     items: NavItem[];
     logo: ReactNode;
     compactLogo?: ReactNode;
@@ -22,6 +23,7 @@ interface NavigationBarClientProps {
 export function NavigationBarClient({
     id,
     isSticky = true,
+    showLogo = true,
     items,
     logo,
     compactLogo,
@@ -44,15 +46,17 @@ export function NavigationBarClient({
 
     return (
         <>
-            {/* 1. Logo central — fluxo normal (apenas Desktop) */}
-            <div
-                id={id}
-                className="hidden lg:flex w-full items-center justify-center border-b border-line-subtle bg-raised py-6"
-            >
-                <Link href="/" aria-label="Início" className="flex items-center justify-center">
-                    {logo}
-                </Link>
-            </div>
+            {/* 1. Logo central — fluxo normal (apenas Desktop) quando showLogo ativado */}
+            {showLogo && (
+                <div
+                    id={id}
+                    className="hidden lg:flex w-full items-center justify-center border-b border-line-subtle bg-raised py-6"
+                >
+                    <Link href="/" aria-label="Início" className="flex items-center justify-center">
+                        {logo}
+                    </Link>
+                </div>
+            )}
 
             {/* 2. Barra de links — sticky abaixo do header */}
             <div
@@ -62,12 +66,14 @@ export function NavigationBarClient({
                 }`}
             >
                 <div className="container-memo flex items-center justify-between lg:justify-center py-2.5 lg:py-0 relative">
-                    {/* Mobile: logo compacta à esquerda */}
-                    <div className="flex justify-center items-center lg:hidden shrink-0 min-w-0 pr-4">
-                        <Link href="/" aria-label="Início" className="flex items-center min-w-0">
-                            {compactLogo ?? logo}
-                        </Link>
-                    </div>
+                    {/* Mobile: logo compacta à esquerda quando showLogo ativado */}
+                    {showLogo && (
+                        <div className="flex justify-center items-center lg:hidden shrink-0 min-w-0 pr-4">
+                            <Link href="/" aria-label="Início" className="flex items-center min-w-0">
+                                {compactLogo ?? logo}
+                            </Link>
+                        </div>
+                    )}
 
                     {/* Links no Desktop / Botão Hamburger no Mobile */}
                     <GlobalNavbar navItems={items} variant="band" />

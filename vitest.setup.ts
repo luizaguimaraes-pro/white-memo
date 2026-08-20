@@ -1,3 +1,5 @@
+import '@testing-library/jest-dom/vitest';
+
 // Ambiente fictício. Precisa vir antes de qualquer import de módulo do produto:
 // `src/env.ts` valida no topo do módulo e derruba o processo se faltar chave.
 (process.env as Record<string, string>).NODE_ENV ??= 'test';

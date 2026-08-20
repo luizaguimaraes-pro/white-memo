@@ -23,6 +23,7 @@ import { RichText } from '@/components/home/sections/rich-text';
 import { SectionTitle } from '@/components/home/sections/section-title';
 import { Banner } from '@/components/home/sections/banner';
 import { Hero } from '@/components/home/sections/hero';
+import { NavigationBar } from '@/components/home/sections/navigation-bar';
 import { FALLBACK_CONFIG } from '@/lib/brand/fallback';
 import { SKINS } from '@/lib/brand/skins';
 import type { HomeSection } from '@/lib/brand/contract';
@@ -384,3 +385,34 @@ describe('Hero', () => {
     expect(screen.getByText('História')).toBeInTheDocument();
   });
 });
+
+/* ══ NavigationBar ═══════════════════════════════════════════════════ */
+
+import { NavigationBarClient } from '@/components/home/sections/navigation-bar-client';
+
+describe('NavigationBar — barra de navegação customizada da home', () => {
+  it('renderiza links de navegação e exibe logo por padrão', () => {
+    render(
+      <NavigationBarClient
+        items={[{ label: 'História', href: '/historia' }]}
+        logo={<span>Logo Institucional</span>}
+      />,
+    );
+    expect(screen.getByText('História')).toBeInTheDocument();
+    expect(screen.getAllByText('Logo Institucional')).toHaveLength(2);
+  });
+
+  it('oculta a logo quando showLogo for false', () => {
+    render(
+      <NavigationBarClient
+        showLogo={false}
+        items={[{ label: 'Projetos', href: '/projetos' }]}
+        logo={<span>Logo Institucional</span>}
+      />,
+    );
+    expect(screen.getByText('Projetos')).toBeInTheDocument();
+    expect(screen.queryAllByText('Logo Institucional')).toHaveLength(0);
+  });
+});
+
+

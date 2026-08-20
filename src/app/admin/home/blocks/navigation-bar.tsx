@@ -69,6 +69,7 @@ export const navigationBarBlock: BlockDefinition<'navigation-bar'> = {
   icon: Compass,
   create: () => ({
     type: 'navigation-bar',
+    showLogo: true,
     isSticky: true,
     items: [
       { label: 'Início', href: '/' },
@@ -172,7 +173,13 @@ export const navigationBarBlock: BlockDefinition<'navigation-bar'> = {
 
     return (
       <div className="space-y-4">
-        <FieldGroup title="Comportamento" icon={Compass}>
+        <FieldGroup title="Exibição e Comportamento" icon={Compass}>
+          <BooleanField
+            label="Exibir Logo"
+            value={section.showLogo !== false}
+            onChange={(showLogo: boolean) => onChange({ showLogo })}
+            help="Exibe a logo da instituição na barra de navegação."
+          />
           <BooleanField
             label="Fixar no Topo (Sticky)"
             value={section.isSticky ?? false}
@@ -233,15 +240,18 @@ export const navigationBarBlock: BlockDefinition<'navigation-bar'> = {
   Preview: ({ section }) => {
     const items = section.items ?? [];
     const context = navCtx();
+    const showLogo = section.showLogo !== false;
 
     return (
       <div className="w-full bg-surface">
         {/* Faixa com a Logo Centralizada */}
-        <div className="flex w-full items-center justify-center border-b border-line-subtle bg-raised py-6">
-          <div className="flex items-center justify-center">
-            <ClientLogo config={context?.config} tone="on-page" />
+        {showLogo && (
+          <div className="flex w-full items-center justify-center border-b border-line-subtle bg-raised py-6">
+            <div className="flex items-center justify-center">
+              <ClientLogo config={context?.config} tone="on-page" />
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Faixa com os links de navegação */}
         <div className="border-b border-line-subtle bg-raised/95 py-2.5 px-4 shadow-2xs">

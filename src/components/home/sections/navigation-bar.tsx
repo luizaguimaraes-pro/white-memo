@@ -7,12 +7,14 @@ import type { SectionComponent } from '@/components/home/types';
  */
 export const NavigationBar: SectionComponent<'navigation-bar'> = ({ section }) => {
   const isSticky = section.isSticky !== false;
+  const showLogo = section.showLogo !== false;
   const items = section.items && section.items.length > 0 ? section.items : [];
 
   return (
     <NavigationBarClient
       id={section.id}
       isSticky={isSticky}
+      showLogo={showLogo}
       items={items}
       logo={<Logo />}
       compactLogo={<Logo compact />}

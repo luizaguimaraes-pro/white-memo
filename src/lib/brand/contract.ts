@@ -253,6 +253,7 @@ export type HomeSectionBody =
   | {
       type: 'navigation-bar';
       logoUrl?: string;
+      showLogo?: boolean;
       isSticky?: boolean;
       items?: NavItem[];
     }
