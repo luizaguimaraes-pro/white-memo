@@ -19,6 +19,7 @@ import { DraftBanner } from '@/components/admin/draft-banner';
 import {
   draftValue,
   draftValues,
+  draftMediaList,
   useFormDraft,
 } from '@/lib/admin/use-form-draft';
 
@@ -200,6 +201,7 @@ function ItemFormFields({
               maxBytes={maxBytes}
               captionName="captions"
               hasExistingFiles={files.length > 0}
+              initialFiles={draftMediaList(saved, 'arquivos')}
             />
 
             <Field
@@ -409,6 +411,7 @@ export function ItemForm({
   const draft = useFormDraft({
     key: `item:${item.id ?? 'novo'}`,
     formRef,
+    fileFields: ['arquivos'],
     actionState: { error: serverError ?? undefined },
   });
 
@@ -423,7 +426,7 @@ export function ItemForm({
           savedAt={draft.offered?.savedAt ?? null}
           onRestore={() => {
             draft.restore();
-            toast.info('Rascunho recuperado com sucesso!');
+            toast.info('Rascunho e imagens recuperados com sucesso!');
           }}
           onDiscard={draft.discard}
         />

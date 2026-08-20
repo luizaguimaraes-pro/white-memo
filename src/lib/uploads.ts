@@ -1,6 +1,6 @@
 import 'server-only';
 import { createHash } from 'node:crypto';
-import { mkdir, writeFile, unlink } from 'node:fs/promises';
+import { unlink } from 'node:fs/promises';
 import path from 'node:path';
 import type { MediaType } from '@/generated/prisma';
 
@@ -223,34 +223,32 @@ export async function storeFiles(
         },
         '[Storage] Arquivo gravado com sucesso no MinIO'
       );
+
+      stored.push({
+        fileId,
+        url: savedUrl,
+        thumbnailUrl: thumbnailUrl ?? (mediaType === 'IMAGEM' ? savedUrl : undefined),
+        fileName: file.name,
+        originalName: file.name,
+        mimeType: file.type,
+        sizeBytes: file.size,
+        checksum,
+        mediaType,
+        width,
+        height,
+        index,
+      });
     } catch (s3Error: any) {
-      console.warn(`[Storage] MinIO indisponível, aplicando fallback local para ${objectKey}:`, s3Error);
-      logger.warn(
-        { err: s3Error?.message, key: objectKey },
-        `[Storage] MinIO indisponível, aplicando fallback local para ${objectKey}`
+      const errorMsg = s3Error instanceof Error ? s3Error.message : 'falha de comunicação com o bucket S3';
+      logger.error(
+        { err: errorMsg, key: objectKey, file: file.name },
+        '[Storage] Falha ao gravar arquivo no bucket S3'
       );
-
-      // Fallback local caso o MinIO esteja temporariamente inacessível
-      const localFile = path.join(UPLOAD_ROOT, objectKey);
-      await mkdir(path.dirname(localFile), { recursive: true });
-      await writeFile(localFile, bytes);
-      savedUrl = `/uploads/${objectKey}`;
+      rejected.push({
+        fileName: file.name,
+        reason: `falha ao gravar no bucket de armazenamento: ${errorMsg}`,
+      });
     }
-
-    stored.push({
-      fileId,
-      url: savedUrl,
-      thumbnailUrl: thumbnailUrl ?? (mediaType === 'IMAGEM' ? savedUrl : undefined),
-      fileName: file.name,
-      originalName: file.name,
-      mimeType: file.type,
-      sizeBytes: file.size,
-      checksum,
-      mediaType,
-      width,
-      height,
-      index,
-    });
   }
 
   return { stored, rejected };
@@ -359,30 +357,37 @@ export async function storeDocumentCover(
       },
       '[Storage] Imagem de capa do documento gravada na subpasta capa/'
     );
-  } catch (s3Error: any) {
-    console.warn(`[Storage] MinIO indisponível, aplicando fallback local para ${objectKey}:`, s3Error);
-    const localFile = path.join(UPLOAD_ROOT, objectKey);
-    await mkdir(path.dirname(localFile), { recursive: true });
-    await writeFile(localFile, bytes);
-    savedUrl = `/uploads/${objectKey}`;
-  }
 
-  return {
-    stored: {
-      fileId: targetFileId,
-      url: savedUrl,
-      thumbnailUrl: thumbnailUrl ?? savedUrl,
-      fileName: coverFile.name,
-      originalName: coverFile.name,
-      mimeType: coverFile.type,
-      sizeBytes: coverFile.size,
-      checksum,
-      mediaType: 'IMAGEM',
-      width,
-      height,
-      index: 0,
-    },
-  };
+    return {
+      stored: {
+        fileId: targetFileId,
+        url: savedUrl,
+        thumbnailUrl: thumbnailUrl ?? savedUrl,
+        fileName: coverFile.name,
+        originalName: coverFile.name,
+        mimeType: coverFile.type,
+        sizeBytes: coverFile.size,
+        checksum,
+        mediaType: 'IMAGEM',
+        width,
+        height,
+        index: 0,
+      },
+    };
+  } catch (s3Error: any) {
+    const errorMsg = s3Error instanceof Error ? s3Error.message : 'falha de comunicação com o bucket S3';
+    logger.error(
+      { err: errorMsg, key: objectKey, file: coverFile.name },
+      '[Storage] Falha ao gravar imagem de capa no bucket S3'
+    );
+    return {
+      stored: null,
+      rejection: {
+        fileName: coverFile.name,
+        reason: `falha ao gravar no bucket de armazenamento: ${errorMsg}`,
+      },
+    };
+  }
 }
 
 /** Remove o arquivo e suas derivadas do MinIO ou do disco local. */

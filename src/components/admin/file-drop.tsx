@@ -55,6 +55,7 @@ export function FileDrop({
   captionName,
   hasExistingFiles,
   coverName = 'capaArquivo',
+  initialFiles,
 }: {
   name: string;
   accept: string;
@@ -62,14 +63,41 @@ export function FileDrop({
   captionName?: string;
   hasExistingFiles?: boolean;
   coverName?: string;
+  /** Arquivos com legendas restaurados do rascunho. */
+  initialFiles?: Array<{
+    file: File;
+    caption?: string;
+    coverFile?: File | null;
+    focalPoint?: { x: number; y: number };
+    fitMode?: 'cover' | 'contain';
+  }>;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [files, setFiles] = useState<Chosen[]>([]);
+  const [files, setFiles] = useState<Chosen[]>(() => {
+    if (!initialFiles?.length) return [];
+    return initialFiles.map((item, idx) => ({
+      id: `arquivo-${idx}`,
+      file: item.file,
+      caption: item.caption ?? '',
+      coverFile: item.coverFile ?? null,
+      coverPreviewUrl: item.coverFile ? URL.createObjectURL(item.coverFile) : null,
+      progress: 100,
+      status: 'success',
+      focalPoint: item.focalPoint ?? { x: 50, y: 50 },
+      fitMode: item.fitMode ?? 'cover',
+    }));
+  });
   const [dragging, setDragging] = useState(false);
-  const [selectedCoverIndex, setSelectedCoverIndex] = useState<number | null>(null);
+  const [selectedCoverIndex, setSelectedCoverIndex] = useState<number | null>(() => {
+    if (!initialFiles?.length || hasExistingFiles) return null;
+    const firstImgIdx = initialFiles.findIndex(
+      (f) => isImageMedia(f.file.type, f.file.name) || !!f.coverFile,
+    );
+    return firstImgIdx !== -1 ? firstImgIdx : null;
+  });
   const [activeFramingId, setActiveFramingId] = useState<string | null>(null);
 
-  const nextId = useRef(0);
+  const nextId = useRef(initialFiles?.length ?? 0);
 
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -160,12 +188,19 @@ export function FileDrop({
     updateFile(id, { focalPoint, fitMode });
   }
 
+  const isInitialMount = useRef(true);
+
   // Sincroniza os arquivos selecionados com o input file HTML para submissão multipart nativa
   useEffect(() => {
     if (!inputRef.current || typeof DataTransfer === 'undefined') return;
     const dt = new DataTransfer();
     files.forEach((f) => dt.items.add(f.file));
     inputRef.current.files = dt.files;
+    if (isInitialMount.current) {
+      isInitialMount.current = false;
+      return;
+    }
+    inputRef.current.dispatchEvent(new Event('change', { bubbles: true }));
   }, [files]);
 
   function remove(id: string) {

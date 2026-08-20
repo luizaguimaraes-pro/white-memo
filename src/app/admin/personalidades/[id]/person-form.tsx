@@ -25,6 +25,7 @@ import { DraftBanner } from '@/components/admin/draft-banner';
 import {
   draftChecked,
   draftValue,
+  draftMediaList,
   useFormDraft,
 } from '@/lib/admin/use-form-draft';
 
@@ -230,6 +231,7 @@ function PersonFormFields({
             accept={accept}
             maxBytes={maxBytes}
             captionName="albumLegendasNovas"
+            initialFiles={draftMediaList(saved, 'albumFiles')}
           />
         </Fieldset>
       </div>
@@ -332,7 +334,7 @@ export function PersonForm({
   const draft = useFormDraft({
     key: `personalidade:${person.id ?? 'nova'}`,
     formRef,
-    fileFields: ['capa'],
+    fileFields: ['capa', 'albumFiles'],
     actionState: { error: serverError ?? undefined },
   });
 
@@ -347,7 +349,7 @@ export function PersonForm({
           savedAt={draft.offered?.savedAt ?? null}
           onRestore={() => {
             draft.restore();
-            toast.info('Rascunho recuperado com sucesso!');
+            toast.info('Rascunho e imagens recuperados com sucesso!');
           }}
           onDiscard={draft.discard}
         />

@@ -370,5 +370,6 @@ function write(input: HTMLInputElement | null, file: File | null) {
   const transfer = new DataTransfer();
   if (file) transfer.items.add(file);
   input.files = transfer.files;
+  input.dispatchEvent(new Event('change', { bubbles: true }));
 }
 

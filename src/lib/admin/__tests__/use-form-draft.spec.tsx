@@ -17,6 +17,7 @@ import {
   draftValue,
   draftValues,
   draftChecked,
+  draftMediaList,
   type RestoredDraft,
 } from '@/lib/admin/use-form-draft';
 
@@ -442,5 +443,27 @@ describe('draftChecked', () => {
   it('com rascunho, ausência significa desmarcada — e vence o banco', () => {
     // Caixa desmarcada não é enviada pelo formulário; herdar o banco a remarcaria.
     expect(draftChecked({ values: {}, files: {} }, 'featured', true)).toBe(false);
+  });
+});
+
+describe('draftMediaList', () => {
+  it('devolve a lista de arquivos com legendas quando presente no rascunho', () => {
+    const mockFile = new File(['teste'], 'foto.jpg', { type: 'image/jpeg' });
+    const restaurado: RestoredDraft = {
+      values: {},
+      files: {},
+      mediaLists: {
+        arquivos: [{ file: mockFile, caption: 'Legenda da foto' }],
+      },
+    };
+    const lista = draftMediaList(restaurado, 'arquivos');
+    expect(lista).toHaveLength(1);
+    expect(lista?.[0].file.name).toBe('foto.jpg');
+    expect(lista?.[0].caption).toBe('Legenda da foto');
+  });
+
+  it('devolve undefined quando não há rascunho ou campo não existe', () => {
+    expect(draftMediaList(null, 'arquivos')).toBeUndefined();
+    expect(draftMediaList({ values: {}, files: {} }, 'arquivos')).toBeUndefined();
   });
 });

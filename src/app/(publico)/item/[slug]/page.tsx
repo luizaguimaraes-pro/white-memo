@@ -67,7 +67,12 @@ export default async function ItemPage({ params }: Props) {
               />
             </div>
           ) : item.files.length > 0 ? (
-            <MediaViewer files={item.files} itemTitle={item.title} rights={item.rights} />
+            <MediaViewer
+              files={item.files}
+              itemTitle={item.title}
+              rights={item.rights}
+              mediaType={item.type}
+            />
           ) : (
             <p className="rounded-card border border-dashed border-line bg-raised px-gutter py-6 text-sm text-ink-muted">
               Item catalogado. A digitalização deste material ainda não foi publicada.

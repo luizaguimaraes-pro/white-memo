@@ -28,6 +28,14 @@ const STORE = 'rascunhos';
  */
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
+export interface DraftMediaItem {
+  file: File;
+  caption?: string;
+  coverFile?: File | null;
+  focalPoint?: { x: number; y: number };
+  fitMode?: 'cover' | 'contain';
+}
+
 export interface Draft {
   /** Identifica o formulário. Ex.: `colecao:nova`, `colecao:clx123`. */
   key: string;
@@ -37,8 +45,10 @@ export interface Draft {
    * (`personIds`) manda o mesmo nome várias vezes.
    */
   values: Record<string, string[]>;
-  /** Arquivos escolhidos, por nome do campo. Hoje é só a capa. */
+  /** Arquivos únicos escolhidos (ex: capa). */
   files: Record<string, File>;
+  /** Listas de arquivos com legenda e metadados associados (ex: arquivos do item ou álbum). */
+  mediaLists?: Record<string, DraftMediaItem[]>;
   /**
    * Marcado no envio. Se o salvamento der certo a página navega e o registro
    * fica para trás — e sem esta marca o formulário ofereceria, na próxima

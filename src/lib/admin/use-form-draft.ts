@@ -16,6 +16,7 @@ const DEBOUNCE_MS = 800;
 export interface RestoredDraft {
   values: Record<string, string[]>;
   files: Record<string, File>;
+  mediaLists?: Record<string, DraftMediaItem[]>;
 }
 
 export interface FormDraft {
@@ -39,7 +40,7 @@ export interface FormDraft {
  *
  * Restaurar não escreve nos campos por fora do React — devolve `restored` e
  * incrementa `version`, e o formulário remonta os campos com os valores do
- * rascunho. É o que faz `CoverField` e `PersonPicker`, que guardam estado
+ * rascunho. É o que faz `CoverField`, `FileDrop` e `PersonPicker`, que guardam estado
  * próprio, voltarem certos: eles remontam junto.
  */
 export function useFormDraft({
@@ -86,7 +87,7 @@ export function useFormDraft({
     };
   }, [key, enabled, formRef, fileFieldKey]);
 
-  /* Digitação: grava depois da pausa, e só quando há mudança de verdade. */
+  /* Digitação e arquivos: grava imediatamente para arquivos e após debounce para texto. */
   useEffect(() => {
     if (!enabled) return;
     const form = formRef.current;
@@ -94,22 +95,36 @@ export function useFormDraft({
 
     let timer: ReturnType<typeof setTimeout>;
 
+    function saveNow() {
+      if (!form) return;
+      const current = snapshot(form, splitFields(fileFieldKey));
+      const serialized = JSON.stringify(current.values);
+
+      // Igual ao que já está salvo no banco e sem arquivo escolhido: não é
+      // rascunho, é o registro. Guardar faria a próxima abertura oferecer
+      // restaurar algo idêntico ao que já está na tela.
+      const hasMedia = Object.keys(current.mediaLists || {}).length > 0;
+      if (serialized === baseline.current && Object.keys(current.files).length === 0 && !hasMedia) {
+        void clearDraft(key);
+        return;
+      }
+
+      void writeDraft({ key, ...current });
+    }
+
     function schedule() {
       clearTimeout(timer);
-      timer = setTimeout(() => {
-        const current = snapshot(form!, splitFields(fileFieldKey));
-        const serialized = JSON.stringify(current.values);
+      timer = setTimeout(saveNow, DEBOUNCE_MS);
+    }
 
-        // Igual ao que já está salvo no banco e sem arquivo escolhido: não é
-        // rascunho, é o registro. Guardar faria a próxima abertura oferecer
-        // restaurar algo idêntico ao que já está na tela.
-        if (serialized === baseline.current && Object.keys(current.files).length === 0) {
-          void clearDraft(key);
-          return;
-        }
-
-        void writeDraft({ key, ...current });
-      }, DEBOUNCE_MS);
+    function onChange(e: Event) {
+      const target = e.target as HTMLElement | null;
+      if (target instanceof HTMLInputElement && target.type === 'file') {
+        clearTimeout(timer);
+        saveNow();
+      } else {
+        schedule();
+      }
     }
 
     function onSubmit() {
@@ -117,14 +132,22 @@ export function useFormDraft({
       void markDraftPending(key);
     }
 
+    function onBeforeUnload() {
+      clearTimeout(timer);
+      saveNow();
+    }
+
     form.addEventListener('input', schedule);
-    form.addEventListener('change', schedule);
+    form.addEventListener('change', onChange);
     form.addEventListener('submit', onSubmit);
+    window.addEventListener('beforeunload', onBeforeUnload);
+
     return () => {
       clearTimeout(timer);
       form.removeEventListener('input', schedule);
-      form.removeEventListener('change', schedule);
+      form.removeEventListener('change', onChange);
       form.removeEventListener('submit', onSubmit);
+      window.removeEventListener('beforeunload', onBeforeUnload);
     };
   }, [key, enabled, formRef, fileFieldKey]);
 
@@ -136,7 +159,7 @@ export function useFormDraft({
   const restore = useCallback(() => {
     const draft = found.current;
     if (!draft) return;
-    setRestored({ values: draft.values, files: draft.files });
+    setRestored({ values: draft.values, files: draft.files, mediaLists: draft.mediaLists });
     setVersion((current) => current + 1);
     setOffered(null);
     // O estado do formulário passa a ser o do rascunho: comparar com o valor
@@ -160,18 +183,34 @@ function splitFields(key: string): string[] {
 function snapshot(form: HTMLFormElement, fileFields: string[]) {
   const values: Record<string, string[]> = {};
   const files: Record<string, File> = {};
+  const mediaLists: Record<string, import('@/lib/admin/draft-store').DraftMediaItem[]> = {};
 
-  for (const [name, value] of new FormData(form).entries()) {
+  const formData = new FormData(form);
+
+  for (const [name, value] of formData.entries()) {
     if (value instanceof File) {
-      // Só os campos declarados. O `FileDrop` de um item pode carregar trinta
-      // digitalizações de 25 MB — isso não cabe, nem deve caber, no rascunho.
+      // Arquivos individuais (ex: capa)
       if (value.size > 0 && fileFields.includes(name)) files[name] = value;
       continue;
     }
     (values[name] ??= []).push(value);
   }
 
-  return { values, files };
+  // Múltiplos arquivos com suas respectivas legendas (ex: FileDrop)
+  for (const fieldName of fileFields) {
+    const input = form.querySelector(`input[type="file"][name="${fieldName}"]`) as HTMLInputElement | null;
+    if (input && input.files && input.files.length > 0) {
+      const captionName = fieldName === 'albumFiles' ? 'albumLegendasNovas' : 'captions';
+      const captionValues = values[captionName] ?? [];
+      const items = Array.from(input.files).map((file, idx) => ({
+        file,
+        caption: captionValues[idx] ?? '',
+      }));
+      mediaLists[fieldName] = items;
+    }
+  }
+
+  return { values, files, mediaLists };
 }
 
 /** Lê um campo do rascunho restaurado, com o valor do banco como reserva. */
@@ -201,4 +240,12 @@ export function draftChecked(
 ): boolean {
   if (!restored) return fallback ?? false;
   return restored.values[name] !== undefined;
+}
+
+/** Obtém a lista de arquivos com legendas restauradas do rascunho. */
+export function draftMediaList(
+  restored: RestoredDraft | null,
+  name: string,
+): import('@/lib/admin/draft-store').DraftMediaItem[] | undefined {
+  return restored?.mediaLists?.[name];
 }

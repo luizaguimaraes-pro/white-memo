@@ -293,35 +293,17 @@ describe('storeFiles — índice do lote', () => {
   });
 });
 
-describe('storeFiles — MinIO indisponível', () => {
-  it('grava no disco local e devolve a URL de /uploads', async () => {
+describe('storeFiles — MinIO/S3 indisponível', () => {
+  it('rejeita o arquivo quando o bucket S3 falha e não grava no disco local', async () => {
     s3.on(PutObjectCommand).rejects(new Error('ECONNREFUSED'));
-    const aviso = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
     const { stored, rejected } = await storeFiles([file('foto.png', 'image/png', PNG, 32)], 'personalidades');
 
-    expect(rejected).toEqual([]);
-    expect(stored[0].url).toMatch(/^\/uploads\/personalidades\//);
-    expect(fsMock.mkdir).toHaveBeenCalledWith(expect.stringContaining('/uploads/personalidades'), {
-      recursive: true,
-    });
-    expect(fsMock.writeFile).toHaveBeenCalledTimes(1);
-    expect(aviso).toHaveBeenCalled();
-    aviso.mockRestore();
-  });
-
-  it('o fallback preserva metadados do arquivo', async () => {
-    s3.on(PutObjectCommand).rejects(new Error('offline'));
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
-
-    const { stored } = await storeFiles([file('doc.pdf', 'application/pdf', PDF, 48)]);
-    expect(stored[0]).toMatchObject({
-      fileName: 'doc.pdf',
-      mimeType: 'application/pdf',
-      sizeBytes: 48,
-      mediaType: 'DOCUMENTO',
-      index: 0,
-    });
+    expect(stored).toEqual([]);
+    expect(rejected).toHaveLength(1);
+    expect(rejected[0].fileName).toBe('foto.png');
+    expect(rejected[0].reason).toContain('falha ao gravar no bucket de armazenamento');
+    expect(fsMock.writeFile).not.toHaveBeenCalled();
   });
 });
 
