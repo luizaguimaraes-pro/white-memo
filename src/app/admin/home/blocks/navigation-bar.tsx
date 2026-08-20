@@ -365,8 +365,8 @@ function SortableNavItemRow({
 
       {/* Corpo expansível */}
       {isExpanded && (
-        <div className="space-y-3 bg-surface-2/40 p-3.5 border-t border-line-subtle">
-          <div className="grid grid-cols-2 gap-2.5">
+        <div className="space-y-3 bg-surface-2/40 p-3 sm:p-3.5 border-t border-line-subtle">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-ink-muted">
                 Tipo
@@ -380,7 +380,7 @@ function SortableNavItemRow({
                   });
                 }}
               >
-                <SelectTrigger className="h-9 w-full rounded-lg border border-line bg-surface px-3 py-1.5 text-xs text-ink focus:border-action focus:ring-2 focus:ring-action/20">
+                <SelectTrigger className="h-9 w-full min-w-0 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs text-ink focus:border-action focus:ring-2 focus:ring-action/20">
                   <SelectValue placeholder="Selecione o tipo" />
                 </SelectTrigger>
                 <SelectContent className="border border-line-subtle bg-surface text-ink shadow-md z-[100]">
@@ -399,7 +399,7 @@ function SortableNavItemRow({
                 value={item.label}
                 onChange={(e) => onUpdate({ label: e.target.value })}
                 placeholder="Ex: Galeria"
-                className="flex h-9 w-full rounded-lg border border-line bg-surface px-3 py-1.5 text-xs text-ink placeholder:text-ink-muted/60 transition-all focus:border-action focus:ring-2 focus:ring-action/20 focus:bg-surface focus:outline-none hover:border-line-strong"
+                className="flex h-9 w-full min-w-0 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs text-ink placeholder:text-ink-muted/60 transition-all focus:border-action focus:ring-2 focus:ring-action/20 focus:bg-surface focus:outline-none hover:border-line-strong"
               />
             </div>
           </div>
@@ -413,7 +413,7 @@ function SortableNavItemRow({
               value={item.href || ''}
               onChange={(e) => onUpdate({ href: e.target.value })}
               placeholder="/c/colecao ou #ancora"
-              className="flex h-9 w-full rounded-lg border border-line bg-surface px-3 py-1.5 text-xs text-ink placeholder:text-ink-muted/60 transition-all focus:border-action focus:ring-2 focus:ring-action/20 focus:bg-surface focus:outline-none hover:border-line-strong"
+              className="flex h-9 w-full min-w-0 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs text-ink placeholder:text-ink-muted/60 transition-all focus:border-action focus:ring-2 focus:ring-action/20 focus:bg-surface focus:outline-none hover:border-line-strong"
             />
           </div>
 
@@ -433,8 +433,8 @@ function SortableNavItemRow({
 
           {/* Subitens para Dropdown */}
           {isDropdown && (
-            <div className="mt-2 space-y-2 border-t border-line-subtle pt-2.5 pl-3 border-l-2 border-action/30">
-              <div className="flex items-center justify-between">
+            <div className="mt-2 space-y-2 border-t border-line-subtle pt-2.5 pl-2 sm:pl-3 border-l-2 border-action/30">
+              <div className="flex flex-wrap items-center justify-between gap-1">
                 <span className="text-[10px] font-bold tracking-wider text-ink-muted uppercase">
                   Sub-links Aninhados
                 </span>
@@ -457,29 +457,33 @@ function SortableNavItemRow({
                 {item.children?.map((sub, sIdx) => (
                   <div
                     key={(sub as NavItemExtended).id || sIdx}
-                    className="flex items-center gap-2 rounded-lg border border-line bg-surface p-2 shadow-xs"
+                    className="flex flex-col gap-1.5 rounded-lg border border-line bg-surface p-2 shadow-xs"
                   >
-                    <input
-                      type="text"
-                      value={sub.label}
-                      onChange={(e) => onUpdateSubItem(sIdx, { label: e.target.value })}
-                      placeholder="Rótulo"
-                      className="flex h-8 flex-1 rounded-lg border border-line bg-surface px-2.5 py-1 text-xs text-ink placeholder:text-ink-muted/60 transition-all focus:border-action focus:ring-1 focus:ring-action/20 focus:outline-none hover:border-line-strong"
-                    />
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        value={sub.label}
+                        onChange={(e) => onUpdateSubItem(sIdx, { label: e.target.value })}
+                        placeholder="Rótulo (ex: Destaques)"
+                        className="flex h-8 flex-1 min-w-0 rounded-lg border border-line bg-surface px-2.5 py-1 text-xs text-ink placeholder:text-ink-muted/60 transition-all focus:border-action focus:ring-1 focus:ring-action/20 focus:outline-none hover:border-line-strong"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => onRemoveSubItem(sIdx)}
+                        className="p-1.5 text-ink-muted hover:text-danger rounded cursor-pointer shrink-0 transition-colors"
+                        title="Remover sub-link"
+                        aria-label="Remover sub-link"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
                     <input
                       type="text"
                       value={sub.href}
                       onChange={(e) => onUpdateSubItem(sIdx, { href: e.target.value })}
-                      placeholder="/link"
-                      className="flex h-8 flex-1 rounded-lg border border-line bg-surface px-2.5 py-1 text-xs text-ink placeholder:text-ink-muted/60 transition-all focus:border-action focus:ring-1 focus:ring-action/20 focus:outline-none hover:border-line-strong"
+                      placeholder="Link de destino (ex: /c/destaques)"
+                      className="flex h-8 w-full min-w-0 rounded-lg border border-line bg-surface px-2.5 py-1 text-xs text-ink placeholder:text-ink-muted/60 transition-all focus:border-action focus:ring-1 focus:ring-action/20 focus:outline-none hover:border-line-strong"
                     />
-                    <button
-                      type="button"
-                      onClick={() => onRemoveSubItem(sIdx)}
-                      className="p-1 text-ink-muted hover:text-danger rounded cursor-pointer"
-                    >
-                      <Trash2 size={13} />
-                    </button>
                   </div>
                 ))}
               </div>

@@ -30,7 +30,7 @@ import { uploadHomeImageAction, deleteHomeImageAction } from '../actions';
  * Design Tokens e Estilos dos Campos de Propriedades.
  */
 const INPUT =
-  'flex w-full rounded-lg border border-line bg-surface px-3.5 py-2 text-sm text-ink placeholder:text-ink-muted/60 transition-all focus:border-action focus:ring-2 focus:ring-action/20 focus:bg-surface focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed hover:border-line-strong';
+  'flex w-full min-w-0 rounded-lg border border-line bg-surface px-3.5 py-2 text-sm text-ink placeholder:text-ink-muted/60 transition-all focus:border-action focus:ring-2 focus:ring-action/20 focus:bg-surface focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed hover:border-line-strong';
 
 const LABEL = 'mb-1.5 block text-xs font-bold uppercase tracking-wider text-ink-2';
 

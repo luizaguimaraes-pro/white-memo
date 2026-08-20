@@ -37,7 +37,7 @@ export function PropertiesSidebar({
     | undefined;
 
   return (
-    <div className="z-50 flex h-full w-88 md:w-96 shrink-0 flex-col border-l border-line-subtle bg-surface shadow-2xl transition-all">
+    <div className="z-50 flex h-full w-full sm:w-88 md:w-96 max-w-full shrink-0 flex-col border-l border-line-subtle bg-surface shadow-2xl transition-all">
       {/* Cabeçalho do Painel */}
       <div className="flex items-center justify-between border-b border-line-subtle bg-surface-2 px-4 py-3.5">
         <div className="flex items-center gap-2.5 min-w-0">
