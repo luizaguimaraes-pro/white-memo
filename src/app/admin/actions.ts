@@ -309,7 +309,8 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
       where: { id: { in: toRemove }, itemId: saved.id },
     });
     await prisma.mediaFile.deleteMany({ where: { id: { in: files.map((f) => f.id) } } });
-    await Promise.all(files.map((file) => deleteStoredFile(file.url)));
+    const urlsToDelete = files.flatMap((f) => [f.url, f.thumbnailUrl].filter(Boolean) as string[]);
+    await Promise.allSettled(urlsToDelete.map((url) => deleteStoredFile(url)));
   }
 
   const incoming = form.getAll('arquivos').filter((entry): entry is File => entry instanceof File);
@@ -555,8 +556,9 @@ export async function deleteItem(form: FormData) {
   if (!before) redirect('/admin/itens');
 
   await prisma.item.delete({ where: { id } });
-  // O cascade limpa as linhas de MediaFile; os binários no disco não somem sozinhos.
-  await Promise.all(before.files.map((file) => deleteStoredFile(file.url)));
+  // O cascade limpa as linhas de MediaFile; os binários no MinIO/storage não somem sozinhos.
+  const filesToDelete = before.files.flatMap((file) => [file.url, file.thumbnailUrl].filter(Boolean) as string[]);
+  await Promise.allSettled(filesToDelete.map((url) => deleteStoredFile(url)));
   await audit({ userId: user.id, action: AuditAction.ITEM_EXCLUIDO, entity: AuditEntity.Item, entityId: id, before });
 
   revalidatePath('/admin/itens');

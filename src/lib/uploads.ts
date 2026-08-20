@@ -390,15 +390,19 @@ export async function storeDocumentCover(
   }
 }
 
-/** Remove o arquivo e suas derivadas do MinIO ou do disco local. */
+/** Remove o arquivo e todas as suas derivadas do MinIO ou do disco local. */
 export async function deleteStoredFile(url: string) {
   if (!url) return;
 
+  // Extrair URL limpa (sem query params de framing como ?fp=0.5,0.5&fit=cover)
+  const cleanUrl = url.split('?')[0].trim();
+  if (!cleanUrl) return;
+
   // Se for URL servida via MinIO Proxy (/api/media/...)
-  if (url.startsWith('/api/media/')) {
-    const key = url.replace('/api/media/', '');
+  if (cleanUrl.startsWith('/api/media/')) {
+    const key = cleanUrl.replace(/^\/api\/media\//, '');
     try {
-      // 1. Excluir o arquivo especificado
+      // 1. Excluir o arquivo principal especificado
       await s3Client.send(
         new DeleteObjectCommand({
           Bucket: BUCKET_NAME,
@@ -406,26 +410,67 @@ export async function deleteStoredFile(url: string) {
         }),
       );
 
-      // 2. Se for um master em originals/, excluir suas derivadas diretas
+      // 2. Se for um master em originals/, excluir suas derivadas diretas (thumbs e webp)
       if (key.includes('/originals/')) {
         const thumbKey = key.replace('/originals/', '/thumbs/').replace(/\.[^.]+$/, '.webp');
         const webpKey = key.replace('/originals/', '/webp/').replace(/\.[^.]+$/, '.webp');
-        try {
-          await s3Client.send(new DeleteObjectCommand({ Bucket: BUCKET_NAME, Key: thumbKey }));
-        } catch (_) {}
-        try {
-          await s3Client.send(new DeleteObjectCommand({ Bucket: BUCKET_NAME, Key: webpKey }));
-        } catch (_) {}
+        await Promise.allSettled([
+          s3Client.send(new DeleteObjectCommand({ Bucket: BUCKET_NAME, Key: thumbKey })),
+          s3Client.send(new DeleteObjectCommand({ Bucket: BUCKET_NAME, Key: webpKey })),
+        ]);
       }
 
-      // 3. Se for um thumbnail de capa em /capa/thumbs/, excluir o original em /capa/originals/
-      if (key.includes('/capa/thumbs/')) {
-        // Tenta remover a chave original correspondente se aplicável
-        const base = key.split('/capa/thumbs/')[0];
-        // Opcional limpeza adicional
+      // 3. Se for um thumbnail em /thumbs/, excluir também em /originals/ e /webp/
+      if (key.includes('/thumbs/')) {
+        const baseWebp = key.replace('/thumbs/', '/webp/');
+        const origPrefix = key.replace('/thumbs/', '/originals/').replace(/\.webp$/, '');
+        await s3Client.send(new DeleteObjectCommand({ Bucket: BUCKET_NAME, Key: baseWebp })).catch(() => {});
+        for (const ext of ['.jpg', '.jpeg', '.png', '.webp', '.pdf', '.tif', '.tiff', '.mp4', '.mov']) {
+          s3Client.send(new DeleteObjectCommand({ Bucket: BUCKET_NAME, Key: `${origPrefix}${ext}` })).catch(() => {});
+        }
       }
 
-      logger.info({ key }, '[Storage] Objeto removido do MinIO com sucesso');
+      // 4. Se for documento com capa em /capa/, excluir derivados da capa
+      if (key.includes('/capa/')) {
+        const coverThumbKey = key.replace('/capa/originals/', '/capa/thumbs/').replace(/\.[^.]+$/, '.webp');
+        const coverWebpKey = key.replace('/capa/originals/', '/capa/webp/').replace(/\.[^.]+$/, '.webp');
+        await Promise.allSettled([
+          s3Client.send(new DeleteObjectCommand({ Bucket: BUCKET_NAME, Key: coverThumbKey })),
+          s3Client.send(new DeleteObjectCommand({ Bucket: BUCKET_NAME, Key: coverWebpKey })),
+        ]);
+      }
+
+      // 5. Se for imagem da home em home/banners/ ou marca/logos/
+      if (key.startsWith('home/banners/')) {
+        const fileName = key.replace('home/banners/', '');
+        const thumbKey = `home/banners/thumbs/${fileName.replace(/\.[^.]+$/, '.webp')}`;
+        const webpKey = `home/banners/webp/${fileName.replace(/\.[^.]+$/, '.webp')}`;
+        await Promise.allSettled([
+          s3Client.send(new DeleteObjectCommand({ Bucket: BUCKET_NAME, Key: thumbKey })),
+          s3Client.send(new DeleteObjectCommand({ Bucket: BUCKET_NAME, Key: webpKey })),
+        ]);
+      }
+      if (key.startsWith('marca/logos/')) {
+        const fileName = key.replace('marca/logos/', '');
+        const thumbKey = `marca/logos/thumbs/${fileName.replace(/\.[^.]+$/, '.webp')}`;
+        const webpKey = `marca/logos/webp/${fileName.replace(/\.[^.]+$/, '.webp')}`;
+        await Promise.allSettled([
+          s3Client.send(new DeleteObjectCommand({ Bucket: BUCKET_NAME, Key: thumbKey })),
+          s3Client.send(new DeleteObjectCommand({ Bucket: BUCKET_NAME, Key: webpKey })),
+        ]);
+      }
+
+      // 6. Se for capa geral legada como colecoes/geral/... ou grupos/geral/...
+      if (key.includes('/geral/')) {
+        const thumbKey = key.replace('/geral/', '/geral/thumbs/').replace(/\.[^.]+$/, '.webp');
+        const webpKey = key.replace('/geral/', '/geral/webp/').replace(/\.[^.]+$/, '.webp');
+        await Promise.allSettled([
+          s3Client.send(new DeleteObjectCommand({ Bucket: BUCKET_NAME, Key: thumbKey })),
+          s3Client.send(new DeleteObjectCommand({ Bucket: BUCKET_NAME, Key: webpKey })),
+        ]);
+      }
+
+      logger.info({ key }, '[Storage] Objeto e derivadas removidos do MinIO com sucesso');
     } catch (err: any) {
       console.warn(`[Storage] Não foi possível remover o objeto do MinIO (${key}):`, err);
       logger.warn({ err: err?.message, key }, '[Storage] Não foi possível remover o objeto do MinIO');
@@ -434,10 +479,10 @@ export async function deleteStoredFile(url: string) {
   }
 
   // Se for URL local legada (/uploads/...)
-  if (url.startsWith('/uploads/')) {
+  if (cleanUrl.startsWith('/uploads/')) {
     try {
-      await unlink(path.join(process.cwd(), 'public', url.replace(/^\//, '')));
-      logger.info({ url }, '[Storage] Arquivo local removido');
+      await unlink(path.join(process.cwd(), 'public', cleanUrl.replace(/^\//, '')));
+      logger.info({ url: cleanUrl }, '[Storage] Arquivo local removido');
     } catch {
       // Arquivo já removido ou inexistente
     }
