@@ -2,7 +2,7 @@
 
 import { Type, Heading, AlignLeft } from 'lucide-react';
 import type { BlockDefinition } from './types';
-import { AlignField, AreaField, RichField, TextField } from './fields';
+import { AlignField, AreaField, BooleanField, RichField, TextField } from './fields';
 import { PreviewMissing } from './previews';
 
 /**
@@ -47,10 +47,11 @@ function BodyPreview({
   narrow?: boolean;
   isCard?: boolean;
 }) {
+  const isCenter = align === 'center';
   const content = (
     <>
       {title && (
-        <div className={align === 'center' ? 'flex flex-col items-center' : ''}>
+        <div className={isCenter ? 'flex flex-col items-center' : ''}>
           <span aria-hidden className="mb-3 block h-1 w-10 rounded-pill bg-action shadow-xs" />
           <h2 className="mb-4 text-2xl md:text-3xl font-display font-bold text-ink">{title}</h2>
         </div>
@@ -66,16 +67,16 @@ function BodyPreview({
     <section className="container-memo my-8">
       {isCard ? (
         <div
-          className={`mx-auto max-w-4xl rounded-card border border-line bg-raised/60 backdrop-blur-sm p-6 sm:p-10 md:p-12 shadow-xs ${
-            align === 'center' ? 'text-center' : 'text-left'
+          className={`max-w-4xl rounded-card border border-line bg-raised/60 backdrop-blur-sm p-6 sm:p-10 md:p-12 shadow-xs ${
+            isCenter ? 'mx-auto text-center' : 'text-left'
           }`}
         >
           {content}
         </div>
       ) : (
         <div
-          className={`mx-auto ${narrow ? 'max-w-3xl' : 'max-w-4xl'} ${
-            align === 'center' ? 'text-center' : 'text-left'
+          className={`${narrow ? 'max-w-3xl' : 'max-w-4xl'} ${
+            isCenter ? 'mx-auto text-center' : 'text-left'
           }`}
         >
           {content}
@@ -88,17 +89,30 @@ function BodyPreview({
 export const introBlock: BlockDefinition<'intro'> = {
   label: 'Introdução',
   icon: Type,
-  create: () => ({ type: 'intro', title: 'Introdução', body: '<p>Texto de abertura…</p>' }),
+  create: () => ({ type: 'intro', title: 'Introdução', body: '<p>Texto de abertura…</p>', showBorder: true }),
   Editor: ({ section, onChange }) => (
-    <BodyEditor
+    <>
+      <BodyEditor
+        title={section.title}
+        body={section.body}
+        align={section.align}
+        onChange={onChange}
+      />
+      <BooleanField
+        label="Exibir Borda (Cartão)"
+        value={section.showBorder !== false}
+        onChange={(showBorder) => onChange({ showBorder })}
+        help="Envolve o texto de introdução em um cartão destacado com borda e fundo suave."
+      />
+    </>
+  ),
+  Preview: ({ section }) => (
+    <BodyPreview
       title={section.title}
       body={section.body}
       align={section.align}
-      onChange={onChange}
+      isCard={section.showBorder !== false}
     />
-  ),
-  Preview: ({ section }) => (
-    <BodyPreview title={section.title} body={section.body} align={section.align} isCard />
   ),
 };
 

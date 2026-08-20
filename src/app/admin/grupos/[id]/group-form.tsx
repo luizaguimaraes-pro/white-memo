@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useTransition } from 'react';
+import { Fragment, useState, useRef, useTransition } from 'react';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -18,6 +18,12 @@ import {
   SlugField,
 } from '@/components/admin/ui';
 import { CoverField } from '@/components/admin/cover-field';
+import { DraftBanner } from '@/components/admin/draft-banner';
+import {
+  draftChecked,
+  draftValue,
+  useFormDraft,
+} from '@/lib/admin/use-form-draft';
 
 export interface GroupFormData {
   id?: string;
@@ -30,22 +36,36 @@ export interface GroupFormData {
   coverUrl?: string | null;
 }
 
-export function GroupForm({
+function GroupFormFields({
+  formRef,
+  value,
   group,
   accept,
   maxBytes,
+  saved,
+  serverError,
+  setServerError,
+  isPending,
+  startTransition,
 }: {
+  formRef: React.RefObject<HTMLFormElement | null>;
+  value: (name: string, fallback: string | null | undefined) => string | null | undefined;
   group: GroupFormData;
   accept: string;
   maxBytes: number;
+  saved: ReturnType<typeof useFormDraft>['restored'];
+  serverError: string | null;
+  setServerError: (err: string | null) => void;
+  isPending: boolean;
+  startTransition: (callback: () => Promise<void>) => void;
 }) {
-  const formRef = useRef<HTMLFormElement>(null);
-  const [serverError, setServerError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
-  const [isCustomSlug, setIsCustomSlug] = useState(
-    Boolean(group.slug && group.slug !== slugify(group.name ?? ''))
-  );
+  const initialName = value('name', group.name) ?? '';
+  const initialSlug = value('slug', group.slug) ?? '';
   const isNew = !group.id;
+
+  const [isCustomSlug, setIsCustomSlug] = useState(
+    Boolean(initialSlug && initialSlug !== slugify(initialName))
+  );
 
   const {
     register,
@@ -59,12 +79,12 @@ export function GroupForm({
     mode: 'onTouched',
     defaultValues: {
       id: group.id,
-      name: group.name ?? '',
-      slug: group.slug ?? '',
-      eyebrow: group.eyebrow ?? '',
-      description: group.description ?? '',
-      position: group.position ?? 0,
-      featured: group.featured ?? false,
+      name: initialName,
+      slug: initialSlug,
+      eyebrow: value('eyebrow', group.eyebrow) ?? '',
+      description: value('description', group.description) ?? '',
+      position: Number(value('position', String(group.position ?? 0))) || 0,
+      featured: draftChecked(saved, 'featured', group.featured),
     },
   });
 
@@ -112,7 +132,6 @@ export function GroupForm({
       ref={formRef}
       noValidate
       onSubmit={handleSubmit(onSubmit, onError)}
-      className="mt-8 max-w-2xl"
     >
       {group.id && <input type="hidden" name="id" value={group.id} />}
 
@@ -169,7 +188,7 @@ export function GroupForm({
         <Checkbox
           label="Exibir em destaque"
           name="featured"
-          defaultChecked={group.featured}
+          defaultChecked={draftChecked(saved, 'featured', group.featured)}
         />
       </Fieldset>
 
@@ -178,6 +197,7 @@ export function GroupForm({
           <CoverField
             name="capa"
             currentUrl={group.coverUrl ?? null}
+            initialFile={saved?.files.capa}
             accept={accept}
             maxBytes={maxBytes}
           />
@@ -199,5 +219,60 @@ export function GroupForm({
         </div>
       </div>
     </form>
+  );
+}
+
+export function GroupForm({
+  group,
+  accept,
+  maxBytes,
+}: {
+  group: GroupFormData;
+  accept: string;
+  maxBytes: number;
+}) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  const draft = useFormDraft({
+    key: `grupo:${group.id ?? 'novo'}`,
+    formRef,
+    fileFields: ['capa'],
+    actionState: { error: serverError ?? undefined },
+  });
+
+  const saved = draft.restored;
+  const value = (name: string, fallback: string | null | undefined) =>
+    draftValue(saved, name, fallback);
+
+  return (
+    <div className="mt-8 max-w-2xl">
+      <div className="mb-6">
+        <DraftBanner
+          savedAt={draft.offered?.savedAt ?? null}
+          onRestore={() => {
+            draft.restore();
+            toast.info('Rascunho recuperado com sucesso!');
+          }}
+          onDiscard={draft.discard}
+        />
+      </div>
+
+      <Fragment key={draft.version}>
+        <GroupFormFields
+          formRef={formRef}
+          value={value}
+          group={group}
+          accept={accept}
+          maxBytes={maxBytes}
+          saved={saved}
+          serverError={serverError}
+          setServerError={setServerError}
+          isPending={isPending}
+          startTransition={startTransition}
+        />
+      </Fragment>
+    </div>
   );
 }

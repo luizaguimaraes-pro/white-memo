@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useTransition } from 'react';
+import { Fragment, useState, useRef, useTransition } from 'react';
 import Link from 'next/link';
 import { useForm, Controller, type FieldErrors } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -15,6 +15,12 @@ import { DateField, type DateFieldValue } from '@/components/admin/date-field';
 import { CollectionPicker } from '@/components/admin/collection-picker';
 import { StatePicker } from '@/components/admin/state-picker';
 import { MEDIA_OPTIONS } from '@/lib/acervo';
+import { DraftBanner } from '@/components/admin/draft-banner';
+import {
+  draftValue,
+  draftValues,
+  useFormDraft,
+} from '@/lib/admin/use-form-draft';
 
 export interface ExistingFile {
   id: string;
@@ -45,28 +51,42 @@ export interface ItemFormData {
   rights?: string | null;
 }
 
-export function ItemForm({
+function ItemFormFields({
+  formRef,
+  value,
   item,
   files,
   collections,
   canPublish,
   accept,
   maxBytes,
+  saved,
+  serverError,
+  setServerError,
+  isPending,
+  startTransition,
 }: {
+  formRef: React.RefObject<HTMLFormElement | null>;
+  value: (name: string, fallback: string | null | undefined) => string | null | undefined;
   item: ItemFormData;
   files: ExistingFile[];
   collections: Array<{ id: string; title: string; groupName: string | null }>;
   canPublish: boolean;
   accept: string;
   maxBytes: number;
+  saved: ReturnType<typeof useFormDraft>['restored'];
+  serverError: string | null;
+  setServerError: (err: string | null) => void;
+  isPending: boolean;
+  startTransition: (callback: () => Promise<void>) => void;
 }) {
-  const formRef = useRef<HTMLFormElement>(null);
-  const [serverError, setServerError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
-  const [isCustomSlug, setIsCustomSlug] = useState(
-    Boolean(item.slug && item.slug !== slugify(item.title ?? ''))
-  );
+  const initialTitle = value('title', item.title) ?? '';
+  const initialSlug = value('slug', item.slug) ?? '';
   const isNew = !item.id;
+
+  const [isCustomSlug, setIsCustomSlug] = useState(
+    Boolean(initialSlug && initialSlug !== slugify(initialTitle))
+  );
 
   const {
     register,
@@ -81,24 +101,24 @@ export function ItemForm({
     mode: 'onTouched',
     defaultValues: {
       id: item.id,
-      title: item.title ?? '',
-      slug: item.slug ?? '',
-      description: item.description ?? '',
-      type: (item.type as ItemFormValues['type']) ?? 'DOCUMENTO',
-      status: (item.status as ItemFormValues['status']) ?? 'RASCUNHO',
-      embedUrl: item.embedUrl ?? '',
-      locationState: item.locationState ?? '',
-      locationCity: item.locationCity ?? '',
-      people: item.people ?? '',
-      event: item.event ?? '',
-      rights: item.rights ?? '',
-      collectionIds: item.collectionIds ?? [],
-      datePrecision: (item.date.precision as ItemFormValues['datePrecision']) ?? '',
-      dateDay: item.date.day ?? '',
-      dateMonth: item.date.month ?? '',
-      dateYear: item.date.year ?? '',
-      dateYearStart: item.date.year ?? '',
-      dateYearEnd: item.date.yearEnd ?? '',
+      title: initialTitle,
+      slug: initialSlug,
+      description: value('description', item.description) ?? '',
+      type: (value('type', item.type ?? 'DOCUMENTO') as ItemFormValues['type']) ?? 'DOCUMENTO',
+      status: (value('status', item.status ?? 'RASCUNHO') as ItemFormValues['status']) ?? 'RASCUNHO',
+      embedUrl: value('embedUrl', item.embedUrl) ?? '',
+      locationState: value('locationState', item.locationState) ?? '',
+      locationCity: value('locationCity', item.locationCity) ?? '',
+      people: value('people', item.people) ?? '',
+      event: value('event', item.event) ?? '',
+      rights: value('rights', item.rights) ?? '',
+      collectionIds: draftValues(saved, 'collectionIds', item.collectionIds ?? []),
+      datePrecision: (value('datePrecision', item.date?.precision) as ItemFormValues['datePrecision']) ?? '',
+      dateDay: value('dateDay', item.date?.day) ?? '',
+      dateMonth: value('dateMonth', item.date?.month) ?? '',
+      dateYear: value('dateYear', item.date?.year) ?? '',
+      dateYearStart: value('dateYearStart', item.date?.year) ?? '',
+      dateYearEnd: value('dateYearEnd', item.date?.yearEnd) ?? '',
     },
   });
 
@@ -121,6 +141,15 @@ export function ItemForm({
           toast.success(isNew ? 'Item criado com sucesso!' : 'Alterações salvas com sucesso!');
         }
       } catch (err: unknown) {
+        if (
+          err &&
+          typeof err === 'object' &&
+          'digest' in err &&
+          typeof (err as { digest: string }).digest === 'string' &&
+          (err as { digest: string }).digest.startsWith('NEXT_REDIRECT')
+        ) {
+          throw err;
+        }
         const msg = err instanceof Error ? err.message : 'Ocorreu um erro ao salvar o item.';
         setServerError(msg);
         toast.error(msg);
@@ -134,229 +163,290 @@ export function ItemForm({
     toast.error(firstErrorMessage);
   };
 
+  const dateValue: DateFieldValue = {
+    precision: (value('datePrecision', item.date?.precision) as any) ?? null,
+    day: value('dateDay', item.date?.day) ?? null,
+    month: value('dateMonth', item.date?.month) ?? null,
+    year: value('dateYear', item.date?.year) ?? null,
+    yearEnd: value('dateYearEnd', item.date?.yearEnd) ?? null,
+  };
+
+  return (
+    <form
+      ref={formRef}
+      noValidate
+      onSubmit={handleSubmit(onSubmit, onError)}
+      className="pb-8"
+    >
+      {item.id && <input type="hidden" name="id" value={item.id} />}
+
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
+        <div className="flex flex-col gap-8">
+          <Card
+            title="Arquivos"
+            hint="Defina a imagem de capa e ajuste a área de foco visual clicando em 'Área de foco'. Arraste para reordenar os arquivos."
+          >
+            <MediaList
+              items={files}
+              orderName="ordemArquivos"
+              captionPrefix="legenda:"
+              removeName="removerArquivo"
+              coverName="capaArquivo"
+              captionPlaceholder="Legenda (opcional) — ex.: verso da folha 3"
+            />
+            <FileDrop
+              name="arquivos"
+              accept={accept}
+              maxBytes={maxBytes}
+              captionName="captions"
+              hasExistingFiles={files.length > 0}
+            />
+
+            <Field
+              label="Ou link de vídeo"
+              {...register('embedUrl')}
+              error={errors.embedUrl?.message}
+              placeholder="https://www.youtube.com/watch?v=…"
+              help="Link de vídeo externo do YouTube ou Vimeo."
+            />
+          </Card>
+
+          <Card title="Identificação">
+            <Field
+              label="Título"
+              required
+              {...titleProps}
+              onChange={(e) => {
+                titleProps.onChange(e);
+                const val = e.target.value;
+                if (!isCustomSlug) {
+                  setValue('slug', slugify(val), { shouldValidate: true });
+                }
+              }}
+              error={errors.title?.message}
+              placeholder="Título do documento, fotografia, registro ou obra"
+            />
+            <SlugField
+              value={slugValue}
+              onChange={(e) => setValue('slug', e.target.value, { shouldValidate: true })}
+              isManual={isCustomSlug}
+              onManualChange={(manual) => {
+                setIsCustomSlug(manual);
+                if (!manual) {
+                  setValue('slug', slugify(getValues('title')), { shouldValidate: true });
+                }
+              }}
+              error={errors.slug?.message}
+              placeholder="Gerado automaticamente a partir do título"
+              manualPlaceholder="ex.: documento-oficial-1970"
+              help="Identificador único na URL pública do item."
+            />
+            <TextArea
+              label="Descrição"
+              rows={6}
+              placeholder="Resumo do conteúdo, contexto histórico, pessoas presentes e detalhes relevantes..."
+              {...register('description')}
+              error={errors.description?.message}
+              help="Descrição informativa exibida nos resultados de busca, cartões e página detalhada."
+            />
+          </Card>
+
+          <Card
+            title="Contexto"
+            hint="Quem, onde e em que ocasião. É o que permite navegar o acervo por pessoa, lugar ou evento."
+          >
+            <div className="grid gap-4 sm:grid-cols-2">
+              <StatePicker selected={value('locationState', item.locationState) ?? null} />
+              <Field
+                label="Cidade"
+                {...register('locationCity')}
+                error={errors.locationCity?.message}
+                placeholder="ex.: Brasília, São Paulo, Rio de Janeiro"
+                help="Cidade onde o registro ou documento foi produzido."
+              />
+            </div>
+
+            <Field
+              label="Pessoas relacionadas"
+              {...register('people')}
+              error={errors.people?.message}
+              placeholder="ex.: Maria Silva, Carlos Santos, Ana Souza"
+              help="Separe os nomes por vírgula para indexação no acervo."
+            />
+
+            <Field
+              label="Evento relacionado"
+              {...register('event')}
+              error={errors.event?.message}
+              placeholder="ex.: 1º Congresso Nacional, Reunião Plenária, Posse Solene"
+              help="Evento, solenidade ou ocasião associada ao registro."
+            />
+          </Card>
+        </div>
+
+        <div className="flex flex-col gap-8">
+          <Card title="Publicação">
+            <Controller
+              name="status"
+              control={control}
+              render={({ field }) => (
+                <Select
+                  label="Situação"
+                  name={field.name}
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  error={errors.status?.message}
+                  options={[
+                    { value: 'RASCUNHO', label: 'Rascunho' },
+                    { value: 'EM_REVISAO', label: 'Em revisão' },
+                    ...(canPublish
+                      ? [
+                          { value: 'APROVADO', label: 'Aprovado' },
+                          { value: 'PUBLICADO', label: 'Publicado' },
+                          { value: 'ARQUIVADO', label: 'Arquivado' },
+                        ]
+                      : []),
+                  ]}
+                  help={
+                    canPublish
+                      ? 'Só itens publicados aparecem no acervo público.'
+                      : 'Seu papel permite catalogar e enviar para revisão. A publicação é da curadoria.'
+                  }
+                />
+              )}
+            />
+
+            <Controller
+              name="type"
+              control={control}
+              render={({ field }) => (
+                <Select
+                  label="Tipo de mídia"
+                  name={field.name}
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  error={errors.type?.message}
+                  options={MEDIA_OPTIONS}
+                  help="Ao enviar um arquivo, o tipo passa a ser o dele — evita um PDF catalogado como imagem."
+                />
+              )}
+            />
+          </Card>
+
+          <Card title="Coleções">
+            <CollectionPicker
+              collections={collections}
+              selected={draftValues(saved, 'collectionIds', item.collectionIds ?? [])}
+            />
+          </Card>
+
+          <Card title="Datação">
+            <DateField
+              value={dateValue}
+              errors={{
+                datePrecision: errors.datePrecision?.message,
+                dateDay: errors.dateDay?.message,
+                dateMonth: errors.dateMonth?.message,
+                dateYear: errors.dateYear?.message,
+                dateYearStart: errors.dateYearStart?.message,
+                dateYearEnd: errors.dateYearEnd?.message,
+              }}
+            />
+          </Card>
+
+          <Card title="Direitos">
+            <TextArea
+              label="Direitos autorais"
+              rows={3}
+              placeholder="ex.: Acervo institucional, Domínio público, Direitos reservados"
+              {...register('rights')}
+              error={errors.rights?.message}
+              help="Titularidade, licença, créditos ou condições de uso."
+            />
+          </Card>
+        </div>
+      </div>
+
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line-subtle bg-raised/95 backdrop-blur-xl">
+        <div className="container-memo flex flex-wrap items-center gap-4 py-3">
+          <FormError message={serverError ?? undefined} />
+          <div className="ml-auto flex items-center gap-3">
+            <Link
+              href="/admin/itens"
+              className="rounded-pill border border-line px-5 py-2.5 text-sm font-semibold text-ink-2 hover:bg-surface-2-hover transition-colors"
+            >
+              Cancelar
+            </Link>
+            <SubmitButton loading={isPending || isSubmitting}>
+              {isNew ? 'Criar item' : 'Salvar alterações'}
+            </SubmitButton>
+          </div>
+        </div>
+      </div>
+    </form>
+  );
+}
+
+export function ItemForm({
+  item,
+  files,
+  collections,
+  canPublish,
+  accept,
+  maxBytes,
+}: {
+  item: ItemFormData;
+  files: ExistingFile[];
+  collections: Array<{ id: string; title: string; groupName: string | null }>;
+  canPublish: boolean;
+  accept: string;
+  maxBytes: number;
+}) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  const draft = useFormDraft({
+    key: `item:${item.id ?? 'novo'}`,
+    formRef,
+    actionState: { error: serverError ?? undefined },
+  });
+
+  const saved = draft.restored;
+  const value = (name: string, fallback: string | null | undefined) =>
+    draftValue(saved, name, fallback);
+
   return (
     <>
-      <form
-        ref={formRef}
-        noValidate
-        onSubmit={handleSubmit(onSubmit, onError)}
-        className="pb-8"
-      >
-        {item.id && <input type="hidden" name="id" value={item.id} />}
+      <div className="mb-6">
+        <DraftBanner
+          savedAt={draft.offered?.savedAt ?? null}
+          onRestore={() => {
+            draft.restore();
+            toast.info('Rascunho recuperado com sucesso!');
+          }}
+          onDiscard={draft.discard}
+        />
+      </div>
 
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
-          <div className="flex flex-col gap-8">
-            {/*
-              O arquivo vem primeiro: catalogar começa por ter a digitalização
-              em mãos. Pedir dez campos de texto antes de deixar anexar o
-              documento inverte a ordem real do trabalho.
-            */}
-            <Card
-              title="Arquivos"
-              hint="Defina a imagem de capa e ajuste a área de foco visual clicando em 'Área de foco'. Arraste para reordenar os arquivos."
-            >
-              <MediaList
-                items={files}
-                orderName="ordemArquivos"
-                captionPrefix="legenda:"
-                removeName="removerArquivo"
-                coverName="capaArquivo"
-                captionPlaceholder="Legenda (opcional) — ex.: verso da folha 3"
-              />
-              <FileDrop
-                name="arquivos"
-                accept={accept}
-                maxBytes={maxBytes}
-                captionName="captions"
-                hasExistingFiles={files.length > 0}
-              />
+      <Fragment key={draft.version}>
+        <ItemFormFields
+          formRef={formRef}
+          value={value}
+          item={item}
+          files={files}
+          collections={collections}
+          canPublish={canPublish}
+          accept={accept}
+          maxBytes={maxBytes}
+          saved={saved}
+          serverError={serverError}
+          setServerError={setServerError}
+          isPending={isPending}
+          startTransition={startTransition}
+        />
+      </Fragment>
 
-              <Field
-                label="Ou link de vídeo"
-                {...register('embedUrl')}
-                error={errors.embedUrl?.message}
-                placeholder="https://www.youtube.com/watch?v=…"
-                help="Link de vídeo externo do YouTube ou Vimeo."
-              />
-            </Card>
-
-            <Card title="Identificação">
-              <Field
-                label="Título"
-                required
-                {...titleProps}
-                onChange={(e) => {
-                  titleProps.onChange(e);
-                  const val = e.target.value;
-                  if (!isCustomSlug) {
-                    setValue('slug', slugify(val), { shouldValidate: true });
-                  }
-                }}
-                error={errors.title?.message}
-                placeholder="Título do documento, fotografia, registro ou obra"
-              />
-              <SlugField
-                value={slugValue}
-                onChange={(e) => setValue('slug', e.target.value, { shouldValidate: true })}
-                isManual={isCustomSlug}
-                onManualChange={(manual) => {
-                  setIsCustomSlug(manual);
-                  if (!manual) {
-                    setValue('slug', slugify(getValues('title')), { shouldValidate: true });
-                  }
-                }}
-                error={errors.slug?.message}
-                placeholder="Gerado automaticamente a partir do título"
-                manualPlaceholder="ex.: documento-oficial-1970"
-                help="Identificador único na URL pública do item."
-              />
-              <TextArea
-                label="Descrição"
-                rows={6}
-                placeholder="Resumo do conteúdo, contexto histórico, pessoas presentes e detalhes relevantes..."
-                {...register('description')}
-                error={errors.description?.message}
-                help="Descrição informativa exibida nos resultados de busca, cartões e página detalhada."
-              />
-            </Card>
-
-            <Card
-              title="Contexto"
-              hint="Quem, onde e em que ocasião. É o que permite navegar o acervo por pessoa, lugar ou evento."
-            >
-              <div className="grid gap-4 sm:grid-cols-2">
-                <StatePicker selected={item.locationState ?? null} />
-                <Field
-                  label="Cidade"
-                  {...register('locationCity')}
-                  error={errors.locationCity?.message}
-                  placeholder="ex.: Brasília, São Paulo, Rio de Janeiro"
-                  help="Cidade onde o registro ou documento foi produzido."
-                />
-              </div>
-
-              <Field
-                label="Pessoas relacionadas"
-                {...register('people')}
-                error={errors.people?.message}
-                placeholder="ex.: Maria Silva, Carlos Santos, Ana Souza"
-                help="Separe os nomes por vírgula para indexação no acervo."
-              />
-
-              <Field
-                label="Evento relacionado"
-                {...register('event')}
-                error={errors.event?.message}
-                placeholder="ex.: 1º Congresso Nacional, Reunião Plenária, Posse Solene"
-                help="Evento, solenidade ou ocasião associada ao registro."
-              />
-            </Card>
-          </div>
-
-          <div className="flex flex-col gap-8">
-            <Card title="Publicação">
-              <Controller
-                name="status"
-                control={control}
-                render={({ field }) => (
-                  <Select
-                    label="Situação"
-                    name={field.name}
-                    value={field.value}
-                    onValueChange={field.onChange}
-                    error={errors.status?.message}
-                    options={[
-                      { value: 'RASCUNHO', label: 'Rascunho' },
-                      { value: 'EM_REVISAO', label: 'Em revisão' },
-                      ...(canPublish
-                        ? [
-                            { value: 'APROVADO', label: 'Aprovado' },
-                            { value: 'PUBLICADO', label: 'Publicado' },
-                            { value: 'ARQUIVADO', label: 'Arquivado' },
-                          ]
-                        : []),
-                    ]}
-                    help={
-                      canPublish
-                        ? 'Só itens publicados aparecem no acervo público.'
-                        : 'Seu papel permite catalogar e enviar para revisão. A publicação é da curadoria.'
-                    }
-                  />
-                )}
-              />
-
-              <Controller
-                name="type"
-                control={control}
-                render={({ field }) => (
-                  <Select
-                    label="Tipo de mídia"
-                    name={field.name}
-                    value={field.value}
-                    onValueChange={field.onChange}
-                    error={errors.type?.message}
-                    options={MEDIA_OPTIONS}
-                    help="Ao enviar um arquivo, o tipo passa a ser o dele — evita um PDF catalogado como imagem."
-                  />
-                )}
-              />
-            </Card>
-
-            <Card title="Coleções">
-              <CollectionPicker collections={collections} selected={item.collectionIds} />
-            </Card>
-
-            <Card title="Datação">
-              <DateField
-                value={item.date}
-                errors={{
-                  datePrecision: errors.datePrecision?.message,
-                  dateDay: errors.dateDay?.message,
-                  dateMonth: errors.dateMonth?.message,
-                  dateYear: errors.dateYear?.message,
-                  dateYearStart: errors.dateYearStart?.message,
-                  dateYearEnd: errors.dateYearEnd?.message,
-                }}
-              />
-            </Card>
-
-            <Card title="Direitos">
-              <TextArea
-                label="Direitos autorais"
-                rows={3}
-                placeholder="ex.: Acervo institucional, Domínio público, Direitos reservados"
-                {...register('rights')}
-                error={errors.rights?.message}
-                help="Titularidade, licença, créditos ou condições de uso."
-              />
-            </Card>
-          </div>
-        </div>
-
-        {/*
-          Barra fixa: o formulário é longo e um botão só no fim obriga a rolar a
-          página inteira para salvar uma correção feita no topo.
-        */}
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line-subtle bg-raised/95 backdrop-blur-xl">
-          <div className="container-memo flex flex-wrap items-center gap-4 py-3">
-            <FormError message={serverError ?? undefined} />
-            <div className="ml-auto flex items-center gap-3">
-              <Link
-                href="/admin/itens"
-                className="rounded-pill border border-line px-5 py-2.5 text-sm font-semibold text-ink-2 hover:bg-surface-2-hover transition-colors"
-              >
-                Cancelar
-              </Link>
-              <SubmitButton loading={isPending || isSubmitting}>
-                {isNew ? 'Criar item' : 'Salvar alterações'}
-              </SubmitButton>
-            </div>
-          </div>
-        </div>
-      </form>
-
-      {/* Irmão do formulário, não filho: <form> aninhado é HTML inválido e o
-          navegador descarta o interno silenciosamente. */}
       {item.id && <DangerZone id={item.id} />}
     </>
   );

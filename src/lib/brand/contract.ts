@@ -248,7 +248,7 @@ export type HomeSectionBody =
       imageScale?: number;
       container?: BannerContainer;
     }
-  | { type: 'intro'; title?: string; body: string }
+  | { type: 'intro'; title?: string; body: string; showBorder?: boolean }
   | { type: 'search'; placeholder?: string }
   | {
       type: 'navigation-bar';

@@ -146,6 +146,20 @@ describe('Intro', () => {
     );
     expect(container.querySelector('.text-center')).toBeTruthy();
   });
+
+  it('exibe borda de cartão por padrão ou quando showBorder for true', () => {
+    const { container } = render(
+      <Intro section={secao({ showBorder: true })} ctx={{ first: true, repo: {} as never }} />,
+    );
+    expect(container.querySelector('.rounded-card.border')).toBeInTheDocument();
+  });
+
+  it('não aplica classe de borda quando showBorder for false', () => {
+    const { container } = render(
+      <Intro section={secao({ showBorder: false })} ctx={{ first: true, repo: {} as never }} />,
+    );
+    expect(container.querySelector('.border-line')).toBeNull();
+  });
 });
 
 describe('RichText', () => {

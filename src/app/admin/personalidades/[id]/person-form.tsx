@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useTransition } from 'react';
+import { Fragment, useState, useRef, useTransition } from 'react';
 import Link from 'next/link';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -21,6 +21,12 @@ import {
 import { CoverField } from '@/components/admin/cover-field';
 import { FileDrop } from '@/components/admin/file-drop';
 import { MediaList } from '@/components/admin/media-list';
+import { DraftBanner } from '@/components/admin/draft-banner';
+import {
+  draftChecked,
+  draftValue,
+  useFormDraft,
+} from '@/lib/admin/use-form-draft';
 
 export interface PersonFormData {
   id?: string;
@@ -46,24 +52,38 @@ export interface PersonFormData {
   }>;
 }
 
-export function PersonForm({
+function PersonFormFields({
+  formRef,
+  value,
   person,
   canPublish,
   accept,
   maxBytes,
+  saved,
+  serverError,
+  setServerError,
+  isPending,
+  startTransition,
 }: {
+  formRef: React.RefObject<HTMLFormElement | null>;
+  value: (name: string, fallback: string | null | undefined) => string | null | undefined;
   person: PersonFormData;
   canPublish: boolean;
   accept: string;
   maxBytes: number;
+  saved: ReturnType<typeof useFormDraft>['restored'];
+  serverError: string | null;
+  setServerError: (err: string | null) => void;
+  isPending: boolean;
+  startTransition: (callback: () => Promise<void>) => void;
 }) {
-  const formRef = useRef<HTMLFormElement>(null);
-  const [serverError, setServerError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
-  const [isCustomSlug, setIsCustomSlug] = useState(
-    Boolean(person.slug && person.slug !== slugify(person.name ?? ''))
-  );
+  const initialName = value('name', person.name) ?? '';
+  const initialSlug = value('slug', person.slug) ?? '';
   const isNew = !person.id;
+
+  const [isCustomSlug, setIsCustomSlug] = useState(
+    Boolean(initialSlug && initialSlug !== slugify(initialName))
+  );
 
   const {
     register,
@@ -78,15 +98,15 @@ export function PersonForm({
     mode: 'onTouched',
     defaultValues: {
       id: person.id,
-      name: person.name ?? '',
-      slug: person.slug ?? '',
-      role: person.role ?? '',
-      biography: person.biography ?? '',
-      status: (person.status as PersonFormValues['status']) ?? 'RASCUNHO',
-      birthDate: person.birthDate ?? '',
-      deathDate: person.deathDate ?? '',
-      featured: person.featured ?? false,
-      showCollections: person.showCollections ?? true,
+      name: initialName,
+      slug: initialSlug,
+      role: value('role', person.role) ?? '',
+      biography: value('biography', person.biography) ?? '',
+      status: (value('status', person.status ?? 'RASCUNHO') as PersonFormValues['status']) ?? 'RASCUNHO',
+      birthDate: value('birthDate', person.birthDate) ?? '',
+      deathDate: value('deathDate', person.deathDate) ?? '',
+      featured: draftChecked(saved, 'featured', person.featured),
+      showCollections: draftChecked(saved, 'showCollections', person.showCollections ?? true),
     },
   });
 
@@ -219,6 +239,7 @@ export function PersonForm({
           <CoverField
             name="capa"
             currentUrl={person.coverUrl ?? null}
+            initialFile={saved?.files.capa}
             accept={accept}
             maxBytes={maxBytes}
           />
@@ -264,13 +285,13 @@ export function PersonForm({
           <Checkbox
             label="Exibir em destaque"
             name="featured"
-            defaultChecked={person.featured}
+            defaultChecked={draftChecked(saved, 'featured', person.featured)}
             help="Aparecer na vitrine de personalidades do acervo."
           />
           <Checkbox
             label="Aparecer Coleções Vinculadas?"
             name="showCollections"
-            defaultChecked={person.showCollections ?? true}
+            defaultChecked={draftChecked(saved, 'showCollections', person.showCollections ?? true)}
             help="Exibir ou ocultar a seção de coleções no perfil público desta personalidade."
           />
         </Fieldset>
@@ -290,5 +311,63 @@ export function PersonForm({
         </div>
       </div>
     </form>
+  );
+}
+
+export function PersonForm({
+  person,
+  canPublish,
+  accept,
+  maxBytes,
+}: {
+  person: PersonFormData;
+  canPublish: boolean;
+  accept: string;
+  maxBytes: number;
+}) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  const draft = useFormDraft({
+    key: `personalidade:${person.id ?? 'nova'}`,
+    formRef,
+    fileFields: ['capa'],
+    actionState: { error: serverError ?? undefined },
+  });
+
+  const saved = draft.restored;
+  const value = (name: string, fallback: string | null | undefined) =>
+    draftValue(saved, name, fallback);
+
+  return (
+    <>
+      <div className="mb-6">
+        <DraftBanner
+          savedAt={draft.offered?.savedAt ?? null}
+          onRestore={() => {
+            draft.restore();
+            toast.info('Rascunho recuperado com sucesso!');
+          }}
+          onDiscard={draft.discard}
+        />
+      </div>
+
+      <Fragment key={draft.version}>
+        <PersonFormFields
+          formRef={formRef}
+          value={value}
+          person={person}
+          canPublish={canPublish}
+          accept={accept}
+          maxBytes={maxBytes}
+          saved={saved}
+          serverError={serverError}
+          setServerError={setServerError}
+          isPending={isPending}
+          startTransition={startTransition}
+        />
+      </Fragment>
+    </>
   );
 }
