@@ -94,37 +94,28 @@ export function CardGridPreview({
         }))
       : mockCards.slice(0, Math.max(count, 4));
 
-  const [startIndex, setStartIndex] = useState(0);
-  const [shiftPx, setShiftPx] = useState(0);
-  const [isSliding, setIsSliding] = useState(false);
-  const cardRef = useRef<HTMLDivElement>(null);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [containerWidth, setContainerWidth] = useState(0);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const update = () => setContainerWidth(el.clientWidth);
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const total = items.length;
   const numColumns = columns ?? 4;
+  const gap = 16;
+  const cardWidth = containerWidth > 0 ? (containerWidth - (numColumns - 1) * gap) / numColumns : 280;
+  const stride = cardWidth + gap;
 
-  const nextSlide = () => {
-    if (isSliding || total <= 1) return;
-    const cardWidth = cardRef.current ? cardRef.current.offsetWidth + 16 : 280;
-    setIsSliding(true);
-    setShiftPx(-cardWidth);
-    setTimeout(() => {
-      setStartIndex((prev) => (prev + 1) % total);
-      setShiftPx(0);
-      setIsSliding(false);
-    }, 280);
-  };
-
-  const prevSlide = () => {
-    if (isSliding || total <= 1) return;
-    const cardWidth = cardRef.current ? cardRef.current.offsetWidth + 16 : 280;
-    setIsSliding(true);
-    setShiftPx(cardWidth);
-    setTimeout(() => {
-      setStartIndex((prev) => (prev - 1 + total) % total);
-      setShiftPx(0);
-      setIsSliding(false);
-    }, 280);
-  };
+  const nextSlide = () => setCurrentIndex((prev) => prev + 1);
+  const prevSlide = () => setCurrentIndex((prev) => prev - 1);
 
   const cols =
     columns === 2
@@ -137,90 +128,91 @@ export function CardGridPreview({
             ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6'
             : 'sm:grid-cols-2 lg:grid-cols-4';
 
-  // Largura do item no carrossel proporcional às colunas da grade
-  const itemWidth =
-    columns === 2
-      ? 'w-[85%] sm:w-[calc(50%-0.5rem)]'
-      : columns === 3
-        ? 'w-[85%] sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.67rem)]'
-        : columns === 5
-          ? 'w-[85%] sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.67rem)] xl:w-[calc(20%-0.8rem)]'
-          : columns === 6
-            ? 'w-[85%] sm:w-[calc(50%-0.5rem)] md:w-[calc(33.333%-0.67rem)] lg:w-[calc(16.666%-0.83rem)]'
-            : 'w-[85%] sm:w-[calc(50%-0.5rem)] lg:w-[calc(25%-0.75rem)]';
-
   if (display === 'carousel') {
-    // Geramos um buffer circular de cards: 1 antes, os visíveis, e 2 adicionais para preencher a tela durante a transição
-    const bufferCount = Math.max(numColumns + 3, 6);
-    const visibleCards = Array.from({ length: bufferCount }, (_, k) => {
-      const idx = (startIndex - 1 + k + total * 100) % total;
-      return { item: items[idx], origIndex: idx, key: `card-${k}-${idx}` };
-    });
+    const startK = currentIndex - 2;
+    const endK = currentIndex + numColumns + 3;
+    const visibleCards: Array<{ k: number; item: (typeof items)[number]; origIndex: number; left: number }> = [];
+    for (let k = startK; k <= endK; k++) {
+      const origIndex = ((k % total) + total) % total;
+      visibleCards.push({
+        k,
+        item: items[origIndex],
+        origIndex,
+        left: k * stride,
+      });
+    }
 
     return (
-      <div className="group/preview-carousel relative overflow-hidden py-1">
+      <div
+        ref={containerRef}
+        className="group/preview-carousel relative overflow-hidden py-1"
+        style={{ minHeight: isCoverOnly ? '180px' : '330px' }}
+      >
         <div
-          className="flex gap-4"
+          className="relative w-full"
           style={{
-            transform: `translateX(calc(-1 * (var(--card-w, 25%) + 16px) + ${shiftPx}px))`,
-            transition: isSliding ? 'transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1)' : 'none',
+            transform: `translateX(-${currentIndex * stride}px)`,
+            transition: 'transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1)',
+            height: isCoverOnly ? '180px' : '330px',
           }}
         >
-          {visibleCards.map(({ item, origIndex, key }, index) => {
+          {visibleCards.map(({ k, item, origIndex, left }) => {
             const { cleanUrl, style: framingStyle } = parseMediaFraming(item.image);
-            if (isCoverOnly) {
-              return (
-                <div
-                  key={key}
-                  ref={index === 1 ? cardRef : undefined}
-                  className={`group flex shrink-0 items-center justify-center p-3 rounded-2xl aspect-[16/10] sm:aspect-[4/3] transition-all hover:scale-105 ${itemWidth}`}
-                >
-                  {item.image ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={cleanUrl || item.image} alt="" style={framingStyle} className="max-h-full max-w-full object-contain" />
-                  ) : (
-                    <div className="flex size-full items-center justify-center rounded-xl bg-surface-2 p-3 text-center text-xs font-bold text-ink-muted border border-dashed border-line">
-                      {item.title}
-                    </div>
-                  )}
-                </div>
-              );
-            }
             return (
               <div
-                key={key}
-                ref={index === 1 ? cardRef : undefined}
-                className={`group flex shrink-0 flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-xs transition-all hover:shadow-md hover:border-line-strong ${itemWidth}`}
+                key={k}
+                style={{
+                  position: 'absolute',
+                  left: `${left}px`,
+                  top: 0,
+                  width: `${cardWidth}px`,
+                  height: '100%',
+                }}
               >
-                <div className="relative aspect-[16/10] w-full bg-gradient-to-br from-surface-2 via-surface-2/80 to-surface-3 flex items-center justify-center overflow-hidden">
-                  {item.image ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={cleanUrl || item.image} alt="" style={framingStyle} className="size-full" />
-                  ) : (
-                    <>
-                      <div className="size-9 rounded-full bg-surface/80 backdrop-blur-xs flex items-center justify-center text-ink-muted border border-line-subtle shadow-2xs">
-                        <span className="text-xs font-bold">{origIndex + 1}</span>
+                {isCoverOnly ? (
+                  <div className="group flex size-full items-center justify-center p-3 rounded-2xl aspect-[16/10] sm:aspect-[4/3] transition-all hover:scale-105">
+                    {item.image ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={cleanUrl || item.image} alt="" style={framingStyle} className="max-h-full max-w-full object-contain" />
+                    ) : (
+                      <div className="flex size-full items-center justify-center rounded-xl bg-surface-2 p-3 text-center text-xs font-bold text-ink-muted border border-dashed border-line">
+                        {item.title}
                       </div>
-                      <span className="absolute bottom-2.5 left-3 rounded-md bg-surface/90 backdrop-blur-xs px-2 py-0.5 text-[10px] font-semibold text-ink-muted border border-line-subtle truncate max-w-[80%]">
-                        {item.tag}
-                      </span>
-                    </>
-                  )}
-                </div>
-                <div className="flex flex-1 flex-col justify-between p-4">
-                  <div>
-                    <h3 className="text-sm font-bold tracking-tight text-ink line-clamp-1">
-                      {item.title}
-                    </h3>
-                    <p className="mt-1 text-[11px] text-ink-muted line-clamp-2 leading-relaxed">
-                      {item.desc}
-                    </p>
+                    )}
                   </div>
-                  <div className="mt-3 flex items-center justify-between border-t border-line-subtle pt-2.5 text-[10px] font-medium text-ink-muted">
-                    <span>{item.items}</span>
-                    <span className="text-action font-semibold">Acessar →</span>
+                ) : (
+                  <div className="group flex size-full flex-col justify-between overflow-hidden rounded-2xl border border-line bg-surface shadow-xs transition-all hover:shadow-md hover:border-line-strong">
+                    <div className="relative aspect-[16/10] w-full bg-gradient-to-br from-surface-2 via-surface-2/80 to-surface-3 flex items-center justify-center overflow-hidden shrink-0">
+                      {item.image ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={cleanUrl || item.image} alt="" style={framingStyle} className="size-full" />
+                      ) : (
+                        <>
+                          <div className="size-9 rounded-full bg-surface/80 backdrop-blur-xs flex items-center justify-center text-ink-muted border border-line-subtle shadow-2xs">
+                            <span className="text-xs font-bold">{origIndex + 1}</span>
+                          </div>
+                          <span className="absolute bottom-2.5 left-3 rounded-md bg-surface/90 backdrop-blur-xs px-2 py-0.5 text-[10px] font-semibold text-ink-muted border border-line-subtle truncate max-w-[80%]">
+                            {item.tag}
+                          </span>
+                        </>
+                      )}
+                    </div>
+                    <div className="flex flex-1 flex-col justify-between p-4">
+                      <div>
+                        <h3 className="text-sm font-bold tracking-tight text-ink line-clamp-1">
+                          {item.title}
+                        </h3>
+                        <p className="mt-1 text-[11px] text-ink-muted line-clamp-2 leading-relaxed">
+                          {item.desc}
+                        </p>
+                      </div>
+                      <div className="mt-3 flex items-center justify-between border-t border-line-subtle pt-2.5 text-[10px] font-medium text-ink-muted">
+                        <span>{item.items}</span>
+                        <span className="text-action font-semibold">Acessar →</span>
+                      </div>
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
             );
           })}

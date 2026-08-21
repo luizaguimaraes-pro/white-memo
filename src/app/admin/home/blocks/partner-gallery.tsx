@@ -196,37 +196,28 @@ export const partnerGalleryBlock: BlockDefinition<'partner-gallery'> = {
     const isGrayscale = section.grayscale ?? false;
     const display = section.display ?? 'grid';
 
-    const [startIndex, setStartIndex] = useState(0);
-    const [shiftPx, setShiftPx] = useState(0);
-    const [isSliding, setIsSliding] = useState(false);
-    const cardRef = useRef<HTMLDivElement>(null);
+    const [currentIndex, setCurrentIndex] = useState(0);
+    const containerRef = useRef<HTMLDivElement>(null);
+    const [containerWidth, setContainerWidth] = useState(0);
+
+    useEffect(() => {
+      const el = containerRef.current;
+      if (!el) return;
+      const update = () => setContainerWidth(el.clientWidth);
+      update();
+      const ro = new ResizeObserver(update);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }, []);
 
     const total = logos.length;
     const numColumns = columns ?? 4;
+    const gap = 16;
+    const cardWidth = containerWidth > 0 ? (containerWidth - (numColumns - 1) * gap) / numColumns : 220;
+    const stride = cardWidth + gap;
 
-    const nextSlide = () => {
-      if (isSliding || total <= 1) return;
-      const cardWidth = cardRef.current ? cardRef.current.offsetWidth + 16 : 220;
-      setIsSliding(true);
-      setShiftPx(-cardWidth);
-      setTimeout(() => {
-        setStartIndex((prev) => (prev + 1) % total);
-        setShiftPx(0);
-        setIsSliding(false);
-      }, 280);
-    };
-
-    const prevSlide = () => {
-      if (isSliding || total <= 1) return;
-      const cardWidth = cardRef.current ? cardRef.current.offsetWidth + 16 : 220;
-      setIsSliding(true);
-      setShiftPx(cardWidth);
-      setTimeout(() => {
-        setStartIndex((prev) => (prev - 1 + total) % total);
-        setShiftPx(0);
-        setIsSliding(false);
-      }, 280);
-    };
+    const nextSlide = () => setCurrentIndex((prev) => prev + 1);
+    const prevSlide = () => setCurrentIndex((prev) => prev - 1);
 
     if (logos.length === 0) {
       return (
@@ -247,18 +238,7 @@ export const partnerGalleryBlock: BlockDefinition<'partner-gallery'> = {
               ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6'
               : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4';
 
-    const itemWidth =
-      columns === 2
-        ? 'w-[85%] sm:w-[calc(50%-0.5rem)]'
-        : columns === 3
-          ? 'w-[85%] sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.67rem)]'
-          : columns === 5
-            ? 'w-[85%] sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.67rem)] xl:w-[calc(20%-0.8rem)]'
-            : columns === 6
-              ? 'w-[85%] sm:w-[calc(50%-0.5rem)] md:w-[calc(33.333%-0.67rem)] lg:w-[calc(16.666%-0.83rem)]'
-              : 'w-[85%] sm:w-[calc(50%-0.5rem)] lg:w-[calc(25%-0.75rem)]';
-
-    const renderItem = (item: (typeof logos)[number], idx: number, isReference = false) => {
+    const renderItem = (item: (typeof logos)[number], idx: number) => {
       const { cleanUrl, style: framingStyle } = parseMediaFraming(item.image?.src);
       const containerClass = isClean
         ? 'flex aspect-[16/10] sm:aspect-[4/3] w-full items-center justify-center p-3 rounded-2xl transition-all duration-300 hover:scale-105'
@@ -269,7 +249,7 @@ export const partnerGalleryBlock: BlockDefinition<'partner-gallery'> = {
       }`;
 
       return (
-        <div key={idx} ref={isReference ? cardRef : undefined} className={`group ${containerClass}`}>
+        <div key={idx} className={`group size-full ${containerClass}`}>
           {item.image?.src ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -288,11 +268,18 @@ export const partnerGalleryBlock: BlockDefinition<'partner-gallery'> = {
     };
 
     if (display === 'carousel') {
-      const bufferCount = Math.max(numColumns + 3, 6);
-      const visibleLogos = Array.from({ length: bufferCount }, (_, k) => {
-        const idx = (startIndex - 1 + k + total * 100) % total;
-        return { item: logos[idx], origIndex: idx, key: `partner-${k}-${idx}` };
-      });
+      const startK = currentIndex - 2;
+      const endK = currentIndex + numColumns + 3;
+      const visibleLogos: Array<{ k: number; item: (typeof logos)[number]; origIndex: number; left: number }> = [];
+      for (let k = startK; k <= endK; k++) {
+        const origIndex = ((k % total) + total) % total;
+        visibleLogos.push({
+          k,
+          item: logos[origIndex],
+          origIndex,
+          left: k * stride,
+        });
+      }
 
       return (
         <PreviewBand>
@@ -302,17 +289,31 @@ export const partnerGalleryBlock: BlockDefinition<'partner-gallery'> = {
             align={section.align}
           />
 
-          <div className="group/preview-carousel relative overflow-hidden py-1">
+          <div
+            ref={containerRef}
+            className="group/preview-carousel relative overflow-hidden py-1"
+            style={{ minHeight: '140px' }}
+          >
             <div
-              className="flex gap-4"
+              className="relative w-full"
               style={{
-                transform: `translateX(calc(-1 * (var(--card-w, 25%) + 16px) + ${shiftPx}px))`,
-                transition: isSliding ? 'transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1)' : 'none',
+                transform: `translateX(-${currentIndex * stride}px)`,
+                transition: 'transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1)',
+                height: '140px',
               }}
             >
-              {visibleLogos.map(({ item, origIndex, key }, index) => (
-                <div key={key} className={`shrink-0 ${itemWidth}`}>
-                  {renderItem(item, origIndex, index === 1)}
+              {visibleLogos.map(({ k, item, origIndex, left }) => (
+                <div
+                  key={k}
+                  style={{
+                    position: 'absolute',
+                    left: `${left}px`,
+                    top: 0,
+                    width: `${cardWidth}px`,
+                    height: '100%',
+                  }}
+                >
+                  {renderItem(item, origIndex)}
                 </div>
               ))}
             </div>
