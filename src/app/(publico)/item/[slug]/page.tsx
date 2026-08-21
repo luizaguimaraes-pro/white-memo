@@ -57,13 +57,13 @@ export default async function ItemPage({ params }: Props) {
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div>
           {embed ? (
-            <div className="overflow-hidden rounded-card border border-line-subtle bg-inverse">
+            <div className="relative w-full overflow-hidden rounded-card border border-line-subtle bg-black shadow-sm aspect-video">
               <iframe
                 src={embed}
                 title={item.title}
-                allow="accelerometer; clipboard-write; encrypted-media; picture-in-picture; fullscreen"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
                 allowFullScreen
-                className="aspect-video w-full"
+                className="absolute inset-0 size-full border-0"
               />
             </div>
           ) : item.files.length > 0 ? (
