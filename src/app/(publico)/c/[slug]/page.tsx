@@ -7,6 +7,7 @@ import { getTenantSkin, getTenantVocabulary } from '@/lib/brand/tenant';
 import { getCollectionWithPaginatedItems } from '@/lib/queries';
 import { Breadcrumbs, EmptyState, Eyebrow, ItemCard, Pagination } from '@/components/acervo';
 import { formatItemDate } from '@/lib/acervo';
+import { parseMediaFraming } from '@/lib/media/framing';
 import { CollectionSearchInput } from './collection-search';
 
 const TYPES: Array<{ value: MediaType; label: string }> = [
@@ -124,36 +125,40 @@ export default async function CollectionPage({ params, searchParams }: Props) {
           </h2>
 
           <ul className="flex flex-wrap gap-3">
-            {collection.people.map(({ person }) => (
-              <li key={person.slug}>
-                <Link
-                  href={`/p/${person.slug}`}
-                  className="flex items-center gap-3 rounded-pill border border-line-subtle bg-raised py-1.5 pr-4 pl-1.5 transition-colors hover:border-line hover:bg-surface-2-hover"
-                >
-                  {person.coverUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={person.coverUrl}
-                      alt=""
-                      className="size-8 shrink-0 rounded-full object-cover"
-                    />
-                  ) : (
-                    <span
-                      aria-hidden="true"
-                      className="grid size-8 shrink-0 place-items-center rounded-full bg-sunken text-[11px] font-bold text-ink-muted"
-                    >
-                      {initials(person.name)}
-                    </span>
-                  )}
-                  <span className="min-w-0">
-                    <span className="block text-sm font-medium text-ink">{person.name}</span>
-                    {person.role && (
-                      <span className="block text-xs text-ink-muted">{person.role}</span>
+            {collection.people.map(({ person }) => {
+              const { cleanUrl, style: framingStyle } = parseMediaFraming(person.coverUrl);
+              return (
+                <li key={person.slug}>
+                  <Link
+                    href={`/p/${person.slug}`}
+                    className="flex items-center gap-3 rounded-pill border border-line-subtle bg-raised py-1.5 pr-4 pl-1.5 transition-colors hover:border-line hover:bg-surface-2-hover"
+                  >
+                    {person.coverUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={cleanUrl || person.coverUrl}
+                        alt=""
+                        style={framingStyle}
+                        className="size-8 shrink-0 rounded-full"
+                      />
+                    ) : (
+                      <span
+                        aria-hidden="true"
+                        className="grid size-8 shrink-0 place-items-center rounded-full bg-sunken text-[11px] font-bold text-ink-muted"
+                      >
+                        {initials(person.name)}
+                      </span>
                     )}
-                  </span>
-                </Link>
-              </li>
-            ))}
+                    <span className="min-w-0">
+                      <span className="block text-sm font-medium text-ink">{person.name}</span>
+                      {person.role && (
+                        <span className="block text-xs text-ink-muted">{person.role}</span>
+                      )}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}

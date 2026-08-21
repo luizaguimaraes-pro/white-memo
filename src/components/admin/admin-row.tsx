@@ -77,6 +77,8 @@ export function AdminRow({
 }
 
 /** Miniatura quadrada da linha. `round` serve ao retrato de personalidade. */
+import { parseMediaFraming } from '@/lib/media/framing';
+
 export function RowThumb({
   url,
   fallback,
@@ -86,6 +88,7 @@ export function RowThumb({
   fallback: React.ReactNode;
   round?: boolean;
 }) {
+  const { cleanUrl, style: framingStyle } = parseMediaFraming(url);
   return (
     <div
       className={`relative size-12 overflow-hidden bg-sunken ${round ? 'rounded-full' : 'rounded'}`}
@@ -93,9 +96,10 @@ export function RowThumb({
       {url ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={url}
+          src={cleanUrl || url}
           alt=""
-          className="size-full object-cover transition-transform duration-500 group-hover:scale-110"
+          style={framingStyle}
+          className="size-full transition-transform duration-500 group-hover:scale-110"
         />
       ) : (
         <div className="flex size-full items-center justify-center bg-surface-2 text-line-strong">

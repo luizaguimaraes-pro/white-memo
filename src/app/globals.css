@@ -505,49 +505,34 @@ html[data-high-contrast="true"] :focus-visible {
   text-decoration: none !important;
 }
 
-/* ─── Skip to Content Link ───────────────────────────────────────────────── */
-.a11y-skip-link {
-  position: fixed;
-  top: -100%;
-  left: 1rem;
-  z-index: 10000;
-  padding: 0.75rem 1.25rem;
-  background: var(--color-action, #E5171E);
-  color: var(--color-on-action, #fff);
-  font-weight: 700;
-  font-size: 0.9375rem;
-  border-radius: 0 0 0.5rem 0.5rem;
-  text-decoration: none;
-  transition: top 0.15s ease;
-  white-space: nowrap;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-}
-
-.a11y-skip-link:focus {
-  top: 0;
-  outline: 3px solid #fff;
-  outline-offset: 2px;
-}
-
 /* ─── Accessibility Trigger Button ──────────────────────────────────────── */
 .a11y-trigger {
   position: fixed;
-  bottom: 5.5rem;
+  bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
   right: 1.25rem;
   z-index: 9998;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 3.5rem;
-  height: 3.5rem;
+  width: 3.25rem;
+  height: 3.25rem;
   border-radius: 50%;
   background: var(--color-action, #E5171E);
-  border: 2.5px solid rgba(255, 255, 255, 0.25);
+  border: 2px solid rgba(255, 255, 255, 0.35);
   color: var(--color-on-action, #fff);
   cursor: pointer;
-  box-shadow: 0 4px 20px color-mix(in srgb, var(--color-action, #E5171E) 50%, transparent), 0 2px 8px rgba(0,0,0,0.35);
+  box-shadow: 0 4px 20px color-mix(in srgb, var(--color-action, #E5171E) 55%, transparent), 0 2px 8px rgba(0,0,0,0.35);
   transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
   zoom: calc(1 / var(--a11y-font-scale, 1));
+}
+
+@media (min-width: 768px) {
+  .a11y-trigger {
+    bottom: 2rem;
+    right: 2rem;
+    width: 3.5rem;
+    height: 3.5rem;
+  }
 }
 
 .a11y-trigger:hover {
@@ -576,11 +561,12 @@ html[data-high-contrast="true"] :focus-visible {
 
 .a11y-panel {
   position: fixed;
-  bottom: 5.5rem;
+  bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
   right: 1.25rem;
   z-index: var(--a11y-panel-z);
   width: 22rem;
-  max-height: 90dvh;
+  max-width: calc(100vw - 2.5rem);
+  max-height: 85dvh;
   overflow-y: auto;
   background: var(--a11y-panel-bg);
   border: 1px solid var(--a11y-panel-border);
@@ -591,6 +577,16 @@ html[data-high-contrast="true"] :focus-visible {
   outline: none;
   zoom: calc(1 / var(--a11y-font-scale, 1));
   transform-origin: bottom right;
+}
+
+@media (max-width: 480px) {
+  .a11y-panel {
+    right: 0.75rem;
+    left: 0.75rem;
+    width: auto;
+    max-width: calc(100vw - 1.5rem);
+    bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 @keyframes a11yPanelIn {

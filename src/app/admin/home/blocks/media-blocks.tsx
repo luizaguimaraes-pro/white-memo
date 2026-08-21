@@ -42,8 +42,10 @@ export const bannerBlock: BlockDefinition<"banner"> = {
                         imageUrl={section.image?.src}
                         focalPoint={section.focalPoint}
                         imageScale={section.imageScale}
+                        fitMode={section.fit ?? "cover"}
                         onChangeFocalPoint={(focalPoint) => onChange({ focalPoint })}
                         onChangeScale={(imageScale) => onChange({ imageScale })}
+                        onChangeFitMode={(fit) => onChange({ fit })}
                     />
                 </>
             )}

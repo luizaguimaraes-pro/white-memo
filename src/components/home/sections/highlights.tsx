@@ -42,17 +42,21 @@ export const Highlights: SectionComponent<'highlights'> = ({ section }) => {
   );
 };
 
+import { parseMediaFraming } from '@/lib/media/framing';
+
 function Tile({ card }: { card: HighlightCard }) {
+  const { cleanUrl, style: framingStyle } = parseMediaFraming(card.image?.src);
   return (
     <article className="group relative flex h-full flex-col overflow-hidden rounded-3xl bg-raised shadow-sm ring-1 ring-black/5 transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-lg hover:ring-black/10">
       {card.image?.src && (
         <div className="relative aspect-[4/3] overflow-hidden bg-sunken">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={card.image.src}
+            src={cleanUrl || card.image.src}
             alt=""
             loading="lazy"
-            className="size-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+            style={framingStyle}
+            className="size-full transition-transform duration-500 ease-out group-hover:scale-[1.04]"
           />
         </div>
       )}

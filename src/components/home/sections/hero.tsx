@@ -51,12 +51,12 @@ export const Hero: SectionComponent<'hero'> = async ({ section }) => {
 
   // Altura do container
   const paddingClass = isFullscreen
-    ? 'min-h-[60vh] md:min-h-[80vh] py-20 md:py-28 flex flex-col justify-center'
+    ? 'min-h-[50vh] sm:min-h-[60vh] md:min-h-[80vh] py-12 sm:py-20 md:py-28 flex flex-col justify-center'
     : isLarge
-    ? 'min-h-[600px] py-20 md:py-28'
+    ? 'min-h-[380px] sm:min-h-[600px] py-12 sm:py-20 md:py-28'
     : isCompact
-    ? 'min-h-[380px] py-12 md:py-16'
-    : 'min-h-[500px] py-16 md:py-24';
+    ? 'min-h-[260px] sm:min-h-[380px] py-8 sm:py-12 md:py-16'
+    : 'min-h-[320px] sm:min-h-[500px] py-10 sm:py-16 md:py-24';
 
   const badgeText = section.showBadge === false ? null : (section.badge?.trim() || null);
   const titleText = section.title?.trim() || null;
@@ -124,7 +124,7 @@ export const Hero: SectionComponent<'hero'> = async ({ section }) => {
         {/* 1. Badge Dinâmico Superior */}
         {badgeText && (
           <span
-            className={`mb-5 inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-xs font-semibold tracking-wide backdrop-blur transition-all ${
+            className={`mb-3 sm:mb-5 inline-flex items-center gap-2 rounded-full px-3 py-0.5 sm:px-3.5 sm:py-1 text-[11px] sm:text-xs font-semibold tracking-wide backdrop-blur transition-all ${
               hasImage
                 ? 'border border-white/20 bg-black/40 text-white/95 shadow-xs'
                 : 'border border-line bg-raised/85 text-ink-2 shadow-xs hover:border-focus hover:text-ink'
@@ -147,10 +147,10 @@ export const Hero: SectionComponent<'hero'> = async ({ section }) => {
               hasImage ? '!text-white' : ''
             } ${
               isFullscreen
-                ? 'text-4xl sm:text-6xl md:text-7xl lg:max-w-4xl'
+                ? 'text-2xl sm:text-5xl md:text-7xl lg:max-w-4xl'
                 : isCompact
-                ? 'text-3xl sm:text-4xl md:text-5xl max-w-3xl'
-                : 'text-4xl sm:text-5xl md:text-6xl lg:max-w-4xl'
+                ? 'text-2xl sm:text-3xl md:text-5xl max-w-3xl'
+                : 'text-2xl sm:text-4xl md:text-6xl lg:max-w-4xl'
             }`}
           >
             {titleText}
@@ -160,7 +160,7 @@ export const Hero: SectionComponent<'hero'> = async ({ section }) => {
         {/* 3. Subtítulo / Apresentação */}
         {subtitleText && (
           <p
-            className={`mt-5 text-base sm:text-lg leading-relaxed ${
+            className={`mt-3 sm:mt-5 text-sm sm:text-base md:text-lg leading-relaxed ${
               hasImage ? 'text-white/90' : 'text-ink-2'
             } ${isFullscreen ? 'max-w-3xl md:text-xl' : 'max-w-2xl'}`}
           >

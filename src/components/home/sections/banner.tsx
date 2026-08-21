@@ -27,7 +27,7 @@ export const Banner: SectionComponent<'banner'> = ({ section }) => {
       width={section.image.width}
       height={section.image.height}
       style={{ objectPosition, transform: imageTransform }}
-      className={`h-auto max-h-[420px] md:max-h-[480px] w-full ${fitClass} ${
+      className={`h-auto max-h-[260px] sm:max-h-[420px] md:max-h-[480px] w-full ${fitClass} ${
         isBoxed ? 'rounded-2xl shadow-raised' : ''
       }`}
     />

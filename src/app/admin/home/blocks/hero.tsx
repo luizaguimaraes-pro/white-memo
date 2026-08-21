@@ -208,8 +208,10 @@ export const heroBlock: BlockDefinition<'hero'> = {
               imageUrl={section.image?.src}
               focalPoint={section.focalPoint}
               imageScale={section.imageScale}
+              fitMode={section.imageFit ?? 'cover'}
               onChangeFocalPoint={(focalPoint) => onChange({ focalPoint })}
               onChangeScale={(imageScale) => onChange({ imageScale })}
+              onChangeFitMode={(imageFit) => onChange({ imageFit })}
             />
 
             <SelectField<HeroOverlay>

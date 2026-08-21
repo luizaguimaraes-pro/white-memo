@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from 'next';
+import Script from 'next/script';
 import { headers } from 'next/headers';
 import { getTenantConfig, getTenantTheme, getTenantSkin } from '@/lib/brand/tenant';
 import { Providers } from '@/components/providers';
-import { SkipToContent } from '@/components/accessibility/SkipToContent';
 import { AccessibilityWidget } from '@/components/accessibility/AccessibilityWidget';
 import { RouteChangeFocusManager } from '@/components/accessibility/RouteChangeFocusManager';
 import { StructuredData } from '@/components/seo/structured-data';
@@ -187,19 +187,16 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         )}
         {/* Metadados Estruturados Schema.org JSON-LD para indexadores e buscadores de IA */}
         <StructuredData config={config} />
+      </head>
+      <body className="flex min-h-screen flex-col" suppressHydrationWarning>
         {/* Anti-FOUC: reflete preferências de acessibilidade antes do primeiro paint */}
-        <script
+        <Script
           id="anti-fouc"
-          suppressHydrationWarning
+          strategy="beforeInteractive"
           dangerouslySetInnerHTML={{
             __html: `(function(){try{var m=document.cookie.split('; ').find(function(r){return r.startsWith('a11y_prefs=');});if(!m)return;var p=JSON.parse(decodeURIComponent(m.slice(11)));var r=document.documentElement;if(p.highContrast)r.setAttribute('data-high-contrast','true');if(p.reduceMotion)r.setAttribute('data-reduce-motion','true');if(p.enhancedFocus)r.setAttribute('data-enhanced-focus','true');if(p.dyslexiaFont)r.setAttribute('data-dyslexia-font','true');if(p.textSpacing)r.setAttribute('data-text-spacing','true');if(p.underlineLinks)r.setAttribute('data-underline-links','true');if(typeof p.fontScale==='number')r.style.setProperty('--a11y-font-scale',String(p.fontScale));}catch(e){}})();`,
           }}
         />
-      </head>
-      <body className="flex min-h-screen flex-col" suppressHydrationWarning>
-
-        {/* Skip link — deve ser o primeiro elemento focável da página */}
-        <SkipToContent />
 
         <Providers>
           {/* Anunciador de mudança de rota para leitores de tela */}

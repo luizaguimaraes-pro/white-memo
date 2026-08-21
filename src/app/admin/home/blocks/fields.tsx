@@ -444,18 +444,23 @@ export function FocalPointControl({
   imageUrl,
   focalPoint,
   imageScale,
+  fitMode,
   onChangeFocalPoint,
   onChangeScale,
+  onChangeFitMode,
 }: {
   imageUrl?: string;
   focalPoint?: { x: number; y: number };
   imageScale?: number;
+  fitMode?: 'cover' | 'contain';
   onChangeFocalPoint: (point: { x: number; y: number }) => void;
   onChangeScale?: (scale: number) => void;
+  onChangeFitMode?: (fitMode: 'cover' | 'contain') => void;
 }) {
   const [modalOpen, setModalOpen] = useState(false);
   const currentFocal = focalPoint ?? { x: 50, y: 50 };
   const currentScale = imageScale ?? 100;
+  const currentFitMode = fitMode ?? 'cover';
 
   return (
     <div className="space-y-3 rounded-lg border border-line bg-surface p-3.5 shadow-xs">
@@ -468,6 +473,7 @@ export function FocalPointControl({
           onClick={() => {
             onChangeFocalPoint({ x: 50, y: 50 });
             onChangeScale?.(100);
+            onChangeFitMode?.('cover');
           }}
           className="flex items-center gap-1 text-[11px] text-ink-muted hover:text-ink transition-colors cursor-pointer"
           title="Redefinir para o centro (50%, 50%)"
@@ -491,10 +497,14 @@ export function FocalPointControl({
           <MediaFramingModal
             isOpen={modalOpen}
             onClose={() => setModalOpen(false)}
-            onSave={(fp) => onChangeFocalPoint(fp)}
+            onSave={(fp, fit) => {
+              onChangeFocalPoint(fp);
+              onChangeFitMode?.(fit);
+            }}
             imageUrl={imageUrl}
             fileName="Imagem do Banner"
             initialFocalPoint={currentFocal}
+            initialFitMode={currentFitMode}
           />
         </>
       )}

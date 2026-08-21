@@ -37,6 +37,8 @@ export default async function PersonPage({ params }: Props) {
   ];
   const lifeLabel = lifespan[0] ? `${lifespan[0]} – ${lifespan[1] ?? ''}`.trim() : null;
 
+  const { cleanUrl: coverCleanUrl, style: coverFramingStyle } = parseMediaFraming(person.coverUrl);
+
   return (
     <div className="container-memo py-12">
       <Breadcrumbs
@@ -47,9 +49,10 @@ export default async function PersonPage({ params }: Props) {
         {person.coverUrl && (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={person.coverUrl}
+            src={coverCleanUrl || person.coverUrl}
             alt=""
-            className="size-40 shrink-0 rounded-card border border-line-subtle object-cover"
+            style={coverFramingStyle}
+            className="size-40 shrink-0 rounded-card border border-line-subtle"
           />
         )}
 
@@ -67,23 +70,27 @@ export default async function PersonPage({ params }: Props) {
         <section className="mb-12">
           <SectionHeading title="Álbum" />
           <div className="grid gap-gutter sm:grid-cols-3 lg:grid-cols-4">
-            {person.albumImages.map((image) => (
-              <figure key={image.id} className="flex flex-col gap-1.5">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={image.url}
-                  // Vazio quando há legenda: a `figcaption` já está associada
-                  // pela `figure`, e repetir faz o leitor de tela ler duas vezes.
-                  alt={image.caption ? '' : `Fotografia de ${person.name}`}
-                  className="aspect-square w-full rounded-card border border-line-subtle object-cover"
-                />
-                {image.caption && (
-                  <figcaption className="text-xs leading-snug text-ink-muted break-words">
-                    {image.caption}
-                  </figcaption>
-                )}
-              </figure>
-            ))}
+            {person.albumImages.map((image) => {
+              const { cleanUrl: imgCleanUrl, style: imgFramingStyle } = parseMediaFraming(image.url);
+              return (
+                <figure key={image.id} className="flex flex-col gap-1.5">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={imgCleanUrl || image.url}
+                    // Vazio quando há legenda: a `figcaption` já está associada
+                    // pela `figure`, e repetir faz o leitor de tela ler duas vezes.
+                    alt={image.caption ? '' : `Fotografia de ${person.name}`}
+                    style={imgFramingStyle}
+                    className="aspect-square w-full rounded-card border border-line-subtle"
+                  />
+                  {image.caption && (
+                    <figcaption className="text-xs leading-snug text-ink-muted break-words">
+                      {image.caption}
+                    </figcaption>
+                  )}
+                </figure>
+              );
+            })}
           </div>
         </section>
       )}

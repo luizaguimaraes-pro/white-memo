@@ -142,9 +142,9 @@ function BandHeader({
     <header className={sticky ? 'sticky top-0 z-40 shadow-xs' : 'relative z-40'}>
       <div className="bg-action text-on-action shadow-xs relative z-10">
         {/* Faixa principal: logo + auth */}
-        <div className="container-memo flex items-center gap-4 md:gap-6 py-3 min-h-[60px] md:min-h-[68px]">
-          <Link href="/" className="min-w-0 shrink-0" aria-label={`${config.institution.name} — início`}>
-            <Logo tone="on-action" className="!h-11 md:!h-13 lg:!h-15 !max-h-15 !max-w-[300px] md:!max-w-[380px]" />
+        <div className="container-memo flex items-center justify-between gap-2 sm:gap-4 md:gap-6 py-2.5 md:py-3 min-h-[52px] md:min-h-[68px]">
+          <Link href="/" className="min-w-0 shrink flex items-center" aria-label={`${config.institution.name} — início`}>
+            <Logo tone="on-action" className="!h-8 sm:!h-10 md:!h-13 lg:!h-15 !max-h-15 !max-w-[130px] sm:!max-w-[220px] md:!max-w-[380px]" />
           </Link>
           {/* Busca — visível no desktop inline */}
           <div className="ml-auto hidden w-full max-w-sm md:block">
@@ -152,14 +152,14 @@ function BandHeader({
               <SearchBar size="sm" placeholder="Pesquisar…" />
             </Suspense>
           </div>
-          <div className="ml-auto flex shrink-0 items-center gap-3 md:ml-0">
+          <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3 md:ml-0">
             {user ? (
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-1.5 sm:gap-3">
                 <span className="hidden text-sm font-semibold opacity-90 md:inline-block">{user.name}</span>
                 {CAN_EDIT.includes(user.role) && (
                   <Link
                     href="/admin"
-                    className="rounded-pill bg-white/15 px-3.5 py-1 text-sm font-semibold transition-colors hover:bg-white/25"
+                    className="rounded-pill bg-white/15 px-2.5 sm:px-3.5 py-1 text-xs sm:text-sm font-semibold transition-colors hover:bg-white/25"
                   >
                     Painel
                   </Link>
@@ -167,9 +167,9 @@ function BandHeader({
                 <form action={logout}>
                   <button
                     type="submit"
-                    className="flex items-center gap-1 rounded-pill bg-white/15 px-3.5 py-1 text-sm font-semibold transition-colors hover:bg-white/25"
+                    className="flex items-center gap-1 rounded-pill bg-white/15 px-2.5 sm:px-3.5 py-1 text-xs sm:text-sm font-semibold transition-colors hover:bg-white/25"
                   >
-                    <LogOut size={14} />
+                    <LogOut size={13} />
                     Sair
                   </button>
                 </form>
@@ -177,13 +177,13 @@ function BandHeader({
             ) : (
               <>
                 {config.features.publicRegistration && (
-                  <Link href="/cadastro" className="text-sm font-semibold underline-offset-4 hover:underline">
+                  <Link href="/cadastro" className="hidden sm:inline text-sm font-semibold underline-offset-4 hover:underline">
                     Criar conta
                   </Link>
                 )}
                 <Link
                   href="/entrar"
-                  className="rounded-pill bg-white px-4 py-1.5 text-sm font-semibold text-action transition-all hover:bg-white/90 shadow-2xs"
+                  className="rounded-pill bg-white px-3.5 sm:px-4 py-1 sm:py-1.5 text-xs sm:text-sm font-semibold text-action transition-all hover:bg-white/90 shadow-2xs"
                 >
                   Entrar
                 </Link>
@@ -193,7 +193,7 @@ function BandHeader({
         </div>
 
         {/* Busca mobile — segunda faixa, visível apenas em mobile */}
-        <div className="container-memo pb-3 md:hidden">
+        <div className="container-memo pb-2.5 md:hidden">
           <Suspense fallback={null}>
             <SearchBar size="sm" placeholder="Pesquisar…" />
           </Suspense>

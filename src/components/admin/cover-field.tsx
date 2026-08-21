@@ -64,6 +64,11 @@ export function CoverField({
   const [fitMode, setFitMode] = useState<'cover' | 'contain'>(initialFraming.fitMode);
   const [showFocalPicker, setShowFocalPicker] = useState(false);
 
+  useEffect(() => {
+    setFocalPoint(initialFraming.focalPoint);
+    setFitMode(initialFraming.fitMode);
+  }, [initialFraming]);
+
   const initialIsExternal = useMemo(() => {
     if (!currentUrl) return false;
     const clean = initialFraming.cleanUrl || currentUrl;
