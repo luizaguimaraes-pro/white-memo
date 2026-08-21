@@ -139,6 +139,9 @@ export function buildStorageKey(
         return `home/${sub}/webp/${base}.webp`;
       }
       if (variant === MediaVariant.THUMBNAIL) {
+        if (sub === 'patrocinadores') {
+          return `home/${sub}/webp/${base}.webp`;
+        }
         return `home/${sub}/thumbs/${base}.webp`;
       }
       return `home/${sub}/${cleanName}`;

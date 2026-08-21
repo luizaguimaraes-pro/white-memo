@@ -227,6 +227,7 @@ class MediaProcessingQueue {
 
     let thumbKey: string;
     let webpKey: string | undefined = undefined;
+    const isPatrocinadores = originalKey.startsWith('home/patrocinadores/');
 
     if (originalKey.includes('/originals/')) {
       thumbKey = originalKey.replace('/originals/', '/thumbs/').replace(/\.[^.]+$/, '.webp');
@@ -235,31 +236,33 @@ class MediaProcessingQueue {
       const parts = originalKey.split('/');
       const filename = parts.pop()!;
       const baseName = filename.replace(/\.[^.]+$/, '');
-      thumbKey = `${parts.join('/')}/thumbs/${baseName}.webp`;
+      thumbKey = isPatrocinadores ? `${parts.join('/')}/webp/${baseName}.webp` : `${parts.join('/')}/thumbs/${baseName}.webp`;
       webpKey = `${parts.join('/')}/webp/${baseName}.webp`;
     } else {
       const baseName = originalKey.replace(/\.[^.]+$/, '');
-      thumbKey = `${folderCategory}/thumbs/${baseName}.webp`;
+      thumbKey = isPatrocinadores ? `${folderCategory}/webp/${baseName}.webp` : `${folderCategory}/thumbs/${baseName}.webp`;
       webpKey = `${folderCategory}/webp/${baseName}.webp`;
     }
 
-    // Grava Thumbnail WebP no S3
-    await s3Client.send(
-      new PutObjectCommand({
-        Bucket: BUCKET_NAME,
-        Key: thumbKey,
-        Body: thumbBuffer,
-        ContentType: 'image/webp',
-        ContentLength: thumbBuffer.length,
-        Metadata: {
-          [S3MetadataKey.ORIGINAL_FILENAME]: encodeURIComponent(`thumb_${originalName}`),
-          [S3MetadataKey.FOLDER_CATEGORY]: folderCategory,
-          [S3MetadataKey.PARENT_MASTER_KEY]: originalKey,
-          [S3MetadataKey.VARIANT]: MediaVariant.THUMBNAIL,
-          [S3MetadataKey.UPLOADED_AT]: new Date().toISOString(),
-        },
-      })
-    );
+    // Grava Thumbnail WebP no S3 (exceto para patrocinadores onde a pasta webp/ já atende)
+    if (!isPatrocinadores) {
+      await s3Client.send(
+        new PutObjectCommand({
+          Bucket: BUCKET_NAME,
+          Key: thumbKey,
+          Body: thumbBuffer,
+          ContentType: 'image/webp',
+          ContentLength: thumbBuffer.length,
+          Metadata: {
+            [S3MetadataKey.ORIGINAL_FILENAME]: encodeURIComponent(`thumb_${originalName}`),
+            [S3MetadataKey.FOLDER_CATEGORY]: folderCategory,
+            [S3MetadataKey.PARENT_MASTER_KEY]: originalKey,
+            [S3MetadataKey.VARIANT]: MediaVariant.THUMBNAIL,
+            [S3MetadataKey.UPLOADED_AT]: new Date().toISOString(),
+          },
+        })
+      );
+    }
 
     // Grava Display WebP (1920px máx, 85% qualidade)
     if (webpKey) {
