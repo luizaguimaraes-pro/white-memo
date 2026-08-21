@@ -47,6 +47,7 @@ import {
   resetHomeSections,
   searchCollections,
   getCollectionsBySlugs,
+  getFeaturedCollectionsPreview,
   searchGroups,
   uploadHomeImageAction,
   importHomeImageByUrlAction,
@@ -187,7 +188,33 @@ describe('buscas do editor', () => {
     await getCollectionsBySlugs(['camp-1', 'camp-2']);
     expect(db.prisma.collection.findMany).toHaveBeenCalledWith({
       where: { slug: { in: ['camp-1', 'camp-2'] } },
-      select: { id: true, slug: true, title: true, coverUrl: true },
+      select: {
+        id: true,
+        slug: true,
+        title: true,
+        description: true,
+        coverUrl: true,
+        eyebrow: true,
+        _count: { select: { items: true } },
+      },
+    });
+  });
+
+  it('getFeaturedCollectionsPreview: busca coleções com fallback para destaques', async () => {
+    await getFeaturedCollectionsPreview(undefined, 6);
+    expect(db.prisma.collection.findMany).toHaveBeenCalledWith({
+      where: { status: 'PUBLICADO', kind: 'PADRAO' },
+      orderBy: [{ featured: 'desc' }, { position: 'asc' }, { publishedAt: 'desc' }],
+      take: 6,
+      select: {
+        id: true,
+        slug: true,
+        title: true,
+        description: true,
+        coverUrl: true,
+        eyebrow: true,
+        _count: { select: { items: true } },
+      },
     });
   });
 

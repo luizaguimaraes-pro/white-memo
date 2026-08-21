@@ -228,7 +228,50 @@ export async function getCollectionsBySlugs(slugs: string[]) {
   if (!slugs || slugs.length === 0) return [];
   return prisma.collection.findMany({
     where: { slug: { in: slugs } },
-    select: { id: true, slug: true, title: true, coverUrl: true },
+    select: {
+      id: true,
+      slug: true,
+      title: true,
+      description: true,
+      coverUrl: true,
+      eyebrow: true,
+      _count: { select: { items: true } },
+    },
+  });
+}
+
+export async function getFeaturedCollectionsPreview(slugs?: string[], limit: number = 6) {
+  await authorize();
+  if (slugs && slugs.length > 0) {
+    const collections = await prisma.collection.findMany({
+      where: { slug: { in: slugs } },
+      select: {
+        id: true,
+        slug: true,
+        title: true,
+        description: true,
+        coverUrl: true,
+        eyebrow: true,
+        _count: { select: { items: true } },
+      },
+    });
+    const map = new Map(collections.map((c) => [c.slug, c]));
+    return slugs.map((s) => map.get(s)).filter(Boolean) as typeof collections;
+  }
+
+  return prisma.collection.findMany({
+    where: { status: 'PUBLICADO', kind: 'PADRAO' },
+    orderBy: [{ featured: 'desc' }, { position: 'asc' }, { publishedAt: 'desc' }],
+    take: limit,
+    select: {
+      id: true,
+      slug: true,
+      title: true,
+      description: true,
+      coverUrl: true,
+      eyebrow: true,
+      _count: { select: { items: true } },
+    },
   });
 }
 

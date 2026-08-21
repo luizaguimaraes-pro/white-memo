@@ -123,11 +123,11 @@ export function CardGridPreview({
   const items =
     customCards && customCards.length > 0
       ? customCards.map((c, i) => ({
-          title: c.title || `Destaque ${i + 1}`,
-          desc: c.description || 'Destino e detalhes configurados no painel.',
+          title: c.title || `Item ${i + 1}`,
+          desc: c.description || 'Conteúdo catalogado e organizado nesta coleção.',
           image: c.image?.src,
-          tag: c.href || 'Link interno',
-          items: 'Destaque',
+          tag: c.eyebrow || c.href || 'Coleção',
+          items: c.itemsCount !== undefined ? `${c.itemsCount} ${c.itemsCount === 1 ? 'item' : 'itens'}` : 'Destaque',
         }))
       : mockCards.slice(0, Math.max(count, 4));
 

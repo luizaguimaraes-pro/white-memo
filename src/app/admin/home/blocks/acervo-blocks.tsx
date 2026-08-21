@@ -1,11 +1,80 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, Clock, LayoutGrid, List, Plus, Rows3, Sparkles, Trash2 } from 'lucide-react';
 import type { HighlightCard } from '@/lib/brand/contract';
 import type { BlockDefinition } from './types';
 import { AlignField, NumberField, RichField, SelectField, TextField, ImageUploadField } from './fields';
 import { CardGridPreview, PreviewBand, PreviewHeading, PreviewMissing } from './previews';
 import { CollectionsPicker, GroupPicker } from './pickers';
+import { getFeaturedCollectionsPreview } from '../actions';
+
+/**
+ * Componente que carrega a prévia real das coleções (fixadas ou em destaque).
+ */
+function FeaturedCollectionsPreview({
+  section,
+}: {
+  section: {
+    title?: string;
+    description?: string;
+    align?: 'left' | 'center';
+    limit?: number;
+    columns?: number;
+    display?: 'grid' | 'carousel';
+    cardStyle?: 'card' | 'cover-only';
+    slugs?: string[];
+  };
+}) {
+  const [cards, setCards] = useState<Array<{
+    title: string;
+    description?: string;
+    href?: string;
+    image?: { src: string; alt?: string };
+    itemsCount?: number;
+    eyebrow?: string;
+  }> | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    getFeaturedCollectionsPreview(section.slugs, section.limit ?? 6)
+      .then((cols) => {
+        if (!active) return;
+        setCards(
+          cols.map((c) => ({
+            title: c.title,
+            description: c.description ?? undefined,
+            href: `/c/${c.slug}`,
+            image: c.coverUrl ? { src: c.coverUrl, alt: c.title } : undefined,
+            itemsCount: c._count?.items ?? 0,
+            eyebrow: c.eyebrow ?? undefined,
+          })),
+        );
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
+  }, [section.slugs, section.limit]);
+
+  return (
+    <PreviewBand>
+      <PreviewHeading
+        title={section.title}
+        description={section.description}
+        align={section.align}
+      />
+      <CardGridPreview
+        count={section.limit ?? 4}
+        columns={section.columns}
+        display={section.display}
+        cardStyle={section.cardStyle}
+        customCards={cards ?? undefined}
+      />
+    </PreviewBand>
+  );
+}
 
 /**
  * Blocos alimentados pelo acervo.
@@ -88,21 +157,7 @@ export const featuredCollectionsBlock: BlockDefinition<'featured-collections'> =
     </>
   ),
 
-  Preview: ({ section }) => (
-    <PreviewBand>
-      <PreviewHeading
-        title={section.title}
-        description={section.description}
-        align={section.align}
-      />
-      <CardGridPreview
-        count={section.limit ?? 4}
-        columns={section.columns}
-        display={section.display}
-        cardStyle={section.cardStyle}
-      />
-    </PreviewBand>
-  ),
+  Preview: ({ section }) => <FeaturedCollectionsPreview section={section} />,
 };
 
 export const groupShowcaseBlock: BlockDefinition<'group-showcase'> = {
