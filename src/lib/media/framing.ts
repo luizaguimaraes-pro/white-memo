@@ -18,10 +18,21 @@ export interface MediaFraming {
 }
 
 /**
+ * Se uma URL interna (/api/media/ ou /api/placeholder) contiver um prefixo
+ * de domínio absoluto (ex: http://localhost:3000/api/media/... ou http://192.168.x.x:3000/api/media/...),
+ * remove o protocolo e o host para transformá-la em caminho relativo seguro (/api/media/...).
+ */
+export function sanitizeLocalMediaUrl(url?: string | null): string {
+  if (!url) return '';
+  return url.replace(/^https?:\/\/[^\/]+(\/api\/(media|placeholder)[^"'\s]*)/i, '$1');
+}
+
+/**
  * Decodifica as diretivas de enquadramento da URL.
  */
 export function parseMediaFraming(url?: string | null): MediaFraming {
-  if (!url) {
+  const normalizedUrl = sanitizeLocalMediaUrl(url);
+  if (!normalizedUrl) {
     return {
       cleanUrl: '',
       focalPoint: { x: 50, y: 50 },
@@ -33,7 +44,7 @@ export function parseMediaFraming(url?: string | null): MediaFraming {
     };
   }
 
-  const [cleanUrl, queryOrHash] = url.split(/[?#]/);
+  const [cleanUrl, queryOrHash] = normalizedUrl.split(/[?#]/);
   const params = new URLSearchParams(queryOrHash || '');
 
   const focalParam = params.get('focal') || params.get('fp');

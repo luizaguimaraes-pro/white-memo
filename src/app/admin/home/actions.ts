@@ -28,7 +28,9 @@ export async function saveHomeSections(sectionsJson: string) {
 
   let parsed: HomeSection[];
   try {
-    parsed = JSON.parse(sectionsJson);
+    // Normaliza qualquer URL de mídia local absoluta (http://localhost:3000/api/media/ ou http://192.168.x.x/api/media/) para caminho relativo (/api/media/)
+    const cleanedJson = sectionsJson.replace(/https?:\/\/[^"'\s/]+(\/api\/(media|placeholder)[^"'\s]*)/gi, '$1');
+    parsed = JSON.parse(cleanedJson);
   } catch (failure) {
     throw new Error(`JSON inválido: ${failure instanceof Error ? failure.message : 'formato'}`);
   }

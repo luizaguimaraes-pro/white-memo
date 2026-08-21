@@ -3,6 +3,29 @@ import type { HomeRepository } from "@/lib/home/repository";
 import { SECTIONS } from "@/components/home/registry";
 import type { SectionContext } from "@/components/home/types";
 
+import { sanitizeLocalMediaUrl } from "@/lib/media/framing";
+
+/**
+ * Sanitiza recursivamente URLs de imagens em seções da home para garantir caminhos relativos (/api/media/...)
+ */
+function sanitizeSectionUrls<T>(obj: T): T {
+    if (!obj || typeof obj !== 'object') return obj;
+    if (Array.isArray(obj)) {
+        return obj.map(sanitizeSectionUrls) as unknown as T;
+    }
+    const result: Record<string, any> = {};
+    for (const [key, value] of Object.entries(obj)) {
+        if (typeof value === 'string' && (key === 'src' || key === 'coverUrl' || key === 'image' || key === 'url')) {
+            result[key] = sanitizeLocalMediaUrl(value);
+        } else if (typeof value === 'object' && value !== null) {
+            result[key] = sanitizeSectionUrls(value);
+        } else {
+            result[key] = value;
+        }
+    }
+    return result as T;
+}
+
 /**
  * Despachante da home: percorre a lista declarada na configuração e entrega
  * cada entrada ao renderizador registrado para o seu tipo.
@@ -17,9 +40,11 @@ export function HomeSections({
     sections: HomeSection[];
     repo: HomeRepository;
 }) {
+    const cleanSections = sanitizeSectionUrls(sections);
+
     return (
         <div className="flex flex-col">
-            {sections.map((section, index) => (
+            {cleanSections.map((section, index) => (
                 <SectionSlot
                     key={`${section.type}-${index}`}
                     section={section}
