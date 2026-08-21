@@ -22,14 +22,7 @@ export function CollectionDeck({
   label: string;
 }) {
   if (display === 'carousel') {
-    // Se o número de itens é igual ou menor que o `perView`, cada slide cabe
-    // inteiramente na tela e o carrossel não transborda — as setas somem e o
-    // visitante vê uma grade estática em vez de um carrossel. Para garantir
-    // rolagem, reduzimos o `perView` para que cada slide seja mais largo que
-    // `100% / itens`, forçando pelo menos 1 slide para fora da viewport.
-    const effectivePerView = (collections.length <= (columns ?? 4))
-      ? Math.max(collections.length - 1, 2) as 2 | 3 | 4
-      : (columns ?? 4);
+    const effectivePerView = (columns ?? 3) as 2 | 3 | 4;
     return (
       <Carousel label={label} perView={effectivePerView}>
         {collections.map((collection) => (

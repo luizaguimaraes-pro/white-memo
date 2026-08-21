@@ -129,12 +129,12 @@ export function CardGridPreview({
   if (display === 'carousel') {
     const itemWidth =
       columns === 2
-        ? 'min-w-[280px] max-w-[360px]'
+        ? 'w-[85%] sm:w-[calc(50%-0.5rem)]'
         : columns === 3
-          ? 'min-w-[230px] max-w-[290px]'
+          ? 'w-[85%] sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.67rem)]'
           : columns === 5
-            ? 'min-w-[180px] max-w-[220px]'
-            : 'min-w-[200px] max-w-[250px]';
+            ? 'w-[85%] sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.67rem)] xl:w-[calc(20%-0.8rem)]'
+            : 'w-[85%] sm:w-[calc(50%-0.5rem)] lg:w-[calc(25%-0.75rem)]';
 
     return (
       <div className="group/preview-carousel relative">

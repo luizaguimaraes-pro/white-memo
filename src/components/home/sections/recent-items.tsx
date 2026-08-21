@@ -13,12 +13,7 @@ export const RecentItems: SectionComponent<'recent-items'> = async ({ section, c
   const items = await ctx.repo.recentItems(section.limit ?? 8);
 
   const display = section.display ?? 'grid';
-  const requestedPerView = (section.columns ?? 4) as 2 | 3 | 4 | 5;
-  // Garante transbordo: se os itens cabem todos na tela, cada slide fica
-  // mais largo para forçar pelo menos 1 slide para fora da viewport.
-  const perView = (display === 'carousel' && items.length <= requestedPerView)
-    ? Math.max(items.length - 1, 2) as 2 | 3 | 4 | 5
-    : requestedPerView;
+  const perView = (section.columns ?? 4) as 2 | 3 | 4 | 5;
 
   return (
     <Band section={section}>
