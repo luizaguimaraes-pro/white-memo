@@ -140,9 +140,10 @@ function parseDate(form: FormData) {
 }
 
 /**
- * Trata o envio de capa em formulários que têm imagem principal única.
+ * Trata o envio de capa em formulários que têm imagem principal única (Grupo, Coleção, Personalidade).
  *
- * Devolve a nova URL com diretivas de enquadramento quando um arquivo foi enviado,
+ * Suporta tanto envio de arquivo binário (upload local) quanto link direto de URL de imagem externa.
+ * Devolve a nova URL com diretivas de enquadramento quando um arquivo ou link foi enviado,
  * `null` quando o curador pediu remoção, e mantém a `currentUrl` quando o campo veio vazio.
  */
 async function resolveCover(
@@ -151,6 +152,7 @@ async function resolveCover(
   folder: StorageFolderInput = StorageFolder.GERAL,
 ): Promise<{ url: string | null; error?: string }> {
   const incoming = form.get('capa');
+  const urlInput = (form.get('capaUrl') as string | null)?.trim() || null;
   const focalPointStr = form.get('capaFocalPoint') as string | null;
   const fitMode = (form.get('capaFitMode') as 'cover' | 'contain' | null) || 'cover';
 
@@ -162,23 +164,43 @@ async function resolveCover(
     }
   }
 
+  // 1. Envio de novo arquivo binário (upload local)
   if (incoming instanceof File && incoming.size > 0) {
     const { stored, rejected } = await storeFiles([incoming], folder);
     if (rejected.length > 0) {
       return { url: currentUrl, error: `Capa não aceita: ${rejected[0].reason}.` };
     }
-    // A imagem anterior sai do storage: capa substituída não tem mais uso.
-    if (currentUrl) await deleteStoredFile(currentUrl);
+    // A imagem anterior sai do storage se era local: capa substituída não tem mais uso.
+    if (currentUrl && currentUrl.startsWith('/api/media/')) await deleteStoredFile(currentUrl);
     const framedUrl = stringifyMediaFraming(stored[0].url, focalPoint, fitMode);
     return { url: framedUrl };
   }
 
+  // 2. Remoção explícita da capa
   if (form.get('removerCapa')) {
-    if (currentUrl) await deleteStoredFile(currentUrl);
+    if (currentUrl && currentUrl.startsWith('/api/media/')) await deleteStoredFile(currentUrl);
     return { url: null };
   }
 
-  // Se a imagem não foi trocada, mas o enquadramento foi ajustado:
+  // 3. Link de URL externa informado
+  if (urlInput) {
+    let validUrl: URL;
+    try {
+      const withProto = /^https?:\/\//i.test(urlInput) ? urlInput : `https://${urlInput}`;
+      validUrl = new URL(withProto);
+      if (validUrl.protocol !== 'http:' && validUrl.protocol !== 'https:') {
+        return { url: currentUrl, error: 'URL de capa inválida. Use um endereço HTTP ou HTTPS.' };
+      }
+    } catch {
+      return { url: currentUrl, error: 'URL de capa inválida.' };
+    }
+
+    if (currentUrl && currentUrl.startsWith('/api/media/')) await deleteStoredFile(currentUrl);
+    const framedUrl = stringifyMediaFraming(validUrl.toString(), focalPoint, fitMode);
+    return { url: framedUrl };
+  }
+
+  // 4. Se a imagem não foi trocada, mas o enquadramento foi ajustado:
   if (currentUrl && (focalPointStr || fitMode)) {
     const framedUrl = stringifyMediaFraming(currentUrl, focalPoint, fitMode);
     return { url: framedUrl };
@@ -469,6 +491,74 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
     });
     for (const f of files) {
       if (f.thumbnailUrl) await deleteStoredFile(f.thumbnailUrl);
+    }
+  }
+
+  /* ── Capa de Imagem por URL Externa para o Item ── */
+  const itemCapaUrl = text(form, 'capaUrl');
+  const removerCapaUrl = form.get('removerCapaUrl') || form.get('removerCapa');
+  const itemCapaFocalPointStr = form.get('capaFocalPoint') as string | null;
+  const itemCapaFitMode = (form.get('capaFitMode') as 'cover' | 'contain' | null) || 'cover';
+
+  let itemFocalPoint: { x: number; y: number } | undefined = undefined;
+  if (itemCapaFocalPointStr) {
+    const [x, y] = itemCapaFocalPointStr.split(',').map(Number);
+    if (!isNaN(x) && !isNaN(y)) {
+      itemFocalPoint = { x, y };
+    }
+  }
+
+  if (removerCapaUrl) {
+    await prisma.mediaFile.deleteMany({
+      where: { itemId: saved.id, fileName: 'cover-external' },
+    });
+  } else if (itemCapaUrl) {
+    let validUrl: URL | null = null;
+    try {
+      const withProto = /^https?:\/\//i.test(itemCapaUrl) ? itemCapaUrl : `https://${itemCapaUrl}`;
+      const parsed = new URL(withProto);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        validUrl = parsed;
+      }
+    } catch {
+      validUrl = null;
+    }
+
+    if (validUrl) {
+      const framedCoverUrl = stringifyMediaFraming(validUrl.toString(), itemFocalPoint, itemCapaFitMode);
+      const existingExternalCover = await prisma.mediaFile.findFirst({
+        where: { itemId: saved.id, fileName: 'cover-external' },
+      });
+
+      if (existingExternalCover) {
+        await prisma.mediaFile.update({
+          where: { id: existingExternalCover.id },
+          data: {
+            url: framedCoverUrl,
+            thumbnailUrl: framedCoverUrl,
+          },
+        });
+      } else {
+        await prisma.mediaFile.updateMany({
+          where: { itemId: saved.id },
+          data: { position: { increment: 1 } },
+        });
+
+        await prisma.mediaFile.create({
+          data: {
+            itemId: saved.id,
+            url: framedCoverUrl,
+            thumbnailUrl: framedCoverUrl,
+            fileName: 'cover-external',
+            originalName: 'Capa da Imagem',
+            mimeType: 'image/jpeg',
+            sizeBytes: 0,
+            checksum: null,
+            position: 0,
+            caption: 'Capa',
+          },
+        });
+      }
     }
   }
 

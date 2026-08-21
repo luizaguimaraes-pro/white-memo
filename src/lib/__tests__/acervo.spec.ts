@@ -9,6 +9,7 @@ import {
   formatItemDate,
   formatLocation,
   toEmbedUrl,
+  isImageMedia,
 } from '@/lib/acervo';
 import type { PublishStatus, MediaType, DatePrecision } from '@/generated/prisma';
 
@@ -214,5 +215,25 @@ describe('toEmbedUrl', () => {
   it('recusa YouTube sem identificador de vídeo', () => {
     expect(toEmbedUrl('https://www.youtube.com/')).toBeNull();
     expect(toEmbedUrl('https://youtu.be/')).toBeNull();
+  });
+});
+
+describe('isImageMedia', () => {
+  it('reconhece extensões de imagem comuns', () => {
+    expect(isImageMedia(undefined, 'foto.jpg')).toBe(true);
+    expect(isImageMedia(undefined, 'foto.png')).toBe(true);
+    expect(isImageMedia(undefined, 'foto.webp')).toBe(true);
+  });
+
+  it('reconhece mimeType de imagem', () => {
+    expect(isImageMedia('image/jpeg', undefined)).toBe(true);
+    expect(isImageMedia('image/png', undefined)).toBe(true);
+  });
+
+  it('reconhece URLs externas HTTP/HTTPS como imagens a menos que sejam documentos/mídias conhecidas', () => {
+    expect(isImageMedia(undefined, 'https://images.unsplash.com/photo-1544620347')).toBe(true);
+    expect(isImageMedia(undefined, 'https://exemplo.com/capa.jpg')).toBe(true);
+    expect(isImageMedia(undefined, 'https://exemplo.com/documento.pdf')).toBe(false);
+    expect(isImageMedia(undefined, 'https://exemplo.com/audio.mp3')).toBe(false);
   });
 });

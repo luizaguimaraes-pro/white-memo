@@ -237,6 +237,24 @@ describe('saveItem — vídeo incorporado', () => {
     await esperandoRedirect(saveItem({}, formulario({ ...ITEM_BASE, embedUrl: '' })));
     expect(gravadoEm(db.prisma.item).embedUrl).toBeNull();
   });
+
+  it('salva capa de imagem por URL externa criando MediaFile correspondente', async () => {
+    await esperandoRedirect(
+      saveItem(
+        {},
+        formulario({ ...ITEM_BASE, embedUrl: 'https://app.iptvmax.com/s/share?v=TYVDJ0QPL4', capaUrl: 'https://exemplo.com/capa-video.jpg' }),
+      ),
+    );
+    expect(db.prisma.mediaFile.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          url: 'https://exemplo.com/capa-video.jpg',
+          fileName: 'cover-external',
+          position: 0,
+        }),
+      }),
+    );
+  });
 });
 
 describe('saveItem — slug', () => {
@@ -770,6 +788,13 @@ describe('saveCollection', () => {
     expect(uploads.deleteStoredFile).not.toHaveBeenCalled();
   });
 
+  it('salva capa de coleção via link de URL externo', async () => {
+    await esperandoRedirect(
+      saveCollection({}, formulario({ ...BASE, capaUrl: 'https://exemplo.com/capa-colecao.jpg' })),
+    );
+    expect(gravadoEm(db.prisma.collection).coverUrl).toBe('https://exemplo.com/capa-colecao.jpg');
+  });
+
   it('regrava os vínculos de personalidade sem duplicar', async () => {
     await esperandoRedirect(saveCollection({}, formulario({ ...BASE, personIds: ['p1', 'p2', 'p1'] })));
     expect(db.prisma.collectionOnPerson.deleteMany).toHaveBeenCalledWith({ where: { collectionId: 'novo' } });
@@ -817,6 +842,13 @@ describe('saveGroup', () => {
     uploads.storeFiles.mockResolvedValue({ stored: [{ url: '/api/media/g.png' }], rejected: [] });
     await esperandoRedirect(saveGroup({}, formulario({ name: 'Fundos', capa: arquivo() })));
     expect(uploads.storeFiles).toHaveBeenCalledWith([expect.any(File)], 'grupos');
+  });
+
+  it('salva capa de grupo via link de URL externo', async () => {
+    await esperandoRedirect(
+      saveGroup({}, formulario({ name: 'Fundos', capaUrl: 'https://exemplo.com/capa-grupo.jpg' })),
+    );
+    expect(gravadoEm(db.prisma.group).coverUrl).toBe('https://exemplo.com/capa-grupo.jpg');
   });
 });
 
