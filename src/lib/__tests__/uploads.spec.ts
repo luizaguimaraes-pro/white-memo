@@ -17,6 +17,7 @@ import {
   storeFiles,
   storeDocumentCover,
   deleteStoredFile,
+  downloadExternalImage,
 } from '@/lib/uploads';
 
 const s3 = mockClient(S3Client);
@@ -349,3 +350,41 @@ describe('deleteStoredFile', () => {
     await expect(deleteStoredFile('/uploads/acervos/sumido.png')).resolves.toBeUndefined();
   });
 });
+
+describe('downloadExternalImage', () => {
+  it('retorna null para URL vazia ou protocolo inválido', async () => {
+    expect(await downloadExternalImage('')).toBeNull();
+    expect(await downloadExternalImage('ftp://exemplo.com/foto.jpg')).toBeNull();
+  });
+
+  it('baixa imagem com sucesso e converte em File', async () => {
+    const fakeBuffer = new Uint8Array([0xff, 0xd8, 0xff, 0xe0]);
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      headers: new Headers({ 'content-type': 'image/jpeg' }),
+      arrayBuffer: async () => fakeBuffer.buffer,
+    });
+    vi.stubGlobal('fetch', mockFetch);
+
+    const result = await downloadExternalImage('https://exemplo.com/imagens/capa.jpg');
+    expect(result).not.toBeNull();
+    expect(result?.name).toBe('capa.jpg');
+    expect(result?.type).toBe('image/jpeg');
+
+    vi.unstubAllGlobals();
+  });
+
+  it('retorna null se a resposta não for OK', async () => {
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 404,
+    });
+    vi.stubGlobal('fetch', mockFetch);
+
+    const result = await downloadExternalImage('https://exemplo.com/inexistente.jpg');
+    expect(result).toBeNull();
+
+    vi.unstubAllGlobals();
+  });
+});
+
