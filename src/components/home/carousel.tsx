@@ -51,7 +51,23 @@ export function Carousel({
   const scrollByPage = (direction: 1 | -1) => {
     const el = trackRef.current;
     if (!el) return;
-    el.scrollBy({ left: direction * el.clientWidth, behavior: 'smooth' });
+    const max = el.scrollWidth - el.clientWidth;
+
+    if (direction === 1) {
+      // Se estiver no final (ou muito perto), volta ao início suavemente
+      if (el.scrollLeft >= max - 10) {
+        el.scrollTo({ left: 0, behavior: 'smooth' });
+      } else {
+        el.scrollBy({ left: el.clientWidth * 0.8, behavior: 'smooth' });
+      }
+    } else {
+      // Se estiver no início (ou muito perto), vai ao final suavemente
+      if (el.scrollLeft <= 10) {
+        el.scrollTo({ left: max, behavior: 'smooth' });
+      } else {
+        el.scrollBy({ left: -el.clientWidth * 0.8, behavior: 'smooth' });
+      }
+    }
     setTimeout(sync, 350);
   };
 
@@ -72,13 +88,13 @@ export function Carousel({
         <>
           <Arrow
             side="left"
-            disabled={atStart}
+            disabled={false}
             onClick={() => scrollByPage(-1)}
             label="Item anterior"
           />
           <Arrow
             side="right"
-            disabled={atEnd}
+            disabled={false}
             onClick={() => scrollByPage(1)}
             label="Próximo item"
           />

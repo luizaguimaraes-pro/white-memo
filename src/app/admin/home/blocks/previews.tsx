@@ -96,7 +96,21 @@ export function CardGridPreview({
   const scrollByPage = (direction: 1 | -1) => {
     const el = trackRef.current;
     if (!el) return;
-    el.scrollBy({ left: direction * (el.clientWidth * 0.75), behavior: 'smooth' });
+    const max = el.scrollWidth - el.clientWidth;
+
+    if (direction === 1) {
+      if (el.scrollLeft >= max - 10) {
+        el.scrollTo({ left: 0, behavior: 'smooth' });
+      } else {
+        el.scrollBy({ left: el.clientWidth * 0.75, behavior: 'smooth' });
+      }
+    } else {
+      if (el.scrollLeft <= 10) {
+        el.scrollTo({ left: max, behavior: 'smooth' });
+      } else {
+        el.scrollBy({ left: -(el.clientWidth * 0.75), behavior: 'smooth' });
+      }
+    }
     setTimeout(sync, 350);
   };
 
@@ -216,18 +230,18 @@ export function CardGridPreview({
             <button
               type="button"
               onClick={() => scrollByPage(-1)}
-              disabled={atStart}
+              disabled={false}
               aria-label="Item anterior"
-              className="absolute top-1/2 left-0 md:-left-3 z-20 flex size-9 md:size-10 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface/95 backdrop-blur-md text-ink shadow-md transition-all hover:bg-action hover:text-on-action hover:border-action hover:scale-105 active:scale-95 disabled:opacity-0 disabled:pointer-events-none cursor-pointer"
+              className="absolute top-1/2 left-0 md:-left-3 z-20 flex size-9 md:size-10 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface/95 backdrop-blur-md text-ink shadow-md transition-all hover:bg-action hover:text-on-action hover:border-action hover:scale-105 active:scale-95 cursor-pointer"
             >
               <ChevronLeft size={18} />
             </button>
             <button
               type="button"
               onClick={() => scrollByPage(1)}
-              disabled={atEnd}
+              disabled={false}
               aria-label="Próximo item"
-              className="absolute top-1/2 right-0 md:-right-3 z-20 flex size-9 md:size-10 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface/95 backdrop-blur-md text-ink shadow-md transition-all hover:bg-action hover:text-on-action hover:border-action hover:scale-105 active:scale-95 disabled:opacity-0 disabled:pointer-events-none cursor-pointer"
+              className="absolute top-1/2 right-0 md:-right-3 z-20 flex size-9 md:size-10 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface/95 backdrop-blur-md text-ink shadow-md transition-all hover:bg-action hover:text-on-action hover:border-action hover:scale-105 active:scale-95 cursor-pointer"
             >
               <ChevronRight size={18} />
             </button>
