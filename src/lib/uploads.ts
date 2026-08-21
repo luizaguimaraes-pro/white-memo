@@ -556,18 +556,6 @@ export async function downloadExternalImage(url: string): Promise<File | null> {
       else mime = 'image/jpeg';
     }
 
-    if (mime !== 'image/svg+xml') {
-      try {
-        const webpBuffer = await sharp(buffer)
-          .webp({ quality: 90, effort: 4 })
-          .toBuffer();
-        fileName = `${fileName.replace(/\.[^.]+$/, '')}.webp`;
-        return new File([webpBuffer], fileName, { type: 'image/webp' });
-      } catch (err) {
-        logger.warn({ err: (err as Error)?.message }, '[Uploads] Falha ao converter imagem para WebP no download, mantendo original');
-      }
-    }
-
     if (!/\.(jpg|jpeg|png|webp|avif|gif|svg)$/i.test(fileName)) {
       const ext = EXTENSION[mime] || 'png';
       fileName = `${fileName.replace(/\.[^.]+$/, '')}.${ext}`;

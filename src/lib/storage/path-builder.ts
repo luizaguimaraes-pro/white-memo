@@ -133,7 +133,14 @@ export function buildStorageKey(
 
     case StorageFolder.HOME:
     case 'home': {
-      const sub = options.subCategory || 'banners';
+      const sub = options.subCategory || 'geral';
+      const base = cleanName.replace(/\.[^.]+$/, '');
+      if (variant === MediaVariant.DISPLAY) {
+        return `home/${sub}/webp/${base}.webp`;
+      }
+      if (variant === MediaVariant.THUMBNAIL) {
+        return `home/${sub}/thumbs/${base}.webp`;
+      }
       return `home/${sub}/${cleanName}`;
     }
 
