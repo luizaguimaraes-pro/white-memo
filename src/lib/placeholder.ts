@@ -19,6 +19,8 @@ export async function placeholderFor(title: string, type: MediaType | string = '
   return `/api/placeholder?${params.toString()}`;
 }
 
+import { sanitizeLocalMediaUrl } from '@/lib/media/framing';
+
 /**
  * Capa real quando existe e é imagem; arte gerada na marca do cliente quando não existe
  * ou quando o arquivo é um documento (evitando quebra de tags img com PDFs/documentos).
@@ -28,9 +30,10 @@ export async function coverFor(
   title: string,
   type: MediaType | string = 'DOCUMENTO',
 ): Promise<string> {
-  if (!coverUrl || !coverUrl.trim() || !isImageMedia(undefined, coverUrl)) {
+  const clean = sanitizeLocalMediaUrl(coverUrl);
+  if (!clean || !clean.trim() || !isImageMedia(undefined, clean)) {
     return placeholderFor(title, type);
   }
-  return coverUrl;
+  return clean;
 }
 

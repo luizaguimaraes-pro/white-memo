@@ -4,6 +4,7 @@ import {
   stringifyMediaFraming,
   encodeFramingValue,
   decodeFramingValue,
+  sanitizeLocalMediaUrl,
 } from '@/lib/media/framing';
 
 describe('Media Framing & Focal Point', () => {
@@ -14,6 +15,18 @@ describe('Media Framing & Focal Point', () => {
     expect(framing.fitMode).toBe('cover');
     expect(framing.style.objectPosition).toBe('50% 50%');
     expect(framing.style.objectFit).toBe('cover');
+  });
+
+  it('normaliza URLs com prefixo de domínio absoluto local para caminho relativo', () => {
+    expect(
+      sanitizeLocalMediaUrl('http://localhost:3000/api/media/acervos/foto.png'),
+    ).toBe('/api/media/acervos/foto.png');
+    expect(
+      sanitizeLocalMediaUrl('http://192.168.3.129:3000/api/media/acervos/foto.png?focal=30,20'),
+    ).toBe('/api/media/acervos/foto.png?focal=30,20');
+    expect(
+      parseMediaFraming('http://localhost:3000/api/media/acervos/foto.png').cleanUrl,
+    ).toBe('/api/media/acervos/foto.png');
   });
 
   it('decodifica parâmetros de ponto focal e fitMode', () => {
