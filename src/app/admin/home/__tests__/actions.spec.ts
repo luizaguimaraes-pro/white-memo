@@ -46,6 +46,7 @@ import {
   saveHomeSections,
   resetHomeSections,
   searchCollections,
+  getCollectionsBySlugs,
   searchGroups,
   uploadHomeImageAction,
   importHomeImageByUrlAction,
@@ -178,7 +179,15 @@ describe('buscas do editor', () => {
       where: { title: { contains: 'camp', mode: 'insensitive' } },
       orderBy: { title: 'asc' },
       take: 20,
-      select: { id: true, slug: true, title: true },
+      select: { id: true, slug: true, title: true, coverUrl: true },
+    });
+  });
+
+  it('getCollectionsBySlugs: busca coleções pelos slugs fornecidos', async () => {
+    await getCollectionsBySlugs(['camp-1', 'camp-2']);
+    expect(db.prisma.collection.findMany).toHaveBeenCalledWith({
+      where: { slug: { in: ['camp-1', 'camp-2'] } },
+      select: { id: true, slug: true, title: true, coverUrl: true },
     });
   });
 

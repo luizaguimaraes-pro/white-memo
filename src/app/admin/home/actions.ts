@@ -219,7 +219,16 @@ export async function searchCollections(q: string) {
     where: { title: { contains: q, mode: 'insensitive' } },
     orderBy: { title: 'asc' },
     take: 20,
-    select: { id: true, slug: true, title: true },
+    select: { id: true, slug: true, title: true, coverUrl: true },
+  });
+}
+
+export async function getCollectionsBySlugs(slugs: string[]) {
+  await authorize();
+  if (!slugs || slugs.length === 0) return [];
+  return prisma.collection.findMany({
+    where: { slug: { in: slugs } },
+    select: { id: true, slug: true, title: true, coverUrl: true },
   });
 }
 
