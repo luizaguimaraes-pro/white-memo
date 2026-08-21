@@ -180,6 +180,13 @@ export function toEmbedUrl(raw: string | null): string | null {
 
 export const IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif', '.svg', '.tif', '.tiff', '.bmp'] as const;
 
+export const NON_IMAGE_EXTENSIONS = [
+  '.pdf', '.doc', '.docx', '.odt', '.rtf', '.txt',
+  '.xls', '.xlsx', '.csv', '.zip', '.rar', '.7z', '.tar', '.gz',
+  '.mp3', '.wav', '.ogg', '.m4a', '.flac', '.aac',
+  '.mp4', '.mov', '.avi', '.mkv', '.webm',
+] as const;
+
 /**
  * Identifica com precisão se o mimeType ou o caminho/nome de arquivo corresponde a uma imagem visual
  * passível de ser utilizada como capa de item/acervo.
@@ -188,7 +195,13 @@ export function isImageMedia(mimeType?: string | null, fileNameOrUrl?: string | 
   if (mimeType && mimeType.startsWith('image/')) return true;
   if (fileNameOrUrl) {
     const clean = fileNameOrUrl.split(/[?#]/)[0].toLowerCase();
-    return IMAGE_EXTENSIONS.some((ext) => clean.endsWith(ext));
+    if (IMAGE_EXTENSIONS.some((ext) => clean.endsWith(ext))) return true;
+    if (
+      /^https?:\/\//i.test(fileNameOrUrl) &&
+      !NON_IMAGE_EXTENSIONS.some((ext) => clean.endsWith(ext))
+    ) {
+      return true;
+    }
   }
   return false;
 }

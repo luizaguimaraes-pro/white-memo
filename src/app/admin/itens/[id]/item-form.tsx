@@ -211,6 +211,14 @@ function ItemFormFields({
               placeholder="https://www.youtube.com/watch?v=… ou https://app.iptvmax.com/s/embed?v=…"
               help="Link de vídeo externo ou incorporação (YouTube, Vimeo, IPTVMax, etc.)."
             />
+
+            <Field
+              label="Ou link da imagem de capa (URL)"
+              name="capaUrl"
+              defaultValue={draftValue(saved, 'capaUrl', files.find((f) => f.fileName === 'cover-external')?.url ?? '') ?? ''}
+              placeholder="https://exemplo.com/imagem-de-capa.jpg"
+              help="Link direto de imagem na internet para ser a capa do item (ideal para vídeos ou mídias externas)."
+            />
           </Card>
 
           <Card title="Identificação">

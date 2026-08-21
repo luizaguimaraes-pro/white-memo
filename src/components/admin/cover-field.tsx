@@ -64,6 +64,17 @@ export function CoverField({
   const [fitMode, setFitMode] = useState<'cover' | 'contain'>(initialFraming.fitMode);
   const [showFocalPicker, setShowFocalPicker] = useState(false);
 
+  const initialIsExternal = useMemo(() => {
+    if (!currentUrl) return false;
+    const clean = initialFraming.cleanUrl || currentUrl;
+    return /^https?:\/\//i.test(clean) && !clean.startsWith('/api/media/');
+  }, [currentUrl, initialFraming.cleanUrl]);
+
+  const [mode, setMode] = useState<'upload' | 'url'>(initialIsExternal ? 'url' : 'upload');
+  const [imageUrl, setImageUrl] = useState<string>(
+    initialIsExternal ? (initialFraming.cleanUrl || currentUrl || '') : ''
+  );
+
   const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 
@@ -88,6 +99,7 @@ export function CoverField({
       const prepared = await prepareImage(incoming, { maxBytes });
       write(inputRef.current, prepared.file);
       setFile(prepared.file);
+      setImageUrl('');
       setNote(prepared.note);
       setRemove(false);
       setShowFocalPicker(true);
@@ -114,12 +126,47 @@ export function CoverField({
     setFocalPoint({ x, y });
   }
 
-  const showing = preview ?? (remove ? null : initialFraming.cleanUrl || currentUrl);
+  const showing =
+    preview ??
+    (imageUrl.trim() ? imageUrl.trim() : (remove ? null : initialFraming.cleanUrl || currentUrl));
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <span className="text-sm font-semibold text-ink-2">Capa e Enquadramento</span>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span className="text-sm font-semibold text-ink-2">Capa e Enquadramento</span>
+          <div className="inline-flex rounded-lg bg-sunken p-0.5 border border-line-subtle text-xs">
+            <button
+              type="button"
+              onClick={() => {
+                setMode('upload');
+                if (file) setRemove(false);
+              }}
+              className={`px-2.5 py-1 rounded-md font-semibold transition-all ${
+                mode === 'upload'
+                  ? 'bg-action text-on-action shadow-xs'
+                  : 'text-ink-muted hover:text-ink'
+              }`}
+            >
+              Upload de arquivo
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMode('url');
+                if (imageUrl.trim()) setRemove(false);
+              }}
+              className={`px-2.5 py-1 rounded-md font-semibold transition-all ${
+                mode === 'url'
+                  ? 'bg-action text-on-action shadow-xs'
+                  : 'text-ink-muted hover:text-ink'
+              }`}
+            >
+              Link de imagem (URL)
+            </button>
+          </div>
+        </div>
+
         {showing && (
           <button
             type="button"
@@ -134,14 +181,18 @@ export function CoverField({
 
       <div
         onDragOver={(event) => {
-          event.preventDefault();
-          setDragging(true);
+          if (mode === 'upload') {
+            event.preventDefault();
+            setDragging(true);
+          }
         }}
         onDragLeave={() => setDragging(false)}
         onDrop={(event) => {
-          event.preventDefault();
-          setDragging(false);
-          void choose(event.dataTransfer.files?.[0]);
+          if (mode === 'upload') {
+            event.preventDefault();
+            setDragging(false);
+            void choose(event.dataTransfer.files?.[0]);
+          }
         }}
         className={`flex flex-col sm:flex-row items-start sm:items-center gap-4 rounded-card border-2 border-dashed p-4 transition-colors ${
           dragging ? 'border-focus bg-brand-soft' : 'border-line bg-page'
@@ -154,6 +205,11 @@ export function CoverField({
             <img
               src={showing}
               alt="Prévia da capa"
+              onError={() => {
+                if (mode === 'url' && imageUrl.trim()) {
+                  setError('Não foi possível carregar a imagem desta URL.');
+                }
+              }}
               style={{
                 objectPosition: `${focalPoint.x}% ${focalPoint.y}%`,
                 objectFit: fitMode,
@@ -174,27 +230,102 @@ export function CoverField({
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <p className="text-sm font-semibold text-ink">
-            Arraste a imagem ou{' '}
-            <button
-              type="button"
-              onClick={() => inputRef.current?.click()}
-              className="text-link underline underline-offset-4 hover:opacity-80"
-            >
-              escolha do computador
-            </button>
-          </p>
+          {mode === 'upload' ? (
+            <>
+              <p className="text-sm font-semibold text-ink">
+                Arraste a imagem ou{' '}
+                <button
+                  type="button"
+                  onClick={() => inputRef.current?.click()}
+                  className="text-link underline underline-offset-4 hover:opacity-80"
+                >
+                  escolha do computador
+                </button>
+              </p>
 
+              <input
+                ref={inputRef}
+                type="file"
+                name={name}
+                accept={`${accept},${PREPARABLE_ACCEPT}`}
+                onChange={(event) => void choose(event.target.files?.[0])}
+                className="sr-only"
+              />
+
+              {file ? (
+                <div className="flex flex-col gap-1.5 rounded-sm border border-line-subtle bg-sunken/40 p-2.5">
+                  <span className="break-all text-xs font-medium text-ink-2" title={file.name}>
+                    {file.name}
+                  </span>
+                  <div className="flex items-center gap-3 text-xs text-ink-muted">
+                    <span className="tabular-nums font-mono text-[11px]">{formatBytes(file.size)}</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        write(inputRef.current, null);
+                        setFile(null);
+                        setNote(null);
+                      }}
+                      className="font-semibold text-danger-ink hover:underline"
+                    >
+                      Descartar
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-xs text-ink-muted">
+                  JPEG, PNG, WebP ou HEIC · até {Math.round(maxBytes / 1024 / 1024)} MB. Enviar uma nova
+                  substitui a atual.
+                </p>
+              )}
+            </>
+          ) : (
+            <div className="flex flex-col gap-2">
+              <label htmlFor="cover-url-input" className="text-sm font-semibold text-ink">
+                Endereço da imagem na internet (URL)
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  id="cover-url-input"
+                  type="url"
+                  value={imageUrl}
+                  placeholder="https://exemplo.com/imagem-de-capa.jpg"
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setImageUrl(val);
+                    setError(null);
+                    setRemove(false);
+                    if (val.trim()) {
+                      setShowFocalPicker(true);
+                    }
+                  }}
+                  className="flex-1 rounded-md border border-line bg-surface px-3 py-1.5 text-xs text-ink placeholder:text-ink-muted focus:border-focus focus:outline-none"
+                />
+                {imageUrl && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setImageUrl('');
+                      setError(null);
+                    }}
+                    className="shrink-0 text-xs font-semibold text-danger-ink hover:underline"
+                  >
+                    Limpar
+                  </button>
+                )}
+              </div>
+              <p className="text-xs text-ink-muted">
+                Insira o link direto de uma imagem (HTTPS). A imagem será usada como capa e exibida nos cartões.
+              </p>
+            </div>
+          )}
+
+          {/* Hidden inputs para persistir capaUrl e diretivas de enquadramento */}
           <input
-            ref={inputRef}
-            type="file"
-            name={name}
-            accept={`${accept},${PREPARABLE_ACCEPT}`}
-            onChange={(event) => void choose(event.target.files?.[0])}
-            className="sr-only"
+            type="hidden"
+            name={`${name}Url`}
+            value={mode === 'url' ? imageUrl.trim() : ''}
           />
-
-          {/* Hidden inputs para persistir as diretivas de enquadramento */}
           <input
             type="hidden"
             name="capaFocalPoint"
@@ -206,33 +337,6 @@ export function CoverField({
             value={fitMode}
           />
 
-          {file ? (
-            <div className="flex flex-col gap-1.5 rounded-sm border border-line-subtle bg-sunken/40 p-2.5">
-              <span className="break-all text-xs font-medium text-ink-2" title={file.name}>
-                {file.name}
-              </span>
-              <div className="flex items-center gap-3 text-xs text-ink-muted">
-                <span className="tabular-nums font-mono text-[11px]">{formatBytes(file.size)}</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    write(inputRef.current, null);
-                    setFile(null);
-                    setNote(null);
-                  }}
-                  className="font-semibold text-danger-ink hover:underline"
-                >
-                  Descartar
-                </button>
-              </div>
-            </div>
-          ) : (
-            <p className="text-xs text-ink-muted">
-              JPEG, PNG, WebP ou HEIC · até {Math.round(maxBytes / 1024 / 1024)} MB. Enviar uma nova
-              substitui a atual.
-            </p>
-          )}
-
           {note && <p className="text-xs font-medium text-ink-2">{note}</p>}
           {error && (
             <p role="alert" className="text-xs font-semibold text-danger-ink">
@@ -240,7 +344,7 @@ export function CoverField({
             </p>
           )}
 
-          {currentUrl && !file && (
+          {currentUrl && !file && !imageUrl.trim() && (
             <label className="flex items-center gap-2 text-xs font-semibold text-danger-ink">
               <RadixCheckbox
                 name="removerCapa"
