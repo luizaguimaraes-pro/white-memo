@@ -491,5 +491,60 @@ describe('CollectionDeck — grade e carrossel de coleções', () => {
   });
 });
 
+/* ══ PartnerGallery ═══════════════════════════════════════════════════ */
+
+import { PartnerGallery } from '@/components/home/sections/partner-gallery';
+
+describe('PartnerGallery — patrocinadores e clientes', () => {
+  const logos = [
+    {
+      label: 'Empresa Alfa',
+      href: 'https://empresaalfa.com.br',
+      image: { src: '/logos/alfa.png', alt: 'Logo Empresa Alfa' },
+    },
+    {
+      label: 'Empresa Beta',
+      image: { src: '/logos/beta.png', alt: 'Logo Empresa Beta' },
+    },
+  ];
+
+  it('renderiza os logos com link externo quando informado', () => {
+    render(
+      <PartnerGallery
+        section={{
+          type: 'partner-gallery',
+          title: 'Nossos Patrocinadores',
+          logos,
+          itemStyle: 'clean',
+        }}
+        ctx={{ first: false, repo: {} as never }}
+      />
+    );
+
+    expect(screen.getByText('Nossos Patrocinadores')).toBeInTheDocument();
+    const link = screen.getByRole('link', { name: /Empresa Alfa/i });
+    expect(link).toHaveAttribute('href', 'https://empresaalfa.com.br');
+    expect(link).toHaveAttribute('target', '_blank');
+  });
+
+  it('renderiza no modo monocromático (grayscale)', () => {
+    const { container } = render(
+      <PartnerGallery
+        section={{
+          type: 'partner-gallery',
+          title: 'Clientes',
+          logos,
+          grayscale: true,
+        }}
+        ctx={{ first: false, repo: {} as never }}
+      />
+    );
+
+    const img = container.querySelector('img')!;
+    expect(img.className).toContain('grayscale');
+  });
+});
+
+
 
 

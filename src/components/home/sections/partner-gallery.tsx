@@ -1,28 +1,85 @@
-import Image from 'next/image';
 import Link from 'next/link';
-import { Band, SectionHeader } from '@/components/home/band';
+import { Band, SectionHeader, GRID_COLUMNS } from '@/components/home/band';
+import { Carousel, Slide } from '@/components/home/carousel';
 import type { SectionComponent } from '@/components/home/types';
+import { parseMediaFraming } from '@/lib/media/framing';
 
 /**
- * Galeria de Logos / Parceiros / Entidades Filiadas na Home.
+ * Bloco de Patrocinadores & Clientes na Home.
  *
- * Apresenta marcas associadas, patrocinadores ou entidades mantenedoras
- * em uma grade harmonizada com micro-interações de hover.
+ * Apresenta marcas associadas, patrocinadores ou empresas clientes
+ * em grade ou carrossel com enquadramento dinâmico e link direto para o site.
  */
 export const PartnerGallery: SectionComponent<'partner-gallery'> = ({ section }) => {
-  const { logos = [], columns = 4, title, description, align } = section;
+  const {
+    logos = [],
+    columns = 4,
+    display = 'grid',
+    itemStyle = 'clean',
+    grayscale = false,
+    title,
+    description,
+    align,
+  } = section;
 
   if (logos.length === 0) return null;
 
-  const colClasses = {
-    3: 'grid-cols-2 sm:grid-cols-3',
-    4: 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4',
-    5: 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5',
-    6: 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6',
-  }[columns] || 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4';
+  const perView = (columns ?? 4) as 2 | 3 | 4 | 5 | 6;
+  const isClean = itemStyle === 'clean';
+
+  const renderLogoItem = (item: (typeof logos)[number], idx: number) => {
+    const { cleanUrl, style: framingStyle } = parseMediaFraming(item.image?.src);
+
+    const containerClasses = isClean
+      ? 'group relative flex aspect-[16/10] sm:aspect-[4/3] w-full items-center justify-center p-3 rounded-2xl transition-all duration-300 hover:scale-105'
+      : 'group relative flex aspect-[16/10] sm:aspect-[4/3] w-full items-center justify-center rounded-2xl border border-line bg-raised/80 p-4 shadow-2xs backdrop-blur-xs transition-all duration-300 hover:-translate-y-1 hover:border-focus hover:bg-raised hover:shadow-md';
+
+    const imageClasses = `max-h-full max-w-full object-contain transition-all duration-300 group-hover:scale-105 ${
+      grayscale ? 'grayscale opacity-75 group-hover:grayscale-0 group-hover:opacity-100' : ''
+    }`;
+
+    const content = (
+      <div className={containerClasses}>
+        {item.image?.src ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={cleanUrl || item.image.src}
+            alt={item.label || item.image.alt || `Logo parceiro ${idx + 1}`}
+            loading="lazy"
+            style={framingStyle}
+            className={imageClasses}
+          />
+        ) : (
+          <span className="text-center text-xs font-bold text-ink-muted transition-colors group-hover:text-ink">
+            {item.label || `Empresa ${idx + 1}`}
+          </span>
+        )}
+        {item.label && <span className="sr-only">{item.label}</span>}
+      </div>
+    );
+
+    if (item.href) {
+      const isExternal = item.href.startsWith('http://') || item.href.startsWith('https://');
+      return (
+        <Link
+          key={item.href + idx}
+          href={item.href}
+          target={isExternal ? '_blank' : undefined}
+          rel={isExternal ? 'noreferrer noopener' : undefined}
+          aria-label={item.label || `Acessar site de ${item.label || 'Parceiro'}`}
+          title={item.label}
+          className="block size-full"
+        >
+          {content}
+        </Link>
+      );
+    }
+
+    return <div key={idx} className="size-full">{content}</div>;
+  };
 
   return (
-    <Band section={section} className="py-14 md:py-18">
+    <Band section={section} className="py-12 md:py-16">
       {title && (
         <SectionHeader
           title={title}
@@ -31,41 +88,19 @@ export const PartnerGallery: SectionComponent<'partner-gallery'> = ({ section })
         />
       )}
 
-      <div className={`grid gap-4 md:gap-6 ${colClasses}`}>
-        {logos.map((item, idx) => {
-          const content = (
-            <div className="group relative flex h-24 w-full items-center justify-center rounded-card border border-line bg-raised/80 p-4 shadow-2xs backdrop-blur-xs transition-all duration-300 hover:-translate-y-1 hover:border-focus hover:bg-raised hover:shadow-raised">
-              <Image
-                src={item.image.src}
-                alt={item.label || item.image.alt || `Logo parceiro ${idx + 1}`}
-                width={item.image.width || 180}
-                height={item.image.height || 64}
-                className="max-h-12 w-auto max-w-[80%] object-contain opacity-75 grayscale transition-all duration-300 group-hover:opacity-100 group-hover:grayscale-0"
-              />
-              {item.label && (
-                <span className="sr-only">{item.label}</span>
-              )}
-            </div>
-          );
-
-          if (item.href) {
-            const isExternal = item.href.startsWith('http://') || item.href.startsWith('https://');
-            return (
-              <Link
-                key={item.href + idx}
-                href={item.href}
-                target={isExternal ? '_blank' : undefined}
-                rel={isExternal ? 'noreferrer noopener' : undefined}
-                className="block"
-              >
-                {content}
-              </Link>
-            );
-          }
-
-          return <div key={idx}>{content}</div>;
-        })}
-      </div>
+      {display === 'carousel' ? (
+        <Carousel label={title || 'Patrocinadores & Clientes'} perView={perView}>
+          {logos.map((item, idx) => (
+            <Slide key={idx} perView={perView}>
+              {renderLogoItem(item, idx)}
+            </Slide>
+          ))}
+        </Carousel>
+      ) : (
+        <div className={`grid gap-4 md:gap-6 ${GRID_COLUMNS[columns] || GRID_COLUMNS[4]}`}>
+          {logos.map((item, idx) => renderLogoItem(item, idx))}
+        </div>
+      )}
     </Band>
   );
 };

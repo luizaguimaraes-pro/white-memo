@@ -316,7 +316,10 @@ export type HomeSectionBody =
       type: 'partner-gallery';
       title?: string;
       description?: string;
-      columns?: 3 | 4 | 5 | 6;
+      columns?: 2 | 3 | 4 | 5 | 6;
+      display?: 'grid' | 'carousel';
+      itemStyle?: 'clean' | 'card';
+      grayscale?: boolean;
       logos: Array<{ image: ImageRef; label?: string; href?: string }>;
     }
   /** Bloco editorial com tipografia de leitura contínua. */
