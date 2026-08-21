@@ -175,6 +175,22 @@ export function toEmbedUrl(raw: string | null): string | null {
     return url.toString();
   }
 
+  if (
+    host === 'facebook.com' ||
+    host === 'web.facebook.com' ||
+    host === 'm.facebook.com' ||
+    host === 'fb.watch' ||
+    host === 'fb.com'
+  ) {
+    if (url.pathname.includes('/plugins/video.php')) {
+      if (!url.searchParams.has('show_text')) {
+        url.searchParams.set('show_text', 'false');
+      }
+      return url.toString();
+    }
+    return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(trimmed)}&show_text=false`;
+  }
+
   return url.toString();
 }
 

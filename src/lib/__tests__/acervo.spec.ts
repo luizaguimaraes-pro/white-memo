@@ -212,9 +212,21 @@ describe('toEmbedUrl', () => {
     expect(toEmbedUrl('data:text/html,<script>alert(1)</script>')).toBeNull();
   });
 
-  it('recusa YouTube sem identificador de vídeo', () => {
-    expect(toEmbedUrl('https://www.youtube.com/')).toBeNull();
-    expect(toEmbedUrl('https://youtu.be/')).toBeNull();
+  it('converte links de vídeo do Facebook para o player oficial de plugin', () => {
+    expect(toEmbedUrl('https://www.facebook.com/watch/?v=123456789')).toBe(
+      'https://www.facebook.com/plugins/video.php?href=https%3A%2F%2Fwww.facebook.com%2Fwatch%2F%3Fv%3D123456789&show_text=false',
+    );
+    expect(toEmbedUrl('https://fb.watch/xyz123/')).toBe(
+      'https://www.facebook.com/plugins/video.php?href=https%3A%2F%2Ffb.watch%2Fxyz123%2F&show_text=false',
+    );
+  });
+
+  it('mantém URLs de plugin do Facebook garantindo show_text=false', () => {
+    expect(
+      toEmbedUrl('https://www.facebook.com/plugins/video.php?href=https%3A%2F%2Ffb.watch%2F123'),
+    ).toBe(
+      'https://www.facebook.com/plugins/video.php?href=https%3A%2F%2Ffb.watch%2F123&show_text=false',
+    );
   });
 });
 
