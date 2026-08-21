@@ -7,7 +7,7 @@ import { prisma } from '@/lib/db';
 import { Prisma } from '@/generated/prisma';
 import { audit, can, CAN_EDIT, CAN_PUBLISH, getCurrentUser } from '@/lib/auth';
 import { AuditAction, AuditEntity } from '@/lib/constants';
-import { storeFiles, storeDocumentCover, deleteStoredFile } from '@/lib/uploads';
+import { storeFiles, storeDocumentCover, deleteStoredFile, downloadExternalImage } from '@/lib/uploads';
 import { toEmbedUrl, STATUS_LABEL } from '@/lib/acervo';
 import { decodeFramingValue, stringifyMediaFraming } from '@/lib/media/framing';
 import { StorageFolder, type StorageFolderInput } from '@/lib/storage/contracts';
@@ -195,8 +195,28 @@ async function resolveCover(
       return { url: currentUrl, error: 'URL de capa inválida.' };
     }
 
+    // Se já for uma URL local do bucket (/api/media/...), apenas reaplica o framing
+    if (urlInput.startsWith('/api/media/')) {
+      const framedUrl = stringifyMediaFraming(urlInput, focalPoint, fitMode);
+      return { url: framedUrl };
+    }
+
+    // Baixa a imagem externa e grava no bucket
+    const downloadedFile = await downloadExternalImage(validUrl.toString());
+    if (!downloadedFile) {
+      return {
+        url: currentUrl,
+        error: 'Não foi possível baixar a imagem da URL informada. Verifique se o link está acessível.',
+      };
+    }
+
+    const { stored, rejected } = await storeFiles([downloadedFile], folder);
+    if (rejected.length > 0) {
+      return { url: currentUrl, error: `Capa não aceita: ${rejected[0].reason}.` };
+    }
+
     if (currentUrl && currentUrl.startsWith('/api/media/')) await deleteStoredFile(currentUrl);
-    const framedUrl = stringifyMediaFraming(validUrl.toString(), focalPoint, fitMode);
+    const framedUrl = stringifyMediaFraming(stored[0].url, focalPoint, fitMode);
     return { url: framedUrl };
   }
 
@@ -509,9 +529,16 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
   }
 
   if (removerCapaUrl) {
-    await prisma.mediaFile.deleteMany({
-      where: { itemId: saved.id, fileName: 'cover-external' },
+    const filesToDelete = await prisma.mediaFile.findMany({
+      where: { itemId: saved.id, fileName: { startsWith: 'cover-' } },
     });
+    await prisma.mediaFile.deleteMany({
+      where: { itemId: saved.id, fileName: { startsWith: 'cover-' } },
+    });
+    for (const f of filesToDelete) {
+      if (f.url.startsWith('/api/media/')) await deleteStoredFile(f.url);
+      if (f.thumbnailUrl && f.thumbnailUrl.startsWith('/api/media/')) await deleteStoredFile(f.thumbnailUrl);
+    }
   } else if (itemCapaUrl) {
     let validUrl: URL | null = null;
     try {
@@ -525,17 +552,49 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
     }
 
     if (validUrl) {
-      const framedCoverUrl = stringifyMediaFraming(validUrl.toString(), itemFocalPoint, itemCapaFitMode);
+      let finalCoverUrl = itemCapaUrl;
+      let finalFileName = 'cover-external';
+      let finalOriginalName = 'Capa da Imagem';
+      let finalMimeType = 'image/jpeg';
+      let finalSizeBytes = 0;
+      let finalChecksum: string | null = null;
+      let finalThumbUrl: string | null = null;
+
+      // Se não for uma mídia local, baixa para o bucket
+      if (!itemCapaUrl.startsWith('/api/media/')) {
+        const downloadedFile = await downloadExternalImage(validUrl.toString());
+        if (downloadedFile) {
+          const { stored: storedCover } = await storeFiles([downloadedFile], 'acervos');
+          if (storedCover.length > 0) {
+            finalCoverUrl = storedCover[0].url;
+            finalFileName = storedCover[0].fileName;
+            finalOriginalName = storedCover[0].originalName;
+            finalMimeType = storedCover[0].mimeType;
+            finalSizeBytes = storedCover[0].sizeBytes;
+            finalChecksum = storedCover[0].checksum;
+            finalThumbUrl = storedCover[0].thumbnailUrl ?? storedCover[0].url;
+          }
+        }
+      }
+
+      const framedCoverUrl = stringifyMediaFraming(finalCoverUrl, itemFocalPoint, itemCapaFitMode);
+      const framedThumbUrl = stringifyMediaFraming(finalThumbUrl || finalCoverUrl, itemFocalPoint, itemCapaFitMode);
+
       const existingExternalCover = await prisma.mediaFile.findFirst({
-        where: { itemId: saved.id, fileName: 'cover-external' },
+        where: { itemId: saved.id, position: 0 },
       });
 
-      if (existingExternalCover) {
+      if (existingExternalCover && (existingExternalCover.fileName.startsWith('cover-') || existingExternalCover.fileName === finalFileName)) {
         await prisma.mediaFile.update({
           where: { id: existingExternalCover.id },
           data: {
             url: framedCoverUrl,
-            thumbnailUrl: framedCoverUrl,
+            thumbnailUrl: framedThumbUrl,
+            fileName: finalFileName,
+            originalName: finalOriginalName,
+            mimeType: finalMimeType,
+            sizeBytes: finalSizeBytes,
+            checksum: finalChecksum,
           },
         });
       } else {
@@ -548,12 +607,12 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
           data: {
             itemId: saved.id,
             url: framedCoverUrl,
-            thumbnailUrl: framedCoverUrl,
-            fileName: 'cover-external',
-            originalName: 'Capa da Imagem',
-            mimeType: 'image/jpeg',
-            sizeBytes: 0,
-            checksum: null,
+            thumbnailUrl: framedThumbUrl,
+            fileName: finalFileName,
+            originalName: finalOriginalName,
+            mimeType: finalMimeType,
+            sizeBytes: finalSizeBytes,
+            checksum: finalChecksum,
             position: 0,
             caption: 'Capa',
           },

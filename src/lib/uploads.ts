@@ -488,3 +488,60 @@ export async function deleteStoredFile(url: string) {
     }
   }
 }
+
+/**
+ * Baixa uma imagem a partir de uma URL externa HTTP/HTTPS e a converte em File/Blob
+ * para ser persistida diretamente no Bucket de armazenamento.
+ */
+export async function downloadExternalImage(url: string): Promise<File | null> {
+  try {
+    const trimmed = url.trim();
+    if (!trimmed) return null;
+    const withProto = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+    const parsed = new URL(withProto);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+
+    const res = await fetch(parsed.toString(), {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (compatible; WhiteMemoBot/1.0)',
+      },
+      signal: AbortSignal.timeout(15000),
+    });
+
+    if (!res.ok) return null;
+
+    const rawContentType = res.headers.get('content-type') || 'image/jpeg';
+    const contentType = rawContentType.split(';')[0].trim().toLowerCase();
+
+    const pathname = parsed.pathname;
+    let fileName = pathname.split('/').filter(Boolean).pop() || 'capa.jpg';
+    fileName = fileName.split('?')[0].split('#')[0];
+
+    const arrayBuffer = await res.arrayBuffer();
+    if (arrayBuffer.byteLength === 0 || arrayBuffer.byteLength > MAX_FILE_BYTES) {
+      return null;
+    }
+
+    const buffer = Buffer.from(arrayBuffer);
+
+    let mime = contentType;
+    if (!mime.startsWith('image/')) {
+      if (/\.png$/i.test(fileName)) mime = 'image/png';
+      else if (/\.webp$/i.test(fileName)) mime = 'image/webp';
+      else if (/\.gif$/i.test(fileName)) mime = 'image/gif';
+      else if (/\.svg$/i.test(fileName)) mime = 'image/svg+xml';
+      else mime = 'image/jpeg';
+    }
+
+    if (!/\.(jpg|jpeg|png|webp|avif|gif|svg)$/i.test(fileName)) {
+      const ext = EXTENSION[mime] || 'jpg';
+      fileName = `${fileName.replace(/\.[^.]+$/, '')}.${ext}`;
+    }
+
+    return new File([buffer], fileName, { type: mime });
+  } catch (err) {
+    logger.warn({ err: (err as Error)?.message, url }, '[Uploads] Falha ao baixar imagem de URL externa');
+    return null;
+  }
+}
+

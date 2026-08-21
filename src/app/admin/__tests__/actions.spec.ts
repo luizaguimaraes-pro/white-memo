@@ -42,7 +42,24 @@ const auth = vi.hoisted(() => ({
 }));
 vi.mock('@/lib/auth', () => auth);
 
-const uploads = vi.hoisted(() => ({ storeFiles: vi.fn(), deleteStoredFile: vi.fn() }));
+const uploads = vi.hoisted(() => ({
+  storeFiles: vi.fn().mockResolvedValue({
+    stored: [
+      {
+        url: '/api/media/capa-baixada.jpg',
+        fileName: 'capa-baixada.jpg',
+        originalName: 'capa-baixada.jpg',
+        mimeType: 'image/jpeg',
+        sizeBytes: 1024,
+        checksum: 'checksum123',
+        thumbnailUrl: '/api/media/capa-baixada.jpg',
+      },
+    ],
+    rejected: [],
+  }),
+  deleteStoredFile: vi.fn(),
+  downloadExternalImage: vi.fn().mockResolvedValue(new File(['fake-image'], 'capa.jpg', { type: 'image/jpeg' })),
+}));
 vi.mock('@/lib/uploads', () => uploads);
 
 const cache = vi.hoisted(() => ({ revalidatePath: vi.fn() }));
@@ -147,8 +164,25 @@ beforeEach(() => {
     db.prisma[ponte].updateMany.mockResolvedValue({ count: 0 });
     db.prisma[ponte].upsert.mockResolvedValue({});
   }
-  db.prisma.$transaction.mockImplementation(async (ops: unknown[]) => ops);
-  uploads.storeFiles.mockResolvedValue({ stored: [], rejected: [] });
+  uploads.downloadExternalImage.mockImplementation(async (url: string) => {
+    const name = url.split('/').pop() || 'capa.jpg';
+    return new File(['fake-image'], name, { type: 'image/jpeg' });
+  });
+  uploads.storeFiles.mockImplementation(async (files: File[]) => ({
+    stored: files.map((f, i) => ({
+      index: i,
+      fileId: `file-${i}`,
+      fileName: f.name,
+      originalName: f.name,
+      url: `/api/media/${f.name}`,
+      thumbnailUrl: `/api/media/${f.name}`,
+      mimeType: f.type || 'image/jpeg',
+      sizeBytes: f.size || 1024,
+      checksum: 'checksum123',
+      mediaType: 'IMAGEM',
+    })),
+    rejected: [],
+  }));
 });
 
 /* ══ saveItem ═════════════════════════════════════════════════════════ */
@@ -238,18 +272,19 @@ describe('saveItem — vídeo incorporado', () => {
     expect(gravadoEm(db.prisma.item).embedUrl).toBeNull();
   });
 
-  it('salva capa de imagem por URL externa criando MediaFile correspondente', async () => {
+  it('salva capa de imagem por URL externa baixando para o bucket e criando MediaFile correspondente', async () => {
     await esperandoRedirect(
       saveItem(
         {},
         formulario({ ...ITEM_BASE, embedUrl: 'https://app.iptvmax.com/s/share?v=TYVDJ0QPL4', capaUrl: 'https://exemplo.com/capa-video.jpg' }),
       ),
     );
+    expect(uploads.downloadExternalImage).toHaveBeenCalledWith('https://exemplo.com/capa-video.jpg');
     expect(db.prisma.mediaFile.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
-          url: 'https://exemplo.com/capa-video.jpg',
-          fileName: 'cover-external',
+          url: '/api/media/capa-video.jpg',
+          fileName: 'capa-video.jpg',
           position: 0,
         }),
       }),
@@ -788,11 +823,12 @@ describe('saveCollection', () => {
     expect(uploads.deleteStoredFile).not.toHaveBeenCalled();
   });
 
-  it('salva capa de coleção via link de URL externo', async () => {
+  it('salva capa de coleção via link de URL externo baixando para o bucket', async () => {
     await esperandoRedirect(
       saveCollection({}, formulario({ ...BASE, capaUrl: 'https://exemplo.com/capa-colecao.jpg' })),
     );
-    expect(gravadoEm(db.prisma.collection).coverUrl).toBe('https://exemplo.com/capa-colecao.jpg');
+    expect(uploads.downloadExternalImage).toHaveBeenCalledWith('https://exemplo.com/capa-colecao.jpg');
+    expect(gravadoEm(db.prisma.collection).coverUrl).toBe('/api/media/capa-colecao.jpg');
   });
 
   it('regrava os vínculos de personalidade sem duplicar', async () => {
@@ -844,11 +880,12 @@ describe('saveGroup', () => {
     expect(uploads.storeFiles).toHaveBeenCalledWith([expect.any(File)], 'grupos');
   });
 
-  it('salva capa de grupo via link de URL externo', async () => {
+  it('salva capa de grupo via link de URL externo baixando para o bucket', async () => {
     await esperandoRedirect(
       saveGroup({}, formulario({ name: 'Fundos', capaUrl: 'https://exemplo.com/capa-grupo.jpg' })),
     );
-    expect(gravadoEm(db.prisma.group).coverUrl).toBe('https://exemplo.com/capa-grupo.jpg');
+    expect(uploads.downloadExternalImage).toHaveBeenCalledWith('https://exemplo.com/capa-grupo.jpg');
+    expect(gravadoEm(db.prisma.group).coverUrl).toBe('/api/media/capa-grupo.jpg');
   });
 });
 
