@@ -6,7 +6,6 @@ import { logout } from '@/app/entrar/actions';
 import { Logo } from '@/components/logo';
 import { AdminNav } from '@/components/admin/ui';
 import { LogOut, ExternalLink } from 'lucide-react';
-import { Toaster } from 'sonner';
 
 export const metadata: Metadata = {
   title: { default: 'Curadoria', template: '%s | Curadoria' },
@@ -58,7 +57,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       </header>
 
       <main className="flex-1 bg-page">{children}</main>
-      <Toaster richColors position="bottom-right" closeButton />
     </div>
   );
 }

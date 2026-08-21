@@ -13,7 +13,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <SessionProvider>
       <AccessibilityProvider>
         {children}
-        <Toaster position="top-right" richColors />
+        <Toaster position="top-right" richColors closeButton />
       </AccessibilityProvider>
     </SessionProvider>
   );
