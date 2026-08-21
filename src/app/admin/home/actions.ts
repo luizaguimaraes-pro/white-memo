@@ -23,6 +23,116 @@ async function authorize() {
   return user!;
 }
 
+/**
+ * Percorre as seções da Home e garante que qualquer imagem referenciada por link externo
+ * (http/https) seja baixada, otimizada e salva no Bucket MinIO na pasta correta
+ * (ex: home/patrocinadores/, home/hero/, home/banners/, home/destaques/).
+ */
+async function ingestExternalImagesInSections(sections: HomeSection[]): Promise<HomeSection[]> {
+  const result: HomeSection[] = [];
+
+  for (const section of sections) {
+    if (!section || typeof section !== 'object') {
+      result.push(section);
+      continue;
+    }
+
+    // 1. Bloco Patrocinadores & Clientes
+    if (section.type === 'partner-gallery' && Array.isArray(section.logos)) {
+      const updatedLogos = await Promise.all(
+        section.logos.map(async (logo) => {
+          const src = logo?.image?.src?.trim();
+          if (src && /^https?:\/\//i.test(src)) {
+            const file = await downloadExternalImage(src);
+            if (file) {
+              const { stored } = await storeFiles([file], 'home', { subCategory: 'patrocinadores' });
+              if (stored.length > 0) {
+                return {
+                  ...logo,
+                  image: {
+                    ...logo.image,
+                    src: stored[0].url,
+                  },
+                };
+              }
+            }
+          }
+          return logo;
+        }),
+      );
+      result.push({ ...section, logos: updatedLogos });
+      continue;
+    }
+
+    // 2. Bloco Hero Principal
+    if (section.type === 'hero' && section.image?.src) {
+      const src = section.image.src.trim();
+      if (/^https?:\/\//i.test(src)) {
+        const file = await downloadExternalImage(src);
+        if (file) {
+          const { stored } = await storeFiles([file], 'home', { subCategory: 'hero' });
+          if (stored.length > 0) {
+            result.push({
+              ...section,
+              image: { ...section.image, src: stored[0].url },
+            });
+            continue;
+          }
+        }
+      }
+    }
+
+    // 3. Bloco Banner / Mídia
+    if (section.type === 'banner' && section.image?.src) {
+      const src = section.image.src.trim();
+      if (/^https?:\/\//i.test(src)) {
+        const file = await downloadExternalImage(src);
+        if (file) {
+          const { stored } = await storeFiles([file], 'home', { subCategory: 'banners' });
+          if (stored.length > 0) {
+            result.push({
+              ...section,
+              image: { ...section.image, src: stored[0].url },
+            });
+            continue;
+          }
+        }
+      }
+    }
+
+    // 4. Bloco Destaques Livres
+    if (section.type === 'highlights' && Array.isArray(section.cards)) {
+      const updatedCards = await Promise.all(
+        section.cards.map(async (card) => {
+          const src = card?.image?.src?.trim();
+          if (src && /^https?:\/\//i.test(src)) {
+            const file = await downloadExternalImage(src);
+            if (file) {
+              const { stored } = await storeFiles([file], 'home', { subCategory: 'destaques' });
+              if (stored.length > 0) {
+                return {
+                  ...card,
+                  image: {
+                    ...card.image,
+                    src: stored[0].url,
+                  },
+                };
+              }
+            }
+          }
+          return card;
+        }),
+      );
+      result.push({ ...section, cards: updatedCards });
+      continue;
+    }
+
+    result.push(section);
+  }
+
+  return result;
+}
+
 export async function saveHomeSections(sectionsJson: string) {
   const user = await authorize();
 
@@ -35,6 +145,9 @@ export async function saveHomeSections(sectionsJson: string) {
     if (err instanceof SyntaxError) throw new Error('JSON inválido.');
     throw err;
   }
+
+  // Auto-ingestão de qualquer imagem com link externo para o MinIO
+  parsed = await ingestExternalImagesInSections(parsed);
 
   const before = await getSystemSetting<HomeSection[]>(KEY);
   await setSystemSetting(KEY, parsed);
@@ -53,7 +166,7 @@ export async function saveHomeSections(sectionsJson: string) {
 
   revalidatePath('/');
   revalidatePath('/admin/home');
-  return { success: true };
+  return { success: true, sections: parsed };
 }
 
 /**

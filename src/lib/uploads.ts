@@ -505,9 +505,11 @@ export async function downloadExternalImage(url: string): Promise<File | null> {
 
     const res = await fetch(parsed.toString(), {
       headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; WhiteMemoBot/1.0)',
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        'Accept': 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8',
       },
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.timeout(20000),
     });
 
     if (!res.ok) return null;
@@ -516,8 +518,13 @@ export async function downloadExternalImage(url: string): Promise<File | null> {
     const contentType = rawContentType.split(';')[0].trim().toLowerCase();
 
     const pathname = parsed.pathname;
-    let fileName = pathname.split('/').filter(Boolean).pop() || 'capa.jpg';
+    let fileName = pathname.split('/').filter(Boolean).pop() || 'imagem.png';
     fileName = fileName.split('?')[0].split('#')[0];
+    try {
+      fileName = decodeURIComponent(fileName);
+    } catch {
+      // Ignora erro de decode
+    }
 
     const arrayBuffer = await res.arrayBuffer();
     if (arrayBuffer.byteLength === 0 || arrayBuffer.byteLength > MAX_FILE_BYTES) {
@@ -527,7 +534,20 @@ export async function downloadExternalImage(url: string): Promise<File | null> {
     const buffer = Buffer.from(arrayBuffer);
 
     let mime = contentType;
-    if (!mime.startsWith('image/')) {
+    if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
+      mime = 'image/jpeg';
+    } else if (buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47) {
+      mime = 'image/png';
+    } else if (buffer[0] === 0x47 && buffer[1] === 0x49 && buffer[2] === 0x46) {
+      mime = 'image/gif';
+    } else if (
+      buffer[0] === 0x52 && buffer[1] === 0x49 && buffer[2] === 0x46 && buffer[3] === 0x46 &&
+      buffer[8] === 0x57 && buffer[9] === 0x45 && buffer[10] === 0x42 && buffer[11] === 0x50
+    ) {
+      mime = 'image/webp';
+    } else if (buffer.slice(0, 512).toString('utf-8').trim().toLowerCase().includes('<svg')) {
+      mime = 'image/svg+xml';
+    } else if (!mime.startsWith('image/')) {
       if (/\.png$/i.test(fileName)) mime = 'image/png';
       else if (/\.webp$/i.test(fileName)) mime = 'image/webp';
       else if (/\.gif$/i.test(fileName)) mime = 'image/gif';
@@ -536,7 +556,7 @@ export async function downloadExternalImage(url: string): Promise<File | null> {
     }
 
     if (!/\.(jpg|jpeg|png|webp|avif|gif|svg)$/i.test(fileName)) {
-      const ext = EXTENSION[mime] || 'jpg';
+      const ext = EXTENSION[mime] || 'png';
       fileName = `${fileName.replace(/\.[^.]+$/, '')}.${ext}`;
     }
 
