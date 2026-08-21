@@ -223,12 +223,11 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
     return { error: 'Seu papel permite editar, mas não aprovar ou publicar.' };
   }
 
-  // Link de vídeo só é aceito de host conhecido: incorporar URL arbitrária num
-  // iframe entrega a página a conteúdo de terceiro.
+  // Converte e valida links de vídeo (YouTube, Vimeo, IPTVMax ou URLs de incorporação válidas)
   const embedRaw = text(form, 'embedUrl');
   const embedUrl = embedRaw ? toEmbedUrl(embedRaw) : null;
   if (embedRaw && !embedUrl) {
-    return { error: 'Link de vídeo não reconhecido. Use um endereço do YouTube ou do Vimeo.' };
+    return { error: 'Link de vídeo não reconhecido. Use um endereço do YouTube, Vimeo, IPTVMax ou link de incorporação válido.' };
   }
 
   const eventName = text(form, 'event');

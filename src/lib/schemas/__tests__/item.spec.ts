@@ -54,7 +54,7 @@ describe('itemFormSchema (Zod Validation)', () => {
     }
   });
 
-  it('valida links válidos do YouTube e Vimeo e rejeita domínios arbitrários', () => {
+  it('valida links válidos do YouTube, Vimeo, IPTVMax e incorporações, rejeitando protocolos perigosos', () => {
     const validYoutube = {
       title: 'Vídeo Histórico',
       type: 'VIDEO',
@@ -63,11 +63,27 @@ describe('itemFormSchema (Zod Validation)', () => {
     };
     expect(itemFormSchema.safeParse(validYoutube).success).toBe(true);
 
+    const validIptvMaxShare = {
+      title: 'Vídeo IPTVMax Compartilhamento',
+      type: 'VIDEO',
+      status: 'RASCUNHO',
+      embedUrl: 'https://app.iptvmax.com/s/share?v=TYVDJ0QPL4',
+    };
+    expect(itemFormSchema.safeParse(validIptvMaxShare).success).toBe(true);
+
+    const validIptvMaxEmbed = {
+      title: 'Vídeo IPTVMax Embed',
+      type: 'VIDEO',
+      status: 'RASCUNHO',
+      embedUrl: 'https://app.iptvmax.com/s/embed?v=TYVDJ0QPL4',
+    };
+    expect(itemFormSchema.safeParse(validIptvMaxEmbed).success).toBe(true);
+
     const invalidEmbed = {
       title: 'Vídeo Estranho',
       type: 'VIDEO',
       status: 'RASCUNHO',
-      embedUrl: 'https://malicious-site.com/exploit',
+      embedUrl: 'javascript:alert(1)',
     };
     const result = itemFormSchema.safeParse(invalidEmbed);
     expect(result.success).toBe(false);

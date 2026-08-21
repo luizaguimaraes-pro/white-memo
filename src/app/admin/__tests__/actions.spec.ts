@@ -220,9 +220,16 @@ describe('saveItem — vídeo incorporado', () => {
     expect(gravadoEm(db.prisma.item).embedUrl).toBe('https://www.youtube-nocookie.com/embed/abc123');
   });
 
-  it('recusa host desconhecido em vez de embutir iframe de terceiro', async () => {
-    const estado = await saveItem({}, formulario({ ...ITEM_BASE, embedUrl: 'https://hostil.example/v' }));
-    expect(estado.error).toMatch(/YouTube ou do Vimeo/);
+  it('converte link do IPTVMax para URL de embed', async () => {
+    await esperandoRedirect(
+      saveItem({}, formulario({ ...ITEM_BASE, embedUrl: 'https://app.iptvmax.com/s/share?v=TYVDJ0QPL4' })),
+    );
+    expect(gravadoEm(db.prisma.item).embedUrl).toBe('https://app.iptvmax.com/s/embed?v=TYVDJ0QPL4');
+  });
+
+  it('recusa protocolo perigoso ou inválido', async () => {
+    const estado = await saveItem({}, formulario({ ...ITEM_BASE, embedUrl: 'javascript:alert(1)' }));
+    expect(estado.error).toMatch(/Link de vídeo/i);
     expect(db.prisma.item.create).not.toHaveBeenCalled();
   });
 

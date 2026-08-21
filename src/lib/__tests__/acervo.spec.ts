@@ -182,9 +182,31 @@ describe('toEmbedUrl', () => {
     );
   });
 
-  it('recusa host desconhecido — incorporar URL arbitrária é vetor de conteúdo hostil', () => {
-    expect(toEmbedUrl('https://exemplo-hostil.com/embed/x')).toBeNull();
-    expect(toEmbedUrl('https://youtube.com.atacante.net/watch?v=abc')).toBeNull();
+  it('converte links de compartilhamento do IPTVMax para embed', () => {
+    expect(toEmbedUrl('https://app.iptvmax.com/s/share?v=TYVDJ0QPL4')).toBe(
+      'https://app.iptvmax.com/s/embed?v=TYVDJ0QPL4',
+    );
+  });
+
+  it('mantém links de embed do IPTVMax', () => {
+    expect(toEmbedUrl('https://app.iptvmax.com/s/embed?v=TYVDJ0QPL4')).toBe(
+      'https://app.iptvmax.com/s/embed?v=TYVDJ0QPL4',
+    );
+  });
+
+  it('converte YouTube shorts para embed', () => {
+    expect(toEmbedUrl('https://www.youtube.com/shorts/dQw4w9WgXcQ')).toBe(
+      'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
+    );
+  });
+
+  it('permite URLs válidas de players e incorporações externas', () => {
+    expect(toEmbedUrl('https://exemplo.com/embed/video-123')).toBe(
+      'https://exemplo.com/embed/video-123',
+    );
+  });
+
+  it('recusa protocolos perigosos como javascript: e data:', () => {
     expect(toEmbedUrl('javascript:alert(1)')).toBeNull();
     expect(toEmbedUrl('data:text/html,<script>alert(1)</script>')).toBeNull();
   });

@@ -117,38 +117,65 @@ export function formatLocation(state: string | null, city: string | null): strin
  * Converte um link de vídeo em URL de incorporação.
  *
  * O curador cola o endereço que vê no navegador; transformar isso em `embed` é
- * responsabilidade do sistema, não dele. Retorna null para host desconhecido —
- * incorporar URL arbitrária num iframe é vetor de conteúdo hostil.
+/**
+ * Converte URLs de vídeo (YouTube, Vimeo, IPTVMax, etc.) para os respectivos
+ * formatos de embed/player seguros ou preserva URLs de incorporação válidas.
+ *
+ * É importante converter no backend e antes de salvar: quem cadastra cola o link
+ * de compartilhamento ou do player, e a normalização para o player é
+ * responsabilidade do sistema. Protocolos inseguros ou não-HTTP(S) são rejeitados.
  */
 export function toEmbedUrl(raw: string | null): string | null {
   if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+
   let url: URL;
   try {
-    url = new URL(raw.trim());
+    const withProto = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+    url = new URL(withProto);
   } catch {
     return null;
   }
 
-  const host = url.hostname.replace(/^www\./, '');
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    return null;
+  }
+
+  const host = url.hostname.toLowerCase().replace(/^www\./, '');
 
   if (host === 'youtube.com' || host === 'm.youtube.com') {
     const id = url.searchParams.get('v');
     if (id) return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}`;
-    if (url.pathname.startsWith('/embed/')) return `https://www.youtube-nocookie.com${url.pathname}`;
+    if (url.pathname.startsWith('/embed/')) return `https://www.youtube-nocookie.com${url.pathname}${url.search}`;
+    if (url.pathname.startsWith('/shorts/')) {
+      const id = url.pathname.replace('/shorts/', '').split('/')[0];
+      if (id) return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}`;
+    }
+    return null;
   }
+
   if (host === 'youtu.be') {
-    const id = url.pathname.slice(1);
+    const id = url.pathname.slice(1).split('/')[0];
     if (id) return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}`;
+    return null;
   }
+
   if (host === 'vimeo.com') {
     const id = url.pathname.split('/').filter(Boolean)[0];
     if (id && /^\d+$/.test(id)) return `https://player.vimeo.com/video/${id}`;
+    return null;
   }
-  if (host === 'player.vimeo.com' || host === 'youtube-nocookie.com') {
+
+  if (host === 'iptvmax.com' || host.endsWith('.iptvmax.com')) {
+    if (url.pathname.includes('/s/share') || url.pathname.includes('/share')) {
+      const newPath = url.pathname.replace(/\/s\/share|\/share/, '/s/embed');
+      return `${url.origin}${newPath}${url.search}`;
+    }
     return url.toString();
   }
 
-  return null;
+  return url.toString();
 }
 
 export const IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif', '.svg', '.tif', '.tiff', '.bmp'] as const;

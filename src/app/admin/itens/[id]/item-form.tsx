@@ -208,8 +208,8 @@ function ItemFormFields({
               label="Ou link de vídeo"
               {...register('embedUrl')}
               error={errors.embedUrl?.message}
-              placeholder="https://www.youtube.com/watch?v=…"
-              help="Link de vídeo externo do YouTube ou Vimeo."
+              placeholder="https://www.youtube.com/watch?v=… ou https://app.iptvmax.com/s/embed?v=…"
+              help="Link de vídeo externo ou incorporação (YouTube, Vimeo, IPTVMax, etc.)."
             />
           </Card>
 

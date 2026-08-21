@@ -92,8 +92,8 @@ describe('ItemForm (React Hook Form + Zod)', () => {
       />
     );
 
-    const embedInput = screen.getByPlaceholderText('https://www.youtube.com/watch?v=…');
-    fireEvent.change(embedInput, { target: { value: 'https://site-invalido.com/video' } });
+    const embedInput = screen.getByPlaceholderText(/https:\/\/www\.youtube\.com/i);
+    fireEvent.change(embedInput, { target: { value: 'javascript:alert(1)' } });
     fireEvent.blur(embedInput);
 
     const submitBtn = screen.getByRole('button', { name: /Criar item|Salvar alterações/i });
@@ -101,7 +101,7 @@ describe('ItemForm (React Hook Form + Zod)', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText('Link de vídeo inválido. Use um endereço do YouTube ou Vimeo.')
+        screen.getByText(/Link de vídeo inválido/i)
       ).toBeDefined();
     });
   });

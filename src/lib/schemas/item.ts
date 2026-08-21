@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { toEmbedUrl } from '@/lib/acervo';
 
 export const itemFormSchema = z
   .object({
@@ -35,10 +36,8 @@ export const itemFormSchema = z
       .trim()
       .max(1000, 'A URL é muito longa.')
       .refine(
-        (val) =>
-          !val ||
-          /^(https?:\/\/)?(www\.)?(youtube\.com|youtu\.be|vimeo\.com)\/.+$/i.test(val),
-        { message: 'Link de vídeo inválido. Use um endereço do YouTube ou Vimeo.' }
+        (val) => !val || Boolean(toEmbedUrl(val)),
+        { message: 'Link de vídeo inválido. Use um endereço do YouTube, Vimeo, IPTVMax ou link de incorporação válido.' }
       )
       .or(z.literal(''))
       .optional()
