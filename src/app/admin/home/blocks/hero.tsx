@@ -189,6 +189,7 @@ export const heroBlock: BlockDefinition<'hero'> = {
         <ImageUploadField
           label="Imagem de Fundo (Upload MinIO)"
           value={section.image?.src}
+          subCategory="hero"
           onChange={(src) => onChange({ image: src ? { src, alt: '' } : undefined })}
         />
 

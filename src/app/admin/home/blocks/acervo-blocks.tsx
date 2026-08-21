@@ -3,7 +3,7 @@
 import { ArrowDown, ArrowUp, Clock, LayoutGrid, List, Plus, Rows3, Sparkles, Trash2 } from 'lucide-react';
 import type { HighlightCard } from '@/lib/brand/contract';
 import type { BlockDefinition } from './types';
-import { AlignField, NumberField, RichField, SelectField, TextField } from './fields';
+import { AlignField, NumberField, RichField, SelectField, TextField, ImageUploadField } from './fields';
 import { CardGridPreview, PreviewBand, PreviewHeading, PreviewMissing } from './previews';
 import { CollectionsPicker, GroupPicker } from './pickers';
 
@@ -409,11 +409,12 @@ function HighlightCardsEditor({
                 value={card.description}
                 onChange={(description) => patch(index, { description })}
               />
-              <TextField
-                label="Imagem (URL)"
+              <ImageUploadField
+                label="Capa / Imagem do Destaque"
                 value={card.image?.src}
+                subCategory="destaques"
                 onChange={(src) =>
-                  patch(index, { image: src ? { src, alt: card.image?.alt ?? '' } : undefined })
+                  patch(index, { image: src ? { src, alt: card.image?.alt ?? card.title } : undefined })
                 }
               />
               {card.image?.src && (

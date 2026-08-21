@@ -169,6 +169,7 @@ export const partnerGalleryBlock: BlockDefinition<'partner-gallery'> = {
             <ImageUploadField
               label="Capa / Logo / Ícone da Empresa"
               value={logo.image?.src}
+              subCategory="patrocinadores"
               onChange={(src) => updateLogo(index, { image: { src: src ?? '', alt: logo.label } })}
             />
             <TextField

@@ -128,7 +128,7 @@ function mismatchMessage(declared: string, actual: { mimeType: string } | null):
 export async function storeFiles(
   files: File[],
   folderCategory: StorageFolderInput = StorageFolder.ACERVOS,
-  options: { fileId?: string; date?: Date } = {},
+  options: { fileId?: string; date?: Date; subCategory?: string; slug?: string } = {},
 ): Promise<{
   stored: StoredFile[];
   rejected: UploadRejection[];
@@ -168,6 +168,8 @@ export async function storeFiles(
       originalName: file.name,
       ext,
       date: options.date,
+      subCategory: options.subCategory,
+      slug: options.slug,
       variant: MediaVariant.MASTER,
     });
     const checksum = createHash('sha256').update(bytes).digest('hex');

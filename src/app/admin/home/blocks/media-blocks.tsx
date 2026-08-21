@@ -23,6 +23,7 @@ export const bannerBlock: BlockDefinition<"banner"> = {
             <ImageUploadField
                 label="Imagem do Banner (Upload)"
                 value={section.image?.src}
+                subCategory="banners"
                 onChange={(src) =>
                     onChange({ image: { src: src ?? "", alt: section.image?.alt ?? "" } })
                 }

@@ -38,6 +38,7 @@ const uploads = vi.hoisted(() => ({
     rejected: [],
   }),
   deleteStoredFile: vi.fn().mockResolvedValue(undefined),
+  downloadExternalImage: vi.fn().mockResolvedValue(new File(['dummy'], 'imported.png', { type: 'image/png' })),
 }));
 vi.mock('@/lib/uploads', () => uploads);
 
@@ -47,6 +48,7 @@ import {
   searchCollections,
   searchGroups,
   uploadHomeImageAction,
+  importHomeImageByUrlAction,
   deleteHomeImageAction,
 } from '@/app/admin/home/actions';
 
@@ -205,16 +207,17 @@ describe('buscas do editor', () => {
 });
 
 describe('uploadHomeImageAction', () => {
-  it('envia o arquivo para a pasta home/ do MinIO e grava na chave home_images', async () => {
+  it('envia o arquivo para a subpasta correta da home no MinIO e grava na chave home_images', async () => {
     const formData = new FormData();
-    const mockFile = new File(['dummy'], 'hero-banner.jpg', { type: 'image/jpeg' });
+    const mockFile = new File(['dummy'], 'logo.png', { type: 'image/png' });
     formData.append('file', mockFile);
+    formData.append('subCategory', 'patrocinadores');
 
     const result = await uploadHomeImageAction(formData);
 
     expect(result.success).toBe(true);
     expect(result.url).toBe('/api/media/home/2026/08/test.jpg');
-    expect(uploads.storeFiles).toHaveBeenCalledWith([mockFile], 'home');
+    expect(uploads.storeFiles).toHaveBeenCalledWith([mockFile], 'home', { subCategory: 'patrocinadores' });
     expect(settings.setSystemSetting).toHaveBeenCalledWith('home_images', expect.any(Array));
     expect(auth.audit).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -235,6 +238,27 @@ describe('uploadHomeImageAction', () => {
     const formData = new FormData();
     formData.append('file', new File(['dummy'], 'hero-banner.jpg', { type: 'image/jpeg' }));
     await expect(uploadHomeImageAction(formData)).rejects.toThrow(/não tem permissão/);
+  });
+});
+
+describe('importHomeImageByUrlAction', () => {
+  it('baixa imagem externa e grava na subpasta correta do MinIO', async () => {
+    const result = await importHomeImageByUrlAction('https://empresa.com.br/logo.png', 'patrocinadores');
+    expect(result.success).toBe(true);
+    expect(uploads.downloadExternalImage).toHaveBeenCalledWith('https://empresa.com.br/logo.png');
+    expect(uploads.storeFiles).toHaveBeenCalledWith([expect.any(File)], 'home', { subCategory: 'patrocinadores' });
+  });
+
+  it('se a URL já for do próprio bucket (/api/media/), não refaz o download', async () => {
+    uploads.downloadExternalImage.mockClear();
+    const result = await importHomeImageByUrlAction('/api/media/home/patrocinadores/logo.png');
+    expect(result.success).toBe(true);
+    expect(result.url).toBe('/api/media/home/patrocinadores/logo.png');
+    expect(uploads.downloadExternalImage).not.toHaveBeenCalled();
+  });
+
+  it('recusa quando a URL for vazia', async () => {
+    await expect(importHomeImageByUrlAction('')).rejects.toThrow(/não pode ser vazia/);
   });
 });
 

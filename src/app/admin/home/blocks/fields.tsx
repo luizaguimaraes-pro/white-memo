@@ -11,6 +11,9 @@ import {
   ChevronDown,
   Crosshair,
   RotateCcw,
+  Link as LinkIcon,
+  Globe,
+  Check,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { RichTextEditor } from '@/components/admin/rich-text-editor';
@@ -24,7 +27,7 @@ import {
 } from '@/components/ui/select';
 import { NumberInput } from '@/components/ui/number-input';
 import { MediaFramingModal } from '@/components/admin/media-framing-modal';
-import { uploadHomeImageAction, deleteHomeImageAction } from '../actions';
+import { uploadHomeImageAction, deleteHomeImageAction, importHomeImageByUrlAction } from '../actions';
 
 /**
  * Design Tokens e Estilos dos Campos de Propriedades.
@@ -317,20 +320,24 @@ export function RichField({
 }
 
 /**
- * Upload de Imagens direto no MinIO
+ * Upload de Imagens com suporte a Arquivo e URL direta, organizado por subpastas no MinIO
  */
 export function ImageUploadField({
   label,
   value,
   onChange,
+  subCategory = 'geral',
   help,
 }: {
   label: string;
   value: string | undefined;
   onChange: (value: string | undefined) => void;
+  subCategory?: string;
   help?: React.ReactNode;
 }) {
   const [uploading, setUploading] = useState(false);
+  const [activeTab, setActiveTab] = useState<'upload' | 'url'>('upload');
+  const [urlInput, setUrlInput] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -338,15 +345,16 @@ export function ImageUploadField({
     if (!file) return;
 
     setUploading(true);
-    const toastId = toast.loading('Enviando imagem para MinIO (pasta home/)...');
+    const toastId = toast.loading(`Enviando imagem para pasta home/${subCategory}...`);
 
     try {
       const formData = new FormData();
       formData.append('file', file);
+      formData.append('subCategory', subCategory);
 
       const res = await uploadHomeImageAction(formData);
       if (res.success && res.url) {
-        toast.success('Imagem salva no MinIO e registrada no banco!', { id: toastId });
+        toast.success('Imagem salva no MinIO com sucesso!', { id: toastId });
         onChange(res.url);
       } else {
         toast.error('Erro ao enviar imagem', { id: toastId });
@@ -359,12 +367,38 @@ export function ImageUploadField({
     }
   };
 
+  const handleUrlSubmit = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const trimmed = urlInput.trim();
+    if (!trimmed) return;
+
+    setUploading(true);
+    const toastId = toast.loading(`Importando imagem para pasta home/${subCategory}...`);
+
+    try {
+      const res = await importHomeImageByUrlAction(trimmed, subCategory);
+      if (res.success && res.url) {
+        toast.success('Imagem associada com sucesso!', { id: toastId });
+        onChange(res.url);
+        setUrlInput('');
+      } else {
+        toast.error('Erro ao processar URL', { id: toastId });
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Erro ao processar URL', { id: toastId });
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const handleRemove = async () => {
     if (!value) return;
     setUploading(true);
-    const toastId = toast.loading('Removendo imagem do MinIO...');
+    const toastId = toast.loading('Removendo imagem...');
     try {
-      await deleteHomeImageAction(value);
+      if (value.startsWith('/api/media/')) {
+        await deleteHomeImageAction(value);
+      }
       toast.success('Imagem removida com sucesso!', { id: toastId });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Erro ao remover imagem', { id: toastId });
@@ -375,22 +409,28 @@ export function ImageUploadField({
   };
 
   return (
-    <div>
-      <label className={LABEL}>{label}</label>
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <label className={LABEL}>{label}</label>
+        <span className="text-[10px] font-mono text-ink-muted/80">
+          pasta: home/{subCategory}
+        </span>
+      </div>
+
       {value ? (
-        <div className="relative group overflow-hidden rounded-xl border border-line bg-surface p-2 shadow-sm">
-          <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-ink/5">
+        <div className="relative group overflow-hidden rounded-xl border border-line bg-surface p-2.5 shadow-xs">
+          <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-surface-2 flex items-center justify-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={value} alt="Prévia" className="size-full object-cover" />
-            <div className="absolute inset-0 bg-ink/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+            <img src={value} alt="Prévia" className="max-h-full max-w-full object-contain" />
+            <div className="absolute inset-0 bg-ink/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={uploading}
-                className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-ink shadow hover:bg-surface cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 text-xs font-semibold text-ink shadow hover:bg-surface-2-hover cursor-pointer disabled:opacity-50"
               >
                 <Upload size={13} />
-                Trocar
+                Trocar Arquivo
               </button>
               <button
                 type="button"
@@ -403,26 +443,90 @@ export function ImageUploadField({
               </button>
             </div>
           </div>
-          <p className="mt-2 truncate text-[11px] font-mono text-ink-muted px-1">{value}</p>
+          <p className="mt-2 truncate text-[11px] font-mono text-ink-muted px-1" title={value}>
+            {value}
+          </p>
         </div>
       ) : (
-        <div
-          onClick={() => fileInputRef.current?.click()}
-          className="flex flex-col items-center justify-center cursor-pointer rounded-xl border-2 border-dashed border-line bg-surface p-5 text-center transition hover:border-action hover:bg-action/5"
-        >
-          {uploading ? (
-            <div className="flex flex-col items-center gap-2 py-2">
-              <Loader2 className="animate-spin text-action" size={24} />
-              <span className="text-xs text-ink-2 font-medium">Processando imagem...</span>
+        <div className="rounded-xl border border-line bg-surface p-3 shadow-xs space-y-3">
+          {/* Navegação entre abas: Arquivo vs URL */}
+          <div className="grid grid-cols-2 gap-1 rounded-lg bg-surface-2 p-1 border border-line-subtle">
+            <button
+              type="button"
+              onClick={() => setActiveTab('upload')}
+              className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+                activeTab === 'upload'
+                  ? 'bg-surface text-ink shadow-xs border border-line-subtle'
+                  : 'text-ink-muted hover:text-ink'
+              }`}
+            >
+              <Upload size={13} />
+              <span>Enviar Arquivo</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('url')}
+              className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+                activeTab === 'url'
+                  ? 'bg-surface text-ink shadow-xs border border-line-subtle'
+                  : 'text-ink-muted hover:text-ink'
+              }`}
+            >
+              <LinkIcon size={13} />
+              <span>Inserir Link / URL</span>
+            </button>
+          </div>
+
+          {activeTab === 'upload' ? (
+            <div
+              onClick={() => fileInputRef.current?.click()}
+              className="flex flex-col items-center justify-center cursor-pointer rounded-lg border-2 border-dashed border-line bg-page p-5 text-center transition hover:border-action hover:bg-action/5"
+            >
+              {uploading ? (
+                <div className="flex flex-col items-center gap-2 py-2">
+                  <Loader2 className="animate-spin text-action" size={24} />
+                  <span className="text-xs text-ink-2 font-medium">Processando imagem no MinIO...</span>
+                </div>
+              ) : (
+                <>
+                  <div className="mb-2 rounded-full bg-action/10 p-2.5 text-action">
+                    <ImageIcon size={20} />
+                  </div>
+                  <span className="text-xs font-bold text-ink">Selecionar do Computador</span>
+                  <span className="mt-0.5 text-[11px] text-ink-muted">Formatos JPG, PNG, WebP ou SVG</span>
+                </>
+              )}
             </div>
           ) : (
-            <>
-              <div className="mb-2 rounded-full bg-action/10 p-3 text-action">
-                <ImageIcon size={20} />
+            <div className="space-y-2">
+              <div className="flex gap-2">
+                <input
+                  type="url"
+                  value={urlInput}
+                  onChange={(e) => setUrlInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleUrlSubmit();
+                    }
+                  }}
+                  placeholder="https://exemplo.com/imagem.png ou /api/media/..."
+                  className="flex-1 rounded-lg border border-line bg-page px-3 py-2 text-xs text-ink placeholder:text-ink-muted/60 focus:border-action focus:ring-2 focus:ring-action/20 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => handleUrlSubmit()}
+                  disabled={uploading || !urlInput.trim()}
+                  className="flex items-center gap-1 rounded-lg bg-action px-3 py-2 text-xs font-semibold text-on-action hover:bg-action-hover disabled:opacity-50 cursor-pointer"
+                >
+                  {uploading ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />}
+                  <span>Salvar</span>
+                </button>
               </div>
-              <span className="text-xs font-bold text-ink">Enviar Imagem de Fundo</span>
-              <span className="mt-0.5 text-[11px] text-ink-muted">Formatos JPG, PNG ou WebP (salvo em MinIO)</span>
-            </>
+              <p className="text-[11px] text-ink-muted leading-tight">
+                Cole a URL de uma imagem da web ou do próprio acervo. O sistema importará automaticamente para o MinIO.
+              </p>
+            </div>
           )}
         </div>
       )}

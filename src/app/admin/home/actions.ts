@@ -5,7 +5,7 @@ import { prisma } from '@/lib/db';
 import { audit, can, CAN_EDIT, getCurrentUser } from '@/lib/auth';
 import { AuditAction, AuditEntity } from '@/lib/constants';
 import { clearSystemSetting, getSystemSetting, setSystemSetting } from '@/lib/system-settings';
-import { storeFiles, deleteStoredFile } from '@/lib/uploads';
+import { storeFiles, deleteStoredFile, downloadExternalImage } from '@/lib/uploads';
 import type { HomeSection } from '@/lib/brand/contract';
 
 const KEY = 'home_sections';
@@ -28,13 +28,13 @@ export async function saveHomeSections(sectionsJson: string) {
 
   let parsed: HomeSection[];
   try {
-    // Normaliza qualquer URL de mídia local absoluta (http://localhost:3000/api/media/ ou http://192.168.x.x/api/media/) para caminho relativo (/api/media/)
-    const cleanedJson = sectionsJson.replace(/https?:\/\/[^"'\s/]+(\/api\/(media|placeholder)[^"'\s]*)/gi, '$1');
-    parsed = JSON.parse(cleanedJson);
-  } catch (failure) {
-    throw new Error(`JSON inválido: ${failure instanceof Error ? failure.message : 'formato'}`);
+    const raw = JSON.parse(sectionsJson);
+    if (!Array.isArray(raw)) throw new Error('A lista de seções precisa ser um array.');
+    parsed = raw as HomeSection[];
+  } catch (err) {
+    if (err instanceof SyntaxError) throw new Error('JSON inválido.');
+    throw err;
   }
-  if (!Array.isArray(parsed)) throw new Error('A configuração deve ser uma lista de seções.');
 
   const before = await getSystemSetting<HomeSection[]>(KEY);
   await setSystemSetting(KEY, parsed);
@@ -53,6 +53,7 @@ export async function saveHomeSections(sectionsJson: string) {
 
   revalidatePath('/');
   revalidatePath('/admin/home');
+  return { success: true };
 }
 
 /**
@@ -78,6 +79,7 @@ export async function resetHomeSections() {
 
   revalidatePath('/');
   revalidatePath('/admin/home');
+  return { success: true };
 }
 
 export async function searchCollections(q: string) {
@@ -110,11 +112,13 @@ export interface HomeImageRecord {
 export async function uploadHomeImageAction(formData: FormData) {
   const user = await authorize();
   const file = formData.get('file') as File | null;
+  const subCategory = (formData.get('subCategory') as string) || 'geral';
+
   if (!file || file.size === 0) {
     throw new Error('Nenhum arquivo de imagem foi enviado.');
   }
 
-  const { stored, rejected } = await storeFiles([file], 'home');
+  const { stored, rejected } = await storeFiles([file], 'home', { subCategory });
   if (rejected.length > 0) {
     throw new Error(`Falha no upload: ${rejected[0].reason}`);
   }
@@ -140,7 +144,57 @@ export async function uploadHomeImageAction(formData: FormData) {
     action: AuditAction.HOME_IMAGEM_ENVIADA,
     entity: AuditEntity.SystemSetting,
     entityId: 'home_images',
-    after: { url: storedFile.url, fileName: storedFile.fileName },
+    after: { url: storedFile.url, fileName: storedFile.fileName, subCategory },
+  });
+
+  return { success: true, url: storedFile.url, fileName: storedFile.fileName };
+}
+
+export async function importHomeImageByUrlAction(url: string, subCategory = 'geral') {
+  const user = await authorize();
+  const trimmed = url?.trim();
+  if (!trimmed) {
+    throw new Error('URL da imagem não pode ser vazia.');
+  }
+
+  // Se já for uma URL do próprio bucket/sistema, apenas retorna
+  if (trimmed.startsWith('/api/media/')) {
+    return { success: true, url: trimmed };
+  }
+
+  // Baixar do link externo e salvar na pasta contextual correspondente no MinIO
+  const file = await downloadExternalImage(trimmed);
+  if (!file) {
+    // Se não for possível baixar via backend (ex: restrição do site externo), aceita a URL direta como fallback
+    return { success: true, url: trimmed };
+  }
+
+  const { stored, rejected } = await storeFiles([file], 'home', { subCategory });
+  if (rejected.length > 0 || stored.length === 0) {
+    return { success: true, url: trimmed };
+  }
+
+  const storedFile = stored[0];
+
+  const existingImages = (await getSystemSetting<HomeImageRecord[]>('home_images')) ?? [];
+  const updatedImages = [
+    {
+      url: storedFile.url,
+      fileName: storedFile.fileName,
+      sizeBytes: storedFile.sizeBytes,
+      createdAt: new Date().toISOString(),
+    },
+    ...existingImages,
+  ];
+
+  await setSystemSetting('home_images', updatedImages);
+
+  await audit({
+    userId: user.id,
+    action: AuditAction.HOME_IMAGEM_ENVIADA,
+    entity: AuditEntity.SystemSetting,
+    entityId: 'home_images',
+    after: { url: storedFile.url, fileName: storedFile.fileName, subCategory },
   });
 
   return { success: true, url: storedFile.url, fileName: storedFile.fileName };
@@ -169,5 +223,3 @@ export async function deleteHomeImageAction(url: string) {
 
   return { success: true };
 }
-
-
