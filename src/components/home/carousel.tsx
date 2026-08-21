@@ -15,110 +15,113 @@ export function Carousel({
   label: string;
   perView?: 2 | 3 | 4 | 5 | 6;
 }) {
-  const trackRef = useRef<HTMLDivElement>(null);
-  const [hasOverflow, setHasOverflow] = useState(false);
-  const initializedRef = useRef(false);
-  const isResettingRef = useRef(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [containerWidth, setContainerWidth] = useState(0);
+  const [currentIndex, setCurrentIndex] = useState(0);
 
   const rawChildren = React.Children.toArray(children);
-  const shouldLoop = rawChildren.length > 1;
-
-  // Triplicamos os itens para garantir faixa contínua infinita sem reversão brusca
-  const renderedChildren = shouldLoop
-    ? [
-        ...rawChildren.map((child, i) =>
-          React.isValidElement(child) ? React.cloneElement(child, { key: `loop-prev-${child.key || i}` }) : child,
-        ),
-        ...rawChildren.map((child, i) =>
-          React.isValidElement(child) ? React.cloneElement(child, { key: `loop-mid-${child.key || i}` }) : child,
-        ),
-        ...rawChildren.map((child, i) =>
-          React.isValidElement(child) ? React.cloneElement(child, { key: `loop-next-${child.key || i}` }) : child,
-        ),
-      ]
-    : children;
-
-  const sync = useCallback(() => {
-    const el = trackRef.current;
-    if (!el) return;
-    const max = el.scrollWidth - el.clientWidth;
-    setHasOverflow(max > 4);
-
-    if (!shouldLoop || isResettingRef.current) return;
-
-    const oneThird = el.scrollWidth / 3;
-    if (oneThird <= 0) return;
-
-    // Se passou do meio para o bloco final, reposiciona para o bloco do meio instantaneamente
-    if (el.scrollLeft >= 2 * oneThird - 20) {
-      isResettingRef.current = true;
-      el.scrollLeft = el.scrollLeft - oneThird;
-      setTimeout(() => {
-        isResettingRef.current = false;
-      }, 50);
-    } else if (el.scrollLeft <= oneThird - el.clientWidth + 20) {
-      // Se voltou antes do bloco do meio, avança para o bloco do meio instantaneamente
-      isResettingRef.current = true;
-      el.scrollLeft = el.scrollLeft + oneThird;
-      setTimeout(() => {
-        isResettingRef.current = false;
-      }, 50);
-    }
-  }, [shouldLoop]);
+  const total = rawChildren.length;
 
   useEffect(() => {
-    const el = trackRef.current;
+    const el = containerRef.current;
     if (!el) return;
+    const update = () => setContainerWidth(el.clientWidth);
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
-    // Posiciona inicialmente no conjunto central (bloco 2)
-    if (shouldLoop && !initializedRef.current && el.scrollWidth > el.clientWidth) {
-      const oneThird = el.scrollWidth / 3;
-      el.scrollLeft = oneThird;
-      initializedRef.current = true;
+  const numColumns =
+    containerWidth === 0
+      ? perView
+      : containerWidth < 640
+        ? 1
+        : containerWidth < 1024
+          ? Math.min(2, perView)
+          : perView;
+
+  const gap = 20;
+  const cardWidth = containerWidth > 0 ? (containerWidth - (numColumns - 1) * gap) / numColumns : 280;
+  const stride = cardWidth + gap;
+
+  const nextSlide = () => setCurrentIndex((prev) => prev + 1);
+  const prevSlide = () => setCurrentIndex((prev) => prev - 1);
+
+  if (total <= 1) {
+    return (
+      <div className="relative">
+        <div className="flex gap-gutter">{children}</div>
+      </div>
+    );
+  }
+
+  const [cardHeight, setCardHeight] = useState(360);
+  const measureRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (measureRef.current) {
+      const h = measureRef.current.offsetHeight;
+      if (h > 60) setCardHeight(h);
     }
+  });
 
-    sync();
-    const observer = new ResizeObserver(sync);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [sync, shouldLoop]);
-
-  const scrollByPage = (direction: 1 | -1) => {
-    const el = trackRef.current;
-    if (!el) return;
-    const scrollAmount = el.clientWidth * 0.8;
-    el.scrollBy({ left: direction * scrollAmount, behavior: 'smooth' });
-  };
+  const startK = currentIndex - 2;
+  const endK = currentIndex + numColumns + 3;
+  const visibleSlides = [];
+  for (let k = startK; k <= endK; k++) {
+    const origIndex = ((k % total) + total) % total;
+    visibleSlides.push({
+      k,
+      child: rawChildren[origIndex],
+      left: k * stride,
+    });
+  }
 
   return (
-    <div className="group/carousel relative">
+    <div
+      ref={containerRef}
+      className="group/carousel relative overflow-hidden py-1"
+      role="region"
+      aria-label={label}
+    >
       <div
-        ref={trackRef}
-        onScroll={sync}
-        role="region"
-        aria-label={label}
-        tabIndex={0}
-        className="carousel-track flex snap-x snap-mandatory gap-gutter overflow-x-auto scroll-smooth pb-3 pt-1"
+        className="relative w-full"
+        style={{
+          transform: `translateX(-${currentIndex * stride}px)`,
+          transition: 'transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1)',
+          height: `${cardHeight}px`,
+        }}
       >
-        {renderedChildren}
+        {visibleSlides.map(({ k, child, left }) => (
+          <div
+            key={k}
+            ref={k === currentIndex ? measureRef : undefined}
+            style={{
+              position: 'absolute',
+              left: `${left}px`,
+              top: 0,
+              width: `${cardWidth}px`,
+              height: '100%',
+            }}
+          >
+            {child}
+          </div>
+        ))}
       </div>
 
-      {hasOverflow && (
-        <>
-          <Arrow
-            side="left"
-            disabled={false}
-            onClick={() => scrollByPage(-1)}
-            label="Item anterior"
-          />
-          <Arrow
-            side="right"
-            disabled={false}
-            onClick={() => scrollByPage(1)}
-            label="Próximo item"
-          />
-        </>
-      )}
+      <Arrow
+        side="left"
+        disabled={false}
+        onClick={prevSlide}
+        label="Item anterior"
+      />
+      <Arrow
+        side="right"
+        disabled={false}
+        onClick={nextSlide}
+        label="Próximo item"
+      />
     </div>
   );
 }
@@ -150,20 +153,8 @@ function Arrow({
 }
 
 /**
- * Slide do carrossel. Exibe 1 cartão por vez no celular (basis-full)
- * e escala de forma responsiva conforme a tela cresce.
+ * Slide do carrossel.
  */
-export function Slide({ perView = 4, children }: { perView?: 2 | 3 | 4 | 5 | 6; children: React.ReactNode }) {
-  const width =
-    perView === 2
-      ? 'basis-full sm:basis-[calc(50%-var(--t-space-gutter)/2)]'
-      : perView === 3
-        ? 'basis-full sm:basis-[calc(50%-var(--t-space-gutter)/2)] lg:basis-[calc(33.333%-var(--t-space-gutter)*2/3)]'
-        : perView === 5
-          ? 'basis-full sm:basis-[calc(50%-var(--t-space-gutter)/2)] lg:basis-[calc(33.333%-var(--t-space-gutter)*2/3)] xl:basis-[calc(20%-var(--t-space-gutter)*4/5)]'
-          : perView === 6
-            ? 'basis-full sm:basis-[calc(50%-var(--t-space-gutter)/2)] md:basis-[calc(33.333%-var(--t-space-gutter)*2/3)] lg:basis-[calc(16.666%-var(--t-space-gutter)*5/6)]'
-            : 'basis-full sm:basis-[calc(50%-var(--t-space-gutter)/2)] lg:basis-[calc(25%-var(--t-space-gutter)*3/4)]';
-
-  return <div className={`min-w-0 shrink-0 grow-0 snap-start h-full ${width}`}>{children}</div>;
+export function Slide({ perView: _perView, children }: { perView?: 2 | 3 | 4 | 5 | 6; children: React.ReactNode }) {
+  return <div className="w-full h-full">{children}</div>;
 }
