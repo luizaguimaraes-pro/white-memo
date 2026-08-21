@@ -160,6 +160,58 @@ describe('Intro', () => {
     );
     expect(container.querySelector('.border-line')).toBeNull();
   });
+
+  it('renderiza imagem à direita por padrão quando informada', () => {
+    const { container } = render(
+      <Intro
+        section={secao({
+          image: { src: '/api/media/home/intro/teste.png', alt: 'Foto da instituição' },
+          imagePosition: 'right',
+        })}
+        ctx={{ first: true, repo: {} as never }}
+      />,
+    );
+    const img = screen.getByRole('img', { name: 'Foto da instituição' });
+    expect(img).toBeInTheDocument();
+    expect(img).toHaveAttribute('src', '/api/media/home/intro/teste.png');
+  });
+
+  it('renderiza imagem à esquerda, no topo e abaixo com as classes corretas', () => {
+    const { rerender, container } = render(
+      <Intro
+        section={secao({
+          image: { src: '/api/media/home/intro/teste.png', alt: 'Logo' },
+          imagePosition: 'left',
+          imageWidth: 'lg',
+        })}
+        ctx={{ first: true, repo: {} as never }}
+      />,
+    );
+    expect(container.querySelector('.md\\:w-1\\/2')).toBeInTheDocument();
+
+    rerender(
+      <Intro
+        section={secao({
+          image: { src: '/api/media/home/intro/teste.png', alt: 'Logo' },
+          imagePosition: 'top',
+          imageWidth: 'sm',
+        })}
+        ctx={{ first: true, repo: {} as never }}
+      />,
+    );
+    expect(container.querySelector('.max-w-xs')).toBeInTheDocument();
+
+    rerender(
+      <Intro
+        section={secao({
+          image: { src: '/api/media/home/intro/teste.png', alt: 'Logo' },
+          imagePosition: 'bottom',
+        })}
+        ctx={{ first: true, repo: {} as never }}
+      />,
+    );
+    expect(screen.getByRole('img', { name: 'Logo' })).toBeInTheDocument();
+  });
 });
 
 describe('RichText', () => {

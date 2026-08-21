@@ -127,6 +127,24 @@ async function ingestExternalImagesInSections(sections: HomeSection[]): Promise<
       continue;
     }
 
+    // 5. Bloco Introdução
+    if (section.type === 'intro' && section.image?.src) {
+      const src = section.image.src.trim();
+      if (/^https?:\/\//i.test(src)) {
+        const file = await downloadExternalImage(src);
+        if (file) {
+          const { stored } = await storeFiles([file], 'home', { subCategory: 'intro' });
+          if (stored.length > 0) {
+            result.push({
+              ...section,
+              image: { ...section.image, src: stored[0].url },
+            });
+            continue;
+          }
+        }
+      }
+    }
+
     result.push(section);
   }
 

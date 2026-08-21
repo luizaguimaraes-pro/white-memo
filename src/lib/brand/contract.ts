@@ -248,7 +248,19 @@ export type HomeSectionBody =
       imageScale?: number;
       container?: BannerContainer;
     }
-  | { type: 'intro'; title?: string; body: string; showBorder?: boolean }
+  | {
+      type: 'intro';
+      title?: string;
+      body: string;
+      showBorder?: boolean;
+      align?: 'left' | 'center';
+      image?: { src: string; alt?: string };
+      imagePosition?: 'left' | 'right' | 'top' | 'bottom';
+      imageWidth?: 'sm' | 'md' | 'lg' | 'full';
+      imageFit?: 'cover' | 'contain';
+      imageRadius?: 'none' | 'sm' | 'md' | 'lg' | 'full';
+      imageAspect?: 'auto' | 'square' | 'video' | 'portrait';
+    }
   | { type: 'search'; placeholder?: string }
   | {
       type: 'navigation-bar';
