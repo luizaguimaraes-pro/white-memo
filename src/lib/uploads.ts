@@ -56,6 +56,7 @@ const EXTENSION: Record<string, string> = {
 };
 
 import { PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
+import sharp from 'sharp';
 import { s3Client, BUCKET_NAME } from '@/lib/storage/s3-client';
 import { logger } from '@/lib/logger';
 import { mediaQueue } from '@/lib/queue/media-queue';
@@ -553,6 +554,18 @@ export async function downloadExternalImage(url: string): Promise<File | null> {
       else if (/\.gif$/i.test(fileName)) mime = 'image/gif';
       else if (/\.svg$/i.test(fileName)) mime = 'image/svg+xml';
       else mime = 'image/jpeg';
+    }
+
+    if (mime !== 'image/svg+xml') {
+      try {
+        const webpBuffer = await sharp(buffer)
+          .webp({ quality: 90, effort: 4 })
+          .toBuffer();
+        fileName = `${fileName.replace(/\.[^.]+$/, '')}.webp`;
+        return new File([webpBuffer], fileName, { type: 'image/webp' });
+      } catch (err) {
+        logger.warn({ err: (err as Error)?.message }, '[Uploads] Falha ao converter imagem para WebP no download, mantendo original');
+      }
     }
 
     if (!/\.(jpg|jpeg|png|webp|avif|gif|svg)$/i.test(fileName)) {
