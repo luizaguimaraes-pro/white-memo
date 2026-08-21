@@ -196,61 +196,36 @@ export const partnerGalleryBlock: BlockDefinition<'partner-gallery'> = {
     const isGrayscale = section.grayscale ?? false;
     const display = section.display ?? 'grid';
 
-    const trackRef = useRef<HTMLDivElement>(null);
-    const [hasOverflow, setHasOverflow] = useState(false);
+    const [startIndex, setStartIndex] = useState(0);
+    const [shiftPx, setShiftPx] = useState(0);
+    const [isSliding, setIsSliding] = useState(false);
+    const cardRef = useRef<HTMLDivElement>(null);
 
-    const shouldLoop = logos.length > 1;
-    const loopLogos = shouldLoop ? [...logos, ...logos, ...logos] : logos;
+    const total = logos.length;
+    const numColumns = columns ?? 4;
 
-    const initializedRef = useRef(false);
-    const isResettingRef = useRef(false);
+    const nextSlide = () => {
+      if (isSliding || total <= 1) return;
+      const cardWidth = cardRef.current ? cardRef.current.offsetWidth + 16 : 220;
+      setIsSliding(true);
+      setShiftPx(-cardWidth);
+      setTimeout(() => {
+        setStartIndex((prev) => (prev + 1) % total);
+        setShiftPx(0);
+        setIsSliding(false);
+      }, 280);
+    };
 
-    const sync = useCallback(() => {
-      const el = trackRef.current;
-      if (!el) return;
-      const max = el.scrollWidth - el.clientWidth;
-      setHasOverflow(max > 4);
-
-      if (!shouldLoop || isResettingRef.current) return;
-
-      const oneThird = el.scrollWidth / 3;
-      if (oneThird <= 0) return;
-
-      if (el.scrollLeft >= 2 * oneThird - 20) {
-        isResettingRef.current = true;
-        el.scrollLeft = el.scrollLeft - oneThird;
-        setTimeout(() => {
-          isResettingRef.current = false;
-        }, 50);
-      } else if (el.scrollLeft <= oneThird - el.clientWidth + 20) {
-        isResettingRef.current = true;
-        el.scrollLeft = el.scrollLeft + oneThird;
-        setTimeout(() => {
-          isResettingRef.current = false;
-        }, 50);
-      }
-    }, [shouldLoop]);
-
-    useEffect(() => {
-      const el = trackRef.current;
-      if (!el) return;
-
-      if (shouldLoop && !initializedRef.current && el.scrollWidth > el.clientWidth) {
-        const oneThird = el.scrollWidth / 3;
-        el.scrollLeft = oneThird;
-        initializedRef.current = true;
-      }
-
-      sync();
-      const observer = new ResizeObserver(sync);
-      observer.observe(el);
-      return () => observer.disconnect();
-    }, [sync, shouldLoop]);
-
-    const scrollByPage = (direction: 1 | -1) => {
-      const el = trackRef.current;
-      if (!el) return;
-      el.scrollBy({ left: direction * (el.clientWidth * 0.75), behavior: 'smooth' });
+    const prevSlide = () => {
+      if (isSliding || total <= 1) return;
+      const cardWidth = cardRef.current ? cardRef.current.offsetWidth + 16 : 220;
+      setIsSliding(true);
+      setShiftPx(cardWidth);
+      setTimeout(() => {
+        setStartIndex((prev) => (prev - 1 + total) % total);
+        setShiftPx(0);
+        setIsSliding(false);
+      }, 280);
     };
 
     if (logos.length === 0) {
@@ -283,7 +258,7 @@ export const partnerGalleryBlock: BlockDefinition<'partner-gallery'> = {
               ? 'w-[85%] sm:w-[calc(50%-0.5rem)] md:w-[calc(33.333%-0.67rem)] lg:w-[calc(16.666%-0.83rem)]'
               : 'w-[85%] sm:w-[calc(50%-0.5rem)] lg:w-[calc(25%-0.75rem)]';
 
-    const renderItem = (item: (typeof logos)[number], idx: number) => {
+    const renderItem = (item: (typeof logos)[number], idx: number, isReference = false) => {
       const { cleanUrl, style: framingStyle } = parseMediaFraming(item.image?.src);
       const containerClass = isClean
         ? 'flex aspect-[16/10] sm:aspect-[4/3] w-full items-center justify-center p-3 rounded-2xl transition-all duration-300 hover:scale-105'
@@ -294,7 +269,7 @@ export const partnerGalleryBlock: BlockDefinition<'partner-gallery'> = {
       }`;
 
       return (
-        <div key={idx} className={`group ${containerClass}`}>
+        <div key={idx} ref={isReference ? cardRef : undefined} className={`group ${containerClass}`}>
           {item.image?.src ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -312,6 +287,61 @@ export const partnerGalleryBlock: BlockDefinition<'partner-gallery'> = {
       );
     };
 
+    if (display === 'carousel') {
+      const bufferCount = Math.max(numColumns + 3, 6);
+      const visibleLogos = Array.from({ length: bufferCount }, (_, k) => {
+        const idx = (startIndex - 1 + k + total * 100) % total;
+        return { item: logos[idx], origIndex: idx, key: `partner-${k}-${idx}` };
+      });
+
+      return (
+        <PreviewBand>
+          <PreviewHeading
+            title={section.title}
+            description={section.description}
+            align={section.align}
+          />
+
+          <div className="group/preview-carousel relative overflow-hidden py-1">
+            <div
+              className="flex gap-4"
+              style={{
+                transform: `translateX(calc(-1 * (var(--card-w, 25%) + 16px) + ${shiftPx}px))`,
+                transition: isSliding ? 'transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1)' : 'none',
+              }}
+            >
+              {visibleLogos.map(({ item, origIndex, key }, index) => (
+                <div key={key} className={`shrink-0 ${itemWidth}`}>
+                  {renderItem(item, origIndex, index === 1)}
+                </div>
+              ))}
+            </div>
+
+            {total > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={prevSlide}
+                  aria-label="Item anterior"
+                  className="absolute top-1/2 left-1 md:left-2 z-20 flex size-9 md:size-10 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface/95 backdrop-blur-md text-ink shadow-md transition-all hover:bg-action hover:text-on-action hover:border-action hover:scale-105 active:scale-95 cursor-pointer"
+                >
+                  <ChevronLeft size={18} />
+                </button>
+                <button
+                  type="button"
+                  onClick={nextSlide}
+                  aria-label="Próximo item"
+                  className="absolute top-1/2 right-1 md:right-2 z-20 flex size-9 md:size-10 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface/95 backdrop-blur-md text-ink shadow-md transition-all hover:bg-action hover:text-on-action hover:border-action hover:scale-105 active:scale-95 cursor-pointer"
+                >
+                  <ChevronRight size={18} />
+                </button>
+              </>
+            )}
+          </div>
+        </PreviewBand>
+      );
+    }
+
     return (
       <PreviewBand>
         <PreviewHeading
@@ -319,49 +349,9 @@ export const partnerGalleryBlock: BlockDefinition<'partner-gallery'> = {
           description={section.description}
           align={section.align}
         />
-
-        {display === 'carousel' ? (
-          <div className="group/preview-carousel relative">
-            <div
-              ref={trackRef}
-              onScroll={sync}
-              className="flex gap-4 overflow-x-auto scroll-smooth pb-3 pt-1 scrollbar-none"
-            >
-              {loopLogos.map((item, idx) => (
-                <div key={idx} className={`shrink-0 ${itemWidth}`}>
-                  {renderItem(item, idx)}
-                </div>
-              ))}
-            </div>
-
-            {hasOverflow && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => scrollByPage(-1)}
-                  disabled={false}
-                  aria-label="Item anterior"
-                  className="absolute top-1/2 left-0 md:-left-3 z-20 flex size-9 md:size-10 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface/95 backdrop-blur-md text-ink shadow-md transition-all hover:bg-action hover:text-on-action hover:border-action hover:scale-105 active:scale-95 cursor-pointer"
-                >
-                  <ChevronLeft size={18} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => scrollByPage(1)}
-                  disabled={false}
-                  aria-label="Próximo item"
-                  className="absolute top-1/2 right-0 md:-right-3 z-20 flex size-9 md:size-10 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface/95 backdrop-blur-md text-ink shadow-md transition-all hover:bg-action hover:text-on-action hover:border-action hover:scale-105 active:scale-95 cursor-pointer"
-                >
-                  <ChevronRight size={18} />
-                </button>
-              </>
-            )}
-          </div>
-        ) : (
-          <div className={`grid gap-4 md:gap-6 ${colsClass}`}>
-            {logos.map((item, idx) => renderItem(item, idx))}
-          </div>
-        )}
+        <div className={`grid gap-4 md:gap-6 ${colsClass}`}>
+          {logos.map((item, idx) => renderItem(item, idx))}
+        </div>
       </PreviewBand>
     );
   },

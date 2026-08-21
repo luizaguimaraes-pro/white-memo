@@ -68,63 +68,62 @@ export function CardGridPreview({
     description?: string;
     href?: string;
     image?: { src: string; alt?: string };
+    eyebrow?: string;
+    itemsCount?: number;
   }>;
 }) {
   const isCoverOnly = cardStyle === 'cover-only';
-  const shouldLoop = items.length > 1;
-  const loopItems = shouldLoop ? [...items, ...items, ...items] : items;
 
-  const initializedRef = useRef(false);
-  const isResettingRef = useRef(false);
+  const mockCards: Array<{ title: string; tag: string; items: string; desc: string; image?: string }> = [
+    { title: 'Coleção A', tag: 'Categoria 1', items: '42 itens', desc: 'Conteúdo catalogado e organizado nesta coleção.' },
+    { title: 'Coleção B', tag: 'Categoria 2', items: '128 itens', desc: 'Conteúdo catalogado e organizado nesta coleção.' },
+    { title: 'Coleção C', tag: 'Categoria 3', items: '19 itens', desc: 'Conteúdo catalogado e organizado nesta coleção.' },
+    { title: 'Coleção D', tag: 'Categoria 4', items: '64 itens', desc: 'Conteúdo catalogado e organizado nesta coleção.' },
+    { title: 'Coleção E', tag: 'Categoria 5', items: '31 itens', desc: 'Conteúdo catalogado e organizado nesta coleção.' },
+    { title: 'Coleção F', tag: 'Categoria 6', items: '55 itens', desc: 'Conteúdo catalogado e organizado nesta coleção.' },
+  ];
 
-  const sync = useCallback(() => {
-    const el = trackRef.current;
-    if (!el) return;
-    const max = el.scrollWidth - el.clientWidth;
-    setHasOverflow(max > 4);
+  const items =
+    customCards && customCards.length > 0
+      ? customCards.map((c, i) => ({
+          title: c.title || `Item ${i + 1}`,
+          desc: c.description || 'Conteúdo catalogado e organizado nesta coleção.',
+          image: c.image?.src,
+          tag: c.eyebrow || c.href || 'Coleção',
+          items: c.itemsCount !== undefined ? `${c.itemsCount} ${c.itemsCount === 1 ? 'item' : 'itens'}` : 'Destaque',
+        }))
+      : mockCards.slice(0, Math.max(count, 4));
 
-    if (!shouldLoop || isResettingRef.current) return;
+  const [startIndex, setStartIndex] = useState(0);
+  const [shiftPx, setShiftPx] = useState(0);
+  const [isSliding, setIsSliding] = useState(false);
+  const cardRef = useRef<HTMLDivElement>(null);
 
-    const oneThird = el.scrollWidth / 3;
-    if (oneThird <= 0) return;
+  const total = items.length;
+  const numColumns = columns ?? 4;
 
-    // Se avançou além do segundo terço, reposiciona para o primeiro terço instantaneamente
-    if (el.scrollLeft >= 2 * oneThird - 20) {
-      isResettingRef.current = true;
-      el.scrollLeft = el.scrollLeft - oneThird;
-      setTimeout(() => {
-        isResettingRef.current = false;
-      }, 50);
-    } else if (el.scrollLeft <= oneThird - el.clientWidth + 20) {
-      // Se recuou antes do terço central, avança para o terço central instantaneamente
-      isResettingRef.current = true;
-      el.scrollLeft = el.scrollLeft + oneThird;
-      setTimeout(() => {
-        isResettingRef.current = false;
-      }, 50);
-    }
-  }, [shouldLoop]);
+  const nextSlide = () => {
+    if (isSliding || total <= 1) return;
+    const cardWidth = cardRef.current ? cardRef.current.offsetWidth + 16 : 280;
+    setIsSliding(true);
+    setShiftPx(-cardWidth);
+    setTimeout(() => {
+      setStartIndex((prev) => (prev + 1) % total);
+      setShiftPx(0);
+      setIsSliding(false);
+    }, 280);
+  };
 
-  useEffect(() => {
-    const el = trackRef.current;
-    if (!el) return;
-
-    if (shouldLoop && !initializedRef.current && el.scrollWidth > el.clientWidth) {
-      const oneThird = el.scrollWidth / 3;
-      el.scrollLeft = oneThird;
-      initializedRef.current = true;
-    }
-
-    sync();
-    const observer = new ResizeObserver(sync);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [sync, shouldLoop]);
-
-  const scrollByPage = (direction: 1 | -1) => {
-    const el = trackRef.current;
-    if (!el) return;
-    el.scrollBy({ left: direction * (el.clientWidth * 0.75), behavior: 'smooth' });
+  const prevSlide = () => {
+    if (isSliding || total <= 1) return;
+    const cardWidth = cardRef.current ? cardRef.current.offsetWidth + 16 : 280;
+    setIsSliding(true);
+    setShiftPx(cardWidth);
+    setTimeout(() => {
+      setStartIndex((prev) => (prev - 1 + total) % total);
+      setShiftPx(0);
+      setIsSliding(false);
+    }, 280);
   };
 
   const cols =
@@ -137,15 +136,6 @@ export function CardGridPreview({
           : columns === 6
             ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6'
             : 'sm:grid-cols-2 lg:grid-cols-4';
-
-  const mockCards: Array<{ title: string; tag: string; items: string; desc: string; image?: string }> = [
-    { title: 'Coleção A', tag: 'Categoria 1', items: '42 itens', desc: 'Conteúdo catalogado e organizado nesta coleção.' },
-    { title: 'Coleção B', tag: 'Categoria 2', items: '128 itens', desc: 'Conteúdo catalogado e organizado nesta coleção.' },
-    { title: 'Coleção C', tag: 'Categoria 3', items: '19 itens', desc: 'Conteúdo catalogado e organizado nesta coleção.' },
-    { title: 'Coleção D', tag: 'Categoria 4', items: '64 itens', desc: 'Conteúdo catalogado e organizado nesta coleção.' },
-    { title: 'Coleção E', tag: 'Categoria 5', items: '31 itens', desc: 'Conteúdo catalogado e organizado nesta coleção.' },
-    { title: 'Coleção F', tag: 'Categoria 6', items: '55 itens', desc: 'Conteúdo catalogado e organizado nesta coleção.' },
-  ];
 
   // Largura do item no carrossel proporcional às colunas da grade
   const itemWidth =
@@ -160,19 +150,29 @@ export function CardGridPreview({
             : 'w-[85%] sm:w-[calc(50%-0.5rem)] lg:w-[calc(25%-0.75rem)]';
 
   if (display === 'carousel') {
+    // Geramos um buffer circular de cards: 1 antes, os visíveis, e 2 adicionais para preencher a tela durante a transição
+    const bufferCount = Math.max(numColumns + 3, 6);
+    const visibleCards = Array.from({ length: bufferCount }, (_, k) => {
+      const idx = (startIndex - 1 + k + total * 100) % total;
+      return { item: items[idx], origIndex: idx, key: `card-${k}-${idx}` };
+    });
+
     return (
-      <div className="group/preview-carousel relative">
+      <div className="group/preview-carousel relative overflow-hidden py-1">
         <div
-          ref={trackRef}
-          onScroll={sync}
-          className="flex gap-4 overflow-x-auto scroll-smooth pb-3 pt-1 scrollbar-none"
+          className="flex gap-4"
+          style={{
+            transform: `translateX(calc(-1 * (var(--card-w, 25%) + 16px) + ${shiftPx}px))`,
+            transition: isSliding ? 'transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1)' : 'none',
+          }}
         >
-          {loopItems.map((item, index) => {
+          {visibleCards.map(({ item, origIndex, key }, index) => {
             const { cleanUrl, style: framingStyle } = parseMediaFraming(item.image);
             if (isCoverOnly) {
               return (
                 <div
-                  key={index}
+                  key={key}
+                  ref={index === 1 ? cardRef : undefined}
                   className={`group flex shrink-0 items-center justify-center p-3 rounded-2xl aspect-[16/10] sm:aspect-[4/3] transition-all hover:scale-105 ${itemWidth}`}
                 >
                   {item.image ? (
@@ -188,7 +188,8 @@ export function CardGridPreview({
             }
             return (
               <div
-                key={index}
+                key={key}
+                ref={index === 1 ? cardRef : undefined}
                 className={`group flex shrink-0 flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-xs transition-all hover:shadow-md hover:border-line-strong ${itemWidth}`}
               >
                 <div className="relative aspect-[16/10] w-full bg-gradient-to-br from-surface-2 via-surface-2/80 to-surface-3 flex items-center justify-center overflow-hidden">
@@ -198,7 +199,7 @@ export function CardGridPreview({
                   ) : (
                     <>
                       <div className="size-9 rounded-full bg-surface/80 backdrop-blur-xs flex items-center justify-center text-ink-muted border border-line-subtle shadow-2xs">
-                        <span className="text-xs font-bold">{index + 1}</span>
+                        <span className="text-xs font-bold">{origIndex + 1}</span>
                       </div>
                       <span className="absolute bottom-2.5 left-3 rounded-md bg-surface/90 backdrop-blur-xs px-2 py-0.5 text-[10px] font-semibold text-ink-muted border border-line-subtle truncate max-w-[80%]">
                         {item.tag}
@@ -225,23 +226,21 @@ export function CardGridPreview({
           })}
         </div>
 
-        {hasOverflow && (
+        {total > 1 && (
           <>
             <button
               type="button"
-              onClick={() => scrollByPage(-1)}
-              disabled={false}
+              onClick={prevSlide}
               aria-label="Item anterior"
-              className="absolute top-1/2 left-0 md:-left-3 z-20 flex size-9 md:size-10 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface/95 backdrop-blur-md text-ink shadow-md transition-all hover:bg-action hover:text-on-action hover:border-action hover:scale-105 active:scale-95 cursor-pointer"
+              className="absolute top-1/2 left-1 md:left-2 z-20 flex size-9 md:size-10 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface/95 backdrop-blur-md text-ink shadow-md transition-all hover:bg-action hover:text-on-action hover:border-action hover:scale-105 active:scale-95 cursor-pointer"
             >
               <ChevronLeft size={18} />
             </button>
             <button
               type="button"
-              onClick={() => scrollByPage(1)}
-              disabled={false}
+              onClick={nextSlide}
               aria-label="Próximo item"
-              className="absolute top-1/2 right-0 md:-right-3 z-20 flex size-9 md:size-10 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface/95 backdrop-blur-md text-ink shadow-md transition-all hover:bg-action hover:text-on-action hover:border-action hover:scale-105 active:scale-95 cursor-pointer"
+              className="absolute top-1/2 right-1 md:right-2 z-20 flex size-9 md:size-10 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface/95 backdrop-blur-md text-ink shadow-md transition-all hover:bg-action hover:text-on-action hover:border-action hover:scale-105 active:scale-95 cursor-pointer"
             >
               <ChevronRight size={18} />
             </button>
