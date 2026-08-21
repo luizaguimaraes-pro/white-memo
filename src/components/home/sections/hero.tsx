@@ -159,13 +159,12 @@ export const Hero: SectionComponent<'hero'> = async ({ section }) => {
 
         {/* 3. Subtítulo / Apresentação */}
         {subtitleText && (
-          <p
+          <div
             className={`mt-3 sm:mt-5 text-sm sm:text-base md:text-lg leading-relaxed ${
-              hasImage ? 'text-white/90' : 'text-ink-2'
-            } ${isFullscreen ? 'max-w-3xl md:text-xl' : 'max-w-2xl'}`}
-          >
-            {subtitleText}
-          </p>
+              hasImage ? 'text-white/90 prose-invert' : 'text-ink-2'
+            } ${isFullscreen ? 'max-w-3xl md:text-xl' : 'max-w-2xl'} prose prose-sm sm:prose-base max-w-none prose-p:my-1`}
+            dangerouslySetInnerHTML={{ __html: subtitleText }}
+          />
         )}
 
         {/* 4. Barra de Pesquisa Integrada (Opcional) */}

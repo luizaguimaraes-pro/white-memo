@@ -15,6 +15,7 @@ import {
   AlignField,
   TextField,
   AreaField,
+  RichField,
   ImageUploadField,
   SelectField,
   BooleanField,
@@ -99,12 +100,10 @@ export const heroBlock: BlockDefinition<'hero'> = {
           onChange={(title) => onChange({ title })}
         />
 
-        <AreaField
+        <RichField
           label="Subtítulo / Descrição"
           value={section.subtitle}
-          placeholder="Subtítulo ou descrição (opcional)"
           onChange={(subtitle) => onChange({ subtitle })}
-          rows={3}
         />
       </FieldGroup>
 
@@ -407,13 +406,12 @@ export const heroBlock: BlockDefinition<'hero'> = {
 
           {/* Subtítulo */}
           {subtitleText && (
-            <p
-              className={`mt-4 text-base leading-relaxed ${hasImage ? 'text-white/90' : 'text-ink-2'} ${
+            <div
+              className={`mt-4 text-base leading-relaxed ${hasImage ? 'text-white/90 prose-invert' : 'text-ink-2'} ${
                 isFullscreen ? 'max-w-3xl' : 'max-w-2xl'
-              }`}
-            >
-              {subtitleText}
-            </p>
+              } prose prose-sm sm:prose-base max-w-none prose-p:my-1`}
+              dangerouslySetInnerHTML={{ __html: subtitleText }}
+            />
           )}
 
           {/* Busca Embutida na Prévia */}
