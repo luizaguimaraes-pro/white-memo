@@ -78,19 +78,27 @@ export function CoverField({
   const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 
+  const isChoosingRef = useRef(false);
+
   // A capa restaurada de um rascunho precisa entrar no input
   useEffect(() => {
     if (initialFile) write(inputRef.current, initialFile);
   }, [initialFile]);
 
   async function choose(incoming: File | null | undefined) {
+    if (isChoosingRef.current) return;
+    isChoosingRef.current = true;
     setError(null);
     setNote(null);
 
-    if (!incoming) return;
+    if (!incoming) {
+      isChoosingRef.current = false;
+      return;
+    }
 
     if (!incoming.type.startsWith('image/') && !/\.(heic|heif)$/i.test(incoming.name)) {
       setError('A capa precisa ser uma imagem.');
+      isChoosingRef.current = false;
       return;
     }
 
@@ -113,6 +121,7 @@ export function CoverField({
       );
     } finally {
       setBusy(false);
+      isChoosingRef.current = false;
     }
   }
 
@@ -474,6 +483,5 @@ function write(input: HTMLInputElement | null, file: File | null) {
   const transfer = new DataTransfer();
   if (file) transfer.items.add(file);
   input.files = transfer.files;
-  input.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
