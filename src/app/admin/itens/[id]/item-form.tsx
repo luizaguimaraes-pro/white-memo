@@ -204,21 +204,23 @@ function ItemFormFields({
               initialFiles={draftMediaList(saved, 'arquivos')}
             />
 
-            <Field
-              label="Ou link de vídeo"
-              {...register('embedUrl')}
-              error={errors.embedUrl?.message}
-              placeholder="https://www.youtube.com/watch?v=… ou https://app.iptvmax.com/s/embed?v=…"
-              help="Link de vídeo externo ou incorporação (YouTube, Vimeo, IPTVMax, etc.)."
-            />
+            <div className="grid gap-4 sm:grid-cols-2 pt-2 border-t border-line-subtle">
+              <Field
+                label="Link de vídeo (URL)"
+                {...register('embedUrl')}
+                error={errors.embedUrl?.message}
+                placeholder="https://www.youtube.com/watch?v=… ou https://app.iptvmax.com/s/embed?v=…"
+                help="Link de incorporação (YouTube, Vimeo, IPTVMax, etc.)."
+              />
 
-            <Field
-              label="Ou link da imagem de capa (URL)"
-              name="capaUrl"
-              defaultValue={draftValue(saved, 'capaUrl', files.find((f) => f.fileName === 'cover-external')?.url ?? '') ?? ''}
-              placeholder="https://exemplo.com/imagem-de-capa.jpg"
-              help="Link direto de imagem na internet para ser a capa do item (ideal para vídeos ou mídias externas)."
-            />
+              <Field
+                label="Link da imagem de capa (URL)"
+                name="capaUrl"
+                defaultValue={draftValue(saved, 'capaUrl', files.find((f) => f.fileName === 'cover-external')?.url ?? '') ?? ''}
+                placeholder="https://exemplo.com/imagem-de-capa.jpg"
+                help="Link direto de imagem para a capa do item (ideal para vídeos)."
+              />
+            </div>
           </Card>
 
           <Card title="Identificação">
