@@ -291,31 +291,33 @@ export const partnerGalleryBlock: BlockDefinition<'partner-gallery'> = {
 
           <div
             ref={containerRef}
-            className="group/preview-carousel relative overflow-hidden py-1"
+            className="group/preview-carousel relative py-1"
             style={{ minHeight: '140px' }}
           >
-            <div
-              className="relative w-full"
-              style={{
-                transform: `translateX(-${currentIndex * stride}px)`,
-                transition: 'transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1)',
-                height: '140px',
-              }}
-            >
-              {visibleLogos.map(({ k, item, origIndex, left }) => (
-                <div
-                  key={k}
-                  style={{
-                    position: 'absolute',
-                    left: `${left}px`,
-                    top: 0,
-                    width: `${cardWidth}px`,
-                    height: '100%',
-                  }}
-                >
-                  {renderItem(item, origIndex)}
-                </div>
-              ))}
+            <div className="w-full overflow-hidden rounded-2xl">
+              <div
+                className="relative w-full"
+                style={{
+                  transform: `translateX(-${currentIndex * stride}px)`,
+                  transition: 'transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1)',
+                  height: '140px',
+                }}
+              >
+                {visibleLogos.map(({ k, item, origIndex, left }) => (
+                  <div
+                    key={k}
+                    style={{
+                      position: 'absolute',
+                      left: `${left}px`,
+                      top: 0,
+                      width: `${cardWidth}px`,
+                      height: '100%',
+                    }}
+                  >
+                    {renderItem(item, origIndex)}
+                  </div>
+                ))}
+              </div>
             </div>
 
             {total > 1 && (
@@ -324,7 +326,7 @@ export const partnerGalleryBlock: BlockDefinition<'partner-gallery'> = {
                   type="button"
                   onClick={prevSlide}
                   aria-label="Item anterior"
-                  className="absolute top-1/2 left-1 md:left-2 z-20 flex size-9 md:size-10 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface/95 backdrop-blur-md text-ink shadow-md transition-all hover:bg-action hover:text-on-action hover:border-action hover:scale-105 active:scale-95 cursor-pointer"
+                  className="absolute top-1/2 left-0 md:-left-4 z-30 flex size-9 md:size-10 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface/95 backdrop-blur-md text-ink shadow-raised transition-all hover:bg-action hover:text-on-action hover:border-action hover:scale-110 active:scale-95 cursor-pointer"
                 >
                   <ChevronLeft size={18} />
                 </button>
@@ -332,7 +334,7 @@ export const partnerGalleryBlock: BlockDefinition<'partner-gallery'> = {
                   type="button"
                   onClick={nextSlide}
                   aria-label="Próximo item"
-                  className="absolute top-1/2 right-1 md:right-2 z-20 flex size-9 md:size-10 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface/95 backdrop-blur-md text-ink shadow-md transition-all hover:bg-action hover:text-on-action hover:border-action hover:scale-105 active:scale-95 cursor-pointer"
+                  className="absolute top-1/2 right-0 md:-right-4 z-30 flex size-9 md:size-10 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface/95 backdrop-blur-md text-ink shadow-raised transition-all hover:bg-action hover:text-on-action hover:border-action hover:scale-110 active:scale-95 cursor-pointer"
                 >
                   <ChevronRight size={18} />
                 </button>

@@ -81,33 +81,35 @@ export function Carousel({
   return (
     <div
       ref={containerRef}
-      className="group/carousel relative overflow-hidden py-1"
+      className="group/carousel relative py-1"
       role="region"
       aria-label={label}
     >
-      <div
-        className="relative w-full"
-        style={{
-          transform: `translateX(-${currentIndex * stride}px)`,
-          transition: 'transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1)',
-          height: `${cardHeight}px`,
-        }}
-      >
-        {visibleSlides.map(({ k, child, left }) => (
-          <div
-            key={k}
-            ref={k === currentIndex ? measureRef : undefined}
-            style={{
-              position: 'absolute',
-              left: `${left}px`,
-              top: 0,
-              width: `${cardWidth}px`,
-              height: '100%',
-            }}
-          >
-            {child}
-          </div>
-        ))}
+      <div className="w-full overflow-hidden rounded-2xl">
+        <div
+          className="relative w-full"
+          style={{
+            transform: `translateX(-${currentIndex * stride}px)`,
+            transition: 'transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1)',
+            height: `${cardHeight}px`,
+          }}
+        >
+          {visibleSlides.map(({ k, child, left }) => (
+            <div
+              key={k}
+              ref={k === currentIndex ? measureRef : undefined}
+              style={{
+                position: 'absolute',
+                left: `${left}px`,
+                top: 0,
+                width: `${cardWidth}px`,
+                height: '100%',
+              }}
+            >
+              {child}
+            </div>
+          ))}
+        </div>
       </div>
 
       <Arrow
@@ -143,8 +145,8 @@ function Arrow({
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
-      className={`absolute top-1/2 z-20 flex size-10 md:size-11 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface/95 backdrop-blur-md text-ink shadow-md transition-all hover:bg-action hover:text-on-action hover:border-action hover:scale-105 active:scale-95 disabled:opacity-0 disabled:pointer-events-none cursor-pointer ${
-        side === 'left' ? 'left-1 md:-left-4 lg:-left-5' : 'right-1 md:-right-4 lg:-right-5'
+      className={`absolute top-1/2 z-30 flex size-10 md:size-11 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface/95 backdrop-blur-md text-ink shadow-raised transition-all hover:bg-action hover:text-on-action hover:border-action hover:scale-110 active:scale-95 disabled:opacity-0 disabled:pointer-events-none cursor-pointer ${
+        side === 'left' ? 'left-1 md:-left-5' : 'right-1 md:-right-5'
       }`}
     >
       {side === 'left' ? <ChevronLeft size={22} /> : <ChevronRight size={22} />}

@@ -145,77 +145,79 @@ export function CardGridPreview({
     return (
       <div
         ref={containerRef}
-        className="group/preview-carousel relative overflow-hidden py-1"
+        className="group/preview-carousel relative py-1"
         style={{ minHeight: isCoverOnly ? '180px' : '330px' }}
       >
-        <div
-          className="relative w-full"
-          style={{
-            transform: `translateX(-${currentIndex * stride}px)`,
-            transition: 'transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1)',
-            height: isCoverOnly ? '180px' : '330px',
-          }}
-        >
-          {visibleCards.map(({ k, item, origIndex, left }) => {
-            const { cleanUrl, style: framingStyle } = parseMediaFraming(item.image);
-            return (
-              <div
-                key={k}
-                style={{
-                  position: 'absolute',
-                  left: `${left}px`,
-                  top: 0,
-                  width: `${cardWidth}px`,
-                  height: '100%',
-                }}
-              >
-                {isCoverOnly ? (
-                  <div className="group flex size-full items-center justify-center p-3 rounded-2xl aspect-[16/10] sm:aspect-[4/3] transition-all hover:scale-105">
-                    {item.image ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={cleanUrl || item.image} alt="" style={framingStyle} className="max-h-full max-w-full object-contain" />
-                    ) : (
-                      <div className="flex size-full items-center justify-center rounded-xl bg-surface-2 p-3 text-center text-xs font-bold text-ink-muted border border-dashed border-line">
-                        {item.title}
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <div className="group flex size-full flex-col justify-between overflow-hidden rounded-2xl border border-line bg-surface shadow-xs transition-all hover:shadow-md hover:border-line-strong">
-                    <div className="relative aspect-[16/10] w-full bg-gradient-to-br from-surface-2 via-surface-2/80 to-surface-3 flex items-center justify-center overflow-hidden shrink-0">
+        <div className="w-full overflow-hidden rounded-2xl">
+          <div
+            className="relative w-full"
+            style={{
+              transform: `translateX(-${currentIndex * stride}px)`,
+              transition: 'transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1)',
+              height: isCoverOnly ? '180px' : '330px',
+            }}
+          >
+            {visibleCards.map(({ k, item, origIndex, left }) => {
+              const { cleanUrl, style: framingStyle } = parseMediaFraming(item.image);
+              return (
+                <div
+                  key={k}
+                  style={{
+                    position: 'absolute',
+                    left: `${left}px`,
+                    top: 0,
+                    width: `${cardWidth}px`,
+                    height: '100%',
+                  }}
+                >
+                  {isCoverOnly ? (
+                    <div className="group flex size-full items-center justify-center p-3 rounded-2xl aspect-[16/10] sm:aspect-[4/3] transition-all hover:scale-105">
                       {item.image ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={cleanUrl || item.image} alt="" style={framingStyle} className="size-full" />
+                        <img src={cleanUrl || item.image} alt="" style={framingStyle} className="max-h-full max-w-full object-contain" />
                       ) : (
-                        <>
-                          <div className="size-9 rounded-full bg-surface/80 backdrop-blur-xs flex items-center justify-center text-ink-muted border border-line-subtle shadow-2xs">
-                            <span className="text-xs font-bold">{origIndex + 1}</span>
-                          </div>
-                          <span className="absolute bottom-2.5 left-3 rounded-md bg-surface/90 backdrop-blur-xs px-2 py-0.5 text-[10px] font-semibold text-ink-muted border border-line-subtle truncate max-w-[80%]">
-                            {item.tag}
-                          </span>
-                        </>
+                        <div className="flex size-full items-center justify-center rounded-xl bg-surface-2 p-3 text-center text-xs font-bold text-ink-muted border border-dashed border-line">
+                          {item.title}
+                        </div>
                       )}
                     </div>
-                    <div className="flex flex-1 flex-col justify-between p-4">
-                      <div>
-                        <h3 className="text-sm font-bold tracking-tight text-ink line-clamp-1">
-                          {item.title}
-                        </h3>
-                        <p className="mt-1 text-[11px] text-ink-muted line-clamp-2 leading-relaxed">
-                          {item.desc}
-                        </p>
+                  ) : (
+                    <div className="group flex size-full flex-col justify-between overflow-hidden rounded-2xl border border-line bg-surface shadow-xs transition-all hover:shadow-md hover:border-line-strong">
+                      <div className="relative aspect-[16/10] w-full bg-gradient-to-br from-surface-2 via-surface-2/80 to-surface-3 flex items-center justify-center overflow-hidden shrink-0">
+                        {item.image ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={cleanUrl || item.image} alt="" style={framingStyle} className="size-full" />
+                        ) : (
+                          <>
+                            <div className="size-9 rounded-full bg-surface/80 backdrop-blur-xs flex items-center justify-center text-ink-muted border border-line-subtle shadow-2xs">
+                              <span className="text-xs font-bold">{origIndex + 1}</span>
+                            </div>
+                            <span className="absolute bottom-2.5 left-3 rounded-md bg-surface/90 backdrop-blur-xs px-2 py-0.5 text-[10px] font-semibold text-ink-muted border border-line-subtle truncate max-w-[80%]">
+                              {item.tag}
+                            </span>
+                          </>
+                        )}
                       </div>
-                      <div className="mt-3 flex items-center justify-between border-t border-line-subtle pt-2.5 text-[10px] font-medium text-ink-muted">
-                        <span>{item.items}</span>
-                        <span className="text-action font-semibold">Acessar →</span>
+                      <div className="flex flex-1 flex-col justify-between p-4">
+                        <div>
+                          <h3 className="text-sm font-bold tracking-tight text-ink line-clamp-1">
+                            {item.title}
+                          </h3>
+                          <p className="mt-1 text-[11px] text-ink-muted line-clamp-2 leading-relaxed">
+                            {item.desc}
+                          </p>
+                        </div>
+                        <div className="mt-3 flex items-center justify-between border-t border-line-subtle pt-2.5 text-[10px] font-medium text-ink-muted">
+                          <span>{item.items}</span>
+                          <span className="text-action font-semibold">Acessar →</span>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                )}
-              </div>
-            );
-          })}
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
 
         {total > 1 && (
@@ -224,7 +226,7 @@ export function CardGridPreview({
               type="button"
               onClick={prevSlide}
               aria-label="Item anterior"
-              className="absolute top-1/2 left-1 md:left-2 z-20 flex size-9 md:size-10 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface/95 backdrop-blur-md text-ink shadow-md transition-all hover:bg-action hover:text-on-action hover:border-action hover:scale-105 active:scale-95 cursor-pointer"
+              className="absolute top-1/2 left-0 md:-left-4 z-30 flex size-9 md:size-10 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface/95 backdrop-blur-md text-ink shadow-raised transition-all hover:bg-action hover:text-on-action hover:border-action hover:scale-110 active:scale-95 cursor-pointer"
             >
               <ChevronLeft size={18} />
             </button>
@@ -232,7 +234,7 @@ export function CardGridPreview({
               type="button"
               onClick={nextSlide}
               aria-label="Próximo item"
-              className="absolute top-1/2 right-1 md:right-2 z-20 flex size-9 md:size-10 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface/95 backdrop-blur-md text-ink shadow-md transition-all hover:bg-action hover:text-on-action hover:border-action hover:scale-105 active:scale-95 cursor-pointer"
+              className="absolute top-1/2 right-0 md:-right-4 z-30 flex size-9 md:size-10 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface/95 backdrop-blur-md text-ink shadow-raised transition-all hover:bg-action hover:text-on-action hover:border-action hover:scale-110 active:scale-95 cursor-pointer"
             >
               <ChevronRight size={18} />
             </button>
