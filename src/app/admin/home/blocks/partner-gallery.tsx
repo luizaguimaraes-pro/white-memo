@@ -197,46 +197,60 @@ export const partnerGalleryBlock: BlockDefinition<'partner-gallery'> = {
     const display = section.display ?? 'grid';
 
     const trackRef = useRef<HTMLDivElement>(null);
-    const [atStart, setAtStart] = useState(true);
-    const [atEnd, setAtEnd] = useState(false);
     const [hasOverflow, setHasOverflow] = useState(false);
+
+    const shouldLoop = logos.length > 1;
+    const loopLogos = shouldLoop ? [...logos, ...logos, ...logos] : logos;
+
+    const initializedRef = useRef(false);
+    const isResettingRef = useRef(false);
 
     const sync = useCallback(() => {
       const el = trackRef.current;
       if (!el) return;
       const max = el.scrollWidth - el.clientWidth;
       setHasOverflow(max > 4);
-      setAtStart(el.scrollLeft <= 4);
-      setAtEnd(el.scrollLeft >= max - 4);
-    }, []);
+
+      if (!shouldLoop || isResettingRef.current) return;
+
+      const oneThird = el.scrollWidth / 3;
+      if (oneThird <= 0) return;
+
+      if (el.scrollLeft >= 2 * oneThird - 20) {
+        isResettingRef.current = true;
+        el.scrollLeft = el.scrollLeft - oneThird;
+        setTimeout(() => {
+          isResettingRef.current = false;
+        }, 50);
+      } else if (el.scrollLeft <= oneThird - el.clientWidth + 20) {
+        isResettingRef.current = true;
+        el.scrollLeft = el.scrollLeft + oneThird;
+        setTimeout(() => {
+          isResettingRef.current = false;
+        }, 50);
+      }
+    }, [shouldLoop]);
 
     useEffect(() => {
-      sync();
       const el = trackRef.current;
       if (!el) return;
+
+      if (shouldLoop && !initializedRef.current && el.scrollWidth > el.clientWidth) {
+        const oneThird = el.scrollWidth / 3;
+        el.scrollLeft = oneThird;
+        initializedRef.current = true;
+      }
+
+      sync();
       const observer = new ResizeObserver(sync);
       observer.observe(el);
       return () => observer.disconnect();
-    }, [sync]);
+    }, [sync, shouldLoop]);
 
     const scrollByPage = (direction: 1 | -1) => {
       const el = trackRef.current;
       if (!el) return;
-      const max = el.scrollWidth - el.clientWidth;
-      if (direction === 1) {
-        if (el.scrollLeft >= max - 10) {
-          el.scrollTo({ left: 0, behavior: 'smooth' });
-        } else {
-          el.scrollBy({ left: el.clientWidth * 0.75, behavior: 'smooth' });
-        }
-      } else {
-        if (el.scrollLeft <= 10) {
-          el.scrollTo({ left: max, behavior: 'smooth' });
-        } else {
-          el.scrollBy({ left: -(el.clientWidth * 0.75), behavior: 'smooth' });
-        }
-      }
-      setTimeout(sync, 350);
+      el.scrollBy({ left: direction * (el.clientWidth * 0.75), behavior: 'smooth' });
     };
 
     if (logos.length === 0) {
@@ -313,7 +327,7 @@ export const partnerGalleryBlock: BlockDefinition<'partner-gallery'> = {
               onScroll={sync}
               className="flex gap-4 overflow-x-auto scroll-smooth pb-3 pt-1 scrollbar-none"
             >
-              {logos.map((item, idx) => (
+              {loopLogos.map((item, idx) => (
                 <div key={idx} className={`shrink-0 ${itemWidth}`}>
                   {renderItem(item, idx)}
                 </div>

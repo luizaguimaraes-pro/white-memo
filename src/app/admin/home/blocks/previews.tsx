@@ -70,48 +70,61 @@ export function CardGridPreview({
     image?: { src: string; alt?: string };
   }>;
 }) {
-  const trackRef = useRef<HTMLDivElement>(null);
-  const [atStart, setAtStart] = useState(true);
-  const [atEnd, setAtEnd] = useState(false);
-  const [hasOverflow, setHasOverflow] = useState(false);
+  const isCoverOnly = cardStyle === 'cover-only';
+  const shouldLoop = items.length > 1;
+  const loopItems = shouldLoop ? [...items, ...items, ...items] : items;
+
+  const initializedRef = useRef(false);
+  const isResettingRef = useRef(false);
 
   const sync = useCallback(() => {
     const el = trackRef.current;
     if (!el) return;
     const max = el.scrollWidth - el.clientWidth;
     setHasOverflow(max > 4);
-    setAtStart(el.scrollLeft <= 4);
-    setAtEnd(el.scrollLeft >= max - 4);
-  }, []);
+
+    if (!shouldLoop || isResettingRef.current) return;
+
+    const oneThird = el.scrollWidth / 3;
+    if (oneThird <= 0) return;
+
+    // Se avançou além do segundo terço, reposiciona para o primeiro terço instantaneamente
+    if (el.scrollLeft >= 2 * oneThird - 20) {
+      isResettingRef.current = true;
+      el.scrollLeft = el.scrollLeft - oneThird;
+      setTimeout(() => {
+        isResettingRef.current = false;
+      }, 50);
+    } else if (el.scrollLeft <= oneThird - el.clientWidth + 20) {
+      // Se recuou antes do terço central, avança para o terço central instantaneamente
+      isResettingRef.current = true;
+      el.scrollLeft = el.scrollLeft + oneThird;
+      setTimeout(() => {
+        isResettingRef.current = false;
+      }, 50);
+    }
+  }, [shouldLoop]);
 
   useEffect(() => {
-    sync();
     const el = trackRef.current;
     if (!el) return;
+
+    if (shouldLoop && !initializedRef.current && el.scrollWidth > el.clientWidth) {
+      const oneThird = el.scrollWidth / 3;
+      el.scrollLeft = oneThird;
+      initializedRef.current = true;
+    }
+
+    sync();
     const observer = new ResizeObserver(sync);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [sync]);
+  }, [sync, shouldLoop]);
 
   const scrollByPage = (direction: 1 | -1) => {
     const el = trackRef.current;
     if (!el) return;
-    const max = el.scrollWidth - el.clientWidth;
-
-    if (direction === 1) {
-      if (el.scrollLeft >= max - 10) {
-        el.scrollTo({ left: 0, behavior: 'smooth' });
-      } else {
-        el.scrollBy({ left: el.clientWidth * 0.75, behavior: 'smooth' });
-      }
-    } else {
-      if (el.scrollLeft <= 10) {
-        el.scrollTo({ left: max, behavior: 'smooth' });
-      } else {
-        el.scrollBy({ left: -(el.clientWidth * 0.75), behavior: 'smooth' });
-      }
-    }
-    setTimeout(sync, 350);
+    el.scrollBy({ left: direction * (el.clientWidth * 0.75), behavior: 'smooth' });
   };
 
   const cols =
@@ -134,17 +147,6 @@ export function CardGridPreview({
     { title: 'Coleção F', tag: 'Categoria 6', items: '55 itens', desc: 'Conteúdo catalogado e organizado nesta coleção.' },
   ];
 
-  const items =
-    customCards && customCards.length > 0
-      ? customCards.map((c, i) => ({
-          title: c.title || `Item ${i + 1}`,
-          desc: c.description || 'Conteúdo catalogado e organizado nesta coleção.',
-          image: c.image?.src,
-          tag: c.eyebrow || c.href || 'Coleção',
-          items: c.itemsCount !== undefined ? `${c.itemsCount} ${c.itemsCount === 1 ? 'item' : 'itens'}` : 'Destaque',
-        }))
-      : mockCards.slice(0, Math.max(count, 4));
-
   // Largura do item no carrossel proporcional às colunas da grade
   const itemWidth =
     columns === 2
@@ -157,8 +159,6 @@ export function CardGridPreview({
             ? 'w-[85%] sm:w-[calc(50%-0.5rem)] md:w-[calc(33.333%-0.67rem)] lg:w-[calc(16.666%-0.83rem)]'
             : 'w-[85%] sm:w-[calc(50%-0.5rem)] lg:w-[calc(25%-0.75rem)]';
 
-  const isCoverOnly = cardStyle === 'cover-only';
-
   if (display === 'carousel') {
     return (
       <div className="group/preview-carousel relative">
@@ -167,7 +167,7 @@ export function CardGridPreview({
           onScroll={sync}
           className="flex gap-4 overflow-x-auto scroll-smooth pb-3 pt-1 scrollbar-none"
         >
-          {items.map((item, index) => {
+          {loopItems.map((item, index) => {
             const { cleanUrl, style: framingStyle } = parseMediaFraming(item.image);
             if (isCoverOnly) {
               return (

@@ -1,24 +1,14 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 /**
- * Carrossel horizontal do acervo.
- *
- * Rolagem nativa com `scroll-snap`, não biblioteca. Três razões: o conteúdo
- * continua acessível por teclado e por leitor de tela sem trabalho extra; a
- * home não paga JavaScript de terceiro para exibir cartão; e quem chega pelo
- * celular usa o gesto que já conhece — as setas são um atalho para o mouse,
- * não o único caminho.
- *
- * Os filhos são renderizados no servidor e entram por `children`: o cliente
- * aqui só controla a rolagem.
+ * Carrossel horizontal contínuo e infinito do acervo.
  */
 export function Carousel({
   children,
   label,
-  /** Quantos cartões cabem por vez em telas largas. */
   perView = 4,
 }: {
   children: React.ReactNode;
@@ -26,49 +16,78 @@ export function Carousel({
   perView?: 2 | 3 | 4 | 5 | 6;
 }) {
   const trackRef = useRef<HTMLDivElement>(null);
-  const [atStart, setAtStart] = useState(true);
-  const [atEnd, setAtEnd] = useState(false);
   const [hasOverflow, setHasOverflow] = useState(false);
+  const initializedRef = useRef(false);
+  const isResettingRef = useRef(false);
+
+  const rawChildren = React.Children.toArray(children);
+  const shouldLoop = rawChildren.length > 1;
+
+  // Triplicamos os itens para garantir faixa contínua infinita sem reversão brusca
+  const renderedChildren = shouldLoop
+    ? [
+        ...rawChildren.map((child, i) =>
+          React.isValidElement(child) ? React.cloneElement(child, { key: `loop-prev-${child.key || i}` }) : child,
+        ),
+        ...rawChildren.map((child, i) =>
+          React.isValidElement(child) ? React.cloneElement(child, { key: `loop-mid-${child.key || i}` }) : child,
+        ),
+        ...rawChildren.map((child, i) =>
+          React.isValidElement(child) ? React.cloneElement(child, { key: `loop-next-${child.key || i}` }) : child,
+        ),
+      ]
+    : children;
 
   const sync = useCallback(() => {
     const el = trackRef.current;
     if (!el) return;
     const max = el.scrollWidth - el.clientWidth;
     setHasOverflow(max > 4);
-    setAtStart(el.scrollLeft <= 4);
-    setAtEnd(el.scrollLeft >= max - 4);
-  }, []);
+
+    if (!shouldLoop || isResettingRef.current) return;
+
+    const oneThird = el.scrollWidth / 3;
+    if (oneThird <= 0) return;
+
+    // Se passou do meio para o bloco final, reposiciona para o bloco do meio instantaneamente
+    if (el.scrollLeft >= 2 * oneThird - 20) {
+      isResettingRef.current = true;
+      el.scrollLeft = el.scrollLeft - oneThird;
+      setTimeout(() => {
+        isResettingRef.current = false;
+      }, 50);
+    } else if (el.scrollLeft <= oneThird - el.clientWidth + 20) {
+      // Se voltou antes do bloco do meio, avança para o bloco do meio instantaneamente
+      isResettingRef.current = true;
+      el.scrollLeft = el.scrollLeft + oneThird;
+      setTimeout(() => {
+        isResettingRef.current = false;
+      }, 50);
+    }
+  }, [shouldLoop]);
 
   useEffect(() => {
-    sync();
     const el = trackRef.current;
     if (!el) return;
+
+    // Posiciona inicialmente no conjunto central (bloco 2)
+    if (shouldLoop && !initializedRef.current && el.scrollWidth > el.clientWidth) {
+      const oneThird = el.scrollWidth / 3;
+      el.scrollLeft = oneThird;
+      initializedRef.current = true;
+    }
+
+    sync();
     const observer = new ResizeObserver(sync);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [sync]);
+  }, [sync, shouldLoop]);
 
   const scrollByPage = (direction: 1 | -1) => {
     const el = trackRef.current;
     if (!el) return;
-    const max = el.scrollWidth - el.clientWidth;
-
-    if (direction === 1) {
-      // Se estiver no final (ou muito perto), volta ao início suavemente
-      if (el.scrollLeft >= max - 10) {
-        el.scrollTo({ left: 0, behavior: 'smooth' });
-      } else {
-        el.scrollBy({ left: el.clientWidth * 0.8, behavior: 'smooth' });
-      }
-    } else {
-      // Se estiver no início (ou muito perto), vai ao final suavemente
-      if (el.scrollLeft <= 10) {
-        el.scrollTo({ left: max, behavior: 'smooth' });
-      } else {
-        el.scrollBy({ left: -el.clientWidth * 0.8, behavior: 'smooth' });
-      }
-    }
-    setTimeout(sync, 350);
+    const scrollAmount = el.clientWidth * 0.8;
+    el.scrollBy({ left: direction * scrollAmount, behavior: 'smooth' });
   };
 
   return (
@@ -81,7 +100,7 @@ export function Carousel({
         tabIndex={0}
         className="carousel-track flex snap-x snap-mandatory gap-gutter overflow-x-auto scroll-smooth pb-3 pt-1"
       >
-        {children}
+        {renderedChildren}
       </div>
 
       {hasOverflow && (
