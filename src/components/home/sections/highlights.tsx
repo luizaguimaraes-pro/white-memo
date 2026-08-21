@@ -16,12 +16,7 @@ export const Highlights: SectionComponent<'highlights'> = ({ section }) => {
   if (section.cards.length === 0) return null;
 
   const display = section.display ?? 'grid';
-  const requestedPerView = (section.columns ?? 4) as 2 | 3 | 4 | 5;
-  // Garante transbordo: se os cartões cabem todos na tela, cada slide fica
-  // mais largo para forçar pelo menos 1 slide para fora da viewport.
-  const perView = (display === 'carousel' && section.cards.length <= requestedPerView)
-    ? Math.max(section.cards.length - 1, 2) as 2 | 3 | 4 | 5
-    : requestedPerView;
+  const perView = (section.columns ?? 4) as 2 | 3 | 4 | 5;
 
   return (
     <Band section={section}>
