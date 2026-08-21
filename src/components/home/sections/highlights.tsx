@@ -16,7 +16,8 @@ export const Highlights: SectionComponent<'highlights'> = ({ section }) => {
   if (section.cards.length === 0) return null;
 
   const display = section.display ?? 'grid';
-  const perView = (section.columns ?? 4) as 2 | 3 | 4 | 5;
+  const perView = (section.columns ?? 4) as 2 | 3 | 4 | 5 | 6;
+  const isCoverOnly = section.cardStyle === 'cover-only';
 
   return (
     <Band section={section}>
@@ -27,14 +28,14 @@ export const Highlights: SectionComponent<'highlights'> = ({ section }) => {
         <Carousel label={section.title || 'Destaques'} perView={perView}>
           {section.cards.map((card) => (
             <Slide key={card.href + card.title} perView={perView}>
-              <Tile card={card} />
+              <Tile card={card} coverOnly={isCoverOnly} />
             </Slide>
           ))}
         </Carousel>
       ) : (
         <div className={`grid gap-gutter ${GRID_COLUMNS[section.columns ?? 4]}`}>
           {section.cards.map((card) => (
-            <Tile key={card.href + card.title} card={card} />
+            <Tile key={card.href + card.title} card={card} coverOnly={isCoverOnly} />
           ))}
         </div>
       )}
@@ -44,8 +45,37 @@ export const Highlights: SectionComponent<'highlights'> = ({ section }) => {
 
 import { parseMediaFraming } from '@/lib/media/framing';
 
-function Tile({ card }: { card: HighlightCard }) {
+function Tile({ card, coverOnly }: { card: HighlightCard; coverOnly?: boolean }) {
   const { cleanUrl, style: framingStyle } = parseMediaFraming(card.image?.src);
+
+  if (coverOnly) {
+    return (
+      <Link
+        href={card.href}
+        target={card.external ? '_blank' : undefined}
+        rel={card.external ? 'noreferrer' : undefined}
+        aria-label={card.title}
+        title={card.title}
+        className="group relative flex aspect-[16/10] sm:aspect-[4/3] w-full items-center justify-center p-3 rounded-2xl transition-all duration-300 hover:scale-105 hover:opacity-95 cursor-pointer"
+      >
+        {card.image?.src ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={cleanUrl || card.image.src}
+            alt={card.title}
+            loading="lazy"
+            style={framingStyle}
+            className="max-h-full max-w-full object-contain transition-transform duration-300 ease-out group-hover:scale-105"
+          />
+        ) : (
+          <span className="text-center text-sm font-bold text-ink transition-colors group-hover:text-link">
+            {card.title}
+          </span>
+        )}
+      </Link>
+    );
+  }
+
   return (
     <article className="group relative flex h-full flex-col overflow-hidden rounded-3xl bg-raised shadow-sm ring-1 ring-black/5 transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-lg hover:ring-black/10">
       {card.image?.src && (

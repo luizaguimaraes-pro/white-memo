@@ -56,11 +56,13 @@ export function CardGridPreview({
   count = 4,
   columns,
   display = 'grid',
+  cardStyle = 'card',
   customCards,
 }: {
   count?: number;
   columns?: number;
   display?: 'grid' | 'carousel';
+  cardStyle?: 'card' | 'cover-only';
   customCards?: Array<{
     title: string;
     description?: string;
@@ -105,7 +107,9 @@ export function CardGridPreview({
         ? 'sm:grid-cols-2 lg:grid-cols-3'
         : columns === 5
           ? 'sm:grid-cols-2 lg:grid-cols-5'
-          : 'sm:grid-cols-2 lg:grid-cols-4';
+          : columns === 6
+            ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6'
+            : 'sm:grid-cols-2 lg:grid-cols-4';
 
   const mockCards: Array<{ title: string; tag: string; items: string; desc: string; image?: string }> = [
     { title: 'Coleção A', tag: 'Categoria 1', items: '42 itens', desc: 'Conteúdo catalogado e organizado nesta coleção.' },
@@ -135,7 +139,11 @@ export function CardGridPreview({
         ? 'w-[85%] sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.67rem)]'
         : columns === 5
           ? 'w-[85%] sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.67rem)] xl:w-[calc(20%-0.8rem)]'
-          : 'w-[85%] sm:w-[calc(50%-0.5rem)] lg:w-[calc(25%-0.75rem)]';
+          : columns === 6
+            ? 'w-[85%] sm:w-[calc(50%-0.5rem)] md:w-[calc(33.333%-0.67rem)] lg:w-[calc(16.666%-0.83rem)]'
+            : 'w-[85%] sm:w-[calc(50%-0.5rem)] lg:w-[calc(25%-0.75rem)]';
+
+  const isCoverOnly = cardStyle === 'cover-only';
 
   if (display === 'carousel') {
     return (
@@ -147,6 +155,23 @@ export function CardGridPreview({
         >
           {items.map((item, index) => {
             const { cleanUrl, style: framingStyle } = parseMediaFraming(item.image);
+            if (isCoverOnly) {
+              return (
+                <div
+                  key={index}
+                  className={`group flex shrink-0 items-center justify-center p-3 rounded-2xl aspect-[16/10] sm:aspect-[4/3] transition-all hover:scale-105 ${itemWidth}`}
+                >
+                  {item.image ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={cleanUrl || item.image} alt="" style={framingStyle} className="max-h-full max-w-full object-contain" />
+                  ) : (
+                    <div className="flex size-full items-center justify-center rounded-xl bg-surface-2 p-3 text-center text-xs font-bold text-ink-muted border border-dashed border-line">
+                      {item.title}
+                    </div>
+                  )}
+                </div>
+              );
+            }
             return (
               <div
                 key={index}
@@ -216,6 +241,23 @@ export function CardGridPreview({
     <div className={`grid gap-5 md:gap-6 ${cols}`}>
       {items.map((item, index) => {
         const { cleanUrl, style: framingStyle } = parseMediaFraming(item.image);
+        if (isCoverOnly) {
+          return (
+            <div
+              key={index}
+              className="group flex aspect-[16/10] sm:aspect-[4/3] w-full items-center justify-center p-3 rounded-2xl transition-all hover:scale-105"
+            >
+              {item.image ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={cleanUrl || item.image} alt="" style={framingStyle} className="max-h-full max-w-full object-contain" />
+              ) : (
+                <div className="flex size-full items-center justify-center rounded-xl bg-surface-2 p-3 text-center text-xs font-bold text-ink-muted border border-dashed border-line">
+                  {item.title}
+                </div>
+              )}
+            </div>
+          );
+        }
         return (
           <div
             key={index}

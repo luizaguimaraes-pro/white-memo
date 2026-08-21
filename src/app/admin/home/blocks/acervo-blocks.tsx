@@ -19,13 +19,18 @@ import { CollectionsPicker, GroupPicker } from './pickers';
 function columnsField<C extends number>(
   value: C | undefined,
   onChange: (columns: C) => void,
-  include5 = false,
+  include5And6 = false,
 ) {
   const options = [
     { value: '2', label: '2 colunas' },
     { value: '3', label: '3 colunas' },
     { value: '4', label: '4 colunas' },
-    ...(include5 ? [{ value: '5', label: '5 colunas' }] : []),
+    ...(include5And6
+      ? [
+          { value: '5', label: '5 colunas' },
+          { value: '6', label: '6 colunas' },
+        ]
+      : []),
   ];
   return (
     <SelectField
@@ -51,6 +56,15 @@ export const featuredCollectionsBlock: BlockDefinition<'featured-collections'> =
         onChange={(description) => onChange({ description })}
       />
       <AlignField value={section.align} onChange={(align) => onChange({ align })} />
+      <SelectField<'card' | 'cover-only'>
+        label="Estilo dos Itens"
+        value={section.cardStyle ?? 'card'}
+        onChange={(cardStyle) => onChange({ cardStyle })}
+        options={[
+          { value: 'card', label: 'Cartão padrão (com moldura e textos)' },
+          { value: 'cover-only', label: 'Apenas Capa / Logo (sem moldura)' },
+        ]}
+      />
       <SelectField<'grid' | 'carousel'>
         label="Modo de Exibição"
         value={section.display ?? 'grid'}
@@ -66,7 +80,7 @@ export const featuredCollectionsBlock: BlockDefinition<'featured-collections'> =
         onChange={(limit) => onChange({ limit })}
         help="Em branco, usa o padrão da seção."
       />
-      {columnsField(section.columns, (columns) => onChange({ columns }))}
+      {columnsField(section.columns, (columns) => onChange({ columns }), true)}
       <CollectionsPicker
         slugs={section.slugs ?? []}
         onChange={(slugs) => onChange({ slugs: slugs?.length ? slugs : undefined })}
@@ -85,6 +99,7 @@ export const featuredCollectionsBlock: BlockDefinition<'featured-collections'> =
         count={section.limit ?? 4}
         columns={section.columns}
         display={section.display}
+        cardStyle={section.cardStyle}
       />
     </PreviewBand>
   ),
@@ -240,6 +255,15 @@ export const highlightsBlock: BlockDefinition<'highlights'> = {
         onChange={(description) => onChange({ description })}
       />
       <AlignField value={section.align} onChange={(align) => onChange({ align })} />
+      <SelectField<'card' | 'cover-only'>
+        label="Estilo dos Itens"
+        value={section.cardStyle ?? 'card'}
+        onChange={(cardStyle) => onChange({ cardStyle })}
+        options={[
+          { value: 'card', label: 'Cartão padrão (com moldura e textos)' },
+          { value: 'cover-only', label: 'Apenas Capa / Logo (sem moldura)' },
+        ]}
+      />
       <SelectField<'grid' | 'carousel'>
         label="Modo de Exibição"
         value={section.display ?? 'grid'}
@@ -249,15 +273,17 @@ export const highlightsBlock: BlockDefinition<'highlights'> = {
           { value: 'carousel', label: 'Carrossel (Horizontal)' },
         ]}
       />
-      {/* O contrato deste bloco aceita 3 a 5 colunas */}
+      {/* O contrato deste bloco aceita 2 a 6 colunas */}
       <SelectField
         label={section.display === 'carousel' ? 'Itens visíveis por vez' : 'Colunas'}
-        value={String(section.columns ?? 4) as '3' | '4' | '5'}
-        onChange={(v) => onChange({ columns: Number(v) as 3 | 4 | 5 })}
+        value={String(section.columns ?? 4)}
+        onChange={(v) => onChange({ columns: Number(v) as 2 | 3 | 4 | 5 | 6 })}
         options={[
+          { value: '2', label: '2 itens / colunas' },
           { value: '3', label: '3 itens / colunas' },
           { value: '4', label: '4 itens / colunas' },
           { value: '5', label: '5 itens / colunas' },
+          { value: '6', label: '6 itens / colunas' },
         ]}
       />
       <HighlightCardsEditor
@@ -278,6 +304,7 @@ export const highlightsBlock: BlockDefinition<'highlights'> = {
         count={section.cards.length || 4}
         columns={section.columns ?? 4}
         display={section.display}
+        cardStyle={section.cardStyle}
         customCards={section.cards}
       />
     </PreviewBand>

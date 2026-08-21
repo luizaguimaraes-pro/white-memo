@@ -269,8 +269,9 @@ export type HomeSectionBody =
       type: 'highlights';
       title?: string;
       description?: string;
-      columns?: 3 | 4 | 5;
+      columns?: 2 | 3 | 4 | 5 | 6;
       display?: 'grid' | 'carousel';
+      cardStyle?: 'card' | 'cover-only';
       cards: HighlightCard[];
     }
   | {
@@ -280,7 +281,8 @@ export type HomeSectionBody =
       slugs?: string[];
       limit?: number;
       display?: 'grid' | 'carousel';
-      columns?: 2 | 3 | 4;
+      columns?: 2 | 3 | 4 | 5 | 6;
+      cardStyle?: 'card' | 'cover-only';
     }
   | {
       type: 'group-showcase';

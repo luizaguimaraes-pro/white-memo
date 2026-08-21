@@ -400,33 +400,96 @@ describe('Hero', () => {
   });
 });
 
-/* ══ NavigationBar ═══════════════════════════════════════════════════ */
+/* ══ Highlights & CollectionDeck ═════════════════════════════════════ */
 
-import { NavigationBarClient } from '@/components/home/sections/navigation-bar-client';
+import { Highlights } from '@/components/home/sections/highlights';
+import { CollectionDeck } from '@/components/home/collection-deck';
 
-describe('NavigationBar — barra de navegação customizada da home', () => {
-  it('renderiza links de navegação e exibe logo por padrão', () => {
+describe('Highlights — destaques com destino livre', () => {
+  const cards = [
+    {
+      title: 'Parceiro A',
+      description: 'Descrição do parceiro',
+      href: 'https://exemplo.org/a',
+      image: { src: '/logos/a.png' },
+    },
+    {
+      title: 'Parceiro B',
+      href: '/c/colecao-b',
+      image: { src: '/logos/b.png' },
+    },
+  ];
+
+  it('renderiza no modo padrão de cartão com artigos, títulos e botão Acessar', () => {
     render(
-      <NavigationBarClient
-        items={[{ label: 'História', href: '/historia' }]}
-        logo={<span>Logo Institucional</span>}
+      <Highlights
+        section={{
+          type: 'highlights',
+          title: 'Nossos Destaques',
+          cards,
+          cardStyle: 'card',
+        }}
+        ctx={{ first: false, repo: {} as never }}
       />,
     );
-    expect(screen.getByText('História')).toBeInTheDocument();
-    expect(screen.getAllByText('Logo Institucional')).toHaveLength(2);
+
+    expect(screen.getByText('Nossos Destaques')).toBeInTheDocument();
+    expect(screen.getByText('Parceiro A')).toBeInTheDocument();
+    expect(screen.getByText('Descrição do parceiro')).toBeInTheDocument();
+    expect(screen.getAllByText('Acessar →')).toHaveLength(2);
   });
 
-  it('oculta a logo quando showLogo for false', () => {
-    render(
-      <NavigationBarClient
-        showLogo={false}
-        items={[{ label: 'Projetos', href: '/projetos' }]}
-        logo={<span>Logo Institucional</span>}
+  it('renderiza no modo cover-only (Apenas Capa) sem botões "Acessar →" nem artigos de card', () => {
+    const { container } = render(
+      <Highlights
+        section={{
+          type: 'highlights',
+          title: 'Marcas e Parceiros',
+          cards,
+          cardStyle: 'cover-only',
+          columns: 6,
+        }}
+        ctx={{ first: false, repo: {} as never }}
       />,
     );
-    expect(screen.getByText('Projetos')).toBeInTheDocument();
-    expect(screen.queryAllByText('Logo Institucional')).toHaveLength(0);
+
+    expect(screen.getByText('Marcas e Parceiros')).toBeInTheDocument();
+    expect(screen.queryByText('Acessar →')).toBeNull();
+    // Não renderiza <article> de card
+    expect(container.querySelectorAll('article')).toHaveLength(0);
+    // Renderiza links diretos com aria-label
+    const links = screen.getAllByRole('link');
+    expect(links[0]).toHaveAttribute('href', 'https://exemplo.org/a');
+    expect(links[0]).toHaveAttribute('aria-label', 'Parceiro A');
   });
 });
+
+describe('CollectionDeck — grade e carrossel de coleções', () => {
+  const collections = [
+    {
+      id: '1',
+      slug: 'colecao-1',
+      title: 'Coleção Fotográfica',
+      description: 'Acervo de fotos históricas',
+      coverUrl: '/covers/foto.png',
+      itemCount: 42,
+    },
+  ];
+
+  it('renderiza no modo cover-only (Apenas Capa) com link limpo para a coleção', () => {
+    const { container } = render(
+      <CollectionDeck
+        collections={collections}
+        cardStyle="cover-only"
+        label="Coleções em Destaque"
+      />
+    );
+
+    expect(container.querySelectorAll('article')).toHaveLength(0);
+    const link = screen.getByRole('link', { name: 'Coleção Fotográfica' });
+    expect(link).toHaveAttribute('href', '/c/colecao-1');
+  });
+});
+
 
 

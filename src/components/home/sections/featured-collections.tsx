@@ -21,6 +21,7 @@ export const FeaturedCollections: SectionComponent<'featured-collections'> = asy
         collections={collections}
         display={section.display}
         columns={section.columns}
+        cardStyle={section.cardStyle}
         label={section.title}
       />
     </Band>
