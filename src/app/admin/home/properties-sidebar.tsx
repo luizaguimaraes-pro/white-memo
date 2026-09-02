@@ -1,9 +1,10 @@
 'use client';
 
 import type { ComponentType } from 'react';
-import { X, SlidersHorizontal } from 'lucide-react';
+import { X, SlidersHorizontal, Hash } from 'lucide-react';
 import type { HomeSection } from '@/lib/brand/contract';
 import { HOME_BLOCKS } from './blocks/registry';
+import { FieldGroup, TextField } from './blocks/fields';
 
 type SectionWithUid = HomeSection & { uid: string };
 
@@ -79,6 +80,18 @@ export function PropertiesSidebar({
             </p>
           </div>
         )}
+
+        <div className="mt-2 pt-4 border-t border-line-subtle">
+          <FieldGroup title="Configurações Avançadas" icon={Hash}>
+            <TextField
+              label="ID da Seção (Âncora)"
+              value={section.id}
+              onChange={(val) => onChange({ ...section, id: val } as SectionWithUid)}
+              placeholder="Ex: sobre-nos"
+              help="Cria um link direto para este bloco na página (ex: /#sobre-nos)"
+            />
+          </FieldGroup>
+        </div>
       </div>
     </div>
   );

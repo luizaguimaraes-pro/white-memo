@@ -116,9 +116,9 @@ export default async function CollectionPage({ params, searchParams }: Props) {
       </header>
 
       {collection.people.length > 0 && (
-        <section aria-labelledby="personalidades" className="mb-10">
+        <section id="personalidade" aria-labelledby="personalidades-title" className="mb-10 scroll-mt-24">
           <h2
-            id="personalidades"
+            id="personalidades-title"
             className="mb-3 text-xs font-bold tracking-widest text-ink-muted uppercase"
           >
             {collection.people.length === 1 ? vocabulary.person.one : vocabulary.person.many}
@@ -221,6 +221,7 @@ export default async function CollectionPage({ params, searchParams }: Props) {
       </section>
 
       {/* Listagem de Itens */}
+      <section id="item" className="scroll-mt-24">
       {items.length === 0 ? (
         <div className="py-8">
           <EmptyState
@@ -272,6 +273,7 @@ export default async function CollectionPage({ params, searchParams }: Props) {
           ))}
         </div>
       )}
+      </section>
 
       {/* Paginação Inteligente */}
       {pages > 1 && (

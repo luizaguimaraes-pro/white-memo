@@ -335,7 +335,8 @@ export type HomeSectionBody =
       logos: Array<{ image: ImageRef; label?: string; href?: string }>;
     }
   /** Bloco editorial com tipografia de leitura contínua. */
-  | { type: 'rich-text'; title?: string; body: string };
+  | { type: 'rich-text'; title?: string; body: string }
+  | { type: 'footer'; navigation?: NavItem[]; contact?: ContactConfig };
 
 export type HomeSection = HomeSectionBase & HomeSectionBody;
 

@@ -105,6 +105,11 @@ export type AuditLog = $Result.DefaultSelection<Prisma.$AuditLogPayload>
  * Armazena configurações dinâmicas do sistema (ex: seções da home).
  */
 export type SystemSetting = $Result.DefaultSelection<Prisma.$SystemSettingPayload>
+/**
+ * Model Contribution
+ * 
+ */
+export type Contribution = $Result.DefaultSelection<Prisma.$ContributionPayload>
 
 /**
  * Enums
@@ -160,6 +165,15 @@ export const Role: {
 
 export type Role = (typeof Role)[keyof typeof Role]
 
+
+export const ContributionStatus: {
+  PENDENTE: 'PENDENTE',
+  APROVADO: 'APROVADO',
+  REJEITADO: 'REJEITADO'
+};
+
+export type ContributionStatus = (typeof ContributionStatus)[keyof typeof ContributionStatus]
+
 }
 
 export type MediaType = $Enums.MediaType
@@ -181,6 +195,10 @@ export const PublishStatus: typeof $Enums.PublishStatus
 export type Role = $Enums.Role
 
 export const Role: typeof $Enums.Role
+
+export type ContributionStatus = $Enums.ContributionStatus
+
+export const ContributionStatus: typeof $Enums.ContributionStatus
 
 /**
  * ##  Prisma Client ʲˢ
@@ -452,6 +470,16 @@ export class PrismaClient<
     * ```
     */
   get systemSetting(): Prisma.SystemSettingDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.contribution`: Exposes CRUD operations for the **Contribution** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more Contributions
+    * const contributions = await prisma.contribution.findMany()
+    * ```
+    */
+  get contribution(): Prisma.ContributionDelegate<ExtArgs, ClientOptions>;
 }
 
 export namespace Prisma {
@@ -913,7 +941,8 @@ export namespace Prisma {
     TagOnItem: 'TagOnItem',
     User: 'User',
     AuditLog: 'AuditLog',
-    SystemSetting: 'SystemSetting'
+    SystemSetting: 'SystemSetting',
+    Contribution: 'Contribution'
   };
 
   export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -929,7 +958,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "group" | "collection" | "collectionOnPerson" | "item" | "collectionOnItem" | "person" | "personAlbumImage" | "personOnItem" | "event" | "mediaFile" | "tag" | "tagOnItem" | "user" | "auditLog" | "systemSetting"
+      modelProps: "group" | "collection" | "collectionOnPerson" | "item" | "collectionOnItem" | "person" | "personAlbumImage" | "personOnItem" | "event" | "mediaFile" | "tag" | "tagOnItem" | "user" | "auditLog" | "systemSetting" | "contribution"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -2043,6 +2072,80 @@ export namespace Prisma {
           }
         }
       }
+      Contribution: {
+        payload: Prisma.$ContributionPayload<ExtArgs>
+        fields: Prisma.ContributionFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.ContributionFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ContributionPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.ContributionFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ContributionPayload>
+          }
+          findFirst: {
+            args: Prisma.ContributionFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ContributionPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.ContributionFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ContributionPayload>
+          }
+          findMany: {
+            args: Prisma.ContributionFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ContributionPayload>[]
+          }
+          create: {
+            args: Prisma.ContributionCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ContributionPayload>
+          }
+          createMany: {
+            args: Prisma.ContributionCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.ContributionCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ContributionPayload>[]
+          }
+          delete: {
+            args: Prisma.ContributionDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ContributionPayload>
+          }
+          update: {
+            args: Prisma.ContributionUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ContributionPayload>
+          }
+          deleteMany: {
+            args: Prisma.ContributionDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.ContributionUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.ContributionUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ContributionPayload>[]
+          }
+          upsert: {
+            args: Prisma.ContributionUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ContributionPayload>
+          }
+          aggregate: {
+            args: Prisma.ContributionAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateContribution>
+          }
+          groupBy: {
+            args: Prisma.ContributionGroupByArgs<ExtArgs>
+            result: $Utils.Optional<ContributionGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.ContributionCountArgs<ExtArgs>
+            result: $Utils.Optional<ContributionCountAggregateOutputType> | number
+          }
+        }
+      }
     }
   } & {
     other: {
@@ -2181,6 +2284,7 @@ export namespace Prisma {
     user?: UserOmit
     auditLog?: AuditLogOmit
     systemSetting?: SystemSettingOmit
+    contribution?: ContributionOmit
   }
 
   /* Types for Logging */
@@ -2336,6 +2440,7 @@ export namespace Prisma {
     people: number
     files: number
     tags: number
+    contributions: number
   }
 
   export type ItemCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -2343,6 +2448,7 @@ export namespace Prisma {
     people?: boolean | ItemCountOutputTypeCountPeopleArgs
     files?: boolean | ItemCountOutputTypeCountFilesArgs
     tags?: boolean | ItemCountOutputTypeCountTagsArgs
+    contributions?: boolean | ItemCountOutputTypeCountContributionsArgs
   }
 
   // Custom InputTypes
@@ -2382,6 +2488,13 @@ export namespace Prisma {
    */
   export type ItemCountOutputTypeCountTagsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: TagOnItemWhereInput
+  }
+
+  /**
+   * ItemCountOutputType without action
+   */
+  export type ItemCountOutputTypeCountContributionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ContributionWhereInput
   }
 
 
@@ -2502,10 +2615,12 @@ export namespace Prisma {
 
   export type UserCountOutputType = {
     auditLogs: number
+    contributions: number
   }
 
   export type UserCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     auditLogs?: boolean | UserCountOutputTypeCountAuditLogsArgs
+    contributions?: boolean | UserCountOutputTypeCountContributionsArgs
   }
 
   // Custom InputTypes
@@ -2524,6 +2639,13 @@ export namespace Prisma {
    */
   export type UserCountOutputTypeCountAuditLogsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: AuditLogWhereInput
+  }
+
+  /**
+   * UserCountOutputType without action
+   */
+  export type UserCountOutputTypeCountContributionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ContributionWhereInput
   }
 
 
@@ -6378,6 +6500,7 @@ export namespace Prisma {
     people?: boolean | Item$peopleArgs<ExtArgs>
     files?: boolean | Item$filesArgs<ExtArgs>
     tags?: boolean | Item$tagsArgs<ExtArgs>
+    contributions?: boolean | Item$contributionsArgs<ExtArgs>
     _count?: boolean | ItemCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["item"]>
 
@@ -6459,6 +6582,7 @@ export namespace Prisma {
     people?: boolean | Item$peopleArgs<ExtArgs>
     files?: boolean | Item$filesArgs<ExtArgs>
     tags?: boolean | Item$tagsArgs<ExtArgs>
+    contributions?: boolean | Item$contributionsArgs<ExtArgs>
     _count?: boolean | ItemCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type ItemIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -6476,6 +6600,7 @@ export namespace Prisma {
       people: Prisma.$PersonOnItemPayload<ExtArgs>[]
       files: Prisma.$MediaFilePayload<ExtArgs>[]
       tags: Prisma.$TagOnItemPayload<ExtArgs>[]
+      contributions: Prisma.$ContributionPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -6932,6 +7057,7 @@ export namespace Prisma {
     people<T extends Item$peopleArgs<ExtArgs> = {}>(args?: Subset<T, Item$peopleArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PersonOnItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     files<T extends Item$filesArgs<ExtArgs> = {}>(args?: Subset<T, Item$filesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MediaFilePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     tags<T extends Item$tagsArgs<ExtArgs> = {}>(args?: Subset<T, Item$tagsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$TagOnItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    contributions<T extends Item$contributionsArgs<ExtArgs> = {}>(args?: Subset<T, Item$contributionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ContributionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -7494,6 +7620,30 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: TagOnItemScalarFieldEnum | TagOnItemScalarFieldEnum[]
+  }
+
+  /**
+   * Item.contributions
+   */
+  export type Item$contributionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Contribution
+     */
+    select?: ContributionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Contribution
+     */
+    omit?: ContributionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ContributionInclude<ExtArgs> | null
+    where?: ContributionWhereInput
+    orderBy?: ContributionOrderByWithRelationInput | ContributionOrderByWithRelationInput[]
+    cursor?: ContributionWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: ContributionScalarFieldEnum | ContributionScalarFieldEnum[]
   }
 
   /**
@@ -16573,6 +16723,7 @@ export namespace Prisma {
     createdAt?: boolean
     updatedAt?: boolean
     auditLogs?: boolean | User$auditLogsArgs<ExtArgs>
+    contributions?: boolean | User$contributionsArgs<ExtArgs>
     _count?: boolean | UserCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["user"]>
 
@@ -16612,6 +16763,7 @@ export namespace Prisma {
   export type UserOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "email" | "name" | "passwordHash" | "role" | "active" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
   export type UserInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     auditLogs?: boolean | User$auditLogsArgs<ExtArgs>
+    contributions?: boolean | User$contributionsArgs<ExtArgs>
     _count?: boolean | UserCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type UserIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
@@ -16621,6 +16773,7 @@ export namespace Prisma {
     name: "User"
     objects: {
       auditLogs: Prisma.$AuditLogPayload<ExtArgs>[]
+      contributions: Prisma.$ContributionPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -17026,6 +17179,7 @@ export namespace Prisma {
   export interface Prisma__UserClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     auditLogs<T extends User$auditLogsArgs<ExtArgs> = {}>(args?: Subset<T, User$auditLogsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AuditLogPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    contributions<T extends User$contributionsArgs<ExtArgs> = {}>(args?: Subset<T, User$contributionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ContributionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -17477,6 +17631,30 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: AuditLogScalarFieldEnum | AuditLogScalarFieldEnum[]
+  }
+
+  /**
+   * User.contributions
+   */
+  export type User$contributionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Contribution
+     */
+    select?: ContributionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Contribution
+     */
+    omit?: ContributionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ContributionInclude<ExtArgs> | null
+    where?: ContributionWhereInput
+    orderBy?: ContributionOrderByWithRelationInput | ContributionOrderByWithRelationInput[]
+    cursor?: ContributionWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: ContributionScalarFieldEnum | ContributionScalarFieldEnum[]
   }
 
   /**
@@ -19585,6 +19763,1148 @@ export namespace Prisma {
 
 
   /**
+   * Model Contribution
+   */
+
+  export type AggregateContribution = {
+    _count: ContributionCountAggregateOutputType | null
+    _min: ContributionMinAggregateOutputType | null
+    _max: ContributionMaxAggregateOutputType | null
+  }
+
+  export type ContributionMinAggregateOutputType = {
+    id: string | null
+    itemId: string | null
+    userId: string | null
+    authorName: string | null
+    authorEmail: string | null
+    content: string | null
+    status: $Enums.ContributionStatus | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type ContributionMaxAggregateOutputType = {
+    id: string | null
+    itemId: string | null
+    userId: string | null
+    authorName: string | null
+    authorEmail: string | null
+    content: string | null
+    status: $Enums.ContributionStatus | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type ContributionCountAggregateOutputType = {
+    id: number
+    itemId: number
+    userId: number
+    authorName: number
+    authorEmail: number
+    content: number
+    status: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type ContributionMinAggregateInputType = {
+    id?: true
+    itemId?: true
+    userId?: true
+    authorName?: true
+    authorEmail?: true
+    content?: true
+    status?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type ContributionMaxAggregateInputType = {
+    id?: true
+    itemId?: true
+    userId?: true
+    authorName?: true
+    authorEmail?: true
+    content?: true
+    status?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type ContributionCountAggregateInputType = {
+    id?: true
+    itemId?: true
+    userId?: true
+    authorName?: true
+    authorEmail?: true
+    content?: true
+    status?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type ContributionAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which Contribution to aggregate.
+     */
+    where?: ContributionWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Contributions to fetch.
+     */
+    orderBy?: ContributionOrderByWithRelationInput | ContributionOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: ContributionWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Contributions from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Contributions.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned Contributions
+    **/
+    _count?: true | ContributionCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: ContributionMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: ContributionMaxAggregateInputType
+  }
+
+  export type GetContributionAggregateType<T extends ContributionAggregateArgs> = {
+        [P in keyof T & keyof AggregateContribution]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateContribution[P]>
+      : GetScalarType<T[P], AggregateContribution[P]>
+  }
+
+
+
+
+  export type ContributionGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ContributionWhereInput
+    orderBy?: ContributionOrderByWithAggregationInput | ContributionOrderByWithAggregationInput[]
+    by: ContributionScalarFieldEnum[] | ContributionScalarFieldEnum
+    having?: ContributionScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: ContributionCountAggregateInputType | true
+    _min?: ContributionMinAggregateInputType
+    _max?: ContributionMaxAggregateInputType
+  }
+
+  export type ContributionGroupByOutputType = {
+    id: string
+    itemId: string
+    userId: string | null
+    authorName: string | null
+    authorEmail: string | null
+    content: string
+    status: $Enums.ContributionStatus
+    createdAt: Date
+    updatedAt: Date
+    _count: ContributionCountAggregateOutputType | null
+    _min: ContributionMinAggregateOutputType | null
+    _max: ContributionMaxAggregateOutputType | null
+  }
+
+  type GetContributionGroupByPayload<T extends ContributionGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<ContributionGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof ContributionGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], ContributionGroupByOutputType[P]>
+            : GetScalarType<T[P], ContributionGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type ContributionSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    itemId?: boolean
+    userId?: boolean
+    authorName?: boolean
+    authorEmail?: boolean
+    content?: boolean
+    status?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    item?: boolean | ItemDefaultArgs<ExtArgs>
+    user?: boolean | Contribution$userArgs<ExtArgs>
+  }, ExtArgs["result"]["contribution"]>
+
+  export type ContributionSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    itemId?: boolean
+    userId?: boolean
+    authorName?: boolean
+    authorEmail?: boolean
+    content?: boolean
+    status?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    item?: boolean | ItemDefaultArgs<ExtArgs>
+    user?: boolean | Contribution$userArgs<ExtArgs>
+  }, ExtArgs["result"]["contribution"]>
+
+  export type ContributionSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    itemId?: boolean
+    userId?: boolean
+    authorName?: boolean
+    authorEmail?: boolean
+    content?: boolean
+    status?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    item?: boolean | ItemDefaultArgs<ExtArgs>
+    user?: boolean | Contribution$userArgs<ExtArgs>
+  }, ExtArgs["result"]["contribution"]>
+
+  export type ContributionSelectScalar = {
+    id?: boolean
+    itemId?: boolean
+    userId?: boolean
+    authorName?: boolean
+    authorEmail?: boolean
+    content?: boolean
+    status?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type ContributionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "itemId" | "userId" | "authorName" | "authorEmail" | "content" | "status" | "createdAt" | "updatedAt", ExtArgs["result"]["contribution"]>
+  export type ContributionInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    item?: boolean | ItemDefaultArgs<ExtArgs>
+    user?: boolean | Contribution$userArgs<ExtArgs>
+  }
+  export type ContributionIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    item?: boolean | ItemDefaultArgs<ExtArgs>
+    user?: boolean | Contribution$userArgs<ExtArgs>
+  }
+  export type ContributionIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    item?: boolean | ItemDefaultArgs<ExtArgs>
+    user?: boolean | Contribution$userArgs<ExtArgs>
+  }
+
+  export type $ContributionPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "Contribution"
+    objects: {
+      item: Prisma.$ItemPayload<ExtArgs>
+      user: Prisma.$UserPayload<ExtArgs> | null
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      itemId: string
+      userId: string | null
+      authorName: string | null
+      authorEmail: string | null
+      content: string
+      status: $Enums.ContributionStatus
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["contribution"]>
+    composites: {}
+  }
+
+  type ContributionGetPayload<S extends boolean | null | undefined | ContributionDefaultArgs> = $Result.GetResult<Prisma.$ContributionPayload, S>
+
+  type ContributionCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<ContributionFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: ContributionCountAggregateInputType | true
+    }
+
+  export interface ContributionDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['Contribution'], meta: { name: 'Contribution' } }
+    /**
+     * Find zero or one Contribution that matches the filter.
+     * @param {ContributionFindUniqueArgs} args - Arguments to find a Contribution
+     * @example
+     * // Get one Contribution
+     * const contribution = await prisma.contribution.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends ContributionFindUniqueArgs>(args: SelectSubset<T, ContributionFindUniqueArgs<ExtArgs>>): Prisma__ContributionClient<$Result.GetResult<Prisma.$ContributionPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one Contribution that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {ContributionFindUniqueOrThrowArgs} args - Arguments to find a Contribution
+     * @example
+     * // Get one Contribution
+     * const contribution = await prisma.contribution.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends ContributionFindUniqueOrThrowArgs>(args: SelectSubset<T, ContributionFindUniqueOrThrowArgs<ExtArgs>>): Prisma__ContributionClient<$Result.GetResult<Prisma.$ContributionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first Contribution that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ContributionFindFirstArgs} args - Arguments to find a Contribution
+     * @example
+     * // Get one Contribution
+     * const contribution = await prisma.contribution.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends ContributionFindFirstArgs>(args?: SelectSubset<T, ContributionFindFirstArgs<ExtArgs>>): Prisma__ContributionClient<$Result.GetResult<Prisma.$ContributionPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first Contribution that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ContributionFindFirstOrThrowArgs} args - Arguments to find a Contribution
+     * @example
+     * // Get one Contribution
+     * const contribution = await prisma.contribution.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends ContributionFindFirstOrThrowArgs>(args?: SelectSubset<T, ContributionFindFirstOrThrowArgs<ExtArgs>>): Prisma__ContributionClient<$Result.GetResult<Prisma.$ContributionPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more Contributions that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ContributionFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all Contributions
+     * const contributions = await prisma.contribution.findMany()
+     * 
+     * // Get first 10 Contributions
+     * const contributions = await prisma.contribution.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const contributionWithIdOnly = await prisma.contribution.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends ContributionFindManyArgs>(args?: SelectSubset<T, ContributionFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ContributionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a Contribution.
+     * @param {ContributionCreateArgs} args - Arguments to create a Contribution.
+     * @example
+     * // Create one Contribution
+     * const Contribution = await prisma.contribution.create({
+     *   data: {
+     *     // ... data to create a Contribution
+     *   }
+     * })
+     * 
+     */
+    create<T extends ContributionCreateArgs>(args: SelectSubset<T, ContributionCreateArgs<ExtArgs>>): Prisma__ContributionClient<$Result.GetResult<Prisma.$ContributionPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many Contributions.
+     * @param {ContributionCreateManyArgs} args - Arguments to create many Contributions.
+     * @example
+     * // Create many Contributions
+     * const contribution = await prisma.contribution.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends ContributionCreateManyArgs>(args?: SelectSubset<T, ContributionCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many Contributions and returns the data saved in the database.
+     * @param {ContributionCreateManyAndReturnArgs} args - Arguments to create many Contributions.
+     * @example
+     * // Create many Contributions
+     * const contribution = await prisma.contribution.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many Contributions and only return the `id`
+     * const contributionWithIdOnly = await prisma.contribution.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends ContributionCreateManyAndReturnArgs>(args?: SelectSubset<T, ContributionCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ContributionPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a Contribution.
+     * @param {ContributionDeleteArgs} args - Arguments to delete one Contribution.
+     * @example
+     * // Delete one Contribution
+     * const Contribution = await prisma.contribution.delete({
+     *   where: {
+     *     // ... filter to delete one Contribution
+     *   }
+     * })
+     * 
+     */
+    delete<T extends ContributionDeleteArgs>(args: SelectSubset<T, ContributionDeleteArgs<ExtArgs>>): Prisma__ContributionClient<$Result.GetResult<Prisma.$ContributionPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one Contribution.
+     * @param {ContributionUpdateArgs} args - Arguments to update one Contribution.
+     * @example
+     * // Update one Contribution
+     * const contribution = await prisma.contribution.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends ContributionUpdateArgs>(args: SelectSubset<T, ContributionUpdateArgs<ExtArgs>>): Prisma__ContributionClient<$Result.GetResult<Prisma.$ContributionPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more Contributions.
+     * @param {ContributionDeleteManyArgs} args - Arguments to filter Contributions to delete.
+     * @example
+     * // Delete a few Contributions
+     * const { count } = await prisma.contribution.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends ContributionDeleteManyArgs>(args?: SelectSubset<T, ContributionDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more Contributions.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ContributionUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many Contributions
+     * const contribution = await prisma.contribution.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends ContributionUpdateManyArgs>(args: SelectSubset<T, ContributionUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more Contributions and returns the data updated in the database.
+     * @param {ContributionUpdateManyAndReturnArgs} args - Arguments to update many Contributions.
+     * @example
+     * // Update many Contributions
+     * const contribution = await prisma.contribution.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more Contributions and only return the `id`
+     * const contributionWithIdOnly = await prisma.contribution.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends ContributionUpdateManyAndReturnArgs>(args: SelectSubset<T, ContributionUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ContributionPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one Contribution.
+     * @param {ContributionUpsertArgs} args - Arguments to update or create a Contribution.
+     * @example
+     * // Update or create a Contribution
+     * const contribution = await prisma.contribution.upsert({
+     *   create: {
+     *     // ... data to create a Contribution
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the Contribution we want to update
+     *   }
+     * })
+     */
+    upsert<T extends ContributionUpsertArgs>(args: SelectSubset<T, ContributionUpsertArgs<ExtArgs>>): Prisma__ContributionClient<$Result.GetResult<Prisma.$ContributionPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of Contributions.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ContributionCountArgs} args - Arguments to filter Contributions to count.
+     * @example
+     * // Count the number of Contributions
+     * const count = await prisma.contribution.count({
+     *   where: {
+     *     // ... the filter for the Contributions we want to count
+     *   }
+     * })
+    **/
+    count<T extends ContributionCountArgs>(
+      args?: Subset<T, ContributionCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], ContributionCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a Contribution.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ContributionAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends ContributionAggregateArgs>(args: Subset<T, ContributionAggregateArgs>): Prisma.PrismaPromise<GetContributionAggregateType<T>>
+
+    /**
+     * Group by Contribution.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ContributionGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends ContributionGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: ContributionGroupByArgs['orderBy'] }
+        : { orderBy?: ContributionGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, ContributionGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetContributionGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the Contribution model
+   */
+  readonly fields: ContributionFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for Contribution.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__ContributionClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    item<T extends ItemDefaultArgs<ExtArgs> = {}>(args?: Subset<T, ItemDefaultArgs<ExtArgs>>): Prisma__ItemClient<$Result.GetResult<Prisma.$ItemPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    user<T extends Contribution$userArgs<ExtArgs> = {}>(args?: Subset<T, Contribution$userArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the Contribution model
+   */
+  interface ContributionFieldRefs {
+    readonly id: FieldRef<"Contribution", 'String'>
+    readonly itemId: FieldRef<"Contribution", 'String'>
+    readonly userId: FieldRef<"Contribution", 'String'>
+    readonly authorName: FieldRef<"Contribution", 'String'>
+    readonly authorEmail: FieldRef<"Contribution", 'String'>
+    readonly content: FieldRef<"Contribution", 'String'>
+    readonly status: FieldRef<"Contribution", 'ContributionStatus'>
+    readonly createdAt: FieldRef<"Contribution", 'DateTime'>
+    readonly updatedAt: FieldRef<"Contribution", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * Contribution findUnique
+   */
+  export type ContributionFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Contribution
+     */
+    select?: ContributionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Contribution
+     */
+    omit?: ContributionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ContributionInclude<ExtArgs> | null
+    /**
+     * Filter, which Contribution to fetch.
+     */
+    where: ContributionWhereUniqueInput
+  }
+
+  /**
+   * Contribution findUniqueOrThrow
+   */
+  export type ContributionFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Contribution
+     */
+    select?: ContributionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Contribution
+     */
+    omit?: ContributionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ContributionInclude<ExtArgs> | null
+    /**
+     * Filter, which Contribution to fetch.
+     */
+    where: ContributionWhereUniqueInput
+  }
+
+  /**
+   * Contribution findFirst
+   */
+  export type ContributionFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Contribution
+     */
+    select?: ContributionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Contribution
+     */
+    omit?: ContributionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ContributionInclude<ExtArgs> | null
+    /**
+     * Filter, which Contribution to fetch.
+     */
+    where?: ContributionWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Contributions to fetch.
+     */
+    orderBy?: ContributionOrderByWithRelationInput | ContributionOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for Contributions.
+     */
+    cursor?: ContributionWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Contributions from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Contributions.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of Contributions.
+     */
+    distinct?: ContributionScalarFieldEnum | ContributionScalarFieldEnum[]
+  }
+
+  /**
+   * Contribution findFirstOrThrow
+   */
+  export type ContributionFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Contribution
+     */
+    select?: ContributionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Contribution
+     */
+    omit?: ContributionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ContributionInclude<ExtArgs> | null
+    /**
+     * Filter, which Contribution to fetch.
+     */
+    where?: ContributionWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Contributions to fetch.
+     */
+    orderBy?: ContributionOrderByWithRelationInput | ContributionOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for Contributions.
+     */
+    cursor?: ContributionWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Contributions from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Contributions.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of Contributions.
+     */
+    distinct?: ContributionScalarFieldEnum | ContributionScalarFieldEnum[]
+  }
+
+  /**
+   * Contribution findMany
+   */
+  export type ContributionFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Contribution
+     */
+    select?: ContributionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Contribution
+     */
+    omit?: ContributionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ContributionInclude<ExtArgs> | null
+    /**
+     * Filter, which Contributions to fetch.
+     */
+    where?: ContributionWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Contributions to fetch.
+     */
+    orderBy?: ContributionOrderByWithRelationInput | ContributionOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing Contributions.
+     */
+    cursor?: ContributionWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Contributions from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Contributions.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of Contributions.
+     */
+    distinct?: ContributionScalarFieldEnum | ContributionScalarFieldEnum[]
+  }
+
+  /**
+   * Contribution create
+   */
+  export type ContributionCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Contribution
+     */
+    select?: ContributionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Contribution
+     */
+    omit?: ContributionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ContributionInclude<ExtArgs> | null
+    /**
+     * The data needed to create a Contribution.
+     */
+    data: XOR<ContributionCreateInput, ContributionUncheckedCreateInput>
+  }
+
+  /**
+   * Contribution createMany
+   */
+  export type ContributionCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many Contributions.
+     */
+    data: ContributionCreateManyInput | ContributionCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * Contribution createManyAndReturn
+   */
+  export type ContributionCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Contribution
+     */
+    select?: ContributionSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the Contribution
+     */
+    omit?: ContributionOmit<ExtArgs> | null
+    /**
+     * The data used to create many Contributions.
+     */
+    data: ContributionCreateManyInput | ContributionCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ContributionIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * Contribution update
+   */
+  export type ContributionUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Contribution
+     */
+    select?: ContributionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Contribution
+     */
+    omit?: ContributionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ContributionInclude<ExtArgs> | null
+    /**
+     * The data needed to update a Contribution.
+     */
+    data: XOR<ContributionUpdateInput, ContributionUncheckedUpdateInput>
+    /**
+     * Choose, which Contribution to update.
+     */
+    where: ContributionWhereUniqueInput
+  }
+
+  /**
+   * Contribution updateMany
+   */
+  export type ContributionUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update Contributions.
+     */
+    data: XOR<ContributionUpdateManyMutationInput, ContributionUncheckedUpdateManyInput>
+    /**
+     * Filter which Contributions to update
+     */
+    where?: ContributionWhereInput
+    /**
+     * Limit how many Contributions to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * Contribution updateManyAndReturn
+   */
+  export type ContributionUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Contribution
+     */
+    select?: ContributionSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the Contribution
+     */
+    omit?: ContributionOmit<ExtArgs> | null
+    /**
+     * The data used to update Contributions.
+     */
+    data: XOR<ContributionUpdateManyMutationInput, ContributionUncheckedUpdateManyInput>
+    /**
+     * Filter which Contributions to update
+     */
+    where?: ContributionWhereInput
+    /**
+     * Limit how many Contributions to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ContributionIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * Contribution upsert
+   */
+  export type ContributionUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Contribution
+     */
+    select?: ContributionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Contribution
+     */
+    omit?: ContributionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ContributionInclude<ExtArgs> | null
+    /**
+     * The filter to search for the Contribution to update in case it exists.
+     */
+    where: ContributionWhereUniqueInput
+    /**
+     * In case the Contribution found by the `where` argument doesn't exist, create a new Contribution with this data.
+     */
+    create: XOR<ContributionCreateInput, ContributionUncheckedCreateInput>
+    /**
+     * In case the Contribution was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<ContributionUpdateInput, ContributionUncheckedUpdateInput>
+  }
+
+  /**
+   * Contribution delete
+   */
+  export type ContributionDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Contribution
+     */
+    select?: ContributionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Contribution
+     */
+    omit?: ContributionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ContributionInclude<ExtArgs> | null
+    /**
+     * Filter which Contribution to delete.
+     */
+    where: ContributionWhereUniqueInput
+  }
+
+  /**
+   * Contribution deleteMany
+   */
+  export type ContributionDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which Contributions to delete
+     */
+    where?: ContributionWhereInput
+    /**
+     * Limit how many Contributions to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * Contribution.user
+   */
+  export type Contribution$userArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the User
+     */
+    select?: UserSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the User
+     */
+    omit?: UserOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserInclude<ExtArgs> | null
+    where?: UserWhereInput
+  }
+
+  /**
+   * Contribution without action
+   */
+  export type ContributionDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Contribution
+     */
+    select?: ContributionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Contribution
+     */
+    omit?: ContributionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ContributionInclude<ExtArgs> | null
+  }
+
+
+  /**
    * Enums
    */
 
@@ -19804,6 +21124,21 @@ export namespace Prisma {
   export type SystemSettingScalarFieldEnum = (typeof SystemSettingScalarFieldEnum)[keyof typeof SystemSettingScalarFieldEnum]
 
 
+  export const ContributionScalarFieldEnum: {
+    id: 'id',
+    itemId: 'itemId',
+    userId: 'userId',
+    authorName: 'authorName',
+    authorEmail: 'authorEmail',
+    content: 'content',
+    status: 'status',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type ContributionScalarFieldEnum = (typeof ContributionScalarFieldEnum)[keyof typeof ContributionScalarFieldEnum]
+
+
   export const SortOrder: {
     asc: 'asc',
     desc: 'desc'
@@ -19987,6 +21322,20 @@ export namespace Prisma {
    * Reference to a field of type 'QueryMode'
    */
   export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>
+    
+
+
+  /**
+   * Reference to a field of type 'ContributionStatus'
+   */
+  export type EnumContributionStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ContributionStatus'>
+    
+
+
+  /**
+   * Reference to a field of type 'ContributionStatus[]'
+   */
+  export type ListEnumContributionStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ContributionStatus[]'>
     
 
 
@@ -20275,6 +21624,7 @@ export namespace Prisma {
     people?: PersonOnItemListRelationFilter
     files?: MediaFileListRelationFilter
     tags?: TagOnItemListRelationFilter
+    contributions?: ContributionListRelationFilter
   }
 
   export type ItemOrderByWithRelationInput = {
@@ -20303,6 +21653,7 @@ export namespace Prisma {
     people?: PersonOnItemOrderByRelationAggregateInput
     files?: MediaFileOrderByRelationAggregateInput
     tags?: TagOnItemOrderByRelationAggregateInput
+    contributions?: ContributionOrderByRelationAggregateInput
   }
 
   export type ItemWhereUniqueInput = Prisma.AtLeast<{
@@ -20334,6 +21685,7 @@ export namespace Prisma {
     people?: PersonOnItemListRelationFilter
     files?: MediaFileListRelationFilter
     tags?: TagOnItemListRelationFilter
+    contributions?: ContributionListRelationFilter
   }, "id" | "slug">
 
   export type ItemOrderByWithAggregationInput = {
@@ -20917,6 +22269,7 @@ export namespace Prisma {
     createdAt?: DateTimeFilter<"User"> | Date | string
     updatedAt?: DateTimeFilter<"User"> | Date | string
     auditLogs?: AuditLogListRelationFilter
+    contributions?: ContributionListRelationFilter
   }
 
   export type UserOrderByWithRelationInput = {
@@ -20929,6 +22282,7 @@ export namespace Prisma {
     createdAt?: SortOrder
     updatedAt?: SortOrder
     auditLogs?: AuditLogOrderByRelationAggregateInput
+    contributions?: ContributionOrderByRelationAggregateInput
   }
 
   export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -20944,6 +22298,7 @@ export namespace Prisma {
     createdAt?: DateTimeFilter<"User"> | Date | string
     updatedAt?: DateTimeFilter<"User"> | Date | string
     auditLogs?: AuditLogListRelationFilter
+    contributions?: ContributionListRelationFilter
   }, "id" | "email">
 
   export type UserOrderByWithAggregationInput = {
@@ -21084,6 +22439,84 @@ export namespace Prisma {
     key?: StringWithAggregatesFilter<"SystemSetting"> | string
     value?: JsonWithAggregatesFilter<"SystemSetting">
     updatedAt?: DateTimeWithAggregatesFilter<"SystemSetting"> | Date | string
+  }
+
+  export type ContributionWhereInput = {
+    AND?: ContributionWhereInput | ContributionWhereInput[]
+    OR?: ContributionWhereInput[]
+    NOT?: ContributionWhereInput | ContributionWhereInput[]
+    id?: StringFilter<"Contribution"> | string
+    itemId?: StringFilter<"Contribution"> | string
+    userId?: StringNullableFilter<"Contribution"> | string | null
+    authorName?: StringNullableFilter<"Contribution"> | string | null
+    authorEmail?: StringNullableFilter<"Contribution"> | string | null
+    content?: StringFilter<"Contribution"> | string
+    status?: EnumContributionStatusFilter<"Contribution"> | $Enums.ContributionStatus
+    createdAt?: DateTimeFilter<"Contribution"> | Date | string
+    updatedAt?: DateTimeFilter<"Contribution"> | Date | string
+    item?: XOR<ItemScalarRelationFilter, ItemWhereInput>
+    user?: XOR<UserNullableScalarRelationFilter, UserWhereInput> | null
+  }
+
+  export type ContributionOrderByWithRelationInput = {
+    id?: SortOrder
+    itemId?: SortOrder
+    userId?: SortOrderInput | SortOrder
+    authorName?: SortOrderInput | SortOrder
+    authorEmail?: SortOrderInput | SortOrder
+    content?: SortOrder
+    status?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    item?: ItemOrderByWithRelationInput
+    user?: UserOrderByWithRelationInput
+  }
+
+  export type ContributionWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: ContributionWhereInput | ContributionWhereInput[]
+    OR?: ContributionWhereInput[]
+    NOT?: ContributionWhereInput | ContributionWhereInput[]
+    itemId?: StringFilter<"Contribution"> | string
+    userId?: StringNullableFilter<"Contribution"> | string | null
+    authorName?: StringNullableFilter<"Contribution"> | string | null
+    authorEmail?: StringNullableFilter<"Contribution"> | string | null
+    content?: StringFilter<"Contribution"> | string
+    status?: EnumContributionStatusFilter<"Contribution"> | $Enums.ContributionStatus
+    createdAt?: DateTimeFilter<"Contribution"> | Date | string
+    updatedAt?: DateTimeFilter<"Contribution"> | Date | string
+    item?: XOR<ItemScalarRelationFilter, ItemWhereInput>
+    user?: XOR<UserNullableScalarRelationFilter, UserWhereInput> | null
+  }, "id">
+
+  export type ContributionOrderByWithAggregationInput = {
+    id?: SortOrder
+    itemId?: SortOrder
+    userId?: SortOrderInput | SortOrder
+    authorName?: SortOrderInput | SortOrder
+    authorEmail?: SortOrderInput | SortOrder
+    content?: SortOrder
+    status?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: ContributionCountOrderByAggregateInput
+    _max?: ContributionMaxOrderByAggregateInput
+    _min?: ContributionMinOrderByAggregateInput
+  }
+
+  export type ContributionScalarWhereWithAggregatesInput = {
+    AND?: ContributionScalarWhereWithAggregatesInput | ContributionScalarWhereWithAggregatesInput[]
+    OR?: ContributionScalarWhereWithAggregatesInput[]
+    NOT?: ContributionScalarWhereWithAggregatesInput | ContributionScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"Contribution"> | string
+    itemId?: StringWithAggregatesFilter<"Contribution"> | string
+    userId?: StringNullableWithAggregatesFilter<"Contribution"> | string | null
+    authorName?: StringNullableWithAggregatesFilter<"Contribution"> | string | null
+    authorEmail?: StringNullableWithAggregatesFilter<"Contribution"> | string | null
+    content?: StringWithAggregatesFilter<"Contribution"> | string
+    status?: EnumContributionStatusWithAggregatesFilter<"Contribution"> | $Enums.ContributionStatus
+    createdAt?: DateTimeWithAggregatesFilter<"Contribution"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"Contribution"> | Date | string
   }
 
   export type GroupCreateInput = {
@@ -21373,6 +22806,7 @@ export namespace Prisma {
     people?: PersonOnItemCreateNestedManyWithoutItemInput
     files?: MediaFileCreateNestedManyWithoutItemInput
     tags?: TagOnItemCreateNestedManyWithoutItemInput
+    contributions?: ContributionCreateNestedManyWithoutItemInput
   }
 
   export type ItemUncheckedCreateInput = {
@@ -21400,6 +22834,7 @@ export namespace Prisma {
     people?: PersonOnItemUncheckedCreateNestedManyWithoutItemInput
     files?: MediaFileUncheckedCreateNestedManyWithoutItemInput
     tags?: TagOnItemUncheckedCreateNestedManyWithoutItemInput
+    contributions?: ContributionUncheckedCreateNestedManyWithoutItemInput
   }
 
   export type ItemUpdateInput = {
@@ -21427,6 +22862,7 @@ export namespace Prisma {
     people?: PersonOnItemUpdateManyWithoutItemNestedInput
     files?: MediaFileUpdateManyWithoutItemNestedInput
     tags?: TagOnItemUpdateManyWithoutItemNestedInput
+    contributions?: ContributionUpdateManyWithoutItemNestedInput
   }
 
   export type ItemUncheckedUpdateInput = {
@@ -21454,6 +22890,7 @@ export namespace Prisma {
     people?: PersonOnItemUncheckedUpdateManyWithoutItemNestedInput
     files?: MediaFileUncheckedUpdateManyWithoutItemNestedInput
     tags?: TagOnItemUncheckedUpdateManyWithoutItemNestedInput
+    contributions?: ContributionUncheckedUpdateManyWithoutItemNestedInput
   }
 
   export type ItemCreateManyInput = {
@@ -22066,6 +23503,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
+    contributions?: ContributionCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateInput = {
@@ -22078,6 +23516,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
+    contributions?: ContributionUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserUpdateInput = {
@@ -22090,6 +23529,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
+    contributions?: ContributionUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateInput = {
@@ -22102,6 +23542,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
+    contributions?: ContributionUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type UserCreateManyInput = {
@@ -22252,6 +23693,88 @@ export namespace Prisma {
   export type SystemSettingUncheckedUpdateManyInput = {
     key?: StringFieldUpdateOperationsInput | string
     value?: JsonNullValueInput | InputJsonValue
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ContributionCreateInput = {
+    id?: string
+    authorName?: string | null
+    authorEmail?: string | null
+    content: string
+    status?: $Enums.ContributionStatus
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    item: ItemCreateNestedOneWithoutContributionsInput
+    user?: UserCreateNestedOneWithoutContributionsInput
+  }
+
+  export type ContributionUncheckedCreateInput = {
+    id?: string
+    itemId: string
+    userId?: string | null
+    authorName?: string | null
+    authorEmail?: string | null
+    content: string
+    status?: $Enums.ContributionStatus
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ContributionUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    authorName?: NullableStringFieldUpdateOperationsInput | string | null
+    authorEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    content?: StringFieldUpdateOperationsInput | string
+    status?: EnumContributionStatusFieldUpdateOperationsInput | $Enums.ContributionStatus
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    item?: ItemUpdateOneRequiredWithoutContributionsNestedInput
+    user?: UserUpdateOneWithoutContributionsNestedInput
+  }
+
+  export type ContributionUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    itemId?: StringFieldUpdateOperationsInput | string
+    userId?: NullableStringFieldUpdateOperationsInput | string | null
+    authorName?: NullableStringFieldUpdateOperationsInput | string | null
+    authorEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    content?: StringFieldUpdateOperationsInput | string
+    status?: EnumContributionStatusFieldUpdateOperationsInput | $Enums.ContributionStatus
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ContributionCreateManyInput = {
+    id?: string
+    itemId: string
+    userId?: string | null
+    authorName?: string | null
+    authorEmail?: string | null
+    content: string
+    status?: $Enums.ContributionStatus
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ContributionUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    authorName?: NullableStringFieldUpdateOperationsInput | string | null
+    authorEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    content?: StringFieldUpdateOperationsInput | string
+    status?: EnumContributionStatusFieldUpdateOperationsInput | $Enums.ContributionStatus
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ContributionUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    itemId?: StringFieldUpdateOperationsInput | string
+    userId?: NullableStringFieldUpdateOperationsInput | string | null
+    authorName?: NullableStringFieldUpdateOperationsInput | string | null
+    authorEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    content?: StringFieldUpdateOperationsInput | string
+    status?: EnumContributionStatusFieldUpdateOperationsInput | $Enums.ContributionStatus
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -22661,6 +24184,12 @@ export namespace Prisma {
     none?: TagOnItemWhereInput
   }
 
+  export type ContributionListRelationFilter = {
+    every?: ContributionWhereInput
+    some?: ContributionWhereInput
+    none?: ContributionWhereInput
+  }
+
   export type PersonOnItemOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
@@ -22670,6 +24199,10 @@ export namespace Prisma {
   }
 
   export type TagOnItemOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type ContributionOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -23300,6 +24833,59 @@ export namespace Prisma {
     _max?: NestedJsonFilter<$PrismaModel>
   }
 
+  export type EnumContributionStatusFilter<$PrismaModel = never> = {
+    equals?: $Enums.ContributionStatus | EnumContributionStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.ContributionStatus[] | ListEnumContributionStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.ContributionStatus[] | ListEnumContributionStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumContributionStatusFilter<$PrismaModel> | $Enums.ContributionStatus
+  }
+
+  export type ContributionCountOrderByAggregateInput = {
+    id?: SortOrder
+    itemId?: SortOrder
+    userId?: SortOrder
+    authorName?: SortOrder
+    authorEmail?: SortOrder
+    content?: SortOrder
+    status?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type ContributionMaxOrderByAggregateInput = {
+    id?: SortOrder
+    itemId?: SortOrder
+    userId?: SortOrder
+    authorName?: SortOrder
+    authorEmail?: SortOrder
+    content?: SortOrder
+    status?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type ContributionMinOrderByAggregateInput = {
+    id?: SortOrder
+    itemId?: SortOrder
+    userId?: SortOrder
+    authorName?: SortOrder
+    authorEmail?: SortOrder
+    content?: SortOrder
+    status?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type EnumContributionStatusWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.ContributionStatus | EnumContributionStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.ContributionStatus[] | ListEnumContributionStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.ContributionStatus[] | ListEnumContributionStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumContributionStatusWithAggregatesFilter<$PrismaModel> | $Enums.ContributionStatus
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumContributionStatusFilter<$PrismaModel>
+    _max?: NestedEnumContributionStatusFilter<$PrismaModel>
+  }
+
   export type CollectionCreateNestedManyWithoutGroupInput = {
     create?: XOR<CollectionCreateWithoutGroupInput, CollectionUncheckedCreateWithoutGroupInput> | CollectionCreateWithoutGroupInput[] | CollectionUncheckedCreateWithoutGroupInput[]
     connectOrCreate?: CollectionCreateOrConnectWithoutGroupInput | CollectionCreateOrConnectWithoutGroupInput[]
@@ -23540,6 +25126,13 @@ export namespace Prisma {
     connect?: TagOnItemWhereUniqueInput | TagOnItemWhereUniqueInput[]
   }
 
+  export type ContributionCreateNestedManyWithoutItemInput = {
+    create?: XOR<ContributionCreateWithoutItemInput, ContributionUncheckedCreateWithoutItemInput> | ContributionCreateWithoutItemInput[] | ContributionUncheckedCreateWithoutItemInput[]
+    connectOrCreate?: ContributionCreateOrConnectWithoutItemInput | ContributionCreateOrConnectWithoutItemInput[]
+    createMany?: ContributionCreateManyItemInputEnvelope
+    connect?: ContributionWhereUniqueInput | ContributionWhereUniqueInput[]
+  }
+
   export type CollectionOnItemUncheckedCreateNestedManyWithoutItemInput = {
     create?: XOR<CollectionOnItemCreateWithoutItemInput, CollectionOnItemUncheckedCreateWithoutItemInput> | CollectionOnItemCreateWithoutItemInput[] | CollectionOnItemUncheckedCreateWithoutItemInput[]
     connectOrCreate?: CollectionOnItemCreateOrConnectWithoutItemInput | CollectionOnItemCreateOrConnectWithoutItemInput[]
@@ -23566,6 +25159,13 @@ export namespace Prisma {
     connectOrCreate?: TagOnItemCreateOrConnectWithoutItemInput | TagOnItemCreateOrConnectWithoutItemInput[]
     createMany?: TagOnItemCreateManyItemInputEnvelope
     connect?: TagOnItemWhereUniqueInput | TagOnItemWhereUniqueInput[]
+  }
+
+  export type ContributionUncheckedCreateNestedManyWithoutItemInput = {
+    create?: XOR<ContributionCreateWithoutItemInput, ContributionUncheckedCreateWithoutItemInput> | ContributionCreateWithoutItemInput[] | ContributionUncheckedCreateWithoutItemInput[]
+    connectOrCreate?: ContributionCreateOrConnectWithoutItemInput | ContributionCreateOrConnectWithoutItemInput[]
+    createMany?: ContributionCreateManyItemInputEnvelope
+    connect?: ContributionWhereUniqueInput | ContributionWhereUniqueInput[]
   }
 
   export type EnumMediaTypeFieldUpdateOperationsInput = {
@@ -23642,6 +25242,20 @@ export namespace Prisma {
     deleteMany?: TagOnItemScalarWhereInput | TagOnItemScalarWhereInput[]
   }
 
+  export type ContributionUpdateManyWithoutItemNestedInput = {
+    create?: XOR<ContributionCreateWithoutItemInput, ContributionUncheckedCreateWithoutItemInput> | ContributionCreateWithoutItemInput[] | ContributionUncheckedCreateWithoutItemInput[]
+    connectOrCreate?: ContributionCreateOrConnectWithoutItemInput | ContributionCreateOrConnectWithoutItemInput[]
+    upsert?: ContributionUpsertWithWhereUniqueWithoutItemInput | ContributionUpsertWithWhereUniqueWithoutItemInput[]
+    createMany?: ContributionCreateManyItemInputEnvelope
+    set?: ContributionWhereUniqueInput | ContributionWhereUniqueInput[]
+    disconnect?: ContributionWhereUniqueInput | ContributionWhereUniqueInput[]
+    delete?: ContributionWhereUniqueInput | ContributionWhereUniqueInput[]
+    connect?: ContributionWhereUniqueInput | ContributionWhereUniqueInput[]
+    update?: ContributionUpdateWithWhereUniqueWithoutItemInput | ContributionUpdateWithWhereUniqueWithoutItemInput[]
+    updateMany?: ContributionUpdateManyWithWhereWithoutItemInput | ContributionUpdateManyWithWhereWithoutItemInput[]
+    deleteMany?: ContributionScalarWhereInput | ContributionScalarWhereInput[]
+  }
+
   export type CollectionOnItemUncheckedUpdateManyWithoutItemNestedInput = {
     create?: XOR<CollectionOnItemCreateWithoutItemInput, CollectionOnItemUncheckedCreateWithoutItemInput> | CollectionOnItemCreateWithoutItemInput[] | CollectionOnItemUncheckedCreateWithoutItemInput[]
     connectOrCreate?: CollectionOnItemCreateOrConnectWithoutItemInput | CollectionOnItemCreateOrConnectWithoutItemInput[]
@@ -23696,6 +25310,20 @@ export namespace Prisma {
     update?: TagOnItemUpdateWithWhereUniqueWithoutItemInput | TagOnItemUpdateWithWhereUniqueWithoutItemInput[]
     updateMany?: TagOnItemUpdateManyWithWhereWithoutItemInput | TagOnItemUpdateManyWithWhereWithoutItemInput[]
     deleteMany?: TagOnItemScalarWhereInput | TagOnItemScalarWhereInput[]
+  }
+
+  export type ContributionUncheckedUpdateManyWithoutItemNestedInput = {
+    create?: XOR<ContributionCreateWithoutItemInput, ContributionUncheckedCreateWithoutItemInput> | ContributionCreateWithoutItemInput[] | ContributionUncheckedCreateWithoutItemInput[]
+    connectOrCreate?: ContributionCreateOrConnectWithoutItemInput | ContributionCreateOrConnectWithoutItemInput[]
+    upsert?: ContributionUpsertWithWhereUniqueWithoutItemInput | ContributionUpsertWithWhereUniqueWithoutItemInput[]
+    createMany?: ContributionCreateManyItemInputEnvelope
+    set?: ContributionWhereUniqueInput | ContributionWhereUniqueInput[]
+    disconnect?: ContributionWhereUniqueInput | ContributionWhereUniqueInput[]
+    delete?: ContributionWhereUniqueInput | ContributionWhereUniqueInput[]
+    connect?: ContributionWhereUniqueInput | ContributionWhereUniqueInput[]
+    update?: ContributionUpdateWithWhereUniqueWithoutItemInput | ContributionUpdateWithWhereUniqueWithoutItemInput[]
+    updateMany?: ContributionUpdateManyWithWhereWithoutItemInput | ContributionUpdateManyWithWhereWithoutItemInput[]
+    deleteMany?: ContributionScalarWhereInput | ContributionScalarWhereInput[]
   }
 
   export type ItemCreateNestedOneWithoutCollectionsInput = {
@@ -24035,11 +25663,25 @@ export namespace Prisma {
     connect?: AuditLogWhereUniqueInput | AuditLogWhereUniqueInput[]
   }
 
+  export type ContributionCreateNestedManyWithoutUserInput = {
+    create?: XOR<ContributionCreateWithoutUserInput, ContributionUncheckedCreateWithoutUserInput> | ContributionCreateWithoutUserInput[] | ContributionUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: ContributionCreateOrConnectWithoutUserInput | ContributionCreateOrConnectWithoutUserInput[]
+    createMany?: ContributionCreateManyUserInputEnvelope
+    connect?: ContributionWhereUniqueInput | ContributionWhereUniqueInput[]
+  }
+
   export type AuditLogUncheckedCreateNestedManyWithoutUserInput = {
     create?: XOR<AuditLogCreateWithoutUserInput, AuditLogUncheckedCreateWithoutUserInput> | AuditLogCreateWithoutUserInput[] | AuditLogUncheckedCreateWithoutUserInput[]
     connectOrCreate?: AuditLogCreateOrConnectWithoutUserInput | AuditLogCreateOrConnectWithoutUserInput[]
     createMany?: AuditLogCreateManyUserInputEnvelope
     connect?: AuditLogWhereUniqueInput | AuditLogWhereUniqueInput[]
+  }
+
+  export type ContributionUncheckedCreateNestedManyWithoutUserInput = {
+    create?: XOR<ContributionCreateWithoutUserInput, ContributionUncheckedCreateWithoutUserInput> | ContributionCreateWithoutUserInput[] | ContributionUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: ContributionCreateOrConnectWithoutUserInput | ContributionCreateOrConnectWithoutUserInput[]
+    createMany?: ContributionCreateManyUserInputEnvelope
+    connect?: ContributionWhereUniqueInput | ContributionWhereUniqueInput[]
   }
 
   export type EnumRoleFieldUpdateOperationsInput = {
@@ -24060,6 +25702,20 @@ export namespace Prisma {
     deleteMany?: AuditLogScalarWhereInput | AuditLogScalarWhereInput[]
   }
 
+  export type ContributionUpdateManyWithoutUserNestedInput = {
+    create?: XOR<ContributionCreateWithoutUserInput, ContributionUncheckedCreateWithoutUserInput> | ContributionCreateWithoutUserInput[] | ContributionUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: ContributionCreateOrConnectWithoutUserInput | ContributionCreateOrConnectWithoutUserInput[]
+    upsert?: ContributionUpsertWithWhereUniqueWithoutUserInput | ContributionUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: ContributionCreateManyUserInputEnvelope
+    set?: ContributionWhereUniqueInput | ContributionWhereUniqueInput[]
+    disconnect?: ContributionWhereUniqueInput | ContributionWhereUniqueInput[]
+    delete?: ContributionWhereUniqueInput | ContributionWhereUniqueInput[]
+    connect?: ContributionWhereUniqueInput | ContributionWhereUniqueInput[]
+    update?: ContributionUpdateWithWhereUniqueWithoutUserInput | ContributionUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: ContributionUpdateManyWithWhereWithoutUserInput | ContributionUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: ContributionScalarWhereInput | ContributionScalarWhereInput[]
+  }
+
   export type AuditLogUncheckedUpdateManyWithoutUserNestedInput = {
     create?: XOR<AuditLogCreateWithoutUserInput, AuditLogUncheckedCreateWithoutUserInput> | AuditLogCreateWithoutUserInput[] | AuditLogUncheckedCreateWithoutUserInput[]
     connectOrCreate?: AuditLogCreateOrConnectWithoutUserInput | AuditLogCreateOrConnectWithoutUserInput[]
@@ -24072,6 +25728,20 @@ export namespace Prisma {
     update?: AuditLogUpdateWithWhereUniqueWithoutUserInput | AuditLogUpdateWithWhereUniqueWithoutUserInput[]
     updateMany?: AuditLogUpdateManyWithWhereWithoutUserInput | AuditLogUpdateManyWithWhereWithoutUserInput[]
     deleteMany?: AuditLogScalarWhereInput | AuditLogScalarWhereInput[]
+  }
+
+  export type ContributionUncheckedUpdateManyWithoutUserNestedInput = {
+    create?: XOR<ContributionCreateWithoutUserInput, ContributionUncheckedCreateWithoutUserInput> | ContributionCreateWithoutUserInput[] | ContributionUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: ContributionCreateOrConnectWithoutUserInput | ContributionCreateOrConnectWithoutUserInput[]
+    upsert?: ContributionUpsertWithWhereUniqueWithoutUserInput | ContributionUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: ContributionCreateManyUserInputEnvelope
+    set?: ContributionWhereUniqueInput | ContributionWhereUniqueInput[]
+    disconnect?: ContributionWhereUniqueInput | ContributionWhereUniqueInput[]
+    delete?: ContributionWhereUniqueInput | ContributionWhereUniqueInput[]
+    connect?: ContributionWhereUniqueInput | ContributionWhereUniqueInput[]
+    update?: ContributionUpdateWithWhereUniqueWithoutUserInput | ContributionUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: ContributionUpdateManyWithWhereWithoutUserInput | ContributionUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: ContributionScalarWhereInput | ContributionScalarWhereInput[]
   }
 
   export type UserCreateNestedOneWithoutAuditLogsInput = {
@@ -24088,6 +25758,40 @@ export namespace Prisma {
     delete?: UserWhereInput | boolean
     connect?: UserWhereUniqueInput
     update?: XOR<XOR<UserUpdateToOneWithWhereWithoutAuditLogsInput, UserUpdateWithoutAuditLogsInput>, UserUncheckedUpdateWithoutAuditLogsInput>
+  }
+
+  export type ItemCreateNestedOneWithoutContributionsInput = {
+    create?: XOR<ItemCreateWithoutContributionsInput, ItemUncheckedCreateWithoutContributionsInput>
+    connectOrCreate?: ItemCreateOrConnectWithoutContributionsInput
+    connect?: ItemWhereUniqueInput
+  }
+
+  export type UserCreateNestedOneWithoutContributionsInput = {
+    create?: XOR<UserCreateWithoutContributionsInput, UserUncheckedCreateWithoutContributionsInput>
+    connectOrCreate?: UserCreateOrConnectWithoutContributionsInput
+    connect?: UserWhereUniqueInput
+  }
+
+  export type EnumContributionStatusFieldUpdateOperationsInput = {
+    set?: $Enums.ContributionStatus
+  }
+
+  export type ItemUpdateOneRequiredWithoutContributionsNestedInput = {
+    create?: XOR<ItemCreateWithoutContributionsInput, ItemUncheckedCreateWithoutContributionsInput>
+    connectOrCreate?: ItemCreateOrConnectWithoutContributionsInput
+    upsert?: ItemUpsertWithoutContributionsInput
+    connect?: ItemWhereUniqueInput
+    update?: XOR<XOR<ItemUpdateToOneWithWhereWithoutContributionsInput, ItemUpdateWithoutContributionsInput>, ItemUncheckedUpdateWithoutContributionsInput>
+  }
+
+  export type UserUpdateOneWithoutContributionsNestedInput = {
+    create?: XOR<UserCreateWithoutContributionsInput, UserUncheckedCreateWithoutContributionsInput>
+    connectOrCreate?: UserCreateOrConnectWithoutContributionsInput
+    upsert?: UserUpsertWithoutContributionsInput
+    disconnect?: UserWhereInput | boolean
+    delete?: UserWhereInput | boolean
+    connect?: UserWhereUniqueInput
+    update?: XOR<XOR<UserUpdateToOneWithWhereWithoutContributionsInput, UserUpdateWithoutContributionsInput>, UserUncheckedUpdateWithoutContributionsInput>
   }
 
   export type NestedStringFilter<$PrismaModel = never> = {
@@ -24420,6 +26124,23 @@ export namespace Prisma {
     gt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
     gte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
     not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+  }
+
+  export type NestedEnumContributionStatusFilter<$PrismaModel = never> = {
+    equals?: $Enums.ContributionStatus | EnumContributionStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.ContributionStatus[] | ListEnumContributionStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.ContributionStatus[] | ListEnumContributionStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumContributionStatusFilter<$PrismaModel> | $Enums.ContributionStatus
+  }
+
+  export type NestedEnumContributionStatusWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.ContributionStatus | EnumContributionStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.ContributionStatus[] | ListEnumContributionStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.ContributionStatus[] | ListEnumContributionStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumContributionStatusWithAggregatesFilter<$PrismaModel> | $Enums.ContributionStatus
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumContributionStatusFilter<$PrismaModel>
+    _max?: NestedEnumContributionStatusFilter<$PrismaModel>
   }
 
   export type CollectionCreateWithoutGroupInput = {
@@ -24955,6 +26676,38 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
+  export type ContributionCreateWithoutItemInput = {
+    id?: string
+    authorName?: string | null
+    authorEmail?: string | null
+    content: string
+    status?: $Enums.ContributionStatus
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    user?: UserCreateNestedOneWithoutContributionsInput
+  }
+
+  export type ContributionUncheckedCreateWithoutItemInput = {
+    id?: string
+    userId?: string | null
+    authorName?: string | null
+    authorEmail?: string | null
+    content: string
+    status?: $Enums.ContributionStatus
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ContributionCreateOrConnectWithoutItemInput = {
+    where: ContributionWhereUniqueInput
+    create: XOR<ContributionCreateWithoutItemInput, ContributionUncheckedCreateWithoutItemInput>
+  }
+
+  export type ContributionCreateManyItemInputEnvelope = {
+    data: ContributionCreateManyItemInput | ContributionCreateManyItemInput[]
+    skipDuplicates?: boolean
+  }
+
   export type EventUpsertWithoutItemsInput = {
     update: XOR<EventUpdateWithoutItemsInput, EventUncheckedUpdateWithoutItemsInput>
     create: XOR<EventCreateWithoutItemsInput, EventUncheckedCreateWithoutItemsInput>
@@ -25078,6 +26831,37 @@ export namespace Prisma {
     tagId?: StringFilter<"TagOnItem"> | string
   }
 
+  export type ContributionUpsertWithWhereUniqueWithoutItemInput = {
+    where: ContributionWhereUniqueInput
+    update: XOR<ContributionUpdateWithoutItemInput, ContributionUncheckedUpdateWithoutItemInput>
+    create: XOR<ContributionCreateWithoutItemInput, ContributionUncheckedCreateWithoutItemInput>
+  }
+
+  export type ContributionUpdateWithWhereUniqueWithoutItemInput = {
+    where: ContributionWhereUniqueInput
+    data: XOR<ContributionUpdateWithoutItemInput, ContributionUncheckedUpdateWithoutItemInput>
+  }
+
+  export type ContributionUpdateManyWithWhereWithoutItemInput = {
+    where: ContributionScalarWhereInput
+    data: XOR<ContributionUpdateManyMutationInput, ContributionUncheckedUpdateManyWithoutItemInput>
+  }
+
+  export type ContributionScalarWhereInput = {
+    AND?: ContributionScalarWhereInput | ContributionScalarWhereInput[]
+    OR?: ContributionScalarWhereInput[]
+    NOT?: ContributionScalarWhereInput | ContributionScalarWhereInput[]
+    id?: StringFilter<"Contribution"> | string
+    itemId?: StringFilter<"Contribution"> | string
+    userId?: StringNullableFilter<"Contribution"> | string | null
+    authorName?: StringNullableFilter<"Contribution"> | string | null
+    authorEmail?: StringNullableFilter<"Contribution"> | string | null
+    content?: StringFilter<"Contribution"> | string
+    status?: EnumContributionStatusFilter<"Contribution"> | $Enums.ContributionStatus
+    createdAt?: DateTimeFilter<"Contribution"> | Date | string
+    updatedAt?: DateTimeFilter<"Contribution"> | Date | string
+  }
+
   export type ItemCreateWithoutCollectionsInput = {
     id?: string
     slug: string
@@ -25102,6 +26886,7 @@ export namespace Prisma {
     people?: PersonOnItemCreateNestedManyWithoutItemInput
     files?: MediaFileCreateNestedManyWithoutItemInput
     tags?: TagOnItemCreateNestedManyWithoutItemInput
+    contributions?: ContributionCreateNestedManyWithoutItemInput
   }
 
   export type ItemUncheckedCreateWithoutCollectionsInput = {
@@ -25128,6 +26913,7 @@ export namespace Prisma {
     people?: PersonOnItemUncheckedCreateNestedManyWithoutItemInput
     files?: MediaFileUncheckedCreateNestedManyWithoutItemInput
     tags?: TagOnItemUncheckedCreateNestedManyWithoutItemInput
+    contributions?: ContributionUncheckedCreateNestedManyWithoutItemInput
   }
 
   export type ItemCreateOrConnectWithoutCollectionsInput = {
@@ -25213,6 +26999,7 @@ export namespace Prisma {
     people?: PersonOnItemUpdateManyWithoutItemNestedInput
     files?: MediaFileUpdateManyWithoutItemNestedInput
     tags?: TagOnItemUpdateManyWithoutItemNestedInput
+    contributions?: ContributionUpdateManyWithoutItemNestedInput
   }
 
   export type ItemUncheckedUpdateWithoutCollectionsInput = {
@@ -25239,6 +27026,7 @@ export namespace Prisma {
     people?: PersonOnItemUncheckedUpdateManyWithoutItemNestedInput
     files?: MediaFileUncheckedUpdateManyWithoutItemNestedInput
     tags?: TagOnItemUncheckedUpdateManyWithoutItemNestedInput
+    contributions?: ContributionUncheckedUpdateManyWithoutItemNestedInput
   }
 
   export type CollectionUpsertWithoutItemsInput = {
@@ -25539,6 +27327,7 @@ export namespace Prisma {
     collections?: CollectionOnItemCreateNestedManyWithoutItemInput
     files?: MediaFileCreateNestedManyWithoutItemInput
     tags?: TagOnItemCreateNestedManyWithoutItemInput
+    contributions?: ContributionCreateNestedManyWithoutItemInput
   }
 
   export type ItemUncheckedCreateWithoutPeopleInput = {
@@ -25565,6 +27354,7 @@ export namespace Prisma {
     collections?: CollectionOnItemUncheckedCreateNestedManyWithoutItemInput
     files?: MediaFileUncheckedCreateNestedManyWithoutItemInput
     tags?: TagOnItemUncheckedCreateNestedManyWithoutItemInput
+    contributions?: ContributionUncheckedCreateNestedManyWithoutItemInput
   }
 
   export type ItemCreateOrConnectWithoutPeopleInput = {
@@ -25648,6 +27438,7 @@ export namespace Prisma {
     collections?: CollectionOnItemUpdateManyWithoutItemNestedInput
     files?: MediaFileUpdateManyWithoutItemNestedInput
     tags?: TagOnItemUpdateManyWithoutItemNestedInput
+    contributions?: ContributionUpdateManyWithoutItemNestedInput
   }
 
   export type ItemUncheckedUpdateWithoutPeopleInput = {
@@ -25674,6 +27465,7 @@ export namespace Prisma {
     collections?: CollectionOnItemUncheckedUpdateManyWithoutItemNestedInput
     files?: MediaFileUncheckedUpdateManyWithoutItemNestedInput
     tags?: TagOnItemUncheckedUpdateManyWithoutItemNestedInput
+    contributions?: ContributionUncheckedUpdateManyWithoutItemNestedInput
   }
 
   export type PersonUpsertWithoutItemsInput = {
@@ -25747,6 +27539,7 @@ export namespace Prisma {
     people?: PersonOnItemCreateNestedManyWithoutItemInput
     files?: MediaFileCreateNestedManyWithoutItemInput
     tags?: TagOnItemCreateNestedManyWithoutItemInput
+    contributions?: ContributionCreateNestedManyWithoutItemInput
   }
 
   export type ItemUncheckedCreateWithoutEventInput = {
@@ -25773,6 +27566,7 @@ export namespace Prisma {
     people?: PersonOnItemUncheckedCreateNestedManyWithoutItemInput
     files?: MediaFileUncheckedCreateNestedManyWithoutItemInput
     tags?: TagOnItemUncheckedCreateNestedManyWithoutItemInput
+    contributions?: ContributionUncheckedCreateNestedManyWithoutItemInput
   }
 
   export type ItemCreateOrConnectWithoutEventInput = {
@@ -25851,6 +27645,7 @@ export namespace Prisma {
     collections?: CollectionOnItemCreateNestedManyWithoutItemInput
     people?: PersonOnItemCreateNestedManyWithoutItemInput
     tags?: TagOnItemCreateNestedManyWithoutItemInput
+    contributions?: ContributionCreateNestedManyWithoutItemInput
   }
 
   export type ItemUncheckedCreateWithoutFilesInput = {
@@ -25877,6 +27672,7 @@ export namespace Prisma {
     collections?: CollectionOnItemUncheckedCreateNestedManyWithoutItemInput
     people?: PersonOnItemUncheckedCreateNestedManyWithoutItemInput
     tags?: TagOnItemUncheckedCreateNestedManyWithoutItemInput
+    contributions?: ContributionUncheckedCreateNestedManyWithoutItemInput
   }
 
   export type ItemCreateOrConnectWithoutFilesInput = {
@@ -25919,6 +27715,7 @@ export namespace Prisma {
     collections?: CollectionOnItemUpdateManyWithoutItemNestedInput
     people?: PersonOnItemUpdateManyWithoutItemNestedInput
     tags?: TagOnItemUpdateManyWithoutItemNestedInput
+    contributions?: ContributionUpdateManyWithoutItemNestedInput
   }
 
   export type ItemUncheckedUpdateWithoutFilesInput = {
@@ -25945,6 +27742,7 @@ export namespace Prisma {
     collections?: CollectionOnItemUncheckedUpdateManyWithoutItemNestedInput
     people?: PersonOnItemUncheckedUpdateManyWithoutItemNestedInput
     tags?: TagOnItemUncheckedUpdateManyWithoutItemNestedInput
+    contributions?: ContributionUncheckedUpdateManyWithoutItemNestedInput
   }
 
   export type TagOnItemCreateWithoutTagInput = {
@@ -26005,6 +27803,7 @@ export namespace Prisma {
     collections?: CollectionOnItemCreateNestedManyWithoutItemInput
     people?: PersonOnItemCreateNestedManyWithoutItemInput
     files?: MediaFileCreateNestedManyWithoutItemInput
+    contributions?: ContributionCreateNestedManyWithoutItemInput
   }
 
   export type ItemUncheckedCreateWithoutTagsInput = {
@@ -26031,6 +27830,7 @@ export namespace Prisma {
     collections?: CollectionOnItemUncheckedCreateNestedManyWithoutItemInput
     people?: PersonOnItemUncheckedCreateNestedManyWithoutItemInput
     files?: MediaFileUncheckedCreateNestedManyWithoutItemInput
+    contributions?: ContributionUncheckedCreateNestedManyWithoutItemInput
   }
 
   export type ItemCreateOrConnectWithoutTagsInput = {
@@ -26090,6 +27890,7 @@ export namespace Prisma {
     collections?: CollectionOnItemUpdateManyWithoutItemNestedInput
     people?: PersonOnItemUpdateManyWithoutItemNestedInput
     files?: MediaFileUpdateManyWithoutItemNestedInput
+    contributions?: ContributionUpdateManyWithoutItemNestedInput
   }
 
   export type ItemUncheckedUpdateWithoutTagsInput = {
@@ -26116,6 +27917,7 @@ export namespace Prisma {
     collections?: CollectionOnItemUncheckedUpdateManyWithoutItemNestedInput
     people?: PersonOnItemUncheckedUpdateManyWithoutItemNestedInput
     files?: MediaFileUncheckedUpdateManyWithoutItemNestedInput
+    contributions?: ContributionUncheckedUpdateManyWithoutItemNestedInput
   }
 
   export type TagUpsertWithoutItemsInput = {
@@ -26171,6 +27973,38 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
+  export type ContributionCreateWithoutUserInput = {
+    id?: string
+    authorName?: string | null
+    authorEmail?: string | null
+    content: string
+    status?: $Enums.ContributionStatus
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    item: ItemCreateNestedOneWithoutContributionsInput
+  }
+
+  export type ContributionUncheckedCreateWithoutUserInput = {
+    id?: string
+    itemId: string
+    authorName?: string | null
+    authorEmail?: string | null
+    content: string
+    status?: $Enums.ContributionStatus
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ContributionCreateOrConnectWithoutUserInput = {
+    where: ContributionWhereUniqueInput
+    create: XOR<ContributionCreateWithoutUserInput, ContributionUncheckedCreateWithoutUserInput>
+  }
+
+  export type ContributionCreateManyUserInputEnvelope = {
+    data: ContributionCreateManyUserInput | ContributionCreateManyUserInput[]
+    skipDuplicates?: boolean
+  }
+
   export type AuditLogUpsertWithWhereUniqueWithoutUserInput = {
     where: AuditLogWhereUniqueInput
     update: XOR<AuditLogUpdateWithoutUserInput, AuditLogUncheckedUpdateWithoutUserInput>
@@ -26201,6 +28035,22 @@ export namespace Prisma {
     createdAt?: DateTimeFilter<"AuditLog"> | Date | string
   }
 
+  export type ContributionUpsertWithWhereUniqueWithoutUserInput = {
+    where: ContributionWhereUniqueInput
+    update: XOR<ContributionUpdateWithoutUserInput, ContributionUncheckedUpdateWithoutUserInput>
+    create: XOR<ContributionCreateWithoutUserInput, ContributionUncheckedCreateWithoutUserInput>
+  }
+
+  export type ContributionUpdateWithWhereUniqueWithoutUserInput = {
+    where: ContributionWhereUniqueInput
+    data: XOR<ContributionUpdateWithoutUserInput, ContributionUncheckedUpdateWithoutUserInput>
+  }
+
+  export type ContributionUpdateManyWithWhereWithoutUserInput = {
+    where: ContributionScalarWhereInput
+    data: XOR<ContributionUpdateManyMutationInput, ContributionUncheckedUpdateManyWithoutUserInput>
+  }
+
   export type UserCreateWithoutAuditLogsInput = {
     id?: string
     email: string
@@ -26210,6 +28060,7 @@ export namespace Prisma {
     active?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
+    contributions?: ContributionCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutAuditLogsInput = {
@@ -26221,6 +28072,7 @@ export namespace Prisma {
     active?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
+    contributions?: ContributionUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutAuditLogsInput = {
@@ -26248,6 +28100,7 @@ export namespace Prisma {
     active?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    contributions?: ContributionUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutAuditLogsInput = {
@@ -26259,6 +28112,195 @@ export namespace Prisma {
     active?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    contributions?: ContributionUncheckedUpdateManyWithoutUserNestedInput
+  }
+
+  export type ItemCreateWithoutContributionsInput = {
+    id?: string
+    slug: string
+    title: string
+    description?: string | null
+    type?: $Enums.MediaType
+    embedUrl?: string | null
+    datePrecision?: $Enums.DatePrecision | null
+    dateStart?: Date | string | null
+    dateEnd?: Date | string | null
+    rights?: string | null
+    locationState?: string | null
+    locationCity?: string | null
+    status?: $Enums.PublishStatus
+    publishedAt?: Date | string | null
+    peopleText?: string | null
+    searchText?: string | null
+    viewCount?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    event?: EventCreateNestedOneWithoutItemsInput
+    collections?: CollectionOnItemCreateNestedManyWithoutItemInput
+    people?: PersonOnItemCreateNestedManyWithoutItemInput
+    files?: MediaFileCreateNestedManyWithoutItemInput
+    tags?: TagOnItemCreateNestedManyWithoutItemInput
+  }
+
+  export type ItemUncheckedCreateWithoutContributionsInput = {
+    id?: string
+    slug: string
+    title: string
+    description?: string | null
+    type?: $Enums.MediaType
+    embedUrl?: string | null
+    datePrecision?: $Enums.DatePrecision | null
+    dateStart?: Date | string | null
+    dateEnd?: Date | string | null
+    rights?: string | null
+    locationState?: string | null
+    locationCity?: string | null
+    status?: $Enums.PublishStatus
+    publishedAt?: Date | string | null
+    eventId?: string | null
+    peopleText?: string | null
+    searchText?: string | null
+    viewCount?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    collections?: CollectionOnItemUncheckedCreateNestedManyWithoutItemInput
+    people?: PersonOnItemUncheckedCreateNestedManyWithoutItemInput
+    files?: MediaFileUncheckedCreateNestedManyWithoutItemInput
+    tags?: TagOnItemUncheckedCreateNestedManyWithoutItemInput
+  }
+
+  export type ItemCreateOrConnectWithoutContributionsInput = {
+    where: ItemWhereUniqueInput
+    create: XOR<ItemCreateWithoutContributionsInput, ItemUncheckedCreateWithoutContributionsInput>
+  }
+
+  export type UserCreateWithoutContributionsInput = {
+    id?: string
+    email: string
+    name: string
+    passwordHash: string
+    role?: $Enums.Role
+    active?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    auditLogs?: AuditLogCreateNestedManyWithoutUserInput
+  }
+
+  export type UserUncheckedCreateWithoutContributionsInput = {
+    id?: string
+    email: string
+    name: string
+    passwordHash: string
+    role?: $Enums.Role
+    active?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
+  }
+
+  export type UserCreateOrConnectWithoutContributionsInput = {
+    where: UserWhereUniqueInput
+    create: XOR<UserCreateWithoutContributionsInput, UserUncheckedCreateWithoutContributionsInput>
+  }
+
+  export type ItemUpsertWithoutContributionsInput = {
+    update: XOR<ItemUpdateWithoutContributionsInput, ItemUncheckedUpdateWithoutContributionsInput>
+    create: XOR<ItemCreateWithoutContributionsInput, ItemUncheckedCreateWithoutContributionsInput>
+    where?: ItemWhereInput
+  }
+
+  export type ItemUpdateToOneWithWhereWithoutContributionsInput = {
+    where?: ItemWhereInput
+    data: XOR<ItemUpdateWithoutContributionsInput, ItemUncheckedUpdateWithoutContributionsInput>
+  }
+
+  export type ItemUpdateWithoutContributionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    slug?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    type?: EnumMediaTypeFieldUpdateOperationsInput | $Enums.MediaType
+    embedUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    datePrecision?: NullableEnumDatePrecisionFieldUpdateOperationsInput | $Enums.DatePrecision | null
+    dateStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    dateEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    rights?: NullableStringFieldUpdateOperationsInput | string | null
+    locationState?: NullableStringFieldUpdateOperationsInput | string | null
+    locationCity?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
+    publishedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    peopleText?: NullableStringFieldUpdateOperationsInput | string | null
+    searchText?: NullableStringFieldUpdateOperationsInput | string | null
+    viewCount?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    event?: EventUpdateOneWithoutItemsNestedInput
+    collections?: CollectionOnItemUpdateManyWithoutItemNestedInput
+    people?: PersonOnItemUpdateManyWithoutItemNestedInput
+    files?: MediaFileUpdateManyWithoutItemNestedInput
+    tags?: TagOnItemUpdateManyWithoutItemNestedInput
+  }
+
+  export type ItemUncheckedUpdateWithoutContributionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    slug?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    type?: EnumMediaTypeFieldUpdateOperationsInput | $Enums.MediaType
+    embedUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    datePrecision?: NullableEnumDatePrecisionFieldUpdateOperationsInput | $Enums.DatePrecision | null
+    dateStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    dateEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    rights?: NullableStringFieldUpdateOperationsInput | string | null
+    locationState?: NullableStringFieldUpdateOperationsInput | string | null
+    locationCity?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
+    publishedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    eventId?: NullableStringFieldUpdateOperationsInput | string | null
+    peopleText?: NullableStringFieldUpdateOperationsInput | string | null
+    searchText?: NullableStringFieldUpdateOperationsInput | string | null
+    viewCount?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    collections?: CollectionOnItemUncheckedUpdateManyWithoutItemNestedInput
+    people?: PersonOnItemUncheckedUpdateManyWithoutItemNestedInput
+    files?: MediaFileUncheckedUpdateManyWithoutItemNestedInput
+    tags?: TagOnItemUncheckedUpdateManyWithoutItemNestedInput
+  }
+
+  export type UserUpsertWithoutContributionsInput = {
+    update: XOR<UserUpdateWithoutContributionsInput, UserUncheckedUpdateWithoutContributionsInput>
+    create: XOR<UserCreateWithoutContributionsInput, UserUncheckedCreateWithoutContributionsInput>
+    where?: UserWhereInput
+  }
+
+  export type UserUpdateToOneWithWhereWithoutContributionsInput = {
+    where?: UserWhereInput
+    data: XOR<UserUpdateWithoutContributionsInput, UserUncheckedUpdateWithoutContributionsInput>
+  }
+
+  export type UserUpdateWithoutContributionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    passwordHash?: StringFieldUpdateOperationsInput | string
+    role?: EnumRoleFieldUpdateOperationsInput | $Enums.Role
+    active?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
+  }
+
+  export type UserUncheckedUpdateWithoutContributionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    passwordHash?: StringFieldUpdateOperationsInput | string
+    role?: EnumRoleFieldUpdateOperationsInput | $Enums.Role
+    active?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type CollectionCreateManyGroupInput = {
@@ -26396,6 +28438,17 @@ export namespace Prisma {
     tagId: string
   }
 
+  export type ContributionCreateManyItemInput = {
+    id?: string
+    userId?: string | null
+    authorName?: string | null
+    authorEmail?: string | null
+    content: string
+    status?: $Enums.ContributionStatus
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
   export type CollectionOnItemUpdateWithoutItemInput = {
     position?: IntFieldUpdateOperationsInput | number
     collection?: CollectionUpdateOneRequiredWithoutItemsNestedInput
@@ -26475,6 +28528,39 @@ export namespace Prisma {
 
   export type TagOnItemUncheckedUpdateManyWithoutItemInput = {
     tagId?: StringFieldUpdateOperationsInput | string
+  }
+
+  export type ContributionUpdateWithoutItemInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    authorName?: NullableStringFieldUpdateOperationsInput | string | null
+    authorEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    content?: StringFieldUpdateOperationsInput | string
+    status?: EnumContributionStatusFieldUpdateOperationsInput | $Enums.ContributionStatus
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    user?: UserUpdateOneWithoutContributionsNestedInput
+  }
+
+  export type ContributionUncheckedUpdateWithoutItemInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: NullableStringFieldUpdateOperationsInput | string | null
+    authorName?: NullableStringFieldUpdateOperationsInput | string | null
+    authorEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    content?: StringFieldUpdateOperationsInput | string
+    status?: EnumContributionStatusFieldUpdateOperationsInput | $Enums.ContributionStatus
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ContributionUncheckedUpdateManyWithoutItemInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: NullableStringFieldUpdateOperationsInput | string | null
+    authorName?: NullableStringFieldUpdateOperationsInput | string | null
+    authorEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    content?: StringFieldUpdateOperationsInput | string
+    status?: EnumContributionStatusFieldUpdateOperationsInput | $Enums.ContributionStatus
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type PersonOnItemCreateManyPersonInput = {
@@ -26607,6 +28693,7 @@ export namespace Prisma {
     people?: PersonOnItemUpdateManyWithoutItemNestedInput
     files?: MediaFileUpdateManyWithoutItemNestedInput
     tags?: TagOnItemUpdateManyWithoutItemNestedInput
+    contributions?: ContributionUpdateManyWithoutItemNestedInput
   }
 
   export type ItemUncheckedUpdateWithoutEventInput = {
@@ -26633,6 +28720,7 @@ export namespace Prisma {
     people?: PersonOnItemUncheckedUpdateManyWithoutItemNestedInput
     files?: MediaFileUncheckedUpdateManyWithoutItemNestedInput
     tags?: TagOnItemUncheckedUpdateManyWithoutItemNestedInput
+    contributions?: ContributionUncheckedUpdateManyWithoutItemNestedInput
   }
 
   export type ItemUncheckedUpdateManyWithoutEventInput = {
@@ -26683,6 +28771,17 @@ export namespace Prisma {
     createdAt?: Date | string
   }
 
+  export type ContributionCreateManyUserInput = {
+    id?: string
+    itemId: string
+    authorName?: string | null
+    authorEmail?: string | null
+    content: string
+    status?: $Enums.ContributionStatus
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
   export type AuditLogUpdateWithoutUserInput = {
     id?: StringFieldUpdateOperationsInput | string
     action?: StringFieldUpdateOperationsInput | string
@@ -26711,6 +28810,39 @@ export namespace Prisma {
     before?: NullableJsonNullValueInput | InputJsonValue
     after?: NullableJsonNullValueInput | InputJsonValue
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ContributionUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    authorName?: NullableStringFieldUpdateOperationsInput | string | null
+    authorEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    content?: StringFieldUpdateOperationsInput | string
+    status?: EnumContributionStatusFieldUpdateOperationsInput | $Enums.ContributionStatus
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    item?: ItemUpdateOneRequiredWithoutContributionsNestedInput
+  }
+
+  export type ContributionUncheckedUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    itemId?: StringFieldUpdateOperationsInput | string
+    authorName?: NullableStringFieldUpdateOperationsInput | string | null
+    authorEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    content?: StringFieldUpdateOperationsInput | string
+    status?: EnumContributionStatusFieldUpdateOperationsInput | $Enums.ContributionStatus
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ContributionUncheckedUpdateManyWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    itemId?: StringFieldUpdateOperationsInput | string
+    authorName?: NullableStringFieldUpdateOperationsInput | string | null
+    authorEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    content?: StringFieldUpdateOperationsInput | string
+    status?: EnumContributionStatusFieldUpdateOperationsInput | $Enums.ContributionStatus
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
 

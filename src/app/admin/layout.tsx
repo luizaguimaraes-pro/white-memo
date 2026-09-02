@@ -18,23 +18,28 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const vocabulary = await getTenantVocabulary();
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-40 border-b border-line-subtle bg-raised/90 backdrop-blur-xl">
-        <div className="container-memo flex h-16 items-center gap-6">
+    <div className="flex min-h-screen">
+      <aside className="sticky top-0 flex h-screen w-64 flex-col border-r border-line-subtle bg-raised">
+        <div className="flex h-16 shrink-0 items-center px-6 border-b border-line-subtle">
           <Link href="/admin" aria-label="Curadoria — visão geral">
             <Logo compact />
           </Link>
+        </div>
 
+        <div className="flex-1 overflow-y-auto py-4">
+          <AdminNav vocabulary={vocabulary} />
+        </div>
 
-
-          <div className="ml-auto flex items-center gap-4">
-            <div className="hidden text-right leading-tight sm:block">
-              <p className="text-sm font-semibold">{user.name}</p>
-              <p className="text-xs text-ink-muted">{ROLE_LABEL[user.role]}</p>
-            </div>
+        <div className="shrink-0 border-t border-line-subtle p-6 space-y-4">
+          <div className="leading-tight">
+            <p className="text-sm font-semibold truncate" title={user.name}>{user.name}</p>
+            <p className="text-xs text-ink-muted">{ROLE_LABEL[user.role]}</p>
+          </div>
+          
+          <div className="flex flex-col gap-2">
             <Link
               href="/"
-              className="hidden items-center gap-1.5 text-sm font-medium text-ink-2 hover:text-link md:flex"
+              className="flex items-center justify-between gap-1.5 rounded-lg border border-transparent px-3 py-2 text-sm font-medium text-ink-2 hover:bg-surface-2-hover hover:text-ink transition-colors"
               target="_blank"
               rel="noreferrer"
             >
@@ -44,19 +49,17 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <form action={logout}>
               <button
                 type="submit"
-                className="flex items-center gap-1.5 rounded-pill border border-line px-3 py-1.5 text-sm font-semibold text-ink-2 transition-colors hover:bg-surface-2-hover hover:text-ink"
+                className="flex w-full items-center justify-between gap-1.5 rounded-lg border border-line px-3 py-2 text-sm font-semibold text-ink-2 transition-colors hover:bg-surface-2-hover hover:text-ink"
               >
-                <LogOut size={14} />
                 Sair
+                <LogOut size={14} />
               </button>
             </form>
           </div>
         </div>
+      </aside>
 
-        <AdminNav vocabulary={vocabulary} />
-      </header>
-
-      <main className="flex-1 bg-page">{children}</main>
+      <main className="flex-1 bg-page w-0 overflow-x-auto">{children}</main>
     </div>
   );
 }

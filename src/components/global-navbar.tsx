@@ -6,12 +6,32 @@ import { ChevronDown, Menu, X } from "lucide-react";
 import type { NavItem } from "@/lib/brand/contract";
 
 /**
+ * Normaliza o link, assumindo que textos soltos sem barra ou protocolo
+ * são IDs de seções (âncoras).
+ */
+function normalizeHref(href: string): string {
+    if (!href) return "/";
+    if (
+        href.startsWith("/") ||
+        href.startsWith("http://") ||
+        href.startsWith("https://") ||
+        href.startsWith("mailto:") ||
+        href.startsWith("tel:") ||
+        href.startsWith("#")
+    ) {
+        return href;
+    }
+    return `/#${href}`;
+}
+
+/**
  * Intercepta cliques em links com âncora (#) para scroll suave com offset
  * do header fixo. Resolve dois problemas:
  * 1. Re-clique no mesmo hash (o browser ignora por padrão)
  * 2. Overshoot por não compensar headers sticky
  */
-function handleAnchorClick(e: React.MouseEvent<HTMLAnchorElement>, url: string) {
+function handleAnchorClick(e: React.MouseEvent<HTMLAnchorElement>, rawUrl: string) {
+    const url = normalizeHref(rawUrl);
     if (!url) return;
 
     // Extrai o hash da URL (pode ser absoluta ou relativa)
@@ -139,7 +159,7 @@ function DesktopNavItem({ item, variant }: { item: NavItem; variant: "clean" | "
         return (
             <li className={wrapperClasses}>
                 <Link
-                    href={item.href}
+                    href={normalizeHref(item.href)}
                     target={item.external ? "_blank" : undefined}
                     rel={item.external ? "noreferrer" : undefined}
                     onClick={(e) => handleAnchorClick(e, item.href)}
@@ -154,7 +174,7 @@ function DesktopNavItem({ item, variant }: { item: NavItem; variant: "clean" | "
     return (
         <li className={wrapperClasses}>
             <Link
-                href={item.href}
+                href={normalizeHref(item.href)}
                 target={item.external ? "_blank" : undefined}
                 rel={item.external ? "noreferrer" : undefined}
                 onClick={(e) => handleAnchorClick(e, item.href)}
@@ -171,7 +191,7 @@ function DesktopNavItem({ item, variant }: { item: NavItem; variant: "clean" | "
                     {item.children!.map((sub, index) => (
                         <Link
                             key={sub.href + sub.label + index}
-                            href={sub.href}
+                            href={normalizeHref(sub.href)}
                             target={sub.external ? "_blank" : undefined}
                             rel={sub.external ? "noreferrer" : undefined}
                             onClick={(e) => handleAnchorClick(e, sub.href)}
@@ -190,10 +210,10 @@ function MobileNavItem({ item, onNavigate }: { item: NavItem; onNavigate?: () =>
     const [subOpen, setSubOpen] = useState(false);
     const hasChildren = Boolean(item.children?.length);
 
-    if (!hasChildren) {
+        if (!hasChildren) {
         return (
             <Link
-                href={item.href}
+                href={normalizeHref(item.href)}
                 target={item.external ? "_blank" : undefined}
                 rel={item.external ? "noreferrer" : undefined}
                 onClick={(e) => {
@@ -211,7 +231,7 @@ function MobileNavItem({ item, onNavigate }: { item: NavItem; onNavigate?: () =>
         <div className="flex flex-col border-b border-line">
             <div className="flex w-full items-center justify-between px-6 py-4 text-ink transition-colors hover:bg-surface-2-hover">
                 <Link
-                    href={item.href}
+                    href={normalizeHref(item.href)}
                     target={item.external ? "_blank" : undefined}
                     rel={item.external ? "noreferrer" : undefined}
                     onClick={(e) => {
@@ -237,7 +257,7 @@ function MobileNavItem({ item, onNavigate }: { item: NavItem; onNavigate?: () =>
                     {item.children!.map((sub, index) => (
                         <Link
                             key={sub.href + sub.label + index}
-                            href={sub.href}
+                            href={normalizeHref(sub.href)}
                             target={sub.external ? "_blank" : undefined}
                             rel={sub.external ? "noreferrer" : undefined}
                             onClick={(e) => {

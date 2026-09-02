@@ -67,7 +67,7 @@ export default async function PersonPage({ params }: Props) {
       </header>
 
       {person.albumImages.length > 0 && (
-        <section className="mb-12">
+        <section id="album" className="mb-12 scroll-mt-24">
           <SectionHeading title="Álbum" />
           <div className="grid gap-gutter sm:grid-cols-3 lg:grid-cols-4">
             {person.albumImages.map((image) => {
@@ -96,7 +96,7 @@ export default async function PersonPage({ params }: Props) {
       )}
 
       {person.showCollections && person.collections.length > 0 && (
-        <section className="mb-12">
+        <section id="colecao" className="mb-12 scroll-mt-24">
           <SectionHeading
             title={
               person.collections.length === 1

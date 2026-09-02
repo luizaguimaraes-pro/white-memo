@@ -12,6 +12,7 @@ import {
 } from './acervo-blocks';
 import { partnerGalleryBlock } from './partner-gallery';
 import { navigationBarBlock } from './navigation-bar';
+import { footerBlock } from './footer';
 
 /**
  * Catálogo de blocos do editor da home.
@@ -30,6 +31,7 @@ export const HOME_BLOCKS: BlockRegistry = {
   'recent-items': recentItemsBlock,
   'rich-text': richTextBlock,
   'partner-gallery': partnerGalleryBlock,
+  footer: footerBlock,
 };
 
 /** Categorias para filtro da paleta do editor. */
@@ -57,6 +59,7 @@ export const BLOCK_CATEGORY_MAP: Partial<Record<HomeSection['type'], BlockCatego
   'collection-rows': 'acervo',
   'recent-items': 'acervo',
   highlights: 'acervo',
+  footer: 'text',
 };
 
 /** Ordem da paleta: do estrutural ao específico, que é a ordem de montagem. */
@@ -74,4 +77,5 @@ export const PALETTE_ORDER = [
   'banner',
   'partner-gallery',
   'rich-text',
+  'footer',
 ] as const satisfies ReadonlyArray<keyof typeof HOME_BLOCKS>;

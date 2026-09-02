@@ -139,10 +139,11 @@ model Item {
 
   peopleText String?
 
-  collections CollectionOnItem[]
-  people      PersonOnItem[]
-  files       MediaFile[]
-  tags        TagOnItem[]
+  collections   CollectionOnItem[]
+  people        PersonOnItem[]
+  files         MediaFile[]
+  tags          TagOnItem[]
+  contributions Contribution[]
 
   /// Texto consolidado — pessoas, evento e localização — que faz a busca
   /// encontrar o item por um nome que não está no título nem na descrição.
@@ -296,7 +297,8 @@ model User {
   role         Role    @default(CONSULTA)
   active       Boolean @default(true)
 
-  auditLogs AuditLog[]
+  auditLogs     AuditLog[]
+  contributions Contribution[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -372,4 +374,28 @@ model SystemSetting {
   key       String   @id
   value     Json
   updatedAt DateTime @updatedAt
+}
+
+model Contribution {
+  id          String             @id @default(cuid())
+  itemId      String
+  item        Item               @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  userId      String?
+  user        User?              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  authorName  String?
+  authorEmail String?
+  content     String
+  status      ContributionStatus @default(PENDENTE)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([itemId, status])
+  @@index([userId])
+}
+
+enum ContributionStatus {
+  PENDENTE
+  APROVADO
+  REJEITADO
 }

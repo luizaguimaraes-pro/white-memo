@@ -5,7 +5,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useFormStatus, createPortal } from 'react-dom';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, FileText, Library, Users, History, User, Home, Palette, Layers } from 'lucide-react';
+import { LayoutDashboard, FileText, Library, Users, History, User, Home, Palette, Layers, MessageSquare } from 'lucide-react';
 import type { PublishStatus } from '@/generated/prisma';
 import { STATUS_LABEL, STATUS_TOKEN } from '@/lib/acervo';
 import { itemsOfArchive, type Vocabulary } from '@/lib/brand/vocabulary';
@@ -31,7 +31,7 @@ function navFor(vocabulary: Vocabulary) {
     { href: '/admin/grupos', label: vocabulary.group.many, icon: Users },
     { href: '/admin/personalidades', label: vocabulary.person.many, icon: User },
     { href: '/admin/users', label: 'Usuários', icon: Users },
-    { href: '/admin/filas', label: 'Filas', icon: Layers },
+    { href: '/admin/contribuicoes', label: 'Contribuições', icon: MessageSquare },
     { href: '/admin/historico', label: 'Histórico', icon: History },
     { href: '/admin/aparencia', label: 'Aparência', icon: Palette },
   ];
@@ -42,21 +42,21 @@ export function AdminNav({ vocabulary }: { vocabulary: Vocabulary }) {
   const NAV = navFor(vocabulary);
 
   return (
-    <nav aria-label="Navegação da curadoria" className="border-t border-line-subtle">
-      <ul className="container-memo flex items-center gap-6 overflow-x-auto">
+    <nav aria-label="Navegação da curadoria" className="px-4">
+      <ul className="flex flex-col gap-1">
         {NAV.map((entry) => {
           const isActive = entry.exact
             ? pathname === entry.href
             : pathname.startsWith(entry.href);
           const Icon = entry.icon;
           return (
-            <li key={entry.href} className="shrink-0">
+            <li key={entry.href}>
               <Link
                 href={entry.href}
-                className={`flex items-center gap-2 border-b-2 py-3 text-sm font-medium transition-colors whitespace-nowrap ${
+                className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
                   isActive
-                    ? 'border-ink text-ink'
-                    : 'border-transparent text-ink-muted hover:border-line hover:text-ink'
+                    ? 'bg-action text-on-action shadow-sm'
+                    : 'text-ink-muted hover:bg-surface-2 hover:text-ink'
                 }`}
               >
                 <Icon size={16} />

@@ -281,6 +281,18 @@ exports.Prisma.SystemSettingScalarFieldEnum = {
   updatedAt: 'updatedAt'
 };
 
+exports.Prisma.ContributionScalarFieldEnum = {
+  id: 'id',
+  itemId: 'itemId',
+  userId: 'userId',
+  authorName: 'authorName',
+  authorEmail: 'authorEmail',
+  content: 'content',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
 exports.Prisma.SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -346,6 +358,12 @@ exports.Role = exports.$Enums.Role = {
   CONSULTA: 'CONSULTA'
 };
 
+exports.ContributionStatus = exports.$Enums.ContributionStatus = {
+  PENDENTE: 'PENDENTE',
+  APROVADO: 'APROVADO',
+  REJEITADO: 'REJEITADO'
+};
+
 exports.Prisma.ModelName = {
   Group: 'Group',
   Collection: 'Collection',
@@ -361,7 +379,8 @@ exports.Prisma.ModelName = {
   TagOnItem: 'TagOnItem',
   User: 'User',
   AuditLog: 'AuditLog',
-  SystemSetting: 'SystemSetting'
+  SystemSetting: 'SystemSetting',
+  Contribution: 'Contribution'
 };
 
 /**

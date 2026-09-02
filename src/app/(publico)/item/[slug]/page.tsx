@@ -8,6 +8,9 @@ import { Breadcrumbs, ItemCard, MediaBadge, SectionHeading } from '@/components/
 import { DownloadManager } from '@/components/acervo/download-manager';
 import { MediaViewer } from '@/components/acervo/media-viewer';
 import { formatItemDate, formatLocation, toEmbedUrl } from '@/lib/acervo';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
+import { ContributionForm } from '@/components/public/contribution-form';
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -42,6 +45,8 @@ export default async function ItemPage({ params }: Props) {
     where: { status: 'PUBLICADO' },
     select: { id: true, name: true, slug: true },
   });
+
+  const session = await getServerSession(authOptions);
 
   return (
     <div className="container-memo py-12">
@@ -185,7 +190,7 @@ export default async function ItemPage({ params }: Props) {
       </div>
 
       {related.length > 0 && (
-        <section className="mt-section">
+        <section id="relacionado" className="mt-section scroll-mt-24">
           <SectionHeading title="Relacionados no acervo" />
           <div className="grid gap-gutter sm:grid-cols-2 lg:grid-cols-4">
             {related.map((other) => (
@@ -202,6 +207,10 @@ export default async function ItemPage({ params }: Props) {
           </div>
         </section>
       )}
+
+      <section id="contribuir" className="mt-section scroll-mt-24">
+        <ContributionForm itemId={item.id} userId={session?.user?.id} />
+      </section>
     </div>
   );
 }

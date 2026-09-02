@@ -100,22 +100,11 @@ export async function saveTenantConfig(_prevState: unknown, formData: FormData):
         .map((label, i) => ({ label: label.trim(), href: navHrefs[i]?.trim() ?? '' }))
         .filter((item) => item.label && item.href);
 
-      // ── AI ──
-      const aiEnabled = formData.get('ai.enabled') === 'on';
-      const ai: MemoriaConfig['ai'] = {
-        enabled: aiEnabled,
-        assistantName: (formData.get('ai.assistantName') as string) || 'Assistente do Acervo',
-        greeting: (formData.get('ai.greeting') as string) || '',
-        scope: (formData.get('ai.scope') as string) || '',
-        tone: (formData.get('ai.tone') as string) || '',
-      };
+      // ── AI (Removido da Aparência) ──
+      const ai = currentConfig.ai;
 
-      // ── Contato ──
-      const contact: MemoriaConfig['contact'] = {
-        email: (formData.get('contact.email') as string) || undefined,
-        phone: (formData.get('contact.phone') as string) || undefined,
-        address: (formData.get('contact.address') as string) || undefined,
-      };
+      // ── Contato (movido para o construtor da home) ──
+      const contact = currentConfig.contact;
 
       // ── Features ──
       const getBool = (key: string) => {

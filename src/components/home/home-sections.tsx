@@ -40,7 +40,7 @@ export function HomeSections({
     sections: HomeSection[];
     repo: HomeRepository;
 }) {
-    const cleanSections = sanitizeSectionUrls(sections);
+    const cleanSections = sanitizeSectionUrls(sections).filter(s => s.type !== 'footer');
 
     return (
         <div className="flex flex-col">
