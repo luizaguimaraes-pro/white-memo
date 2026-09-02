@@ -87,6 +87,37 @@ export async function getGroupWithCollections(slug: string) {
   });
 }
 
+export async function getGroupWithPaginatedCollections(slug: string, options: { page?: number; perPage?: number } = {}) {
+  const { page = 1, perPage = 24 } = options;
+  const skip = (page - 1) * perPage;
+
+  const group = await prisma.group.findUnique({
+    where: { slug }
+  });
+
+  if (!group) return null;
+
+  const [collections, total] = await Promise.all([
+    prisma.collection.findMany({
+      where: { groupId: group.id, ...LISTAVEL },
+      orderBy: [{ position: 'asc' }, { referenceDate: 'desc' }],
+      skip,
+      take: perPage,
+      include: { _count: { select: { items: true } } },
+    }),
+    prisma.collection.count({
+      where: { groupId: group.id, ...LISTAVEL }
+    })
+  ]);
+
+  return {
+    group,
+    collections,
+    total,
+    pages: Math.ceil(total / perPage)
+  };
+}
+
 export async function getCollectionsOfGroup(groupSlug: string, limit = 6) {
   return prisma.collection.findMany({
     where: { group: { slug: groupSlug }, ...LISTAVEL },

@@ -1,9 +1,13 @@
 import type { Metadata } from 'next';
 import { redirect, notFound } from 'next/navigation';
-import { getGroupWithCollections } from '@/lib/queries';
+import { getGroupWithCollections, getGroupWithPaginatedCollections } from '@/lib/queries';
 import { Breadcrumbs, CollectionCard, EmptyState, Eyebrow } from '@/components/acervo';
+import { Pagination } from '@/components/acervo/pagination';
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = { 
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ pagina?: string }>;
+};
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -15,16 +19,23 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: group.name, description: group.description ?? undefined };
 }
 
-export default async function GroupPage({ params }: Props) {
+export default async function GroupPage({ params, searchParams }: Props) {
   const { slug } = await params;
+  const sParams = await searchParams;
 
   // Se o usuário acessar /g/personalidades (que é a rota do menu padrão), redireciona para a vitrine /p
   if (slug === 'personalidades') {
     redirect('/p');
   }
 
-  const group = await getGroupWithCollections(slug);
-  if (!group) notFound();
+  const page = Math.max(1, Number(sParams.pagina) || 1);
+  const perPage = 24;
+
+  const result = await getGroupWithPaginatedCollections(slug, { page, perPage });
+  
+  if (!result) notFound();
+
+  const { group, collections, pages } = result;
 
   return (
     <div className="container-memo py-12">
@@ -36,25 +47,35 @@ export default async function GroupPage({ params }: Props) {
         {group.description && <p className="prose-memo mt-4">{group.description}</p>}
       </header>
 
-      {group.collections.length === 0 ? (
+      {collections.length === 0 ? (
         <EmptyState
           title="Nenhuma coleção publicada neste conjunto"
           description="As coleções aparecem aqui após a aprovação da curadoria."
         />
       ) : (
-        <div className="grid gap-gutter sm:grid-cols-2 lg:grid-cols-3">
-          {group.collections.map((collection) => (
-            <CollectionCard
-              key={collection.id}
-              slug={collection.slug}
-              title={collection.title}
-              description={collection.description}
-              eyebrow={collection.eyebrow}
-              coverUrl={collection.coverUrl}
-              itemCount={collection._count.items}
+        <>
+          <div className="grid gap-gutter sm:grid-cols-2 lg:grid-cols-3">
+            {collections.map((collection) => (
+              <CollectionCard
+                key={collection.id}
+                slug={collection.slug}
+                title={collection.title}
+                description={collection.description}
+                eyebrow={collection.eyebrow}
+                coverUrl={collection.coverUrl}
+                itemCount={collection._count.items}
+              />
+            ))}
+          </div>
+
+          {pages > 1 && (
+            <Pagination
+              page={page}
+              pages={pages}
+              getPageUrl={(p) => (p === 1 ? `/g/${slug}` : `/g/${slug}?pagina=${p}`)}
             />
-          ))}
-        </div>
+          )}
+        </>
       )}
     </div>
   );
