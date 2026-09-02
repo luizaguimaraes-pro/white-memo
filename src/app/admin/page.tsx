@@ -12,6 +12,8 @@ import {
   UsersRound,
   ArrowRight,
   ImageIcon,
+  MessageSquare,
+  Search,
 } from 'lucide-react';
 import { DistribuicaoTipoChart, StatusAcervoChart, CrescimentoChart } from '@/components/admin/charts';
 import ExportMenu from '@/components/dashboard/export-menu';
@@ -28,7 +30,8 @@ export default async function AdminDashboard({ searchParams }: Props) {
 
   const [
     total, publicados, emRevisao, rascunhos, colecoes, grupos, recentes,
-    byTypeData, byStatusData, topCollections, last6MonthsItems
+    byTypeData, byStatusData, topCollections, last6MonthsItems,
+    contribuicoesPendentes, topSearches
   ] = await Promise.all([
     prisma.item.count(),
     prisma.item.count({ where: { status: 'PUBLICADO' } }),
@@ -54,6 +57,14 @@ export default async function AdminDashboard({ searchParams }: Props) {
     prisma.item.findMany({
       where: { createdAt: { gte: new Date(new Date().setMonth(new Date().getMonth() - 5, 1)) } }, // Last 6 months including current
       select: { createdAt: true }
+    }),
+    prisma.contribution.count({ where: { status: 'PENDENTE' } }),
+    prisma.searchLog.groupBy({
+      by: ['term'],
+      where: { createdAt: { gte: new Date(new Date().setMonth(new Date().getMonth() - 1)) } },
+      _count: { term: true },
+      orderBy: { _count: { term: 'desc' } },
+      take: 5,
     })
   ]);
 
@@ -145,11 +156,11 @@ export default async function AdminDashboard({ searchParams }: Props) {
         <Stat label="Itens no acervo" value={total} href="/admin/itens" icon={FileBox} />
         <Stat label="Publicados" value={publicados} href="/admin/itens?status=PUBLICADO" icon={CheckCircle2} />
         <Stat
-          label="Aguardando revisão"
-          value={emRevisao}
-          href="/admin/itens?status=EM_REVISAO"
-          highlight={emRevisao > 0}
-          icon={Clock}
+          label="Contribuições (Pendentes)"
+          value={contribuicoesPendentes}
+          href="/admin/contribuicoes"
+          highlight={contribuicoesPendentes > 0}
+          icon={MessageSquare}
         />
         <Stat label="Incompletos" value={rascunhos} href="/admin/itens?status=RASCUNHO" icon={FileEdit} />
       </div>
@@ -247,6 +258,41 @@ export default async function AdminDashboard({ searchParams }: Props) {
             })}
             {topCollections.length === 0 && (
               <p className="text-sm text-ink-muted text-center py-4">Nenhuma coleção cadastrada.</p>
+            )}
+          </div>
+        </div>
+        <div className="min-w-0 rounded-card border border-line-subtle bg-raised p-6 shadow-sm">
+          <div className="mb-6">
+            <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
+              <span className="h-5 w-1 rounded-full bg-action"></span>
+              Termos Mais Pesquisados (Último Mês)
+            </h2>
+            <p className="text-sm text-ink-muted">Principais interesses do público no acervo recentemente.</p>
+          </div>
+          <div className="mt-8 flex flex-col gap-6">
+            {topSearches.map((search, index) => {
+              const maxSearchCount = topSearches.length > 0 ? topSearches[0]._count.term : 1;
+              const percentage = maxSearchCount > 0 ? (search._count.term / maxSearchCount) * 100 : 0;
+              return (
+                <div key={index} className="flex flex-col gap-2">
+                  <div className="flex items-center justify-between text-sm font-bold text-ink">
+                    <span className="truncate pr-4 capitalize">{search.term}</span>
+                    <span>{search._count.term} {search._count.term === 1 ? 'busca' : 'buscas'}</span>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-surface-2">
+                    <div 
+                      className="h-full rounded-full bg-[#f59e0b] transition-all duration-1000" 
+                      style={{ width: `${percentage}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+            {topSearches.length === 0 && (
+              <div className="flex flex-col items-center justify-center py-8 text-ink-muted">
+                <Search size={32} className="mb-3 opacity-20" />
+                <p className="text-sm">Nenhuma busca registrada no período.</p>
+              </div>
             )}
           </div>
         </div>

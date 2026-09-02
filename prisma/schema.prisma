@@ -399,3 +399,14 @@ enum ContributionStatus {
   APROVADO
   REJEITADO
 }
+
+/// Registro de termos buscados pelos visitantes para alimentar métricas do painel
+model SearchLog {
+  id        String   @id @default(cuid())
+  term      String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([term])
+}
+

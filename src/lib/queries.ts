@@ -368,6 +368,11 @@ export async function searchItems(options: SearchOptions) {
   const term = query.trim();
   const offset = (page - 1) * perPage;
 
+  if (term) {
+    // Registra a busca de forma assíncrona para não travar a resposta
+    prisma.searchLog.create({ data: { term: term.toLowerCase() } }).catch(console.error);
+  }
+
   if (!term) {
     const [items, total] = await Promise.all([
       prisma.item.findMany({
