@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { MediaType } from '@/generated/prisma';
-import { getTenantSkin, getTenantVocabulary } from '@/lib/brand/tenant';
+import { getTenantSkin, getTenantVocabulary, getTenantConfig } from '@/lib/brand/tenant';
 import { getCollectionWithPaginatedItems } from '@/lib/queries';
 import { Breadcrumbs, EmptyState, Eyebrow, ItemCard, Pagination } from '@/components/acervo';
 import { formatItemDate } from '@/lib/acervo';
@@ -41,9 +41,26 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const result = await getCollectionWithPaginatedItems(slug, { perPage: 1 });
   if (!result) return {};
+  
+  const config = await getTenantConfig();
+  const coverUrl = result.collection.coverUrl;
+
   return {
     title: result.collection.title,
     description: result.collection.description ?? undefined,
+    openGraph: {
+      title: result.collection.title,
+      description: result.collection.description ?? undefined,
+      images: coverUrl ? [{ url: coverUrl }] : undefined,
+      type: 'article',
+      siteName: config.institution.name,
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: result.collection.title,
+      description: result.collection.description ?? undefined,
+      images: coverUrl ? [coverUrl] : undefined,
+    }
   };
 }
 

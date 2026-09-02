@@ -20,7 +20,27 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const item = await getItem(slug);
   if (!item) return {};
-  return { title: item.title, description: item.description ?? undefined };
+  
+  const config = await getTenantConfig();
+  const coverUrl = item.files[0]?.thumbnailUrl || item.files[0]?.url;
+
+  return { 
+    title: item.title, 
+    description: item.description ?? undefined,
+    openGraph: {
+      title: item.title,
+      description: item.description ?? undefined,
+      images: coverUrl ? [{ url: coverUrl }] : undefined,
+      type: 'article',
+      siteName: config.institution.name,
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: item.title,
+      description: item.description ?? undefined,
+      images: coverUrl ? [coverUrl] : undefined,
+    }
+  };
 }
 
 export default async function ItemPage({ params }: Props) {
