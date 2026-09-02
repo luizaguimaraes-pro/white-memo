@@ -25,7 +25,7 @@ import { toast } from 'sonner';
 function navFor(vocabulary: Vocabulary) {
   return [
     { href: '/admin', label: 'Visão geral', icon: LayoutDashboard, exact: true },
-    { href: '/admin/home', label: 'Home (Página Inicial)', icon: Home },
+    { href: '/admin/home', label: 'Construtor de Página Inicial', icon: Home },
     { href: '/admin/itens', label: itemsOfArchive(vocabulary), icon: FileText },
     { href: '/admin/colecoes', label: vocabulary.collection.many, icon: Library },
     { href: '/admin/grupos', label: vocabulary.group.many, icon: Users },
