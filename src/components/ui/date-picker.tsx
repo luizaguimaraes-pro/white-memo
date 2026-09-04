@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/popover"
 
 interface DatePickerProps {
+  id?: string
   date?: Date
   setDate?: (date?: Date) => void
   name?: string
@@ -104,6 +105,7 @@ function maskDateInput(val: string): string {
 }
 
 export function DatePicker({
+  id,
   date: controlledDate,
   setDate: setControlledDate,
   name,
@@ -163,12 +165,26 @@ export function DatePicker({
   // Valor no formato ISO YYYY-MM-DD para formulários HTML / Server Actions
   const hiddenInputValue = date ? format(date, "yyyy-MM-dd") : "";
 
+  const handleClear = () => {
+    setDate(undefined);
+    setInputValue("");
+    setIsOpen(false);
+  };
+
+  const handleSelectToday = () => {
+    const today = new Date();
+    setDate(today);
+    setInputValue(formatDateToInput(today));
+    setIsOpen(false);
+  };
+
   return (
     <div className={cn("relative flex items-center", className)}>
       {name && <input type="hidden" name={name} value={hiddenInputValue} />}
       
       {/* Campo de texto livre para digitação direta */}
       <input
+        id={id}
         type="text"
         inputMode="numeric"
         disabled={disabled}
@@ -177,7 +193,7 @@ export function DatePicker({
         onChange={handleInputChange}
         onBlur={handleBlur}
         className={cn(
-          "w-full rounded-sm border border-line-subtle bg-surface px-3 py-2 text-sm text-ink font-normal placeholder:text-ink-muted transition-colors hover:border-action focus:border-action focus:ring-1 focus:ring-action/20 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 pr-10",
+          "w-full h-10 rounded-sm border border-line bg-page px-3 py-2 text-sm text-ink font-normal placeholder:text-ink-muted transition-colors hover:border-action focus:border-action focus:ring-1 focus:ring-action/20 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 pr-10 shadow-2xs",
         )}
       />
 
@@ -188,9 +204,9 @@ export function DatePicker({
             type="button"
             disabled={disabled}
             aria-label="Abrir calendário"
-            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-xs p-1 text-ink-muted hover:text-ink hover:bg-surface-2 transition-colors cursor-pointer disabled:cursor-not-allowed"
+            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-ink-muted hover:text-action hover:bg-surface-2 transition-colors cursor-pointer disabled:cursor-not-allowed"
           >
-            <CalendarIcon className="h-4 w-4" />
+            <CalendarIcon className="size-4" />
           </button>
         </PopoverTrigger>
         <PopoverContent className="w-auto p-0 border-none bg-transparent shadow-none" align="end">
@@ -204,6 +220,8 @@ export function DatePicker({
                 setIsOpen(false);
               }
             }}
+            onClear={date ? handleClear : undefined}
+            onSelectToday={handleSelectToday}
             autoFocus
           />
         </PopoverContent>

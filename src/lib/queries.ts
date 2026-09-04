@@ -373,7 +373,7 @@ export interface SearchResult {
 }
 
 export interface SearchOptions {
-  query: string;
+  query?: string;
   type?: MediaType | null;
   sort?: 'relevancia' | 'recentes' | 'antigos' | 'titulo';
   page?: number;
@@ -395,8 +395,8 @@ export interface SearchOptions {
  * o índice GIN em vez de varrer a tabela.
  */
 export async function searchItems(options: SearchOptions) {
-  const { query, type = null, sort = 'relevancia', page = 1, perPage = 24 } = options;
-  const term = query.trim();
+  const { query = '', type = null, sort = 'relevancia', page = 1, perPage = 24 } = options;
+  const term = (query ?? '').trim();
   const offset = (page - 1) * perPage;
 
   if (term) {

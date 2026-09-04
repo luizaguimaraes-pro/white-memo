@@ -75,4 +75,32 @@ describe('MediaViewer', () => {
     fireEvent.keyDown(window, { key: 'ArrowLeft' });
     expect(screen.getByText(/1 \/ 2/i)).toBeDefined();
   });
+
+  it('renderiza o ícone/placeholder de vídeo no carrossel quando o vídeo não tem imagem de capa', () => {
+    const filesWithVideo = [
+      mockImageFiles[0],
+      {
+        id: 'file-video',
+        url: 'https://example.com/video.mp4',
+        thumbnailUrl: null,
+        caption: 'Vídeo Sem Capa',
+        mimeType: 'video/mp4',
+        fileName: 'video.mp4',
+      },
+    ];
+
+    const { container } = render(
+      <MediaViewer
+        files={filesWithVideo}
+        itemTitle="Item com Vídeo"
+      />
+    );
+
+    // Não deve tentar renderizar tag img com o arquivo .mp4
+    const mp4Img = container.querySelector('img[src="https://example.com/video.mp4"]');
+    expect(mp4Img).toBeNull();
+
+    // Deve renderizar a badge VID do placeholder
+    expect(screen.getByText('VID')).toBeDefined();
+  });
 });

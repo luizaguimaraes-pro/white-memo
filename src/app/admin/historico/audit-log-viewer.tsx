@@ -5,6 +5,13 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock';
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
   ShieldCheck,
   Search,
   Clock,
@@ -577,32 +584,34 @@ export function AuditLogViewer({ entries }: { entries: SerializedAuditEntry[] })
           </div>
 
           {/* Filtro por Autor */}
-          <select
-            value={selectedUser}
-            onChange={(e) => setSelectedUser(e.target.value)}
-            className="rounded-pill border border-line-subtle bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 focus:border-action focus:outline-none shadow-2xs cursor-pointer"
-          >
-            <option value="all">Todos os Autores</option>
-            <option value="sistema">Sistema (Automático)</option>
-            {uniqueUsers.map((u) => (
-              <option key={u.email} value={u.email}>
-                {u.name}
-              </option>
-            ))}
-          </select>
+          <Select value={selectedUser} onValueChange={setSelectedUser}>
+            <SelectTrigger className="h-8 rounded-pill border-line-subtle bg-surface px-3 text-xs font-semibold text-ink shadow-2xs hover:border-line focus:ring-1 focus:ring-action/20">
+              <SelectValue placeholder="Todos os Autores" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos os Autores</SelectItem>
+              <SelectItem value="sistema">Sistema (Automático)</SelectItem>
+              {uniqueUsers.map((u) => (
+                <SelectItem key={u.email} value={u.email}>
+                  {u.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
           {/* Filtro por Operação */}
-          <select
-            value={selectedOperation}
-            onChange={(e) => setSelectedOperation(e.target.value)}
-            className="rounded-pill border border-line-subtle bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 focus:border-action focus:outline-none shadow-2xs cursor-pointer"
-          >
-            <option value="all">Todas as Operações</option>
-            <option value="create">Criação / Adições</option>
-            <option value="update">Edição / Alterações</option>
-            <option value="delete">Exclusão / Remoções</option>
-            <option value="auth">Autenticação / Login</option>
-          </select>
+          <Select value={selectedOperation} onValueChange={setSelectedOperation}>
+            <SelectTrigger className="h-8 rounded-pill border-line-subtle bg-surface px-3 text-xs font-semibold text-ink shadow-2xs hover:border-line focus:ring-1 focus:ring-action/20">
+              <SelectValue placeholder="Todas as Operações" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todas as Operações</SelectItem>
+              <SelectItem value="create">Criação / Adições</SelectItem>
+              <SelectItem value="update">Edição / Alterações</SelectItem>
+              <SelectItem value="delete">Exclusão / Remoções</SelectItem>
+              <SelectItem value="auth">Autenticação / Login</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
 
         {hasActiveFilters && (

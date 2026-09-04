@@ -4,7 +4,7 @@ import { prisma } from '@/lib/db';
 import { deleteItem } from '@/app/admin/actions';
 import { DeleteForm, StatusBadge } from '@/components/admin/ui';
 import { MediaBadge } from '@/components/acervo';
-import type { PublishStatus, MediaType } from '@/generated/prisma';
+import { PublishStatus, type MediaType } from '@/generated/prisma';
 import { STATUS_LABEL } from '@/lib/acervo';
 import { getTenantVocabulary } from '@/lib/brand/tenant';
 import { itemsOfArchive, newLabel, withArticle } from '@/lib/brand/vocabulary';
@@ -20,7 +20,13 @@ export async function generateMetadata() {
 /** Itens por página. */
 const PER_PAGE = 24;
 
-const STATUSES: PublishStatus[] = ['RASCUNHO', 'EM_REVISAO', 'APROVADO', 'PUBLICADO', 'ARQUIVADO'];
+const STATUSES: PublishStatus[] = [
+  PublishStatus.RASCUNHO,
+  PublishStatus.EM_REVISAO,
+  PublishStatus.APROVADO,
+  PublishStatus.PUBLICADO,
+  PublishStatus.ARQUIVADO,
+];
 
 type Props = {
   searchParams: Promise<{ status?: string; q?: string; pagina?: string }>;
@@ -169,7 +175,7 @@ export default async function ItemsPage({ searchParams }: Props) {
                       <Pencil size={14} />
                       <span className="hidden lg:inline">Editar</span>
                     </Link>
-                    {item.status === 'PUBLICADO' && (
+                    {item.status === PublishStatus.PUBLICADO && (
                       <Link
                         href={`/item/${item.slug}`}
                         target="_blank"

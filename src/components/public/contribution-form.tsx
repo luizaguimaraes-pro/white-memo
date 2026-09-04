@@ -1,48 +1,53 @@
 'use client';
 
-import { useState } from 'react';
-import { submitContribution } from '@/app/admin/contribuicoes/actions';
+import { AlertCircle, CheckCircle2, Loader2, Send } from 'lucide-react';
+import { useContributionViewModel } from './use-contribution-view-model';
 
-export function ContributionForm({ itemId, userId }: { itemId: string; userId?: string }) {
-  const [content, setContent] = useState('');
-  const [authorName, setAuthorName] = useState('');
-  const [authorEmail, setAuthorEmail] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSuccess, setIsSuccess] = useState(false);
-  const [error, setError] = useState('');
+export interface ContributionFormProps {
+  itemId: string;
+  userId?: string;
+  onSuccess?: () => void;
+}
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!content.trim()) return;
-    if (!userId && (!authorName.trim() || !authorEmail.trim())) {
-      setError('Por favor, preencha seu nome e e-mail.');
-      return;
-    }
-
-    setIsSubmitting(true);
-    setError('');
-
-    try {
-      await submitContribution(itemId, userId, content, authorName, authorEmail);
-      setIsSuccess(true);
-      setContent('');
-      setAuthorName('');
-      setAuthorEmail('');
-    } catch (err: any) {
-      setError(err.message || 'Erro ao enviar a contribuição.');
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
+/**
+ * View do formulário de contribuição pública ao acervo (Padrão MVVM).
+ *
+ * Exibe a interface de usuário com tokens semânticos do WhiteMemo,
+ * mensagens de erro acessíveis em alto contraste (`text-danger-ink`)
+ * e elimina validações nativas do browser (`noValidate`).
+ */
+export function ContributionForm({ itemId, userId, onSuccess }: ContributionFormProps) {
+  const {
+    register,
+    handleSubmit,
+    errors,
+    isSubmitting,
+    isSuccess,
+    serverError,
+    charCount,
+    maxChars,
+    isAnonymous,
+    resetSuccess,
+  } = useContributionViewModel({ itemId, userId, onSuccess });
 
   if (isSuccess) {
     return (
-      <div className="rounded-xl border border-success/30 bg-success/10 p-6 text-center text-sm text-success">
-        <p className="font-semibold">Contribuição enviada com sucesso!</p>
-        <p className="mt-2 text-ink-2">Agradecemos por ajudar a enriquecer nosso acervo.</p>
-        <button 
-          onClick={() => setIsSuccess(false)}
-          className="mt-4 rounded-lg bg-surface px-4 py-2 font-semibold text-action transition-colors hover:bg-action/10"
+      <div
+        role="status"
+        aria-live="polite"
+        className="rounded-xl border border-success-ink/20 bg-success p-6 text-center shadow-xs transition-all animate-in fade-in-50 duration-200"
+      >
+        <div className="mx-auto mb-3 flex size-11 items-center justify-center rounded-full bg-success-ink/10 text-success-ink">
+          <CheckCircle2 className="size-6 text-success-ink" />
+        </div>
+        <p className="text-base font-bold text-success-ink">Contribuição enviada com sucesso!</p>
+        <p className="mt-1 text-sm text-ink-2">
+          Agradecemos por ajudar a enriquecer e preservar a memória institucional do nosso acervo.
+        </p>
+        <button
+          type="button"
+          onClick={resetSuccess}
+          className="mt-4 inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2 text-sm font-semibold text-action shadow-2xs transition-colors hover:bg-action/10 focus-visible:outline-2 focus-visible:outline-action cursor-pointer"
         >
           Enviar outra contribuição
         </button>
@@ -51,56 +56,159 @@ export function ContributionForm({ itemId, userId }: { itemId: string; userId?: 
   }
 
   return (
-    <div className="rounded-xl border border-line bg-surface p-6 shadow-sm">
-      <h3 className="mb-2 text-lg font-bold text-ink">Contribuir com o Acervo</h3>
-      <p className="mb-4 text-sm text-ink-2">Tem informações adicionais sobre este item (nomes, datas, locais)? Compartilhe conosco.</p>
+    <div className="rounded-xl border border-line bg-surface p-6 shadow-xs">
+      <div className="mb-4">
+        <h3 className="text-lg font-bold text-ink">Contribuir com o Acervo</h3>
+        <p className="mt-1 text-sm text-ink-2">
+          Tem informações adicionais sobre este item (nomes, datas, locais)? Compartilhe conosco.
+        </p>
+      </div>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
-        {!userId && (
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+        {isAnonymous && (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-sm font-semibold text-ink-2">Seu Nome *</label>
+              <label
+                htmlFor="contribution-authorName"
+                className="mb-1.5 block text-sm font-semibold text-ink-2"
+              >
+                Seu Nome <span className="text-danger-ink font-bold" aria-hidden="true">*</span>
+              </label>
               <input
+                id="contribution-authorName"
                 type="text"
-                value={authorName}
-                onChange={(e) => setAuthorName(e.target.value)}
-                required
                 disabled={isSubmitting}
-                className="w-full rounded-lg border border-line p-2 text-sm text-ink focus:border-action focus:ring-1 focus:ring-action/20"
+                aria-invalid={Boolean(errors.authorName)}
+                aria-describedby={errors.authorName ? 'contribution-authorName-error' : undefined}
+                aria-required="true"
+                placeholder="Nome completo"
+                className={`w-full rounded-lg border px-3.5 py-2.5 text-sm text-ink transition-all placeholder:text-ink-muted/70 focus:outline-none focus:ring-2 ${
+                  errors.authorName
+                    ? 'border-danger-ink/80 bg-danger/25 focus:border-danger-ink focus:ring-danger-ink/20'
+                    : 'border-line bg-page hover:border-line-strong focus:border-action focus:ring-action/20 focus:bg-surface'
+                }`}
+                {...register('authorName')}
               />
+              {errors.authorName && (
+                <p
+                  id="contribution-authorName-error"
+                  role="alert"
+                  className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-danger-ink animate-in fade-in-50 duration-150"
+                >
+                  <AlertCircle className="size-3.5 shrink-0 text-danger-ink" aria-hidden="true" />
+                  <span>{errors.authorName.message}</span>
+                </p>
+              )}
             </div>
+
             <div>
-              <label className="mb-1 block text-sm font-semibold text-ink-2">Seu E-mail *</label>
+              <label
+                htmlFor="contribution-authorEmail"
+                className="mb-1.5 block text-sm font-semibold text-ink-2"
+              >
+                Seu E-mail <span className="text-danger-ink font-bold" aria-hidden="true">*</span>
+              </label>
               <input
+                id="contribution-authorEmail"
                 type="email"
-                value={authorEmail}
-                onChange={(e) => setAuthorEmail(e.target.value)}
-                required
                 disabled={isSubmitting}
-                className="w-full rounded-lg border border-line p-2 text-sm text-ink focus:border-action focus:ring-1 focus:ring-action/20"
+                aria-invalid={Boolean(errors.authorEmail)}
+                aria-describedby={errors.authorEmail ? 'contribution-authorEmail-error' : undefined}
+                aria-required="true"
+                placeholder="seu.email@exemplo.com"
+                className={`w-full rounded-lg border px-3.5 py-2.5 text-sm text-ink transition-all placeholder:text-ink-muted/70 focus:outline-none focus:ring-2 ${
+                  errors.authorEmail
+                    ? 'border-danger-ink/80 bg-danger/25 focus:border-danger-ink focus:ring-danger-ink/20'
+                    : 'border-line bg-page hover:border-line-strong focus:border-action focus:ring-action/20 focus:bg-surface'
+                }`}
+                {...register('authorEmail')}
               />
+              {errors.authorEmail && (
+                <p
+                  id="contribution-authorEmail-error"
+                  role="alert"
+                  className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-danger-ink animate-in fade-in-50 duration-150"
+                >
+                  <AlertCircle className="size-3.5 shrink-0 text-danger-ink" aria-hidden="true" />
+                  <span>{errors.authorEmail.message}</span>
+                </p>
+              )}
             </div>
           </div>
         )}
 
-        <textarea
-          value={content}
-          onChange={(e) => setContent(e.target.value)}
-          placeholder="Descreva aqui os detalhes..."
-          className="w-full min-h-[120px] rounded-lg border border-line p-3 text-sm text-ink placeholder:text-ink-muted focus:border-action focus:ring-1 focus:ring-action/20"
-          disabled={isSubmitting}
-        />
-        <div className="flex items-center justify-between">
-          <span className="text-xs text-ink-muted">{content.length}/600 caracteres</span>
+        <div>
+          <label
+            htmlFor="contribution-content"
+            className="mb-1.5 block text-sm font-semibold text-ink-2"
+          >
+            Detalhes da Contribuição <span className="text-danger-ink font-bold" aria-hidden="true">*</span>
+          </label>
+          <textarea
+            id="contribution-content"
+            disabled={isSubmitting}
+            aria-invalid={Boolean(errors.content)}
+            aria-describedby={errors.content ? 'contribution-content-error' : undefined}
+            aria-required="true"
+            placeholder="Descreva aqui os detalhes históricos, correções, datas, nomes identificados..."
+            className={`w-full min-h-[120px] rounded-lg border p-3.5 text-sm text-ink transition-all placeholder:text-ink-muted/70 focus:outline-none focus:ring-2 ${
+              errors.content
+                ? 'border-danger-ink/80 bg-danger/25 focus:border-danger-ink focus:ring-danger-ink/20'
+                : 'border-line bg-page hover:border-line-strong focus:border-action focus:ring-action/20 focus:bg-surface'
+            }`}
+            {...register('content')}
+          />
+          {errors.content && (
+            <p
+              id="contribution-content-error"
+              role="alert"
+              className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-danger-ink animate-in fade-in-50 duration-150"
+            >
+              <AlertCircle className="size-3.5 shrink-0 text-danger-ink" aria-hidden="true" />
+              <span>{errors.content.message}</span>
+            </p>
+          )}
+        </div>
+
+        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between pt-1">
+          <span
+            aria-live="polite"
+            className={`text-xs ${
+              charCount > maxChars ? 'font-bold text-danger-ink' : 'text-ink-muted'
+            }`}
+          >
+            {charCount}/{maxChars} caracteres
+          </span>
+
           <button
             type="submit"
-            disabled={isSubmitting || !content.trim() || (!userId && (!authorName.trim() || !authorEmail.trim()))}
-            className="flex items-center gap-2 rounded-lg bg-action px-5 py-2.5 text-sm font-semibold text-on-action transition-colors hover:bg-action-hover disabled:opacity-50"
+            disabled={isSubmitting}
+            aria-busy={isSubmitting}
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-action px-5 py-2.5 text-sm font-semibold text-on-action shadow-xs transition-all hover:bg-action-hover focus-visible:outline-2 focus-visible:outline-action disabled:cursor-not-allowed disabled:opacity-50 active:scale-[0.99] cursor-pointer"
           >
-            {isSubmitting ? 'Enviando...' : 'Enviar Contribuição'}
+            {isSubmitting ? (
+              <>
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                <span>Enviando...</span>
+              </>
+            ) : (
+              <>
+                <Send className="size-4" aria-hidden="true" />
+                <span>Enviar Contribuição</span>
+              </>
+            )}
           </button>
         </div>
-        {error && <p className="text-sm text-danger">{error}</p>}
+
+        {serverError && (
+          <div
+            role="alert"
+            className="flex items-center gap-2.5 rounded-lg border border-danger-ink/30 bg-danger p-3.5 text-sm font-medium text-danger-ink"
+          >
+            <AlertCircle className="size-4 shrink-0 text-danger-ink" aria-hidden="true" />
+            <span>{serverError}</span>
+          </div>
+        )}
       </form>
     </div>
   );

@@ -127,4 +127,88 @@ describe('itemFormSchema (Zod Validation)', () => {
     };
     expect(itemFormSchema.safeParse(periodoValido).success).toBe(true);
   });
+
+  it('valida período de meses exigindo mês inicial e garantindo término >= início', () => {
+    const semInicio = {
+      title: 'Revistas de 2024',
+      type: 'DOCUMENTO',
+      status: 'RASCUNHO',
+      datePrecision: 'PERIODO',
+      datePeriodType: 'MES',
+      dateMonthEnd: '2024-08',
+    };
+    const res1 = itemFormSchema.safeParse(semInicio);
+    expect(res1.success).toBe(false);
+    if (!res1.success) {
+      expect(res1.error.issues[0].message).toBe('Informe o mês inicial do período.');
+    }
+
+    const fimMenorQueInicio = {
+      title: 'Revistas de 2024',
+      type: 'DOCUMENTO',
+      status: 'RASCUNHO',
+      datePrecision: 'PERIODO',
+      datePeriodType: 'MES',
+      dateMonthStart: '2024-08',
+      dateMonthEnd: '2024-03',
+    };
+    const res2 = itemFormSchema.safeParse(fimMenorQueInicio);
+    expect(res2.success).toBe(false);
+    if (!res2.success) {
+      expect(res2.error.issues[0].message).toBe('O mês final não pode ser anterior ao mês inicial.');
+    }
+
+    const valido = {
+      title: 'Revistas de 2024',
+      type: 'DOCUMENTO',
+      status: 'RASCUNHO',
+      datePrecision: 'PERIODO',
+      datePeriodType: 'MES',
+      dateMonthStart: '2024-03',
+      dateMonthEnd: '2024-08',
+    };
+    expect(itemFormSchema.safeParse(valido).success).toBe(true);
+  });
+
+  it('valida período de dias exigindo data inicial e garantindo término >= início', () => {
+    const semInicio = {
+      title: 'Semana de Arte',
+      type: 'DOCUMENTO',
+      status: 'RASCUNHO',
+      datePrecision: 'PERIODO',
+      datePeriodType: 'DIA',
+      dateDayEnd: '2026-06-15',
+    };
+    const res1 = itemFormSchema.safeParse(semInicio);
+    expect(res1.success).toBe(false);
+    if (!res1.success) {
+      expect(res1.error.issues[0].message).toBe('Informe a data inicial do período.');
+    }
+
+    const fimMenorQueInicio = {
+      title: 'Semana de Arte',
+      type: 'DOCUMENTO',
+      status: 'RASCUNHO',
+      datePrecision: 'PERIODO',
+      datePeriodType: 'DIA',
+      dateDayStart: '2026-06-15',
+      dateDayEnd: '2026-06-10',
+    };
+    const res2 = itemFormSchema.safeParse(fimMenorQueInicio);
+    expect(res2.success).toBe(false);
+    if (!res2.success) {
+      expect(res2.error.issues[0].message).toBe('A data final não pode ser anterior à data inicial.');
+    }
+
+    const valido = {
+      title: 'Semana de Arte',
+      type: 'DOCUMENTO',
+      status: 'RASCUNHO',
+      datePrecision: 'PERIODO',
+      datePeriodType: 'DIA',
+      dateDayStart: '2026-06-10',
+      dateDayEnd: '2026-06-15',
+    };
+    expect(itemFormSchema.safeParse(valido).success).toBe(true);
+  });
 });

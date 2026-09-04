@@ -39,3 +39,4 @@ export const personFormSchema = z.object({
 });
 
 export type PersonFormValues = z.infer<typeof personFormSchema>;
+export type PersonFormInput = z.input<typeof personFormSchema>;

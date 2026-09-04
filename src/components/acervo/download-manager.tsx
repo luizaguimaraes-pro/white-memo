@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import { Download, CheckSquare, Square, Check } from 'lucide-react';
+import { MediaPlaceholder } from '@/components/admin/media-placeholder';
+import { isImageMedia } from '@/lib/acervo';
 
 export interface FileItem {
   id: string;
@@ -9,6 +11,63 @@ export interface FileItem {
   fileName: string;
   thumbnailUrl?: string | null;
   caption?: string | null;
+  mimeType?: string | null;
+}
+
+function DownloadFileThumbnail({
+  file,
+  index,
+}: {
+  file: FileItem;
+  index: number;
+}) {
+  const [imgError, setImgError] = useState(false);
+
+  const isThumbVideo = !!(
+    file.mimeType?.startsWith('video/') ||
+    /\.(mp4|webm|mov|avi|mkv|m4v|mpg|mpeg|ogv)$/i.test(file.fileName || file.url || '')
+  );
+  const isThumbPdf = !!(
+    file.mimeType?.includes('pdf') ||
+    file.fileName?.toLowerCase().endsWith('.pdf') ||
+    file.url?.toLowerCase().endsWith('.pdf')
+  );
+  const isThumbAudio = !!(
+    file.mimeType?.startsWith('audio/') ||
+    /\.(mp3|wav|ogg|aac|flac|m4a)$/i.test(file.fileName || file.url || '')
+  );
+  const isThumbImage = isImageMedia(file.mimeType, file.fileName || file.url);
+
+  // Apenas usa file.url como imagem se for de fato uma imagem reconhecida
+  const imageSrc = file.thumbnailUrl || (isThumbImage ? file.url : null);
+  const showPlaceholder = !imageSrc || imgError;
+
+  return (
+    <div className="relative aspect-square w-full overflow-hidden rounded-sm bg-sunken">
+      {showPlaceholder ? (
+        <MediaPlaceholder
+          kind={isThumbVideo ? 'VIDEO' : isThumbPdf ? 'DOCUMENTO' : isThumbAudio ? 'AUDIO' : 'IMAGEM'}
+          label={isThumbVideo ? 'VID' : isThumbPdf ? 'PDF' : isThumbAudio ? 'AUD' : undefined}
+          className="h-full w-full"
+        />
+      ) : (
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={imageSrc}
+            alt={file.caption || `Arquivo ${index + 1}`}
+            onError={() => setImgError(true)}
+            className="h-full w-full object-cover"
+          />
+          {isThumbVideo && (
+            <span className="absolute bottom-1 right-1 rounded bg-black/80 px-1.5 py-0.5 text-[9px] font-bold uppercase text-white shadow-xs backdrop-blur-xs">
+              VID
+            </span>
+          )}
+        </>
+      )}
+    </div>
+  );
 }
 
 interface DownloadManagerProps {
@@ -192,14 +251,7 @@ export function DownloadManager({ files, itemTitle }: DownloadManagerProps) {
                 <Download size={13} />
               </button>
 
-              <div className="aspect-square w-full overflow-hidden rounded-sm bg-sunken">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={file.thumbnailUrl ?? file.url}
-                  alt={file.caption || `Arquivo ${index + 1}`}
-                  className="h-full w-full object-cover"
-                />
-              </div>
+              <DownloadFileThumbnail file={file} index={index} />
 
               <div className="mt-2 px-0.5">
                 <p className="truncate text-xs font-semibold text-ink-2">

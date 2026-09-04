@@ -7,10 +7,14 @@ import { prisma } from '@/lib/db';
 import { Prisma } from '@/generated/prisma';
 import { audit, can, CAN_EDIT, CAN_PUBLISH, getCurrentUser } from '@/lib/auth';
 import { AuditAction, AuditEntity } from '@/lib/constants';
-import { storeFiles, storeDocumentCover, deleteStoredFile, downloadExternalImage } from '@/lib/uploads';
+import { storeFiles, storeDocumentCover, deleteStoredFile, downloadExternalImage, mediaTypeOf } from '@/lib/uploads';
+import { CopyObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
+import { s3Client, BUCKET_NAME } from '@/lib/storage/s3-client';
+import { buildStorageKey, generateStorageId } from '@/lib/storage/path-builder';
 import { toEmbedUrl, STATUS_LABEL } from '@/lib/acervo';
 import { decodeFramingValue, stringifyMediaFraming } from '@/lib/media/framing';
 import { StorageFolder, type StorageFolderInput } from '@/lib/storage/contracts';
+import { logger } from '@/lib/logger';
 import type { Role, PublishStatus, CollectionKind } from '@/generated/prisma';
 
 export interface FormState {
@@ -127,6 +131,42 @@ function parseDate(form: FormData) {
       : empty;
   }
   if (precision === 'PERIODO') {
+    const periodType =
+      text(form, 'datePeriodType') ||
+      (text(form, 'dateMonthStart') || text(form, 'dateMonthEnd')
+        ? 'MES'
+        : text(form, 'dateDayStart') || text(form, 'dateDayEnd')
+          ? 'DIA'
+          : 'ANO');
+
+    if (periodType === 'DIA') {
+      const from = text(form, 'dateDayStart');
+      const to = text(form, 'dateDayEnd');
+      if (!from) return empty;
+      return {
+        datePrecision: 'PERIODO' as const,
+        dateStart: utcDate(from),
+        dateEnd: to ? utcDate(to) : null,
+      };
+    }
+
+    if (periodType === 'MES') {
+      const from = text(form, 'dateMonthStart');
+      const to = text(form, 'dateMonthEnd');
+      if (!from) return empty;
+      let dateEnd: Date | null = null;
+      if (to) {
+        const [toYear, toMonth] = to.split('-').map((v) => parseInt(v, 10));
+        // Último dia do mês em UTC (ano, mês 1-based, dia 0)
+        dateEnd = new Date(Date.UTC(toYear, toMonth, 0));
+      }
+      return {
+        datePrecision: 'PERIODO' as const,
+        dateStart: utcDate(`${from}-01`),
+        dateEnd,
+      };
+    }
+
     const from = text(form, 'dateYearStart');
     const to = text(form, 'dateYearEnd');
     if (!from) return empty;
@@ -419,6 +459,108 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
     const inferred = stored[0].mediaType;
     if (inferred !== saved.type) {
       saved = await prisma.item.update({ where: { id: saved.id }, data: { type: inferred } });
+    }
+  }
+
+  /* ── Staged Uploads (vídeos e arquivos grandes enviados direto ao S3 via pre-signed URL) ── */
+
+  const stagedEntries = form.getAll('stagedUpload').map(String).filter(Boolean);
+  if (stagedEntries.length > 0) {
+    const last = await prisma.mediaFile.findFirst({
+      where: { itemId: saved.id },
+      orderBy: { position: 'desc' },
+      select: { position: true },
+    });
+    let position = (last?.position ?? -1) + 1;
+
+    for (const entry of stagedEntries) {
+      let parsed: {
+        fileKey: string;
+        fileName: string;
+        fileType: string;
+        fileSize: number;
+        caption?: string;
+        index?: number;
+      };
+      try {
+        parsed = JSON.parse(entry);
+      } catch {
+        continue; // Entrada inválida, ignorar silenciosamente
+      }
+
+      // Validar que a chave está no staging area
+      if (!parsed.fileKey?.startsWith('uploads/tmp/')) continue;
+
+      const fileId = generateStorageId();
+      const inferredType = mediaTypeOf(parsed.fileType);
+      if (!inferredType) continue;
+
+      // Construir caminho definitivo
+      const ext = parsed.fileName.includes('.') ? parsed.fileName.split('.').pop() : 'bin';
+      const definitiveKey = buildStorageKey('acervos', {
+        fileId,
+        originalName: parsed.fileName,
+        date: saved.createdAt,
+        ext,
+      });
+
+      // Mover do staging para o caminho definitivo via Copy + Delete
+      try {
+        await s3Client.send(new CopyObjectCommand({
+          Bucket: BUCKET_NAME,
+          CopySource: encodeURI(`${BUCKET_NAME}/${parsed.fileKey}`),
+          Key: definitiveKey,
+          ContentType: parsed.fileType,
+        }));
+
+        await s3Client.send(new DeleteObjectCommand({
+          Bucket: BUCKET_NAME,
+          Key: parsed.fileKey,
+        }));
+      } catch (s3Err) {
+        logger.error({ error: s3Err, fileKey: parsed.fileKey }, 'Falha ao mover staged upload');
+        continue;
+      }
+
+      // Processar capa de documento se enviada
+      let coverThumbnailUrl: string | null = null;
+      if (parsed.index !== undefined) {
+        const coverFile = form.get(`capaNovoArquivo:${parsed.index}`);
+        if (coverFile instanceof File && coverFile.size > 0) {
+          const { stored: uploadedCover } = await storeDocumentCover(
+            coverFile,
+            fileId,
+            'acervos',
+            saved.createdAt,
+          );
+          if (uploadedCover) {
+            coverThumbnailUrl = uploadedCover.thumbnailUrl ?? uploadedCover.url;
+          }
+        }
+      }
+
+      const url = `/api/media/${definitiveKey}`;
+
+      await prisma.mediaFile.create({
+        data: {
+          id: fileId,
+          itemId: saved.id,
+          url,
+          thumbnailUrl: coverThumbnailUrl,
+          fileName: parsed.fileName.replace(/[^a-zA-Z0-9.\-_]/g, '_'),
+          originalName: parsed.fileName,
+          mimeType: parsed.fileType,
+          sizeBytes: parsed.fileSize,
+          checksum: null,
+          position: position++,
+          caption: parsed.caption?.trim() || null,
+        },
+      });
+
+      // Atualizar tipo do item se o primeiro staged upload for um vídeo
+      if (inferredType !== saved.type) {
+        saved = await prisma.item.update({ where: { id: saved.id }, data: { type: inferredType } });
+      }
     }
   }
 

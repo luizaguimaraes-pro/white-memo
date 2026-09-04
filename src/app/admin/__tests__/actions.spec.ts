@@ -380,6 +380,44 @@ describe('saveItem — datação', () => {
     expect(gravadoEm(db.prisma.item).dateEnd).toBeNull();
   });
 
+  it('PERIODO de meses fecha o fim no último dia do mês em UTC', async () => {
+    await esperandoRedirect(
+      saveItem(
+        {},
+        formulario({
+          ...ITEM_BASE,
+          datePrecision: 'PERIODO',
+          datePeriodType: 'MES',
+          dateMonthStart: '2024-02',
+          dateMonthEnd: '2024-02',
+        }),
+      ),
+    );
+    const dados = gravadoEm(db.prisma.item);
+    expect(dados.datePrecision).toBe('PERIODO');
+    expect((dados.dateStart as Date).toISOString()).toBe('2024-02-01T00:00:00.000Z');
+    expect((dados.dateEnd as Date).toISOString()).toBe('2024-02-29T00:00:00.000Z');
+  });
+
+  it('PERIODO de dias salva dateStart e dateEnd exatos', async () => {
+    await esperandoRedirect(
+      saveItem(
+        {},
+        formulario({
+          ...ITEM_BASE,
+          datePrecision: 'PERIODO',
+          datePeriodType: 'DIA',
+          dateDayStart: '2026-06-10',
+          dateDayEnd: '2026-06-15',
+        }),
+      ),
+    );
+    const dados = gravadoEm(db.prisma.item);
+    expect(dados.datePrecision).toBe('PERIODO');
+    expect((dados.dateStart as Date).toISOString()).toBe('2026-06-10T00:00:00.000Z');
+    expect((dados.dateEnd as Date).toISOString()).toBe('2026-06-15T00:00:00.000Z');
+  });
+
   it('precisão declarada sem o campo correspondente não grava datação parcial', async () => {
     await esperandoRedirect(saveItem({}, formulario({ ...ITEM_BASE, datePrecision: 'DIA', dateDay: '' })));
     expect(gravadoEm(db.prisma.item)).toMatchObject({ datePrecision: null, dateStart: null });

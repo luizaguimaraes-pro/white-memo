@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { getPerson } from '@/lib/queries';
 import { Breadcrumbs, CollectionCard, SectionHeading } from '@/components/acervo';
 import { getTenantVocabulary } from '@/lib/brand/tenant';
+import { parseMediaFraming } from '@/lib/media/framing';
 
 type Props = { params: Promise<{ slug: string }> };
 

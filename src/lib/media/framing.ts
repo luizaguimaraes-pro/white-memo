@@ -64,7 +64,7 @@ export function parseMediaFraming(url?: string | null): MediaFraming {
   const fitMode = fitParam === 'contain' ? 'contain' : 'cover';
 
   return {
-    cleanUrl: cleanUrl || url,
+    cleanUrl: cleanUrl || url || '',
     focalPoint: { x, y },
     fitMode,
     style: {

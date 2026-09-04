@@ -12,6 +12,7 @@ import { RecentItems } from '@/components/home/sections/recent-items';
 import { RichText } from '@/components/home/sections/rich-text';
 import { PartnerGallery } from '@/components/home/sections/partner-gallery';
 import { NavigationBar } from '@/components/home/sections/navigation-bar';
+import { Footer } from '@/components/home/sections/footer';
 
 /**
  * Catálogo de seções da home.
@@ -41,4 +42,5 @@ export const SECTIONS: SectionRegistry = {
   'rich-text': RichText,
   'partner-gallery': PartnerGallery,
   'navigation-bar': NavigationBar,
+  footer: Footer,
 };

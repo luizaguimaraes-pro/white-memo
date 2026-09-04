@@ -4,7 +4,7 @@ import type { Metadata } from 'next';
 import type { MediaType } from '@/generated/prisma';
 import { searchItems, countByType, type SearchOptions } from '@/lib/queries';
 import { SearchBar } from '@/components/search-bar';
-import { EmptyState, ItemCard } from '@/components/acervo';
+import { EmptyState, ItemCard, Pagination } from '@/components/acervo';
 import { formatItemDate } from '@/lib/acervo';
 
 import { getTenantConfig } from '@/lib/brand/tenant';
@@ -139,22 +139,11 @@ export default async function SearchPage({ searchParams }: Props) {
       </div>
 
       {pages > 1 && (
-        <nav aria-label="Paginação" className="mt-10 flex items-center justify-center gap-2">
-          {Array.from({ length: pages }, (_, index) => index + 1).map((number) => (
-            <Link
-              key={number}
-              href={buildHref({ pagina: String(number) })}
-              aria-current={number === page ? 'page' : undefined}
-              className={`grid size-10 place-items-center rounded-sm text-sm font-semibold ${
-                number === page
-                  ? 'bg-action text-on-action'
-                  : 'border border-line text-ink-2 hover:bg-surface-2-hover'
-              }`}
-            >
-              {number}
-            </Link>
-          ))}
-        </nav>
+        <Pagination
+          page={page}
+          pages={pages}
+          buildHref={(number) => buildHref({ pagina: String(number) })}
+        />
       )}
     </div>
   );

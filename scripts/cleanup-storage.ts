@@ -1,4 +1,4 @@
-import { S3Client, ListObjectsV2Command, DeleteObjectsCommand } from '@aws-sdk/client-s3';
+import { S3Client, ListObjectsV2Command, DeleteObjectsCommand, type ListObjectsV2CommandOutput } from '@aws-sdk/client-s3';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/index.js';
 
@@ -22,7 +22,7 @@ async function run() {
   const allObjects: Array<{ Key: string; Size?: number }> = [];
 
   do {
-    const res = await s3.send(
+    const res: ListObjectsV2CommandOutput = await s3.send(
       new ListObjectsV2Command({
         Bucket: BUCKET,
         ContinuationToken: continuationToken,
@@ -83,7 +83,6 @@ async function run() {
     }
   };
 
-  items.forEach((i) => extractKey(i.coverImage));
   mediaFiles.forEach((m) => {
     extractKey(m.url);
     extractKey(m.thumbnailUrl);

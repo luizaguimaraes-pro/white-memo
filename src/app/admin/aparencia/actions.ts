@@ -6,167 +6,276 @@ import { setSystemSetting } from '@/lib/system-settings';
 import { TENANT_CONFIG_KEY, getTenantConfig } from '@/lib/brand/tenant';
 import { skinOf } from '@/lib/brand/skins';
 import type { MemoriaConfig, NavItem } from '@/lib/brand/contract';
-
+import { tenantFormSchema, type TenantFormInput } from '@/lib/schemas/tenant';
 import { storeFiles, deleteStoredFile } from '@/lib/uploads';
 
+const ALLOWED_LOGO_MIME_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'];
+const MAX_LOGO_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
+
+export interface SaveTenantConfigResult {
+  success: boolean;
+  message: string;
+  fieldErrors?: Record<string, string[]>;
+}
+
 /**
- * Salva a configuração completa do tenant no banco de dados.
- *
- * Recebe FormData do formulário da tela de Aparência, monta o MemoriaConfig
- * e persiste na chave `tenant_config` do SystemSetting. Invalida o cache
- * para que a próxima requisição já use a nova configuração.
+ * Salva a configuração completa do tenant no banco de dados com validações Zod e de segurança.
  */
-export async function saveTenantConfig(_prevState: unknown, formData: FormData): Promise<{ success: boolean; message: string }> {
-    try {
-      await requireRole(CAN_EDIT, '/admin');
+export async function saveTenantConfig(
+  _prevState: unknown,
+  formData: FormData
+): Promise<SaveTenantConfigResult> {
+  try {
+    await requireRole(CAN_EDIT, '/admin');
 
-      const currentConfig = await getTenantConfig();
+    const currentConfig = await getTenantConfig();
 
-      // ── Kit de Logos da Marca ──
-      async function processLogoSlot(
-        currentSrc: string | undefined,
-        removeKey: string,
-        fileKey: string
-      ): Promise<string | undefined> {
-        const remove = formData.get(removeKey) === 'on';
-        const file = formData.get(fileKey) as File | null;
+    function getBool(key: string): boolean {
+      const val = formData.get(key);
+      return val === 'on' || val === 'true' || val === '1';
+    }
 
-        if (remove) {
-          if (currentSrc) await deleteStoredFile(currentSrc);
-          return undefined;
-        }
-        if (file && file.size > 0 && file.name) {
-          const { stored } = await storeFiles([file], 'marca');
-          if (stored[0]) {
-            if (currentSrc) await deleteStoredFile(currentSrc);
-            return stored[0].url;
-          }
-        }
-        return currentSrc;
-      }
+    function getString(key: string): string | undefined {
+      const val = formData.get(key);
+      return typeof val === 'string' ? val : undefined;
+    }
 
-      const headerLogoUrl = await processLogoSlot(
-        currentConfig.brand.logo?.header?.src,
-        'brand.removeLogoHeader',
-        'brand.logoHeaderFile'
-      );
-      const darkLogoUrl = await processLogoSlot(
-        currentConfig.brand.logo?.headerDark?.src,
-        'brand.removeLogoDark',
-        'brand.logoDarkFile'
-      );
-      const markLogoUrl = await processLogoSlot(
-        currentConfig.brand.logo?.mark?.src,
-        'brand.removeLogoMark',
-        'brand.logoMarkFile'
-      );
-      const secondaryLogoUrl = await processLogoSlot(
-        currentConfig.brand.logo?.secondary?.src,
-        'brand.removeLogoSecondary',
-        'brand.logoSecondaryFile'
-      );
+    // ── Resolução com fallback seguro dos campos da instituição ──
+    const nameRaw = getString('institution.name');
+    const shortNameRaw = getString('institution.shortName');
+    const organizationRaw = getString('institution.organization');
+    const legalNameRaw = getString('institution.legalName');
+    const taglineRaw = getString('institution.tagline');
+    const descriptionRaw = getString('institution.description');
+    const urlRaw = getString('institution.url');
+    const localeRaw = getString('institution.locale');
 
-      // ── Instituição ──
-      const institution: MemoriaConfig['institution'] = {
-        name: formData.get('institution.name') as string || currentConfig.institution.name,
-        shortName: formData.get('institution.shortName') as string || currentConfig.institution.shortName,
-        organization: formData.get('institution.organization') as string || currentConfig.institution.organization,
-        legalName: formData.get('institution.legalName') as string || currentConfig.institution.legalName,
-        tagline: formData.get('institution.tagline') as string || currentConfig.institution.tagline,
-        description: formData.get('institution.description') as string || currentConfig.institution.description,
-        url: formData.get('institution.url') as string || currentConfig.institution.url,
-        locale: formData.get('institution.locale') as string || currentConfig.institution.locale,
-      };
-
-      // ── Marca ──
-      const primary = (formData.get('brand.primary') as string) || currentConfig.brand.primary;
-      const secondary = (formData.get('brand.secondary') as string) || undefined;
-      const neutralTint = ((formData.get('brand.neutralTint') as string) || 'cool') as MemoriaConfig['brand']['neutralTint'];
-      const headerStyle = (formData.get('brand.headerStyle') as 'band' | 'clean') || undefined;
-
-      // ── Skin & Aparência ──
-      const skinId = ((formData.get('skin') as string) || currentConfig.skin) as MemoriaConfig['skin'];
-      const appearance = ((formData.get('appearance') as string) || 'light') as MemoriaConfig['appearance'];
-      const skin = skinOf(skinId);
-
-      // ── Forma ──
-      const radius = ((formData.get('form.radius') as string) || 'soft') as MemoriaConfig['form']['radius'];
-      const elevation = ((formData.get('form.elevation') as string) || 'layered') as MemoriaConfig['form']['elevation'];
-
-      // ── Navegação ──
-      const navLabels = formData.getAll('nav.label') as string[];
-      const navHrefs = formData.getAll('nav.href') as string[];
-      const navigation: NavItem[] = navLabels
-        .map((label, i) => ({ label: label.trim(), href: navHrefs[i]?.trim() ?? '' }))
-        .filter((item) => item.label && item.href);
-
-      // ── AI (Removido da Aparência) ──
-      const ai = currentConfig.ai;
-
-      // ── Contato (movido para o construtor da home) ──
-      const contact = currentConfig.contact;
-
-      // ── Features ──
-      const getBool = (key: string) => {
-        const val = formData.get(key);
-        return val === 'on' || val === 'true' || val === '1';
-      };
-
-      const features: MemoriaConfig['features'] = {
+    const rawInput: TenantFormInput = {
+      institution: {
+        name: (nameRaw?.trim() ? nameRaw : currentConfig.institution.name) || '',
+        shortName: (shortNameRaw?.trim() ? shortNameRaw : currentConfig.institution.shortName) || '',
+        organization: (organizationRaw?.trim() ? organizationRaw : currentConfig.institution.organization) || '',
+        legalName: (legalNameRaw?.trim() ? legalNameRaw : currentConfig.institution.legalName) || '',
+        tagline: (taglineRaw?.trim() ? taglineRaw : currentConfig.institution.tagline) || '',
+        description: (descriptionRaw?.trim() ? descriptionRaw : currentConfig.institution.description) || '',
+        url: (urlRaw?.trim() ? urlRaw : currentConfig.institution.url) || '',
+        locale: ((localeRaw?.trim() ? localeRaw : currentConfig.institution.locale) || 'pt-BR') as TenantFormInput['institution']['locale'],
+      },
+      brand: {
+        primary: (getString('brand.primary')?.trim() || currentConfig.brand.primary) || '#004E91',
+        secondary: getString('brand.secondary')?.trim() || '',
+        neutralTint: ((getString('brand.neutralTint')?.trim() || currentConfig.brand.neutralTint) || 'cool') as TenantFormInput['brand']['neutralTint'],
+        headerStyle: ((getString('brand.headerStyle')?.trim() || currentConfig.brand.headerStyle) || 'band') as TenantFormInput['brand']['headerStyle'],
+      },
+      skin: ((getString('skin')?.trim() || currentConfig.skin) || 'institucional-moderno') as TenantFormInput['skin'],
+      appearance: ((getString('appearance')?.trim() || currentConfig.appearance) || 'light') as TenantFormInput['appearance'],
+      form: {
+        radius: ((getString('form.radius')?.trim() || currentConfig.form.radius) || 'soft') as TenantFormInput['form']['radius'],
+        elevation: ((getString('form.elevation')?.trim() || currentConfig.form.elevation) || 'layered') as TenantFormInput['form']['elevation'],
+      },
+      motion: ((getString('motion')?.trim() || currentConfig.motion) || 'subtle') as TenantFormInput['motion'],
+      typography: {
+        display: getString('typography.display')?.trim() || undefined,
+        displayKind: (getString('typography.displayKind') as 'sans' | 'serif') || undefined,
+        body: getString('typography.body')?.trim() || undefined,
+        bodyKind: (getString('typography.bodyKind') as 'sans' | 'serif') || undefined,
+        scale: (getString('typography.scale') as 'compact' | 'default' | 'editorial') || undefined,
+        baseSize: getString('typography.baseSize') ? Number(getString('typography.baseSize')) : undefined,
+        stylesheet: getString('typography.stylesheet')?.trim() || '',
+      },
+      features: {
         publicRegistration: getBool('features.publicRegistration'),
         downloads: getBool('features.downloads'),
         semanticSearch: getBool('features.semanticSearch'),
         poweredBy: getBool('features.poweredBy'),
-      };
+      },
+    };
 
-      // ── Vocabulário ──
-      const vocabulary: MemoriaConfig['vocabulary'] = {};
-      for (const key of ['group', 'collection', 'item', 'person', 'archive'] as const) {
-        const one = formData.get(`vocabulary.${key}.one`) as string;
-        const many = formData.get(`vocabulary.${key}.many`) as string;
-        const gender = formData.get(`vocabulary.${key}.gender`) as 'f' | 'm';
-        if (one && many && gender) {
-          vocabulary[key] = { one, many, gender };
-        }
+    const parsed = tenantFormSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      return {
+        success: false,
+        message: 'Dados inválidos. Por favor, verifique os campos destacados.',
+        fieldErrors: parsed.error.flatten().fieldErrors,
+      };
+    }
+
+    const validData = parsed.data;
+
+    // ── Validação de Segurança e Processamento dos Logos ──
+    async function processLogoSlot(
+      currentSrc: string | undefined,
+      removeKey: string,
+      fileKey: string
+    ): Promise<string | undefined> {
+      const remove = formData.get(removeKey) === 'on';
+      const file = formData.get(fileKey) as File | null;
+
+      if (remove) {
+        if (currentSrc) await deleteStoredFile(currentSrc);
+        return undefined;
       }
 
-      // ── Montagem do MemoriaConfig ──
-      const config: MemoriaConfig = {
-        institution,
-        skin: skinId,
-        appearance,
-        brand: {
-          primary,
-          ...(secondary && { secondary }),
-          neutralTint,
-          ...(headerStyle && { headerStyle }),
-          favicon: markLogoUrl || currentConfig.brand.favicon,
-          logo: {
-            ...(headerLogoUrl && { header: { src: headerLogoUrl, alt: institution.name } }),
-            ...(darkLogoUrl && { headerDark: { src: darkLogoUrl, alt: `${institution.name} (Versão Negativa)` } }),
-            ...(markLogoUrl && { mark: { src: markLogoUrl, alt: institution.name } }),
-            ...(secondaryLogoUrl && { secondary: { src: secondaryLogoUrl, alt: `${institution.name} Secundário` } }),
-          },
-        },
-        typography: {
-          ...skin.typography,
-          stylesheet: formData.get('typography.stylesheet') as string || currentConfig.typography.stylesheet,
-        },
-        form: { ...skin.form, radius, elevation },
-        motion: (formData.get('motion') as MemoriaConfig['motion']) || skin.motion,
-        navigation: navigation.length > 0 ? navigation : currentConfig.navigation,
-        home: currentConfig.home, // Home é editada em /admin/home, não aqui
-        ai,
-        contact,
-        features,
-        ...(Object.keys(vocabulary).length > 0 && { vocabulary }),
-      };
+      if (file && file.size > 0 && file.name) {
+        if (!ALLOWED_LOGO_MIME_TYPES.includes(file.type)) {
+          throw new Error('Formato de arquivo não suportado. Utilize apenas imagens PNG, JPEG, SVG ou WebP.');
+        }
+        if (file.size > MAX_LOGO_FILE_SIZE) {
+          throw new Error('O arquivo de logotipo não pode exceder 5 MB.');
+        }
 
-      await setSystemSetting(TENANT_CONFIG_KEY, config);
-      revalidatePath('/', 'layout');
-      return { success: true, message: 'Configurações salvas com sucesso!' };
-    } catch (err) {
-      console.error('Erro ao salvar configuração:', err);
-      return { success: false, message: 'Ocorreu um erro ao salvar as configurações. Tente novamente.' };
+        const { stored } = await storeFiles([file], 'marca');
+        if (stored[0]) {
+          if (currentSrc) await deleteStoredFile(currentSrc);
+          return stored[0].url;
+        }
+      }
+      return currentSrc;
     }
+
+    const headerLogoUrl = await processLogoSlot(
+      currentConfig.brand.logo?.header?.src,
+      'brand.removeLogoHeader',
+      'brand.logoHeaderFile'
+    );
+    const darkLogoUrl = await processLogoSlot(
+      currentConfig.brand.logo?.headerDark?.src,
+      'brand.removeLogoDark',
+      'brand.logoDarkFile'
+    );
+    const markLogoUrl = await processLogoSlot(
+      currentConfig.brand.logo?.mark?.src,
+      'brand.removeLogoMark',
+      'brand.logoMarkFile'
+    );
+    const secondaryLogoUrl = await processLogoSlot(
+      currentConfig.brand.logo?.secondary?.src,
+      'brand.removeLogoSecondary',
+      'brand.logoSecondaryFile'
+    );
+
+    // ── Navegação ──
+    const navLabels = formData.getAll('nav.label') as string[];
+    const navHrefs = formData.getAll('nav.href') as string[];
+    const navigation: NavItem[] = navLabels
+      .map((label, i) => ({ label: label.trim(), href: navHrefs[i]?.trim() ?? '' }))
+      .filter((item) => item.label && item.href);
+
+    const skin = skinOf(validData.skin);
+
+    // ── AI ──
+    const aiEnabled = getBool('ai.enabled');
+    const assistantNameRaw = formData.get('ai.assistantName');
+    const assistantName = typeof assistantNameRaw === 'string' ? assistantNameRaw.trim() : '';
+    const ai: MemoriaConfig['ai'] = {
+      ...currentConfig.ai,
+      enabled: formData.has('ai.enabled') ? aiEnabled : currentConfig.ai.enabled,
+      assistantName:
+        assistantName ||
+        (formData.has('ai.enabled') && aiEnabled
+          ? 'Assistente do Acervo'
+          : currentConfig.ai.assistantName),
+    };
+
+    // ── Contato ──
+    const emailRaw = formData.get('contact.email');
+    const phoneRaw = formData.get('contact.phone');
+    const addressRaw = formData.get('contact.address');
+    const email = typeof emailRaw === 'string' && emailRaw.trim() ? emailRaw.trim() : undefined;
+    const phone = typeof phoneRaw === 'string' && phoneRaw.trim() ? phoneRaw.trim() : undefined;
+    const address = typeof addressRaw === 'string' && addressRaw.trim() ? addressRaw.trim() : undefined;
+
+    const contact: MemoriaConfig['contact'] = {
+      ...currentConfig.contact,
+      ...(formData.has('contact.email') ? { email } : {}),
+      ...(formData.has('contact.phone') ? { phone } : {}),
+      ...(formData.has('contact.address') ? { address } : {}),
+    };
+    if (formData.has('contact.email') && !email) {
+      delete contact.email;
+    }
+    if (formData.has('contact.phone') && !phone) {
+      delete contact.phone;
+    }
+    if (formData.has('contact.address') && !address) {
+      delete contact.address;
+    }
+
+    // ── Vocabulário (só grava quando singular, plural e gênero vêm juntos) ──
+    const vocabulary: MemoriaConfig['vocabulary'] = {};
+    for (const key of ['group', 'collection', 'item', 'person', 'archive'] as const) {
+      const one = (formData.get(`vocabulary.${key}.one`) as string)?.trim();
+      const many = (formData.get(`vocabulary.${key}.many`) as string)?.trim();
+      const gender = formData.get(`vocabulary.${key}.gender`) as 'f' | 'm' | null;
+      if (one && many && gender && (gender === 'f' || gender === 'm')) {
+        vocabulary[key] = { one, many, gender };
+      }
+    }
+
+    const rawBaseSize = validData.typography?.baseSize;
+    const safeBaseSize: 15 | 16 | 17 | undefined =
+      rawBaseSize === 15 || rawBaseSize === 16 || rawBaseSize === 17 ? rawBaseSize : undefined;
+
+    // ── Montagem do MemoriaConfig final ──
+    const config: MemoriaConfig = {
+      institution: {
+        name: validData.institution.name,
+        shortName: validData.institution.shortName || validData.institution.name,
+        organization: validData.institution.organization || '',
+        legalName: validData.institution.legalName || undefined,
+        tagline: validData.institution.tagline || '',
+        description: validData.institution.description || '',
+        url: validData.institution.url || '',
+        locale: validData.institution.locale,
+      },
+      skin: validData.skin,
+      appearance: validData.appearance,
+      brand: {
+        primary: validData.brand.primary,
+        ...(validData.brand.secondary && { secondary: validData.brand.secondary }),
+        neutralTint: validData.brand.neutralTint,
+        headerStyle: validData.brand.headerStyle,
+        favicon: markLogoUrl || currentConfig.brand.favicon,
+        logo: {
+          ...(headerLogoUrl && { header: { src: headerLogoUrl, alt: validData.institution.name } }),
+          ...(darkLogoUrl && { headerDark: { src: darkLogoUrl, alt: `${validData.institution.name} (Versão Negativa)` } }),
+          ...(markLogoUrl && { mark: { src: markLogoUrl, alt: validData.institution.name } }),
+          ...(secondaryLogoUrl && { secondary: { src: secondaryLogoUrl, alt: `${validData.institution.name} Secundário` } }),
+        },
+      },
+      typography: {
+        ...skin.typography,
+        ...(validData.typography?.display && { display: validData.typography.display }),
+        ...(validData.typography?.displayKind && { displayKind: validData.typography.displayKind }),
+        ...(validData.typography?.body && { body: validData.typography.body }),
+        ...(validData.typography?.bodyKind && { bodyKind: validData.typography.bodyKind }),
+        ...(validData.typography?.scale && { scale: validData.typography.scale }),
+        ...(safeBaseSize && { baseSize: safeBaseSize }),
+        stylesheet: validData.typography?.stylesheet || currentConfig.typography.stylesheet,
+      },
+      form: {
+        ...skin.form,
+        radius: validData.form.radius,
+        elevation: validData.form.elevation,
+      },
+      motion: validData.motion,
+      navigation: navigation.length > 0 ? navigation : currentConfig.navigation,
+      home: currentConfig.home,
+      ai,
+      contact,
+      features: validData.features,
+      ...(Object.keys(vocabulary).length > 0 && { vocabulary }),
+    };
+
+    await setSystemSetting(TENANT_CONFIG_KEY, config);
+    revalidatePath('/', 'layout');
+
+    return { success: true, message: 'Configurações salvas com sucesso!' };
+  } catch (err) {
+    console.error('Erro ao salvar configuração:', err);
+    return {
+      success: false,
+      message: 'Ocorreu um erro ao salvar as configurações. Tente novamente.',
+    };
+  }
 }

@@ -1,32 +1,68 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { GetObjectCommand } from '@aws-sdk/client-s3';
 import { s3Client, BUCKET_NAME } from '@/lib/storage/s3-client';
+import { logger } from '@/lib/logger';
 
+/**
+ * Mapa de extensão → Content-Type para fallback quando o S3 não retorna ContentType.
+ *
+ * Organizado por categoria para legibilidade. Extensões sempre minúsculas e sem ponto.
+ * Adicionar novos tipos aqui é O(1) e não exige cadeia de if/else.
+ */
+const CONTENT_TYPE_BY_EXT: Record<string, string> = {
+  // Documentos
+  pdf:  'application/pdf',
+  txt:  'text/plain; charset=utf-8',
+  csv:  'text/csv; charset=utf-8',
+
+  // Imagens
+  webp: 'image/webp',
+  jpg:  'image/jpeg',
+  jpeg: 'image/jpeg',
+  png:  'image/png',
+  svg:  'image/svg+xml',
+  gif:  'image/gif',
+  avif: 'image/avif',
+  tif:  'image/tiff',
+  tiff: 'image/tiff',
+
+  // Áudio
+  mp3:  'audio/mpeg',
+  wav:  'audio/wav',
+  ogg:  'audio/ogg',
+  m4a:  'audio/x-m4a',
+  flac: 'audio/flac',
+  aac:  'audio/aac',
+
+  // Vídeo
+  mp4:  'video/mp4',
+  webm: 'video/webm',
+  mov:  'video/quicktime',
+  avi:  'video/x-msvideo',
+  mkv:  'video/x-matroska',
+  m4v:  'video/x-m4v',
+  mpg:  'video/mpeg',
+  mpeg: 'video/mpeg',
+  ogv:  'video/ogg',
+} as const satisfies Record<string, string>;
+
+/** Extrai a extensão (sem ponto, lowercase) da chave do arquivo no S3. */
+function extractExtension(fileKey: string): string | null {
+  const match = fileKey.match(/\.([a-z0-9]+)$/i);
+  return match ? match[1].toLowerCase() : null;
+}
+
+/** Resolve o Content-Type: prioriza o retornado pelo S3, depois fallback por extensão. */
 function getContentType(fileKey: string, s3Type?: string): string | null {
   if (s3Type) return s3Type;
-  const lower = fileKey.toLowerCase();
-  if (lower.endsWith('.pdf')) return 'application/pdf';
-  if (lower.endsWith('.webp')) return 'image/webp';
-  if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
-  if (lower.endsWith('.png')) return 'image/png';
-  if (lower.endsWith('.svg')) return 'image/svg+xml';
-  if (lower.endsWith('.gif')) return 'image/gif';
-  if (lower.endsWith('.avif')) return 'image/avif';
-  if (lower.endsWith('.tif') || lower.endsWith('.tiff')) return 'image/tiff';
-  if (lower.endsWith('.mp3')) return 'audio/mpeg';
-  if (lower.endsWith('.wav')) return 'audio/wav';
-  if (lower.endsWith('.ogg')) return 'audio/ogg';
-  if (lower.endsWith('.mp4')) return 'video/mp4';
-  if (lower.endsWith('.webm')) return 'video/webm';
-  if (lower.endsWith('.txt')) return 'text/plain; charset=utf-8';
-  if (lower.endsWith('.csv')) return 'text/csv; charset=utf-8';
-  return null;
+  const ext = extractExtension(fileKey);
+  return ext ? (CONTENT_TYPE_BY_EXT[ext] ?? null) : null;
 }
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ key: string[] }> }
-) {
+): Promise<NextResponse> {
   try {
     const { key } = await params;
     const fileKey = key.join('/');
@@ -76,7 +112,8 @@ export async function GET(
       headers,
     });
   } catch (error) {
-    console.error('Falha ao transmitir mídia do MinIO:', error);
+    logger.error({ error }, 'Falha ao transmitir mídia do MinIO');
     return new NextResponse('Erro interno ao carregar a mídia.', { status: 500 });
   }
 }
+

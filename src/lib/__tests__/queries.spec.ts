@@ -7,6 +7,7 @@ const db = vi.hoisted(() => ({
     person: { findMany: vi.fn(), findUnique: vi.fn(), count: vi.fn() },
     group: { findUnique: vi.fn(), findMany: vi.fn() },
     item: { findMany: vi.fn(), findUnique: vi.fn(), count: vi.fn(), groupBy: vi.fn() },
+    searchLog: { create: vi.fn() },
     $transaction: vi.fn(),
     $executeRawUnsafe: vi.fn(),
     $queryRaw: vi.fn(),
@@ -46,9 +47,9 @@ function sqlEntre(valores: unknown[]): SqlLike {
   return encontrado;
 }
 
-/** O último `where` passado a um findMany, para inspecionar os filtros. */
-const ultimoArgumento = (fn: { mock: { calls: unknown[][] } }) =>
-  fn.mock.calls.at(-1)![0] as Record<string, never>;
+/** O último argumento passado a um método mockado do Prisma. */
+const ultimoArgumento = (fn: { mock: { calls: unknown[][] } }): Record<string, any> =>
+  (fn.mock.calls.at(-1)?.[0] as Record<string, any>) ?? {};
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -56,6 +57,7 @@ beforeEach(() => {
   db.prisma.person.findMany.mockResolvedValue([]);
   db.prisma.item.findMany.mockResolvedValue([]);
   db.prisma.item.count.mockResolvedValue(0);
+  db.prisma.searchLog.create.mockResolvedValue({});
 });
 
 describe('vitrines — só conteúdo publicado chega ao visitante', () => {

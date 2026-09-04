@@ -7,7 +7,7 @@ import { getItem, getRelatedItems } from '@/lib/queries';
 import { Breadcrumbs, ItemCard, MediaBadge, SectionHeading } from '@/components/acervo';
 import { DownloadManager } from '@/components/acervo/download-manager';
 import { MediaViewer } from '@/components/acervo/media-viewer';
-import { formatItemDate, formatLocation, toEmbedUrl } from '@/lib/acervo';
+import { formatItemDate, formatLocation, toEmbedUrl, isImageMedia } from '@/lib/acervo';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { ContributionForm } from '@/components/public/contribution-form';
@@ -22,7 +22,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!item) return {};
   
   const config = await getTenantConfig();
-  const coverUrl = item.files[0]?.thumbnailUrl || item.files[0]?.url;
+  const firstFile = item.files[0];
+  const isFirstImage = firstFile && isImageMedia(firstFile.mimeType, firstFile.fileName || firstFile.url);
+  const coverUrl = firstFile?.thumbnailUrl || (isFirstImage ? firstFile?.url : undefined);
 
   return { 
     title: item.title, 
@@ -229,7 +231,7 @@ export default async function ItemPage({ params }: Props) {
       )}
 
       <section id="contribuir" className="mt-section scroll-mt-24">
-        <ContributionForm itemId={item.id} userId={session?.user?.id} />
+        <ContributionForm itemId={item.id} userId={(session?.user as { id?: string } | undefined)?.id} />
       </section>
     </div>
   );

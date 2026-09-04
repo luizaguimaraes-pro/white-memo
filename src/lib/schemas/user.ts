@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { Role } from '@/generated/prisma';
 
 export const userFormSchema = z.object({
   name: z
@@ -12,7 +13,7 @@ export const userFormSchema = z.object({
     .toLowerCase()
     .min(1, 'E-mail é obrigatório.')
     .pipe(z.email('Informe um e-mail válido.')),
-  role: z.enum(['ADMIN', 'CURADOR', 'REVISOR', 'COLABORADOR', 'CONSULTA'], {
+  role: z.nativeEnum(Role, {
     message: 'Selecione uma função válida.',
   }),
 });

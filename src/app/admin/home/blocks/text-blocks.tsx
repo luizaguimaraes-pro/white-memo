@@ -100,7 +100,7 @@ function BodyPreview({
         src={image!.src}
         alt={image!.alt || title || ''}
         className={`w-full h-full ${aspectClasses} ${imageFit === 'contain' ? 'object-contain' : 'object-cover'}`}
-        style={parseMediaFraming(image?.src)}
+        style={parseMediaFraming(image?.src).style}
       />
     </div>
   ) : null;

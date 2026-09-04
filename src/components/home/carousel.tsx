@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 /**
@@ -18,6 +18,8 @@ export function Carousel({
   const containerRef = useRef<HTMLDivElement>(null);
   const [containerWidth, setContainerWidth] = useState(0);
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [cardHeight, setCardHeight] = useState(360);
+  const measureRef = useRef<HTMLDivElement>(null);
 
   const rawChildren = React.Children.toArray(children);
   const total = rawChildren.length;
@@ -31,6 +33,13 @@ export function Carousel({
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+
+  useEffect(() => {
+    if (measureRef.current) {
+      const h = measureRef.current.offsetHeight;
+      if (h > 60 && h !== cardHeight) setCardHeight(h);
+    }
+  }, [containerWidth, children, cardHeight]);
 
   const numColumns =
     containerWidth === 0
@@ -55,16 +64,6 @@ export function Carousel({
       </div>
     );
   }
-
-  const [cardHeight, setCardHeight] = useState(360);
-  const measureRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (measureRef.current) {
-      const h = measureRef.current.offsetHeight;
-      if (h > 60) setCardHeight(h);
-    }
-  });
 
   const startK = currentIndex - 2;
   const endK = currentIndex + numColumns + 3;
@@ -157,6 +156,6 @@ function Arrow({
 /**
  * Slide do carrossel.
  */
-export function Slide({ perView: _perView, children }: { perView?: 2 | 3 | 4 | 5 | 6; children: React.ReactNode }) {
+export function Slide({ children }: { perView?: 2 | 3 | 4 | 5 | 6; children: React.ReactNode }) {
   return <div className="w-full h-full">{children}</div>;
 }

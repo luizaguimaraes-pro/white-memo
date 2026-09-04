@@ -6,7 +6,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { savePerson } from '@/app/admin/actions';
-import { personFormSchema, type PersonFormValues } from '@/lib/schemas/person';
+import { personFormSchema, type PersonFormValues, type PersonFormInput } from '@/lib/schemas/person';
 import { slugify } from '@/lib/utils/strings';
 import {
   Field,
@@ -94,7 +94,7 @@ function PersonFormFields({
     watch,
     getValues,
     formState: { errors, isSubmitting },
-  } = useForm<PersonFormValues>({
+  } = useForm<PersonFormInput, unknown, PersonFormValues>({
     resolver: zodResolver(personFormSchema),
     mode: 'onTouched',
     defaultValues: {

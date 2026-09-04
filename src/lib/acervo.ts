@@ -1,29 +1,47 @@
-import type { MediaType, DatePrecision, PublishStatus } from '@/generated/prisma';
+import {
+  MediaType,
+  DatePrecision,
+  PublishStatus,
+  ContributionStatus,
+} from '@/generated/prisma';
 
 /* Vocabulário do fluxo de curadoria, com o token de estado correspondente. */
 export const STATUS_LABEL: Record<PublishStatus, string> = {
-  RASCUNHO: 'Incompletos',
-  EM_REVISAO: 'Em revisão',
-  APROVADO: 'Aprovado',
-  PUBLICADO: 'Publicado',
-  ARQUIVADO: 'Arquivado',
+  [PublishStatus.RASCUNHO]: 'Incompletos',
+  [PublishStatus.EM_REVISAO]: 'Em revisão',
+  [PublishStatus.APROVADO]: 'Aprovado',
+  [PublishStatus.PUBLICADO]: 'Publicado',
+  [PublishStatus.ARQUIVADO]: 'Arquivado',
 };
 
 export const STATUS_TOKEN: Record<PublishStatus, string> = {
-  RASCUNHO: 'bg-sunken text-ink-2',
-  EM_REVISAO: 'bg-warning text-warning-ink',
-  APROVADO: 'bg-info text-info-ink',
-  PUBLICADO: 'bg-success text-success-ink',
-  ARQUIVADO: 'bg-sunken text-ink-muted',
+  [PublishStatus.RASCUNHO]: 'bg-sunken text-ink-2',
+  [PublishStatus.EM_REVISAO]: 'bg-warning text-warning-ink',
+  [PublishStatus.APROVADO]: 'bg-info text-info-ink',
+  [PublishStatus.PUBLICADO]: 'bg-success text-success-ink',
+  [PublishStatus.ARQUIVADO]: 'bg-sunken text-ink-muted',
+};
+
+/* Vocabulário de moderação de contribuições públicas. */
+export const CONTRIBUTION_STATUS_LABEL: Record<ContributionStatus, string> = {
+  [ContributionStatus.PENDENTE]: 'Pendente',
+  [ContributionStatus.APROVADO]: 'Aprovado',
+  [ContributionStatus.REJEITADO]: 'Rejeitado',
+};
+
+export const CONTRIBUTION_STATUS_TOKEN: Record<ContributionStatus, string> = {
+  [ContributionStatus.PENDENTE]: 'border-warning-ink/30 bg-warning text-warning-ink',
+  [ContributionStatus.APROVADO]: 'border-success-ink/30 bg-success text-success-ink',
+  [ContributionStatus.REJEITADO]: 'border-danger-ink/30 bg-danger text-danger-ink',
 };
 
 /* Vocabulário do produto. Fica no código, não no banco. */
 export const MEDIA_LABEL: Record<MediaType, string> = {
-  IMAGEM: 'Imagem',
-  DOCUMENTO: 'Documento',
-  LIVRO: 'Livro',
-  VIDEO: 'Vídeo',
-  AUDIO: 'Áudio',
+  [MediaType.IMAGEM]: 'Imagem',
+  [MediaType.DOCUMENTO]: 'Documento',
+  [MediaType.LIVRO]: 'Livro',
+  [MediaType.VIDEO]: 'Vídeo',
+  [MediaType.AUDIO]: 'Áudio',
 };
 
 export const MEDIA_OPTIONS = (Object.keys(MEDIA_LABEL) as MediaType[]).map((value) => ({
@@ -32,16 +50,45 @@ export const MEDIA_OPTIONS = (Object.keys(MEDIA_LABEL) as MediaType[]).map((valu
 }));
 
 export const DATE_PRECISION_LABEL: Record<DatePrecision, string> = {
-  DIA: 'Data completa',
-  MES: 'Mês e ano',
-  ANO: 'Apenas o ano',
-  PERIODO: 'Período',
+  [DatePrecision.DIA]: 'Data completa',
+  [DatePrecision.MES]: 'Mês e ano',
+  [DatePrecision.ANO]: 'Apenas o ano',
+  [DatePrecision.PERIODO]: 'Período',
 };
 
 const MONTHS = [
   'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
   'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
 ];
+
+/**
+ * Deduza a granularidade de um período salvo (ANO, MES ou DIA) a partir de dateStart e dateEnd.
+ */
+export function inferPeriodGranularity(
+  start: Date | null,
+  end: Date | null,
+): 'ANO' | 'MES' | 'DIA' {
+  if (!start) return 'ANO';
+
+  const isStartJan1 = start.getUTCMonth() === 0 && start.getUTCDate() === 1;
+  const isEndDec31 = !end || (end.getUTCMonth() === 11 && end.getUTCDate() === 31);
+
+  if (isStartJan1 && isEndDec31) {
+    return 'ANO';
+  }
+
+  const isStartFirstOfMonth = start.getUTCDate() === 1;
+  const isEndLastOfMonth =
+    !end ||
+    end.getUTCDate() ===
+      new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() + 1, 0)).getUTCDate();
+
+  if (isStartFirstOfMonth && isEndLastOfMonth) {
+    return 'MES';
+  }
+
+  return 'DIA';
+}
 
 /**
  * Texto de exibição da data, derivado da precisão declarada.
@@ -60,18 +107,58 @@ export function formatItemDate(
   const year = start.getUTCFullYear();
 
   switch (precision) {
-    case 'DIA':
+    case DatePrecision.DIA:
       return `${start.getUTCDate()} de ${MONTHS[start.getUTCMonth()]} de ${year}`;
-    case 'MES':
+    case DatePrecision.MES:
       return `${MONTHS[start.getUTCMonth()]} de ${year}`;
-    case 'ANO':
+    case DatePrecision.ANO:
       return String(year);
-    case 'PERIODO': {
-      const endYear = end?.getUTCFullYear();
-      // Sem fim informado, o período vira "a partir de" em vez de mentir uma
-      // data de encerramento.
-      if (!endYear) return `a partir de ${year}`;
-      return endYear === year ? String(year) : `${year}–${endYear}`;
+    case DatePrecision.PERIODO: {
+      const granularity = inferPeriodGranularity(start, end);
+
+      if (granularity === 'ANO') {
+        const endYear = end?.getUTCFullYear();
+        if (!endYear) return `a partir de ${year}`;
+        return endYear === year ? String(year) : `${year}–${endYear}`;
+      }
+
+      if (granularity === 'MES') {
+        const startMonthName = MONTHS[start.getUTCMonth()];
+        if (!end) return `a partir de ${startMonthName} de ${year}`;
+
+        const endYear = end.getUTCFullYear();
+        const endMonthName = MONTHS[end.getUTCMonth()];
+
+        if (year === endYear) {
+          if (start.getUTCMonth() === end.getUTCMonth()) {
+            return `${startMonthName} de ${year}`;
+          }
+          return `${startMonthName} a ${endMonthName} de ${year}`;
+        }
+        return `${startMonthName} de ${year} a ${endMonthName} de ${endYear}`;
+      }
+
+      // Granularidade DIA
+      const startDay = start.getUTCDate();
+      const startMonthName = MONTHS[start.getUTCMonth()];
+
+      if (!end) return `a partir de ${startDay} de ${startMonthName} de ${year}`;
+
+      const endDay = end.getUTCDate();
+      const endMonthName = MONTHS[end.getUTCMonth()];
+      const endYear = end.getUTCFullYear();
+
+      if (year === endYear) {
+        if (start.getUTCMonth() === end.getUTCMonth()) {
+          if (startDay === endDay) {
+            return `${startDay} de ${startMonthName} de ${year}`;
+          }
+          return `${startDay} a ${endDay} de ${startMonthName} de ${year}`;
+        }
+        return `${startDay} de ${startMonthName} a ${endDay} de ${endMonthName} de ${year}`;
+      }
+
+      return `${startDay} de ${startMonthName} de ${year} a ${endDay} de ${endMonthName} de ${endYear}`;
     }
   }
 }

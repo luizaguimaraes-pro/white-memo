@@ -8,7 +8,6 @@ import { prisma } from '@/lib/db';
 import {
   MediaJobStatus,
   MediaVariant,
-  StorageFolder,
   S3MetadataKey,
   type MediaJob,
   type ProcessingResult,
@@ -77,9 +76,10 @@ class MediaProcessingQueue {
         folderCategory,
         originalName
       );
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const errMsg = err instanceof Error ? err.message : String(err);
       logger.error(
-        { err: err.message, key: originalKey },
+        { err: errMsg, key: originalKey },
         '[MediaQueue] Falha no processamento imediato da imagem'
       );
       return null;
@@ -119,7 +119,8 @@ class MediaProcessingQueue {
         throw new Error(`Arquivo original não encontrado no bucket: ${job.originalKey}`);
       }
 
-      const originalBytes = Buffer.from(await (getRes.Body as any).transformToByteArray());
+      const bodyStream = getRes.Body as unknown as { transformToByteArray: () => Promise<Uint8Array> };
+      const originalBytes = Buffer.from(await bodyStream.transformToByteArray());
 
       // 2. Gerar derivadas com Sharp
       const result = await this.generateDerivatives(
@@ -158,17 +159,18 @@ class MediaProcessingQueue {
         },
         '[MediaQueue] Job processado com sucesso'
       );
-    } catch (error: any) {
+    } catch (error: unknown) {
       const duration = Math.round(performance.now() - startTime);
+      const errMsg = error instanceof Error ? error.message : String(error);
       job.durationMs = duration;
-      job.error = error.message;
+      job.error = errMsg;
 
       logger.error(
         {
           jobId: job.id,
           key: job.originalKey,
           attempt: job.attempts,
-          error: error.message,
+          error: errMsg,
         },
         '[MediaQueue] Erro ao processar job'
       );
@@ -288,8 +290,9 @@ class MediaProcessingQueue {
             },
           }),
         );
-      } catch (err: any) {
-        logger.warn({ err: err.message, key: webpKey }, '[MediaQueue] Falha ao gerar display webp');
+      } catch (err: unknown) {
+        const errMsg = err instanceof Error ? err.message : String(err);
+        logger.warn({ err: errMsg, key: webpKey }, '[MediaQueue] Falha ao gerar display webp');
       }
     }
 

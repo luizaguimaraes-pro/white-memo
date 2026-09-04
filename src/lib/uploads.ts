@@ -22,6 +22,13 @@ const ACCEPTED: Record<string, MediaType> = {
   'video/mp4': 'VIDEO',
   'video/webm': 'VIDEO',
   'video/quicktime': 'VIDEO',
+  'video/x-msvideo': 'VIDEO',
+  'video/avi': 'VIDEO',
+  'video/msvideo': 'VIDEO',
+  'video/mpeg': 'VIDEO',
+  'video/ogg': 'VIDEO',
+  'video/x-matroska': 'VIDEO',
+  'video/x-m4v': 'VIDEO',
   'audio/mpeg': 'AUDIO',
   'audio/wav': 'AUDIO',
   'audio/ogg': 'AUDIO',
@@ -49,6 +56,13 @@ const EXTENSION: Record<string, string> = {
   'video/mp4': 'mp4',
   'video/webm': 'webm',
   'video/quicktime': 'mov',
+  'video/x-msvideo': 'avi',
+  'video/avi': 'avi',
+  'video/msvideo': 'avi',
+  'video/mpeg': 'mpg',
+  'video/ogg': 'ogv',
+  'video/x-matroska': 'mkv',
+  'video/x-m4v': 'm4v',
   'audio/mpeg': 'mp3',
   'audio/wav': 'wav',
   'audio/ogg': 'ogg',
@@ -56,7 +70,6 @@ const EXTENSION: Record<string, string> = {
 };
 
 import { PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
-import sharp from 'sharp';
 import { s3Client, BUCKET_NAME } from '@/lib/storage/s3-client';
 import { logger } from '@/lib/logger';
 import { mediaQueue } from '@/lib/queue/media-queue';
@@ -175,7 +188,7 @@ export async function storeFiles(
     });
     const checksum = createHash('sha256').update(bytes).digest('hex');
 
-    let savedUrl = `/api/media/${objectKey}`;
+    const savedUrl = `/api/media/${objectKey}`;
     let thumbnailUrl: string | undefined = undefined;
     let width: number | undefined = undefined;
     let height: number | undefined = undefined;
@@ -241,7 +254,7 @@ export async function storeFiles(
         height,
         index,
       });
-    } catch (s3Error: any) {
+    } catch (s3Error: unknown) {
       const errorMsg = s3Error instanceof Error ? s3Error.message : 'falha de comunicação com o bucket S3';
       logger.error(
         { err: errorMsg, key: objectKey, file: file.name },
@@ -315,7 +328,7 @@ export async function storeDocumentCover(
   });
   const checksum = createHash('sha256').update(bytes).digest('hex');
 
-  let savedUrl = `/api/media/${objectKey}`;
+  const savedUrl = `/api/media/${objectKey}`;
   let thumbnailUrl: string | undefined = undefined;
   let width: number | undefined = undefined;
   let height: number | undefined = undefined;
@@ -377,7 +390,7 @@ export async function storeDocumentCover(
         index: 0,
       },
     };
-  } catch (s3Error: any) {
+  } catch (s3Error: unknown) {
     const errorMsg = s3Error instanceof Error ? s3Error.message : 'falha de comunicação com o bucket S3';
     logger.error(
       { err: errorMsg, key: objectKey, file: coverFile.name },
@@ -474,9 +487,10 @@ export async function deleteStoredFile(url: string) {
       }
 
       logger.info({ key }, '[Storage] Objeto e derivadas removidos do MinIO com sucesso');
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const errMsg = err instanceof Error ? err.message : String(err);
       console.warn(`[Storage] Não foi possível remover o objeto do MinIO (${key}):`, err);
-      logger.warn({ err: err?.message, key }, '[Storage] Não foi possível remover o objeto do MinIO');
+      logger.warn({ err: errMsg, key }, '[Storage] Não foi possível remover o objeto do MinIO');
     }
     return;
   }

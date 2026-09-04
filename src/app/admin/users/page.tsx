@@ -11,10 +11,16 @@ import { toast } from "sonner";
 import { ConfirmModal } from "@/components/admin/confirm-modal";
 import { useBodyScrollLock } from "@/hooks/use-body-scroll-lock";
 import { ROLE_MAP } from "@/lib/constants";
+import { Role } from "@/generated/prisma";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
-type Role = "ADMIN" | "CURADOR" | "REVISOR" | "COLABORADOR" | "CONSULTA" | "VISITOR" | "EDITOR" | "REVIEWER" | "APPROVER";
-
 interface User {
   id: string;
   name: string | null;
@@ -24,20 +30,20 @@ interface User {
 }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
-const ROLES: Role[] = ["ADMIN", "CURADOR", "REVISOR", "COLABORADOR", "CONSULTA"];
+const ROLES: Role[] = [Role.ADMIN, Role.CURADOR, Role.REVISOR, Role.COLABORADOR, Role.CONSULTA];
 
 const ROLE_CONFIG: Record<
   string,
   { label: string; color: string; bg: string; icon: React.ReactNode }
 > = {
-  ADMIN: { label: "Administrador", color: "text-red-700", bg: "bg-red-50 ring-red-200", icon: <Crown size={11} /> },
-  CURADOR: { label: "Aprovador", color: "text-violet-700", bg: "bg-violet-50 ring-violet-200", icon: <CheckCircle size={11} /> },
+  [Role.ADMIN]: { label: "Administrador", color: "text-red-700", bg: "bg-red-50 ring-red-200", icon: <Crown size={11} /> },
+  [Role.CURADOR]: { label: "Aprovador", color: "text-violet-700", bg: "bg-violet-50 ring-violet-200", icon: <CheckCircle size={11} /> },
   APPROVER: { label: "Aprovador", color: "text-violet-700", bg: "bg-violet-50 ring-violet-200", icon: <CheckCircle size={11} /> },
-  REVISOR: { label: "Revisor", color: "text-blue-700", bg: "bg-blue-50 ring-blue-200", icon: <Eye size={11} /> },
+  [Role.REVISOR]: { label: "Revisor", color: "text-blue-700", bg: "bg-blue-50 ring-blue-200", icon: <Eye size={11} /> },
   REVIEWER: { label: "Revisor", color: "text-blue-700", bg: "bg-blue-50 ring-blue-200", icon: <Eye size={11} /> },
-  COLABORADOR: { label: "Editor", color: "text-emerald-700", bg: "bg-emerald-50 ring-emerald-200", icon: <Pencil size={11} /> },
+  [Role.COLABORADOR]: { label: "Editor", color: "text-emerald-700", bg: "bg-emerald-50 ring-emerald-200", icon: <Pencil size={11} /> },
   EDITOR: { label: "Editor", color: "text-emerald-700", bg: "bg-emerald-50 ring-emerald-200", icon: <Pencil size={11} /> },
-  CONSULTA: { label: "Visitante", color: "text-gray-600", bg: "bg-gray-100 ring-gray-200", icon: <Users size={11} /> },
+  [Role.CONSULTA]: { label: "Visitante", color: "text-gray-600", bg: "bg-gray-100 ring-gray-200", icon: <Users size={11} /> },
   VISITOR: { label: "Visitante", color: "text-gray-600", bg: "bg-gray-100 ring-gray-200", icon: <Users size={11} /> },
 };
 
@@ -47,14 +53,29 @@ const METRIC_ROLES: {
   label: string;
   color: string;
 }[] = [
-  { key: "ADMIN", icon: <Crown size={18} />, label: "Admins", color: "text-action" },
-  { key: "CURADOR", icon: <CheckCircle size={18} />, label: "Aprovadores", color: "text-action" },
-  { key: "REVISOR", icon: <Eye size={18} />, label: "Revisores", color: "text-action" },
-  { key: "COLABORADOR", icon: <Pencil size={18} />, label: "Editores", color: "text-action" },
-  { key: "CONSULTA", icon: <Users size={18} />, label: "Visitantes", color: "text-ink-muted" },
+  { key: Role.ADMIN, icon: <Crown size={18} />, label: "Admins", color: "text-action" },
+  { key: Role.CURADOR, icon: <CheckCircle size={18} />, label: "Aprovadores", color: "text-action" },
+  { key: Role.REVISOR, icon: <Eye size={18} />, label: "Revisores", color: "text-action" },
+  { key: Role.COLABORADOR, icon: <Pencil size={18} />, label: "Editores", color: "text-action" },
+  { key: Role.CONSULTA, icon: <Users size={18} />, label: "Visitantes", color: "text-ink-muted" },
 ];
 
 const PAGE_SIZE = 10;
+
+function getPageList(current: number, total: number): Array<number | '...'> {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  const delta = 2;
+  const left = Math.max(2, current - delta);
+  const right = Math.min(total - 1, current + delta);
+  const items: Array<number | '...'> = [1];
+  if (left > 2) items.push('...');
+  for (let i = left; i <= right; i++) items.push(i);
+  if (right < total - 1) items.push('...');
+  items.push(total);
+  return items;
+}
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function initials(name: string | null, email: string | null): string {
@@ -260,21 +281,21 @@ function EditModal({ user, onClose, onSaved }: EditModalProps) {
             <label className="mb-1.5 block text-sm font-semibold text-ink-2">
               Função / Papel
             </label>
-            <div className="relative">
-              <Shield className="absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-muted" size={15} />
-              <select
-                value={role}
-                onChange={(e) => setRole(e.target.value as Role)}
-                className="w-full appearance-none rounded-sm border border-line bg-page py-2.5 pr-10 pl-10 text-sm text-ink outline-none transition-all focus:border-action focus:ring-1 focus:ring-action/20"
-              >
+            <Select value={role} onValueChange={(val) => setRole(val as Role)}>
+              <SelectTrigger className="w-full rounded-sm border-line bg-page py-2.5 text-sm text-ink focus:border-action focus:ring-1 focus:ring-action/20">
+                <div className="flex items-center gap-2">
+                  <Shield size={15} className="text-ink-muted" />
+                  <SelectValue placeholder="Selecione o papel" />
+                </div>
+              </SelectTrigger>
+              <SelectContent>
                 {ROLES.map((r) => (
-                  <option key={r} value={r}>
+                  <SelectItem key={r} value={r}>
                     {ROLE_MAP[r] ?? r}
-                  </option>
+                  </SelectItem>
                 ))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-ink-muted" size={15} />
-            </div>
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="flex justify-end gap-3 pt-2">
@@ -472,22 +493,25 @@ export default function UsersPage() {
             )}
           </div>
 
-          <div className="relative">
-            <Filter className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-muted" size={14} />
-            <select
-              value={roleFilter}
-              onChange={(e) => setRoleFilter(e.target.value as Role | "ALL")}
-              className="appearance-none rounded-sm border border-line bg-page py-2.5 pr-8 pl-9 text-sm text-ink outline-none transition-all focus:border-action focus:ring-1 focus:ring-action/20"
-            >
-              <option value="ALL">Todos os papéis</option>
+          <Select
+            value={roleFilter}
+            onValueChange={(val) => setRoleFilter(val as Role | "ALL")}
+          >
+            <SelectTrigger className="w-[190px] rounded-sm border-line bg-page py-2.5 text-sm text-ink focus:border-action focus:ring-1 focus:ring-action/20">
+              <div className="flex items-center gap-2">
+                <Filter size={14} className="text-ink-muted" />
+                <SelectValue placeholder="Todos os papéis" />
+              </div>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">Todos os papéis</SelectItem>
               {ROLES.map((r) => (
-                <option key={r} value={r}>
+                <SelectItem key={r} value={r}>
                   {ROLE_MAP[r] ?? r}
-                </option>
+                </SelectItem>
               ))}
-            </select>
-            <ChevronDown className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-ink-muted" size={14} />
-          </div>
+            </SelectContent>
+          </Select>
 
           {(search || roleFilter !== "ALL") && (
             <button
@@ -665,26 +689,28 @@ export default function UsersPage() {
                 >
                   ← Anterior
                 </button>
-                {Array.from({ length: totalPages }).map((_, i) => {
-                  const p = i + 1;
-                  if (
-                    totalPages > 7 &&
-                    Math.abs(p - safePage) > 2 &&
-                    p !== 1 &&
-                    p !== totalPages
-                  )
-                    return null;
+                {getPageList(safePage, totalPages).map((item, idx) => {
+                  if (item === '...') {
+                    return (
+                      <span
+                        key={`ellipsis-${idx}`}
+                        className="px-1 text-xs font-semibold text-ink-muted"
+                      >
+                        …
+                      </span>
+                    );
+                  }
                   return (
                     <button
-                      key={p}
-                      onClick={() => setPage(p)}
+                      key={item}
+                      onClick={() => setPage(item)}
                       className={`h-7 w-7 rounded-pill text-xs font-semibold transition-colors ${
-                        p === safePage
+                        item === safePage
                           ? "bg-action text-on-action"
                           : "border border-line bg-raised text-ink hover:bg-page"
                       }`}
                     >
-                      {p}
+                      {item}
                     </button>
                   );
                 })}

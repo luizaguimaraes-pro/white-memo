@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { toEmbedUrl } from '@/lib/acervo';
+import { DatePrecision, MediaType, PublishStatus } from '@/generated/prisma';
 
 export const itemFormSchema = z
   .object({
@@ -25,10 +26,10 @@ export const itemFormSchema = z
       .max(5000, 'A descrição deve ter no máximo 5.000 caracteres.')
       .optional()
       .nullable(),
-    type: z.enum(['IMAGEM', 'DOCUMENTO', 'LIVRO', 'VIDEO', 'AUDIO'], {
+    type: z.nativeEnum(MediaType, {
       message: 'Selecione o tipo de mídia.',
     }),
-    status: z.enum(['RASCUNHO', 'EM_REVISAO', 'APROVADO', 'PUBLICADO', 'ARQUIVADO'], {
+    status: z.nativeEnum(PublishStatus, {
       message: 'Selecione a situação do item.',
     }),
     embedUrl: z
@@ -69,7 +70,12 @@ export const itemFormSchema = z
       .nullable(),
     collectionIds: z.array(z.string()).optional().default([]),
     datePrecision: z
-      .enum(['DIA', 'MES', 'ANO', 'PERIODO'])
+      .nativeEnum(DatePrecision)
+      .or(z.literal(''))
+      .optional()
+      .nullable(),
+    datePeriodType: z
+      .enum(['ANO', 'MES', 'DIA'])
       .or(z.literal(''))
       .optional()
       .nullable(),
@@ -78,26 +84,78 @@ export const itemFormSchema = z
     dateYear: z.string().optional().nullable(),
     dateYearStart: z.string().optional().nullable(),
     dateYearEnd: z.string().optional().nullable(),
+    dateMonthStart: z.string().optional().nullable(),
+    dateMonthEnd: z.string().optional().nullable(),
+    dateDayStart: z.string().optional().nullable(),
+    dateDayEnd: z.string().optional().nullable(),
   })
   .superRefine((data, ctx) => {
-    if (data.datePrecision === 'PERIODO') {
-      const start = data.dateYearStart ? parseInt(data.dateYearStart, 10) : null;
-      const end = data.dateYearEnd ? parseInt(data.dateYearEnd, 10) : null;
+    if (data.datePrecision === DatePrecision.PERIODO) {
+      const periodType =
+        data.datePeriodType ||
+        (data.dateMonthStart || data.dateMonthEnd
+          ? 'MES'
+          : data.dateDayStart || data.dateDayEnd
+            ? 'DIA'
+            : 'ANO');
 
-      if (!start) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: 'Informe o ano inicial do período.',
-          path: ['dateYearStart'],
-        });
-      }
+      if (periodType === 'ANO') {
+        const start = data.dateYearStart ? parseInt(data.dateYearStart, 10) : null;
+        const end = data.dateYearEnd ? parseInt(data.dateYearEnd, 10) : null;
 
-      if (start && end && end < start) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: 'O ano final não pode ser anterior ao ano inicial.',
-          path: ['dateYearEnd'],
-        });
+        if (!start) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: 'Informe o ano inicial do período.',
+            path: ['dateYearStart'],
+          });
+        }
+
+        if (start && end && end < start) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: 'O ano final não pode ser anterior ao ano inicial.',
+            path: ['dateYearEnd'],
+          });
+        }
+      } else if (periodType === 'MES') {
+        const start = data.dateMonthStart?.trim();
+        const end = data.dateMonthEnd?.trim();
+
+        if (!start) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: 'Informe o mês inicial do período.',
+            path: ['dateMonthStart'],
+          });
+        }
+
+        if (start && end && end < start) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: 'O mês final não pode ser anterior ao mês inicial.',
+            path: ['dateMonthEnd'],
+          });
+        }
+      } else if (periodType === 'DIA') {
+        const start = data.dateDayStart?.trim();
+        const end = data.dateDayEnd?.trim();
+
+        if (!start) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: 'Informe a data inicial do período.',
+            path: ['dateDayStart'],
+          });
+        }
+
+        if (start && end && end < start) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: 'A data final não pode ser anterior à data inicial.',
+            path: ['dateDayEnd'],
+          });
+        }
       }
     }
   });

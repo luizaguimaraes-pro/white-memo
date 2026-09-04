@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CollectionKind, PublishStatus } from '@/generated/prisma';
 
 export const collectionFormSchema = z.object({
   id: z.string().optional(),
@@ -28,10 +29,10 @@ export const collectionFormSchema = z.object({
     .max(5000, 'A descrição deve ter no máximo 5.000 caracteres.')
     .optional()
     .nullable(),
-  kind: z.enum(['PADRAO', 'PERSONALIDADE']).default('PADRAO'),
-  status: z.enum(['RASCUNHO', 'EM_REVISAO', 'APROVADO', 'PUBLICADO', 'ARQUIVADO'], {
+  kind: z.nativeEnum(CollectionKind).default(CollectionKind.PADRAO),
+  status: z.nativeEnum(PublishStatus, {
     message: 'Selecione a situação da coleção.',
-  }).default('RASCUNHO'),
+  }).default(PublishStatus.RASCUNHO),
   groupId: z.string().optional().nullable(),
   referenceDate: z.string().optional().nullable(),
   position: z.coerce.number().int().default(0),
@@ -40,3 +41,4 @@ export const collectionFormSchema = z.object({
 });
 
 export type CollectionFormValues = z.infer<typeof collectionFormSchema>;
+export type CollectionFormInput = z.input<typeof collectionFormSchema>;

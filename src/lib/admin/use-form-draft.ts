@@ -8,6 +8,7 @@ import {
   revertDraftPending,
   writeDraft,
   type Draft,
+  type DraftMediaItem,
 } from '@/lib/admin/draft-store';
 
 /** Tempo parado antes de gravar. Curto o bastante para não perder digitação. */

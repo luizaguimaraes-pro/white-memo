@@ -1,35 +1,42 @@
 "use client";
 
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
-  UserPlus, ArrowLeft, Mail, User, Shield, ChevronDown, AlertCircle,
+  UserPlus, ArrowLeft, Mail, User, Shield, AlertCircle,
 } from "lucide-react";
 import { toast } from "sonner";
 import { ROLE_MAP } from "@/lib/constants";
 import { userFormSchema, type UserFormValues } from "@/lib/schemas/user";
-
-type Role = "ADMIN" | "CURADOR" | "REVISOR" | "COLABORADOR" | "CONSULTA";
+import { Role } from "@/generated/prisma";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 const ROLES: { value: Role; description: string }[] = [
-  { value: "CONSULTA", description: "Acesso somente leitura" },
-  { value: "COLABORADOR", description: "Upload e edição de conteúdo" },
-  { value: "REVISOR", description: "Moderação e revisão" },
-  { value: "CURADOR", description: "Aprovação e publicação" },
-  { value: "ADMIN", description: "Acesso total ao sistema" },
+  { value: Role.CONSULTA, description: "Acesso somente leitura" },
+  { value: Role.COLABORADOR, description: "Upload e edição de conteúdo" },
+  { value: Role.REVISOR, description: "Moderação e revisão" },
+  { value: Role.CURADOR, description: "Aprovação e publicação" },
+  { value: Role.ADMIN, description: "Acesso total ao sistema" },
 ];
 
 export default function CreateUserPage() {
   const {
     register,
+    control,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<UserFormValues>({
     resolver: zodResolver(userFormSchema),
-    defaultValues: { role: "CONSULTA" },
+    defaultValues: { role: Role.CONSULTA },
   });
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
@@ -139,20 +146,27 @@ export default function CreateUserPage() {
               <label className="mb-1.5 block text-sm font-semibold text-ink-2">
                 Função / Papel <span className="text-action">*</span>
               </label>
-              <div className="relative">
-                <Shield className="absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-muted" size={15} />
-                <select
-                  {...register("role")}
-                  className="w-full appearance-none rounded-sm border border-line bg-page py-2.5 pr-10 pl-10 text-sm text-ink outline-none transition-all focus:border-action focus:ring-1 focus:ring-action/20"
-                >
-                  {ROLES.map(({ value, description }) => (
-                    <option key={value} value={value}>
-                      {ROLE_MAP[value] ?? value} — {description}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-ink-muted" size={15} />
-              </div>
+              <Controller
+                control={control}
+                name="role"
+                render={({ field }) => (
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger className="w-full rounded-sm border-line bg-page py-2.5 text-sm text-ink focus:border-action focus:ring-1 focus:ring-action/20">
+                      <div className="flex items-center gap-2">
+                        <Shield size={15} className="text-ink-muted" />
+                        <SelectValue placeholder="Selecione a função" />
+                      </div>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {ROLES.map(({ value, description }) => (
+                        <SelectItem key={value} value={value}>
+                          {ROLE_MAP[value] ?? value} — {description}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
               {errors.role && (
                 <p className="mt-1.5 flex items-center gap-1 text-xs text-danger-ink">
                   <AlertCircle size={11} /> {errors.role.message}

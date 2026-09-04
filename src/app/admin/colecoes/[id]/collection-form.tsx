@@ -6,7 +6,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { saveCollection } from '@/app/admin/actions';
-import { collectionFormSchema, type CollectionFormValues } from '@/lib/schemas/collection';
+import { collectionFormSchema, type CollectionFormValues, type CollectionFormInput } from '@/lib/schemas/collection';
 import { slugify } from '@/lib/utils/strings';
 import {
   Field,
@@ -81,7 +81,7 @@ function CollectionFormFields({
     watch,
     getValues,
     formState: { errors, isSubmitting },
-  } = useForm<CollectionFormValues>({
+  } = useForm<CollectionFormInput, unknown, CollectionFormValues>({
     resolver: zodResolver(collectionFormSchema),
     mode: 'onTouched',
     defaultValues: {

@@ -1,31 +1,33 @@
 'use server';
 
-import { z } from 'zod';
 import { PutObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { s3Client, BUCKET_NAME } from '@/lib/storage/s3-client';
 import { generateStorageId } from '@/lib/storage/path-builder';
-// Assumindo que você possui uma função de verificação de sessão admin em @/lib/auth
-// import { requireAdmin } from '@/lib/auth';
+import { getCurrentUser, can, CAN_EDIT } from '@/lib/auth';
+import { logger } from '@/lib/logger';
+import {
+  uploadRequestSchema,
+  type UploadRequestInput,
+  type GenerateUploadUrlResult,
+} from '@/lib/schemas/media';
 
-const FIVE_GB_IN_BYTES = 5 * 1024 * 1024 * 1024;
+export type { UploadRequestInput, GenerateUploadUrlResult };
 
-const UploadRequestSchema = z.object({
-  fileName: z.string().min(1, 'Nome de arquivo obrigatório.'),
-  fileType: z.string().min(1, 'Tipo MIME obrigatório.'),
-  fileSize: z.number().max(FIVE_GB_IN_BYTES, 'O arquivo excede o limite de 5GB permitido pela cota.'),
-});
+export async function generateUploadUrl(
+  payload: UploadRequestInput
+): Promise<GenerateUploadUrlResult> {
+  // 1. Verificação de Segurança de Borda (Autenticação e Permissões)
+  const user = await getCurrentUser();
+  if (!can(user, CAN_EDIT)) {
+    throw new Error('Sessão inválida ou sem permissão para upload.');
+  }
 
-export type UploadRequestInput = z.infer<typeof UploadRequestSchema>;
-
-export async function generateUploadUrl(payload: UploadRequestInput) {
-  // 1. Verificação de Segurança de Borda (Auth)
-  // Em produção: await requireAdmin(); // Garante que a rota Server Action foi acionada por um Admin autenticado.
-
-  // 2. Validação Estrita do Payload
-  const parsed = UploadRequestSchema.safeParse(payload);
+  // 2. Validação Estrita do Payload via Zod (Domínio)
+  const parsed = uploadRequestSchema.safeParse(payload);
   if (!parsed.success) {
-    throw new Error(`Validação falhou: ${parsed.error.message}`);
+    const issues = parsed.error.issues.map((issue) => issue.message).join(' ');
+    throw new Error(`Validação falhou: ${issues}`);
   }
 
   const { fileName, fileType, fileSize } = parsed.data;
@@ -59,7 +61,7 @@ export async function generateUploadUrl(payload: UploadRequestInput) {
       },
     };
   } catch (error) {
-    console.error('Falha ao gerar Pre-signed URL do S3:', error);
+    logger.error({ error, fileKey }, 'Falha ao gerar Pre-signed URL do S3');
     throw new Error('Falha interna ao gerar rota de upload seguro.');
   }
 }

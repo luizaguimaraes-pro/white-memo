@@ -16,6 +16,16 @@ vi.mock('@/lib/storage/path-builder', async () => {
   };
 });
 
+// Mock da sessão e autorização (por padrão usuário autenticado com permissão CAN_EDIT)
+const mockCurrentUser = vi.fn();
+vi.mock('@/lib/auth', async () => {
+  const actual = await vi.importActual<typeof import('@/lib/auth')>('@/lib/auth');
+  return {
+    ...actual,
+    getCurrentUser: () => mockCurrentUser(),
+  };
+});
+
 import { generateUploadUrl } from '../generate-upload-url';
 
 const UUID = '123e4567-e89b-12d3-a456-426614174000';
@@ -36,6 +46,7 @@ function comandoAssinado() {
 beforeEach(() => {
   vi.clearAllMocks();
   assinar.mockResolvedValue('https://fake-s3-url.com/signed-url');
+  mockCurrentUser.mockResolvedValue({ id: 'u1', role: 'CURADOR', active: true });
 });
 
 describe('generateUploadUrl — caminho feliz', () => {
@@ -116,15 +127,15 @@ describe('generateUploadUrl — validação', () => {
     await expect(generateUploadUrl(payload({ fileType: '' }))).rejects.toThrow(/Tipo MIME obrigatório/i);
   });
 
-  it('recusa acima da cota de 5 GB', async () => {
-    await expect(generateUploadUrl(payload({ fileSize: 6 * 1024 * 1024 * 1024 }))).rejects.toThrow(
-      /excede o limite de 5GB/i,
+  it('recusa acima da cota de 50 GB', async () => {
+    await expect(generateUploadUrl(payload({ fileSize: 51 * 1024 * 1024 * 1024 }))).rejects.toThrow(
+      /excede o limite de 50 GB/i,
     );
     expect(assinar).not.toHaveBeenCalled();
   });
 
-  it('aceita exatamente no limite de 5 GB', async () => {
-    await expect(generateUploadUrl(payload({ fileSize: 5 * 1024 * 1024 * 1024 }))).resolves.toMatchObject({
+  it('aceita exatamente no limite de 50 GB', async () => {
+    await expect(generateUploadUrl(payload({ fileSize: 50 * 1024 * 1024 * 1024 }))).resolves.toMatchObject({
       success: true,
     });
   });
@@ -145,29 +156,25 @@ describe('generateUploadUrl — validação', () => {
 describe('generateUploadUrl — falha do storage', () => {
   it('não vaza detalhe do S3 na mensagem devolvida', async () => {
     assinar.mockRejectedValue(new Error('AccessDenied: bucket whitememo-prod, conta 9911'));
-    const registro = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    await expect(generateUploadUrl(payload())).rejects.toThrow('Falha interna ao gerar rota de upload seguro.');
-    expect(registro).toHaveBeenCalled();
-    registro.mockRestore();
+    const result = generateUploadUrl(payload());
+    await expect(result).rejects.toThrow('Falha interna ao gerar rota de upload seguro.');
+    // Garante que a mensagem opaca não contém o detalhe interno do S3
+    await expect(result).rejects.not.toThrow(/AccessDenied/);
   });
 });
 
-/*
- * PENDENTE CONHECIDO — ver o relatório da suíte.
- *
- * A action não verifica sessão (o `requireAdmin()` está comentado no arquivo) e
- * não restringe o tipo MIME. Quem conhecer o endpoint obtém URL assinada de
- * escrita no bucket para qualquer tipo, inclusive executável.
- */
-describe('generateUploadUrl — lacunas de segurança declaradas', () => {
-  it.fails('PENDENTE: deveria exigir sessão administrativa', async () => {
+describe('generateUploadUrl — segurança e permissões resolvidas', () => {
+  it('exige sessão com permissão de edição/administração', async () => {
+    mockCurrentUser.mockResolvedValueOnce(null);
     await expect(generateUploadUrl(payload())).rejects.toThrow(/permiss|autoriza|sessão/i);
+    expect(assinar).not.toHaveBeenCalled();
   });
 
-  it.fails('PENDENTE: deveria recusar tipo MIME executável', async () => {
+  it('recusa tipo MIME executável ou fora da whitelist', async () => {
     await expect(
       generateUploadUrl(payload({ fileName: 'a.exe', fileType: 'application/x-msdownload' })),
-    ).rejects.toThrow();
+    ).rejects.toThrow(/Tipo MIME não permitido/i);
+    expect(assinar).not.toHaveBeenCalled();
   });
 });

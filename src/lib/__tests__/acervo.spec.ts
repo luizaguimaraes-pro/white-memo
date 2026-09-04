@@ -7,6 +7,7 @@ import {
   DATE_PRECISION_LABEL,
   ESTADOS,
   formatItemDate,
+  inferPeriodGranularity,
   formatLocation,
   toEmbedUrl,
   isImageMedia,
@@ -93,6 +94,50 @@ describe('formatItemDate', () => {
       'maio de 2020', 'junho de 2020', 'julho de 2020', 'agosto de 2020',
       'setembro de 2020', 'outubro de 2020', 'novembro de 2020', 'dezembro de 2020',
     ]);
+  });
+
+  it('formata período de meses no mesmo ano', () => {
+    expect(formatItemDate('PERIODO', utc('2024-03-01'), utc('2024-08-31'))).toBe('março a agosto de 2024');
+    expect(formatItemDate('PERIODO', utc('2024-03-01'), utc('2024-03-31'))).toBe('março de 2024');
+  });
+
+  it('formata período de meses em anos diferentes', () => {
+    expect(formatItemDate('PERIODO', utc('2024-11-01'), utc('2025-02-28'))).toBe('novembro de 2024 a fevereiro de 2025');
+  });
+
+  it('formata período de dias no mesmo mês', () => {
+    expect(formatItemDate('PERIODO', utc('2026-06-10'), utc('2026-06-15'))).toBe('10 a 15 de junho de 2026');
+    expect(formatItemDate('PERIODO', utc('2026-06-10'), utc('2026-06-10'))).toBe('10 de junho de 2026');
+  });
+
+  it('formata período de dias em meses diferentes do mesmo ano', () => {
+    expect(formatItemDate('PERIODO', utc('2026-05-28'), utc('2026-06-03'))).toBe('28 de maio a 3 de junho de 2026');
+  });
+
+  it('formata período de dias em anos diferentes', () => {
+    expect(formatItemDate('PERIODO', utc('2025-12-15'), utc('2026-01-10'))).toBe('15 de dezembro de 2025 a 10 de janeiro de 2026');
+  });
+
+  it('formata período de dias ou meses sem término com "a partir de"', () => {
+    expect(formatItemDate('PERIODO', utc('2024-03-01'), null)).toBe('a partir de março de 2024');
+    expect(formatItemDate('PERIODO', utc('2026-06-10'), null)).toBe('a partir de 10 de junho de 2026');
+  });
+});
+
+describe('inferPeriodGranularity', () => {
+  it('deduz ANO quando início é 1º de jan e fim é 31 de dez', () => {
+    expect(inferPeriodGranularity(utc('1970-01-01'), utc('1979-12-31'))).toBe('ANO');
+    expect(inferPeriodGranularity(utc('1970-01-01'), null)).toBe('ANO');
+  });
+
+  it('deduz MES quando início é 1º dia do mês e fim é último dia do mês', () => {
+    expect(inferPeriodGranularity(utc('2024-03-01'), utc('2024-08-31'))).toBe('MES');
+    expect(inferPeriodGranularity(utc('2024-02-01'), utc('2024-02-29'))).toBe('MES');
+  });
+
+  it('deduz DIA quando as datas não são meses ou anos fechados', () => {
+    expect(inferPeriodGranularity(utc('2026-06-10'), utc('2026-06-15'))).toBe('DIA');
+    expect(inferPeriodGranularity(utc('2026-06-01'), utc('2026-06-15'))).toBe('DIA');
   });
 });
 

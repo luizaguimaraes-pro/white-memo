@@ -293,6 +293,12 @@ exports.Prisma.ContributionScalarFieldEnum = {
   updatedAt: 'updatedAt'
 };
 
+exports.Prisma.SearchLogScalarFieldEnum = {
+  id: 'id',
+  term: 'term',
+  createdAt: 'createdAt'
+};
+
 exports.Prisma.SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -380,7 +386,8 @@ exports.Prisma.ModelName = {
   User: 'User',
   AuditLog: 'AuditLog',
   SystemSetting: 'SystemSetting',
-  Contribution: 'Contribution'
+  Contribution: 'Contribution',
+  SearchLog: 'SearchLog'
 };
 
 /**

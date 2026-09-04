@@ -10,7 +10,7 @@ import type { HomeRepository } from '@/lib/home/repository';
 const TIPOS_DO_CONTRATO: HomeSectionBody['type'][] = [
   'hero', 'banner', 'intro', 'search', 'navigation-bar', 'section-title', 'highlights',
   'featured-collections', 'group-showcase', 'collection-rows', 'recent-items',
-  'timeline', 'partner-gallery', 'rich-text',
+  'timeline', 'partner-gallery', 'rich-text', 'footer',
 ];
 
 describe('registro de seções da home', () => {

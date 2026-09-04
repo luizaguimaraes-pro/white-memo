@@ -15,6 +15,7 @@ import { DateField, type DateFieldValue } from '@/components/admin/date-field';
 import { CollectionPicker } from '@/components/admin/collection-picker';
 import { StatePicker } from '@/components/admin/state-picker';
 import { MEDIA_OPTIONS } from '@/lib/acervo';
+import type { DatePrecision } from '@/generated/prisma';
 import { DraftBanner } from '@/components/admin/draft-banner';
 import {
   draftValue,
@@ -115,11 +116,16 @@ function ItemFormFields({
       rights: value('rights', item.rights) ?? '',
       collectionIds: draftValues(saved, 'collectionIds', item.collectionIds ?? []),
       datePrecision: (value('datePrecision', item.date?.precision) as ItemFormValues['datePrecision']) ?? '',
+      datePeriodType: (value('datePeriodType', item.date?.periodType) as ItemFormValues['datePeriodType']) ?? 'ANO',
       dateDay: value('dateDay', item.date?.day) ?? '',
       dateMonth: value('dateMonth', item.date?.month) ?? '',
       dateYear: value('dateYear', item.date?.year) ?? '',
       dateYearStart: value('dateYearStart', item.date?.year) ?? '',
       dateYearEnd: value('dateYearEnd', item.date?.yearEnd) ?? '',
+      dateMonthStart: value('dateMonthStart', item.date?.monthStart) ?? '',
+      dateMonthEnd: value('dateMonthEnd', item.date?.monthEnd) ?? '',
+      dateDayStart: value('dateDayStart', item.date?.dayStart) ?? '',
+      dateDayEnd: value('dateDayEnd', item.date?.dayEnd) ?? '',
     },
   });
 
@@ -165,11 +171,16 @@ function ItemFormFields({
   };
 
   const dateValue: DateFieldValue = {
-    precision: (value('datePrecision', item.date?.precision) as any) ?? null,
+    precision: (value('datePrecision', item.date?.precision) as DatePrecision | null) ?? null,
+    periodType: (value('datePeriodType', item.date?.periodType) as 'ANO' | 'MES' | 'DIA' | null) ?? null,
     day: value('dateDay', item.date?.day) ?? null,
     month: value('dateMonth', item.date?.month) ?? null,
     year: value('dateYear', item.date?.year) ?? null,
     yearEnd: value('dateYearEnd', item.date?.yearEnd) ?? null,
+    monthStart: value('dateMonthStart', item.date?.monthStart) ?? null,
+    monthEnd: value('dateMonthEnd', item.date?.monthEnd) ?? null,
+    dayStart: value('dateDayStart', item.date?.dayStart) ?? null,
+    dayEnd: value('dateDayEnd', item.date?.dayEnd) ?? null,
   };
 
   return (
@@ -357,11 +368,16 @@ function ItemFormFields({
               value={dateValue}
               errors={{
                 datePrecision: errors.datePrecision?.message,
+                datePeriodType: errors.datePeriodType?.message,
                 dateDay: errors.dateDay?.message,
                 dateMonth: errors.dateMonth?.message,
                 dateYear: errors.dateYear?.message,
                 dateYearStart: errors.dateYearStart?.message,
                 dateYearEnd: errors.dateYearEnd?.message,
+                dateMonthStart: errors.dateMonthStart?.message,
+                dateMonthEnd: errors.dateMonthEnd?.message,
+                dateDayStart: errors.dateDayStart?.message,
+                dateDayEnd: errors.dateDayEnd?.message,
               }}
             />
           </Card>

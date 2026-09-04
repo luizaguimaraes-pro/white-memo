@@ -19,6 +19,8 @@ import { DistribuicaoTipoChart, StatusAcervoChart, CrescimentoChart } from '@/co
 import ExportMenu from '@/components/dashboard/export-menu';
 import type { DashboardStatsData } from '@/lib/dashboard-report';
 
+import { PublishStatus, ContributionStatus } from '@/generated/prisma';
+
 export const metadata = { title: 'Visão geral' };
 
 type Props = { searchParams: Promise<{ erro?: string }> };
@@ -34,9 +36,9 @@ export default async function AdminDashboard({ searchParams }: Props) {
     contribuicoesPendentes, topSearches
   ] = await Promise.all([
     prisma.item.count(),
-    prisma.item.count({ where: { status: 'PUBLICADO' } }),
-    prisma.item.count({ where: { status: 'EM_REVISAO' } }),
-    prisma.item.count({ where: { status: 'RASCUNHO' } }),
+    prisma.item.count({ where: { status: PublishStatus.PUBLICADO } }),
+    prisma.item.count({ where: { status: PublishStatus.EM_REVISAO } }),
+    prisma.item.count({ where: { status: PublishStatus.RASCUNHO } }),
     prisma.collection.count(),
     prisma.group.count(),
     prisma.item.findMany({
@@ -58,7 +60,7 @@ export default async function AdminDashboard({ searchParams }: Props) {
       where: { createdAt: { gte: new Date(new Date().setMonth(new Date().getMonth() - 5, 1)) } }, // Last 6 months including current
       select: { createdAt: true }
     }),
-    prisma.contribution.count({ where: { status: 'PENDENTE' } }),
+    prisma.contribution.count({ where: { status: ContributionStatus.PENDENTE } }),
     prisma.searchLog.groupBy({
       by: ['term'],
       where: { createdAt: { gte: new Date(new Date().setMonth(new Date().getMonth() - 1)) } },

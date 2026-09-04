@@ -72,7 +72,7 @@ export default async function GroupPage({ params, searchParams }: Props) {
             <Pagination
               page={page}
               pages={pages}
-              getPageUrl={(p) => (p === 1 ? `/g/${slug}` : `/g/${slug}?pagina=${p}`)}
+              buildHref={(p: number) => (p === 1 ? `/g/${slug}` : `/g/${slug}?pagina=${p}`)}
             />
           )}
         </>

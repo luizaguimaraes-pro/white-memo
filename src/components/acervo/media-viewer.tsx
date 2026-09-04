@@ -16,7 +16,8 @@ import { isImageMedia } from '@/lib/acervo';
 import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock';
 import { MediaPlaceholder } from '@/components/admin/media-placeholder';
 import { BookReader } from '@/components/book-reader/book-reader';
-import type { MediaType } from '@/generated/prisma';
+import { VideoPlayer } from '@/components/ui/video-player';
+import { MediaType } from '@/generated/prisma';
 
 export interface MediaFileItem {
   id: string;
@@ -32,11 +33,80 @@ export interface MediaViewerProps {
   files: MediaFileItem[];
   itemTitle: string;
   mediaType?: MediaType;
+  rights?: string | null;
+}
+
+function CarouselThumbnail({
+  file,
+  index,
+  isSelected,
+  onClick,
+}: {
+  file: MediaFileItem;
+  index: number;
+  isSelected: boolean;
+  onClick: () => void;
+}) {
+  const [imgError, setImgError] = useState(false);
+
+  const isThumbVideo = !!(
+    file.mimeType?.startsWith('video/') ||
+    /\.(mp4|webm|mov|avi|mkv|m4v|mpg|mpeg|ogv)$/i.test(file.fileName || file.url || '')
+  );
+  const isThumbPdf = !!(
+    file.mimeType?.includes('pdf') ||
+    file.fileName?.toLowerCase().endsWith('.pdf') ||
+    file.url?.toLowerCase().endsWith('.pdf')
+  );
+  const isThumbAudio = !!(
+    file.mimeType?.startsWith('audio/') ||
+    /\.(mp3|wav|ogg|aac|flac|m4a)$/i.test(file.fileName || file.url || '')
+  );
+  const isThumbImage = isImageMedia(file.mimeType, file.fileName || file.url);
+
+  // Apenas usa file.url como fallback visual se for de fato uma imagem reconhecida
+  const imageSrc = file.thumbnailUrl || (isThumbImage ? file.url : null);
+  const showPlaceholder = !imageSrc || imgError;
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={`Ver arquivo ${index + 1}`}
+      className={`relative h-16 w-16 shrink-0 overflow-hidden rounded-md border transition-all ${
+        isSelected
+          ? 'border-action ring-2 ring-action ring-offset-1'
+          : 'border-line opacity-60 hover:opacity-100 hover:border-ink-muted'
+      }`}
+    >
+      {showPlaceholder ? (
+        <MediaPlaceholder
+          kind={isThumbVideo ? 'VIDEO' : isThumbPdf ? 'DOCUMENTO' : isThumbAudio ? 'AUDIO' : 'IMAGEM'}
+          label={isThumbVideo ? 'VID' : isThumbPdf ? 'PDF' : isThumbAudio ? 'AUD' : undefined}
+          className="h-full w-full"
+        />
+      ) : (
+        <>
+          <img
+            src={imageSrc}
+            alt=""
+            onError={() => setImgError(true)}
+            className="h-full w-full object-cover"
+          />
+          {isThumbVideo && (
+            <span className="absolute bottom-1 right-1 rounded bg-black/80 px-1 py-0.2 text-[8px] font-bold uppercase text-white shadow-xs backdrop-blur-xs">
+              VID
+            </span>
+          )}
+        </>
+      )}
+    </button>
+  );
 }
 
 export function MediaViewer({ files, itemTitle, mediaType }: MediaViewerProps) {
-  const isBookType = mediaType === 'LIVRO';
-  const isDocumentType = mediaType === 'DOCUMENTO';
+  const isBookType = mediaType === MediaType.LIVRO;
+  const isDocumentType = mediaType === MediaType.DOCUMENTO;
 
   // Se o item for explicitamente do tipo LIVRO, inicia em modo livro; caso contrário, padrão
   const [viewMode, setViewMode] = useState<'standard' | 'book'>(isBookType ? 'book' : 'standard');
@@ -113,6 +183,7 @@ export function MediaViewer({ files, itemTitle, mediaType }: MediaViewerProps) {
   }, [next, prev, isFullscreen, viewMode]);
 
   const isImage = isImageMedia(activeFile?.mimeType, activeFile?.fileName || activeFile?.url);
+  const isVideo = !!(activeFile?.mimeType?.startsWith('video/') || /\.(mp4|webm|mov|avi|mkv|m4v|mpg|mpeg|ogv)$/i.test(activeFile?.fileName || activeFile?.url || ''));
 
   if (!files || files.length === 0) {
     return (
@@ -204,6 +275,22 @@ export function MediaViewer({ files, itemTitle, mediaType }: MediaViewerProps) {
                     </span>
                   )}
                 </>
+              ) : isVideo ? (
+                <div className="relative w-full aspect-video bg-black rounded-sm overflow-hidden">
+                  <VideoPlayer
+                    key={activeFile.url}
+                    src={cleanUrl}
+                    mimeType={activeFile.mimeType ?? 'video/mp4'}
+                    poster={activeFile.thumbnailUrl ?? undefined}
+                    title={activeFile.caption || itemTitle}
+                    className="w-full h-full"
+                  />
+                  {hasMultiple && (
+                    <span className="pointer-events-none absolute top-3 left-3 z-30 rounded-pill bg-black/60 px-2.5 py-1 text-2xs font-bold text-white shadow-xs backdrop-blur-xs">
+                      {currentIndex + 1} / {files.length}
+                    </span>
+                  )}
+                </div>
               ) : (
                 <div className="h-[350px] w-full flex flex-col items-center justify-center p-6 text-center">
                   <MediaPlaceholder
@@ -277,41 +364,15 @@ export function MediaViewer({ files, itemTitle, mediaType }: MediaViewerProps) {
           {/* Carrossel de Miniaturas */}
           {hasMultiple && (
             <div className="flex gap-2 overflow-x-auto pb-1 pt-0.5">
-              {files.map((file, idx) => {
-                const isSelected = idx === currentIndex;
-                const isThumbPdf =
-                  file.mimeType?.includes('pdf') ||
-                  file.fileName?.toLowerCase().endsWith('.pdf') ||
-                  file.url?.toLowerCase().endsWith('.pdf');
-
-                return (
-                  <button
-                    key={file.id || idx}
-                    type="button"
-                    onClick={() => setCurrentIndex(idx)}
-                    aria-label={`Ver arquivo ${idx + 1}`}
-                    className={`relative h-16 w-16 shrink-0 overflow-hidden rounded-md border transition-all ${
-                      isSelected
-                        ? 'border-action ring-2 ring-action ring-offset-1'
-                        : 'border-line opacity-60 hover:opacity-100 hover:border-ink-muted'
-                    }`}
-                  >
-                    {isThumbPdf ? (
-                      <MediaPlaceholder
-                        kind="DOCUMENTO"
-                        label="PDF"
-                        className="h-full w-full"
-                      />
-                    ) : (
-                      <img
-                        src={file.thumbnailUrl || file.url}
-                        alt=""
-                        className="h-full w-full object-cover"
-                      />
-                    )}
-                  </button>
-                );
-              })}
+              {files.map((file, idx) => (
+                <CarouselThumbnail
+                  key={file.id || idx}
+                  file={file}
+                  index={idx}
+                  isSelected={idx === currentIndex}
+                  onClick={() => setCurrentIndex(idx)}
+                />
+              ))}
             </div>
           )}
         </>

@@ -34,3 +34,4 @@ export const groupFormSchema = z.object({
 });
 
 export type GroupFormValues = z.infer<typeof groupFormSchema>;
+export type GroupFormInput = z.input<typeof groupFormSchema>;

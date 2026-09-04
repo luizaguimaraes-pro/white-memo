@@ -22,6 +22,7 @@ import {
   CopyObjectCommand,
   DeleteObjectCommand,
   HeadObjectCommand,
+  type ListObjectsV2CommandOutput,
 } from '@aws-sdk/client-s3';
 import { s3Client, BUCKET_NAME } from '../src/lib/storage/s3-client';
 import { buildStorageKey } from '../src/lib/storage/path-builder';
@@ -402,7 +403,7 @@ async function purgeOrphanObjects(activeKeys: Set<string>) {
   let orphanCount = 0;
 
   do {
-    const res = await s3Client.send(
+    const res: ListObjectsV2CommandOutput = await s3Client.send(
       new ListObjectsV2Command({
         Bucket: BUCKET_NAME,
         ContinuationToken: continuationToken,

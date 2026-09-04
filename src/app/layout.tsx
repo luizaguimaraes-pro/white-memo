@@ -23,22 +23,24 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 
   if (!siteUrl) {
-    const headerList = await headers();
-    const host = headerList.get('x-forwarded-host') || headerList.get('host');
-    const proto = headerList.get('x-forwarded-proto') || 'https';
-    if (host) {
-      try {
+    try {
+      const headerList = await headers();
+      const host = headerList.get('x-forwarded-host') || headerList.get('host');
+      const proto = headerList.get('x-forwarded-proto') || 'https';
+      if (host) {
         siteUrl = new URL(`${proto}://${host}`);
-      } catch (_) {}
-    }
+      }
+    } catch (_) {}
+  }
+
+  if (!siteUrl) {
+    siteUrl = new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000');
   }
 
   const ogImage = brand.logo?.header?.src || brand.logo?.mark?.src || '/favicon.png';
   const ogImageUrl = ogImage.startsWith('http')
     ? ogImage
-    : siteUrl
-    ? `${siteUrl.origin}${ogImage.startsWith('/') ? '' : '/'}${ogImage}`
-    : ogImage;
+    : `${siteUrl.origin}${ogImage.startsWith('/') ? '' : '/'}${ogImage}`;
 
   const description =
     institution.description ||
@@ -62,6 +64,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const twitterHandle = contact?.social?.find((s) => s.href?.includes('twitter.com') || s.href?.includes('x.com'))?.label;
 
   return {
+    metadataBase: siteUrl,
     title: {
       default: `${institution.name} — ${institution.organization || 'Memória Institucional'}`,
       template: `%s | ${institution.shortName || institution.name}`,
@@ -72,12 +75,19 @@ export async function generateMetadata(): Promise<Metadata> {
     generator: 'WhiteMemo - Sistema de Gestão de Centros de Memória',
     category: 'Cultural Heritage & Historical Archives',
     classification: 'Institucional, Cultural e Histórico',
-    authors: siteUrl ? [{ name: institution.organization || institution.name, url: siteUrl.toString() }] : [{ name: institution.organization || institution.name }],
+    referrer: 'origin-when-cross-origin',
+    manifest: '/manifest.webmanifest',
+    authors: [{ name: institution.organization || institution.name, url: siteUrl.toString() }],
     creator: institution.name,
     publisher: institution.organization || institution.name,
-    metadataBase: siteUrl ?? null,
+    formatDetection: {
+      telephone: false,
+      date: false,
+      address: false,
+      email: false,
+    },
     alternates: {
-      canonical: siteUrl ? siteUrl.toString() : '/',
+      canonical: siteUrl.toString(),
     },
     robots: {
       index: true,
@@ -94,9 +104,9 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: {
       title: `${institution.name} — ${institution.organization || 'Acervo Histórico'}`,
       description,
-      url: siteUrl ? siteUrl.toString() : '/',
+      url: siteUrl.toString(),
       siteName: institution.name,
-      locale: institution.locale || 'pt_BR',
+      locale: institution.locale ? institution.locale.replace('-', '_') : 'pt_BR',
       type: 'website',
       images: [
         {
@@ -104,6 +114,7 @@ export async function generateMetadata(): Promise<Metadata> {
           width: 1200,
           height: 630,
           alt: institution.name,
+          type: 'image/png',
         },
       ],
     },
@@ -125,14 +136,23 @@ export async function generateMetadata(): Promise<Metadata> {
       ],
       shortcut: brand.favicon || brand.logo?.mark?.src || '/favicon.ico',
     },
+    appleWebApp: {
+      capable: true,
+      statusBarStyle: 'default',
+      title: institution.shortName || institution.name,
+    },
     other: {
       'DC.title': institution.name,
       'DC.creator': institution.organization || institution.name,
+      'DC.subject': keywords.join(', '),
       'DC.description': description,
       'DC.publisher': institution.organization || institution.name,
       'DC.type': 'Collection',
       'DC.format': 'text/html',
       'DC.language': institution.locale || 'pt-BR',
+      'DC.rights': institution.legalName || institution.organization || institution.name,
+      'DC.identifier': siteUrl.toString(),
+      'DC.date': new Date().getFullYear().toString(),
     },
   };
 }
@@ -140,17 +160,21 @@ export async function generateMetadata(): Promise<Metadata> {
 export async function generateViewport(): Promise<Viewport> {
   const config = await getTenantConfig();
   const theme = await getTenantTheme();
+  const appearance = config.appearance ?? 'light';
 
   return {
     width: 'device-width',
     initialScale: 1,
+    maximumScale: 5,
+    userScalable: true,
+    viewportFit: 'cover',
     themeColor:
-      (config.appearance ?? 'light') === 'system'
+      appearance === 'system'
         ? [
             { media: '(prefers-color-scheme: light)', color: theme.brandScale[600] },
             { media: '(prefers-color-scheme: dark)', color: theme.neutralScale[950] },
           ]
-        : config.appearance === 'dark'
+        : appearance === 'dark'
           ? theme.neutralScale[950]
           : theme.brandScale[600],
   };
@@ -172,6 +196,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       suppressHydrationWarning
     >
       <head>
+        {/* Resource Hints para otimização de renderização e fontes */}
+        <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+
+        {/* Variáveis de estilo de tema e layout do tenant */}
         <style id="tenant-theme" dangerouslySetInnerHTML={{ __html: theme.cssVars }} />
         <style
           dangerouslySetInnerHTML={{
@@ -179,14 +209,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           }}
         />
         {typography.stylesheet && (
-          <>
-            <link rel="preconnect" href="https://fonts.googleapis.com" />
-            <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-            <link rel="stylesheet" href={typography.stylesheet} />
-          </>
+          <link rel="stylesheet" href={typography.stylesheet} />
         )}
+
         {/* Metadados Estruturados Schema.org JSON-LD para indexadores e buscadores de IA */}
         <StructuredData config={config} />
+
         {/* Anti-FOUC: reflete preferências de acessibilidade antes do primeiro paint */}
         <script
           id="anti-fouc"

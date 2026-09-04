@@ -6,7 +6,7 @@ import { audit, can, CAN_EDIT, getCurrentUser } from '@/lib/auth';
 import { AuditAction, AuditEntity } from '@/lib/constants';
 import { clearSystemSetting, getSystemSetting, setSystemSetting } from '@/lib/system-settings';
 import { storeFiles, deleteStoredFile, downloadExternalImage } from '@/lib/uploads';
-import type { HomeSection } from '@/lib/brand/contract';
+import type { HomeSection, HighlightCard } from '@/lib/brand/contract';
 
 const KEY = 'home_sections';
 
@@ -102,8 +102,8 @@ async function ingestExternalImagesInSections(sections: HomeSection[]): Promise<
 
     // 4. Bloco Destaques Livres
     if (section.type === 'highlights' && Array.isArray(section.cards)) {
-      const updatedCards = await Promise.all(
-        section.cards.map(async (card) => {
+      const updatedCards: HighlightCard[] = await Promise.all(
+        section.cards.map(async (card): Promise<HighlightCard> => {
           const src = card?.image?.src?.trim();
           if (src && /^https?:\/\//i.test(src)) {
             const file = await downloadExternalImage(src);
@@ -114,13 +114,21 @@ async function ingestExternalImagesInSections(sections: HomeSection[]): Promise<
                   ...card,
                   image: {
                     ...card.image,
+                    alt: card.image?.alt ?? card.title ?? '',
                     src: stored[0].url,
                   },
                 };
               }
             }
           }
-          return card;
+          return {
+            ...card,
+            image: {
+              ...card.image,
+              src: card.image?.src ?? '',
+              alt: card.image?.alt ?? card.title ?? '',
+            },
+          };
         }),
       );
       result.push({ ...section, cards: updatedCards });

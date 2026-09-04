@@ -6,6 +6,7 @@ import { ACCEPT_ATTRIBUTE, MAX_FILE_BYTES } from '@/lib/uploads';
 import { ItemForm, type ItemFormData, type ExistingFile } from './item-form';
 import { getTenantVocabulary } from '@/lib/brand/tenant';
 import { itemsOfArchive } from '@/lib/brand/vocabulary';
+import { inferPeriodGranularity } from '@/lib/acervo';
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -45,6 +46,23 @@ export default async function ItemEditorPage({ params, searchParams }: Props) {
     select: { id: true, title: true, group: { select: { name: true } } },
   });
 
+  let periodType: 'ANO' | 'MES' | 'DIA' | null = null;
+  let dayStart: string | null = null;
+  let dayEnd: string | null = null;
+  let monthStart: string | null = null;
+  let monthEnd: string | null = null;
+
+  if (item?.datePrecision === 'PERIODO' && item.dateStart) {
+    periodType = inferPeriodGranularity(item.dateStart, item.dateEnd);
+    if (periodType === 'DIA') {
+      dayStart = item.dateStart.toISOString().slice(0, 10);
+      dayEnd = item.dateEnd ? item.dateEnd.toISOString().slice(0, 10) : null;
+    } else if (periodType === 'MES') {
+      monthStart = item.dateStart.toISOString().slice(0, 7);
+      monthEnd = item.dateEnd ? item.dateEnd.toISOString().slice(0, 7) : null;
+    }
+  }
+
   const formData: ItemFormData = item
     ? {
         id: item.id,
@@ -57,10 +75,15 @@ export default async function ItemEditorPage({ params, searchParams }: Props) {
         // Cada precisão tem seu próprio formato de campo no formulário.
         date: {
           precision: item.datePrecision,
+          periodType,
           day: item.dateStart ? item.dateStart.toISOString().slice(0, 10) : null,
           month: item.dateStart ? item.dateStart.toISOString().slice(0, 7) : null,
           year: item.dateStart ? String(item.dateStart.getUTCFullYear()) : null,
           yearEnd: item.dateEnd ? String(item.dateEnd.getUTCFullYear()) : null,
+          monthStart,
+          monthEnd,
+          dayStart,
+          dayEnd,
         },
         collectionIds: item.collections.map((link) => link.collectionId),
         people: item.peopleText ?? item.people.map((link) => link.person.name).join(', '),
@@ -70,7 +93,18 @@ export default async function ItemEditorPage({ params, searchParams }: Props) {
         rights: item.rights,
       }
     : {
-        date: { precision: null, day: null, month: null, year: null, yearEnd: null },
+        date: {
+          precision: null,
+          periodType: 'ANO',
+          day: null,
+          month: null,
+          year: null,
+          yearEnd: null,
+          monthStart: null,
+          monthEnd: null,
+          dayStart: null,
+          dayEnd: null,
+        },
         collectionIds: [],
       };
 

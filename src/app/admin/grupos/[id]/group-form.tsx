@@ -6,7 +6,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { saveGroup } from '@/app/admin/actions';
-import { groupFormSchema, type GroupFormValues } from '@/lib/schemas/group';
+import { groupFormSchema, type GroupFormValues, type GroupFormInput } from '@/lib/schemas/group';
 import { slugify } from '@/lib/utils/strings';
 import {
   Field,
@@ -74,7 +74,7 @@ function GroupFormFields({
     watch,
     getValues,
     formState: { errors, isSubmitting },
-  } = useForm<GroupFormValues>({
+  } = useForm<GroupFormInput, unknown, GroupFormValues>({
     resolver: zodResolver(groupFormSchema),
     mode: 'onTouched',
     defaultValues: {

@@ -1,4 +1,3 @@
-/* eslint-disable @next/next/no-img-element */
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
@@ -32,7 +31,6 @@ interface PDFToImagesProps {
 
 export function PDFToImages({
   url,
-  scale = 1.8,
   onPagesReady,
   onTotalPages,
   onError,
@@ -44,16 +42,16 @@ export function PDFToImages({
   const abortRef = useRef(false);
 
   const onPagesReadyRef = useRef(onPagesReady);
-  onPagesReadyRef.current = onPagesReady;
-
   const onTotalPagesRef = useRef(onTotalPages);
-  onTotalPagesRef.current = onTotalPages;
-
   const onErrorRef = useRef(onError);
-  onErrorRef.current = onError;
+
+  useEffect(() => {
+    onPagesReadyRef.current = onPagesReady;
+    onTotalPagesRef.current = onTotalPages;
+    onErrorRef.current = onError;
+  }, [onPagesReady, onTotalPages, onError]);
 
   const renderPDF = useCallback(async () => {
-    abortRef.current = false;
     setStatus('loading');
     setProgress(0);
 
@@ -121,7 +119,7 @@ export function PDFToImages({
         canvas.width = viewport.width;
         canvas.height = viewport.height;
 
-        await page.render({ canvasContext: ctx, viewport, canvas }).promise;
+        await page.render({ canvasContext: ctx, viewport }).promise;
 
         const dataUrl = canvas.toDataURL('image/jpeg', 0.90);
 
@@ -160,8 +158,8 @@ export function PDFToImages({
         onPagesReadyRef.current?.(pages, true);
         setStatus('done');
       }
-    } catch (err: any) {
-      const msg = err?.message || 'Erro ao processar o documento PDF.';
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Erro ao processar o documento PDF.';
       console.error('[BookReader/PDFToImages]', err);
 
       if (pages.length > 0) {
@@ -172,10 +170,15 @@ export function PDFToImages({
       setStatus('error');
       onErrorRef.current?.(msg);
     }
-  }, [url, scale]);
+  }, [url]);
 
   useEffect(() => {
-    renderPDF();
+    abortRef.current = false;
+    void Promise.resolve().then(() => {
+      if (!abortRef.current) {
+        renderPDF();
+      }
+    });
     return () => {
       abortRef.current = true;
     };

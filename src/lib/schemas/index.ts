@@ -4,3 +4,6 @@ export * from './group';
 export * from './person';
 export * from './collection';
 export * from './user';
+export * from './media';
+export * from './contribution';
+export * from './tenant';

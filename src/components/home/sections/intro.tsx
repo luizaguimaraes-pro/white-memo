@@ -61,7 +61,7 @@ export const Intro: SectionComponent<'intro'> = ({ section }) => {
         className={`w-full h-full ${aspectClasses} ${
           fit === 'contain' ? 'object-contain' : 'object-cover'
         }`}
-        style={parseMediaFraming(section.image?.src)}
+        style={parseMediaFraming(section.image?.src).style}
         loading="lazy"
       />
     </div>

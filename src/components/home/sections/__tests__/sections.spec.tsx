@@ -463,12 +463,12 @@ describe('Highlights — destaques com destino livre', () => {
       title: 'Parceiro A',
       description: 'Descrição do parceiro',
       href: 'https://exemplo.org/a',
-      image: { src: '/logos/a.png' },
+      image: { src: '/logos/a.png', alt: 'Parceiro A' },
     },
     {
       title: 'Parceiro B',
       href: '/c/colecao-b',
-      image: { src: '/logos/b.png' },
+      image: { src: '/logos/b.png', alt: 'Parceiro B' },
     },
   ];
 
@@ -525,6 +525,7 @@ describe('CollectionDeck — grade e carrossel de coleções', () => {
       description: 'Acervo de fotos históricas',
       coverUrl: '/covers/foto.png',
       itemCount: 42,
+      eyebrow: null,
     },
   ];
 
