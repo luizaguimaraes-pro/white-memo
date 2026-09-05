@@ -49,6 +49,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { isImageMedia } from "@/lib/acervo";
 
 export const CONTRIBUTION_STATUS_CONFIG = {
   [ContributionStatus.PENDENTE]: {
@@ -485,7 +486,8 @@ export function ContributionsClient({
               const isRegistered = Boolean(c.userId || c.user?.id);
               const date = new Date(c.createdAt);
               const MediaIcon = getMediaIcon(c.item?.type);
-              const thumbnail = c.item?.files?.[0]?.thumbnailUrl || c.item?.files?.[0]?.url;
+              const firstFile = c.item?.files?.[0];
+              const thumbnail = firstFile?.thumbnailUrl || (firstFile && isImageMedia(undefined, firstFile.url) ? firstFile.url : null);
               const cfg = CONTRIBUTION_STATUS_CONFIG[c.status];
               const StatusIcon = cfg?.icon || Clock;
 
@@ -663,7 +665,8 @@ export function ContributionsClient({
                   const isRegistered = Boolean(c.userId || c.user?.id);
                   const date = new Date(c.createdAt);
                   const MediaIcon = getMediaIcon(c.item?.type);
-                  const thumbnail = c.item?.files?.[0]?.thumbnailUrl || c.item?.files?.[0]?.url;
+                  const firstFile = c.item?.files?.[0];
+                  const thumbnail = firstFile?.thumbnailUrl || (firstFile && isImageMedia(undefined, firstFile.url) ? firstFile.url : null);
 
                   return (
                     <tr key={c.id} className="group transition-colors hover:bg-page/50">

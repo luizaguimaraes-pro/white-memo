@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { formatBytes } from '@/components/admin/ui';
-import { isImageMedia } from '@/lib/acervo';
+import { MediaType } from '@/generated/prisma';
+import { isImageMedia, resolveMediaType, getMediaThumbBadge, MEDIA_LABEL } from '@/lib/acervo';
 import { UploadEngine, type UploadProgress } from '@/lib/uploads/upload-engine';
 import { MAX_VIDEO_BYTES, MULTIPART_THRESHOLD } from '@/lib/schemas/media';
 import {
@@ -799,8 +800,9 @@ function Preview({
   const [isOpen, setIsOpen] = useState(false);
   useBodyScrollLock(isOpen);
   const [dataUrl, setDataUrl] = useState<string | null>(null);
-  const isDirectImage = file.type.startsWith('image/') || /\.(jpe?g|png|webp|avif|gif|svg)$/i.test(file.name);
-  const isVideo = file.type.startsWith('video/') || /\.(mp4|webm|mov|avi|mkv|m4v)$/i.test(file.name);
+  const mediaType = resolveMediaType(file.type, file.name);
+  const isDirectImage = mediaType === MediaType.IMAGEM;
+  const isVideo = mediaType === MediaType.VIDEO;
   const isPdf = file.type.includes('pdf') || file.name.toLowerCase().endsWith('.pdf');
 
   // Extrair thumbnail de imagens via FileReader
@@ -966,27 +968,22 @@ function Preview({
               className="size-full"
             />
           ) : (
-            <MediaPlaceholder kind={isVideo ? 'VIDEO' : 'DOCUMENTO'} />
+            <MediaPlaceholder kind={mediaType} />
           )}
 
           {/* Badge de tipo sobre a thumbnail */}
-          {isVideo && (
+          {!isDirectImage && (
             <span className="absolute -bottom-1 -right-1 rounded bg-black/80 px-1 py-0.2 text-[8px] font-bold uppercase text-white shadow-xs">
-              VID
-            </span>
-          )}
-          {!isDirectImage && !isVideo && (
-            <span className="absolute -bottom-1 -right-1 rounded bg-black/80 px-1 py-0.2 text-[8px] font-bold uppercase text-white shadow-xs">
-              {isPdf ? 'PDF' : 'DOC'}
+              {getMediaThumbBadge(file.type, file.name)}
             </span>
           )}
         </button>
       ) : (
         <div className="relative size-12 shrink-0 rounded-md overflow-hidden border border-line bg-sunken flex items-center justify-center">
-          <MediaPlaceholder kind={isVideo ? 'VIDEO' : 'DOCUMENTO'} />
-          {!isDirectImage && !isVideo && (
+          <MediaPlaceholder kind={mediaType} />
+          {!isDirectImage && (
             <span className="absolute -bottom-1 -right-1 rounded bg-black/80 px-1 py-0.2 text-[8px] font-bold uppercase text-white shadow-xs">
-              {isPdf ? 'PDF' : 'DOC'}
+              {getMediaThumbBadge(file.type, file.name)}
             </span>
           )}
         </div>
@@ -1022,7 +1019,7 @@ function Preview({
                   }}
                 >
                   {isVideo ? <Film size={12} style={{ color: 'var(--t-action-primary-bg)' }} /> : isPdf ? <FileText size={12} style={{ color: 'var(--t-action-primary-bg)' }} /> : null}
-                  {isVideo ? 'Vídeo' : isPdf ? 'Documento PDF' : 'Imagem'}
+                  {isPdf ? 'Documento PDF' : MEDIA_LABEL[mediaType]}
                 </span>
                 <span className="truncate text-sm font-semibold text-white/95" title={file.name}>
                   {file.name}
@@ -1073,7 +1070,7 @@ function Preview({
               ) : (
                 <div className="p-12 text-center text-white/60">
                   <div className="size-48 mx-auto rounded-xl overflow-hidden border border-white/10 shadow-2xl">
-                    <MediaPlaceholder kind="DOCUMENTO" />
+                    <MediaPlaceholder kind={mediaType} />
                   </div>
                   <p className="mt-4 text-xs font-semibold text-white/90">{file.name}</p>
                 </div>

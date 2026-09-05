@@ -86,7 +86,7 @@ describe('tenantFormSchema & Security Validation', () => {
 
     // Permite string vazia e URLs http/https válidas
     expect(safeUrlSchema.safeParse('').success).toBe(true);
-    expect(safeUrlSchema.safeParse('https://abipem.org.br').success).toBe(true);
+    expect(safeUrlSchema.safeParse('https://instituicao.org.br').success).toBe(true);
     expect(safeUrlSchema.safeParse('http://localhost:3000').success).toBe(true);
   });
 

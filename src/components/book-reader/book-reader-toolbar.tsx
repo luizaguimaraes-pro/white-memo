@@ -8,6 +8,7 @@ import {
   Maximize2,
   Minimize2,
   BookOpen,
+  FileText,
   ZoomIn,
   ZoomOut,
   LayoutGrid,
@@ -23,6 +24,8 @@ export interface BookReaderToolbarProps {
   zoom: number;
   minZoom?: number;
   maxZoom?: number;
+  layoutMode?: 'single' | 'double';
+  onToggleLayoutMode?: () => void;
   onPrev: () => void;
   onNext: () => void;
   onSeek: (page: number) => void;
@@ -32,8 +35,10 @@ export interface BookReaderToolbarProps {
   onToggleShare?: () => void;
   onZoomIn: () => void;
   onZoomOut: () => void;
+  onResetZoom?: () => void;
   downloadUrl?: string | null;
   title?: string;
+  pageLabel?: string;
 }
 
 export function BookReaderToolbar({
@@ -44,7 +49,9 @@ export function BookReaderToolbar({
   isGridOpen,
   zoom,
   minZoom = 0.5,
-  maxZoom = 1.6,
+  maxZoom = 2.0,
+  layoutMode = 'single',
+  onToggleLayoutMode,
   onPrev,
   onNext,
   onSeek,
@@ -54,23 +61,33 @@ export function BookReaderToolbar({
   onToggleShare,
   onZoomIn,
   onZoomOut,
+  onResetZoom,
   downloadUrl,
   title,
-}: BookReaderToolbarProps) {
+  pageLabel,
+}: BookReaderToolbarProps): React.JSX.Element {
   const displayPage = currentPage + 1;
   const knownTotal = totalPages > 0 ? totalPages : loadedPages;
   const progressPercent =
     knownTotal > 1 ? (currentPage / (knownTotal - 1)) * 100 : 0;
 
   return (
-    <div className="flex w-full items-center gap-1.5 overflow-hidden border-t border-line bg-gradient-to-r from-action/90 via-action to-action/90 px-2 py-1.5 text-on-action shadow-lg sm:gap-3 sm:px-4 sm:py-2">
+    <div className="book-reader-toolbar flex w-full items-center gap-1.5 overflow-hidden border-t border-white/10 px-2 py-1.5 text-white shadow-lg sm:gap-3 sm:px-4 sm:py-2">
       {/* Book title — hidden on mobile */}
       <div className="hidden min-w-0 flex-1 items-center gap-2 lg:flex">
-        <BookOpen
-          size={18}
-          className="shrink-0 text-white/60"
-          strokeWidth={1.5}
-        />
+        {layoutMode === 'single' ? (
+          <FileText
+            size={18}
+            className="shrink-0 text-white/70"
+            strokeWidth={1.5}
+          />
+        ) : (
+          <BookOpen
+            size={18}
+            className="shrink-0 text-white/70"
+            strokeWidth={1.5}
+          />
+        )}
         {title && (
           <span className="max-w-[200px] truncate text-xs font-medium text-white/90">
             {title}
@@ -91,20 +108,26 @@ export function BookReaderToolbar({
           <ChevronLeft size={20} strokeWidth={2.5} />
         </button>
 
-        {/* Counter */}
+        {/* Counter (Issuu-style e.g. 4-5 / 302) */}
         <div
-          className="flex min-w-[68px] items-center justify-center gap-1 rounded-full bg-black/25 px-3 py-1.5 text-xs font-bold tracking-widest text-white tabular-nums sm:min-w-[80px] sm:px-4"
-          aria-label={`Página ${displayPage} de ${totalPages > 0 ? totalPages : 'carregando'}`}
+          className="flex min-w-[76px] items-center justify-center gap-1 rounded-full bg-black/25 px-3 py-1.5 text-xs font-bold tracking-wider text-white tabular-nums sm:min-w-[90px] sm:px-4"
+          aria-label={pageLabel || `Página ${displayPage} de ${totalPages > 0 ? totalPages : 'carregando'}`}
         >
-          <span>{displayPage}</span>
-          <span className="text-white/40">/</span>
-          <span>
-            {totalPages > 0 ? (
-              totalPages
-            ) : (
-              <span className="animate-pulse opacity-60">…</span>
-            )}
-          </span>
+          {pageLabel ? (
+            <span>{pageLabel}</span>
+          ) : (
+            <>
+              <span>{displayPage}</span>
+              <span className="text-white/40">/</span>
+              <span>
+                {totalPages > 0 ? (
+                  totalPages
+                ) : (
+                  <span className="animate-pulse opacity-60">…</span>
+                )}
+              </span>
+            </>
+          )}
         </div>
 
         <button
@@ -138,6 +161,37 @@ export function BookReaderToolbar({
 
       {/* Action buttons */}
       <div className="flex items-center gap-1 sm:gap-1.5">
+        {/* Layout Mode Toggle (Página Única vs Página Dupla) */}
+        {onToggleLayoutMode && (
+          <button
+            type="button"
+            onClick={onToggleLayoutMode}
+            className="flex h-8 items-center gap-1.5 rounded-full bg-white/10 px-2.5 text-white ring-1 ring-white/20 transition-all hover:bg-white hover:text-action sm:h-9 sm:px-3"
+            title={
+              layoutMode === 'single'
+                ? 'Mudar para Página Dupla (Modo Livro)'
+                : 'Mudar para Página Única (Ajustar ao Documento)'
+            }
+            aria-label={
+              layoutMode === 'single'
+                ? 'Alternar para visualização de página dupla'
+                : 'Alternar para visualização de página única'
+            }
+          >
+            {layoutMode === 'single' ? (
+              <>
+                <BookOpen size={16} strokeWidth={2} />
+                <span className="hidden text-xs font-semibold md:inline">2 Págs</span>
+              </>
+            ) : (
+              <>
+                <FileText size={16} strokeWidth={2} />
+                <span className="hidden text-xs font-semibold md:inline">1 Pág</span>
+              </>
+            )}
+          </button>
+        )}
+
         {/* Zoom out */}
         <button
           type="button"
@@ -150,13 +204,16 @@ export function BookReaderToolbar({
           <ZoomOut size={18} strokeWidth={2} />
         </button>
 
-        {/* Zoom level */}
-        <span
-          className="hidden min-w-[44px] text-center text-xs font-bold text-white sm:inline"
-          aria-label={`Zoom atual: ${Math.round(zoom * 100)}%`}
+        {/* Zoom level / Reset */}
+        <button
+          type="button"
+          onClick={onResetZoom}
+          title="Clique para redefinir zoom para 100%"
+          className="hidden min-w-[44px] rounded-full px-1.5 py-0.5 text-center text-xs font-bold text-white transition hover:bg-white/20 sm:inline"
+          aria-label={`Zoom atual: ${Math.round(zoom * 100)}%. Clique para resetar.`}
         >
           {Math.round(zoom * 100)}%
-        </span>
+        </button>
 
         {/* Zoom in */}
         <button
@@ -170,27 +227,29 @@ export function BookReaderToolbar({
           <ZoomIn size={18} strokeWidth={2} />
         </button>
 
-        {/* Separator */}
-        <div className="mx-0.5 hidden h-6 w-px bg-white/20 sm:mx-1.5 sm:block sm:h-7" />
-
-        {/* Grid view */}
-        <button
-          type="button"
-          onClick={onToggleGrid}
-          className={`flex h-8 w-8 items-center justify-center rounded-full ring-1 ring-white/20 transition-all sm:h-9 sm:w-9 ${
-            isGridOpen
-              ? 'bg-white text-action'
-              : 'bg-white/10 text-white hover:bg-white hover:text-action'
-          }`}
-          title={isGridOpen ? 'Fechar grade' : 'Ver todas as páginas'}
-          aria-label={
-            isGridOpen
-              ? 'Sair da visão de grade de páginas'
-              : 'Abrir visão de grade para selecionar uma página'
-          }
-        >
-          <LayoutGrid size={18} strokeWidth={2} />
-        </button>
+        {/* Separator & Grid view */}
+        {knownTotal > 1 && (
+          <>
+            <div className="mx-0.5 hidden h-6 w-px bg-white/20 sm:mx-1 sm:block sm:h-7" />
+            <button
+              type="button"
+              onClick={onToggleGrid}
+              className={`flex h-8 w-8 items-center justify-center rounded-full ring-1 ring-white/20 transition-all sm:h-9 sm:w-9 ${
+                isGridOpen
+                  ? 'bg-white text-action'
+                  : 'bg-white/10 text-white hover:bg-white hover:text-action'
+              }`}
+              title={isGridOpen ? 'Fechar grade' : 'Ver todas as páginas'}
+              aria-label={
+                isGridOpen
+                  ? 'Sair da visão de grade de páginas'
+                  : 'Abrir visão de grade para selecionar uma página'
+              }
+            >
+              <LayoutGrid size={18} strokeWidth={2} />
+            </button>
+          </>
+        )}
 
         {/* Share Button */}
         {onToggleShare && (

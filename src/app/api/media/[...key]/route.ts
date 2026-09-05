@@ -1,13 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { GetObjectCommand } from '@aws-sdk/client-s3';
+import { GetObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
+import { Readable } from 'node:stream';
 import { s3Client, BUCKET_NAME } from '@/lib/storage/s3-client';
 import { logger } from '@/lib/logger';
 
 /**
  * Mapa de extensão → Content-Type para fallback quando o S3 não retorna ContentType.
- *
  * Organizado por categoria para legibilidade. Extensões sempre minúsculas e sem ponto.
- * Adicionar novos tipos aqui é O(1) e não exige cadeia de if/else.
  */
 const CONTENT_TYPE_BY_EXT: Record<string, string> = {
   // Documentos
@@ -59,6 +58,115 @@ function getContentType(fileKey: string, s3Type?: string): string | null {
   return ext ? (CONTENT_TYPE_BY_EXT[ext] ?? null) : null;
 }
 
+/**
+ * Converte um Stream do S3/Node para um ReadableStream do Web API protegido contra
+ * cancelamentos antecipados do cliente (Range requests em vídeo, seeks e abort de conexão).
+ *
+ * Previne o erro `TypeError: Invalid state: Controller is already closed (ERR_INVALID_STATE)`.
+ */
+function createSafeWebStream(
+  body: unknown,
+  signal?: AbortSignal
+): ReadableStream<Uint8Array> {
+  // Se for um Stream Readable do Node.js (comportamento padrão do AWS SDK no Node)
+  if (body && typeof (body as Readable).on === 'function') {
+    const nodeStream = body as Readable;
+    let isClosed = false;
+
+    const cleanup = (reason?: unknown) => {
+      if (isClosed) return;
+      isClosed = true;
+      try {
+        nodeStream.destroy(reason instanceof Error ? reason : undefined);
+      } catch {
+        // Ignora erro ao destruir o socket
+      }
+    };
+
+    if (signal) {
+      if (signal.aborted) {
+        cleanup();
+      } else {
+        signal.addEventListener('abort', () => cleanup(), { once: true });
+      }
+    }
+
+    return new ReadableStream<Uint8Array>({
+      start(controller) {
+        nodeStream.on('data', (chunk: unknown) => {
+          if (isClosed) return;
+          try {
+            const data =
+              chunk instanceof Uint8Array
+                ? chunk
+                : typeof chunk === 'string'
+                ? Buffer.from(chunk)
+                : new Uint8Array(chunk as ArrayBuffer);
+            controller.enqueue(data);
+            if (controller.desiredSize !== null && controller.desiredSize <= 0) {
+              nodeStream.pause();
+            }
+          } catch {
+            cleanup();
+          }
+        });
+
+        nodeStream.on('end', () => {
+          if (isClosed) return;
+          isClosed = true;
+          try {
+            controller.close();
+          } catch {
+            // Controller já fechado
+          }
+        });
+
+        nodeStream.on('error', (err: Error) => {
+          if (isClosed) return;
+          isClosed = true;
+          try {
+            controller.error(err);
+          } catch {
+            // Controller já fechado
+          }
+        });
+
+        nodeStream.on('close', () => {
+          if (isClosed) return;
+          isClosed = true;
+          try {
+            controller.close();
+          } catch {
+            // Controller já fechado
+          }
+        });
+      },
+      pull() {
+        if (!isClosed && typeof nodeStream.isPaused === 'function' && nodeStream.isPaused()) {
+          nodeStream.resume();
+        }
+      },
+      cancel(reason) {
+        cleanup(reason);
+      },
+    });
+  }
+
+  // Fallback para objetos com transformToWebStream (mocks de teste ou runtimes Edge)
+  if (
+    body &&
+    typeof (body as { transformToWebStream?: () => ReadableStream }).transformToWebStream ===
+      'function'
+  ) {
+    const rawStream = (
+      body as { transformToWebStream: () => ReadableStream }
+    ).transformToWebStream();
+    return rawStream as ReadableStream<Uint8Array>;
+  }
+
+  throw new Error('Formato de stream não suportado pelo storage.');
+}
+
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ key: string[] }> }
@@ -67,7 +175,7 @@ export async function GET(
     const { key } = await params;
     const fileKey = key.join('/');
 
-    // 1. Criar o comando GET para o MinIO (S3)
+    // 1. Criar o comando GET para o MinIO (S3) com repasse de Range
     const rangeHeader = request.headers.get('range');
     const command = new GetObjectCommand({
       Bucket: BUCKET_NAME,
@@ -75,13 +183,15 @@ export async function GET(
       ...(rangeHeader ? { Range: rangeHeader } : {}),
     });
 
-    const s3Response = await s3Client.send(command);
+    const s3Response = await s3Client.send(command, {
+      abortSignal: request.signal,
+    });
 
     if (!s3Response.Body) {
       return new NextResponse('Arquivo não encontrado no storage.', { status: 404 });
     }
 
-    // 2. Montar headers HTTP com suporte a Cache, Streaming e Inline View
+    // 2. Montar headers HTTP com suporte a Cache, Streaming e Range Requests
     const headers = new Headers();
     const contentType = getContentType(fileKey, s3Response.ContentType);
     if (contentType) {
@@ -100,20 +210,107 @@ export async function GET(
       headers.set('Accept-Ranges', 'bytes');
     }
 
+    if (s3Response.ETag) {
+      headers.set('ETag', s3Response.ETag);
+    }
+    if (s3Response.LastModified) {
+      headers.set('Last-Modified', s3Response.LastModified.toUTCString());
+    }
+
+    // Validação de If-None-Match para evitar retransmissões desnecessárias
+    const ifNoneMatch = request.headers.get('if-none-match');
+    if (ifNoneMatch && s3Response.ETag && ifNoneMatch === s3Response.ETag) {
+      return new NextResponse(null, { status: 304, headers });
+    }
+
     // Cache imutável de alta performance para arquivos servidos
     headers.set('Cache-Control', 'public, max-age=31536000, immutable');
 
-    // 3. Converter o stream do AWS SDK para ReadableStream do Web API
-    const stream = s3Response.Body.transformToWebStream();
+    // 3. Converter com segurança sem vazamento de exceções
+    const stream = createSafeWebStream(s3Response.Body, request.signal);
     const status = rangeHeader && s3Response.ContentRange ? 206 : 200;
 
     return new NextResponse(stream, {
       status,
       headers,
     });
-  } catch (error) {
+  } catch (error: unknown) {
+    if (
+      request.signal.aborted ||
+      (error instanceof Error && error.name === 'AbortError')
+    ) {
+      return new NextResponse(null, { status: 499 });
+    }
+
+    const err = error as { name?: string; $metadata?: { httpStatusCode?: number } };
+    if (err.name === 'NoSuchKey' || err.name === 'NotFound' || err.$metadata?.httpStatusCode === 404) {
+      return new NextResponse('Arquivo não encontrado no storage.', { status: 404 });
+    }
+
+    if (err.name === 'InvalidRange' || err.$metadata?.httpStatusCode === 416) {
+      const headers = new Headers();
+      headers.set('Content-Range', 'bytes */*');
+      return new NextResponse('Faixa solicitada não satisfatória.', { status: 416, headers });
+    }
+
     logger.error({ error }, 'Falha ao transmitir mídia do MinIO');
     return new NextResponse('Erro interno ao carregar a mídia.', { status: 500 });
   }
 }
 
+export async function HEAD(
+  request: NextRequest,
+  { params }: { params: Promise<{ key: string[] }> }
+): Promise<NextResponse> {
+  try {
+    const { key } = await params;
+    const fileKey = key.join('/');
+
+    const command = new HeadObjectCommand({
+      Bucket: BUCKET_NAME,
+      Key: fileKey,
+    });
+
+    const s3Response = await s3Client.send(command, {
+      abortSignal: request.signal,
+    });
+
+    const headers = new Headers();
+    const contentType = getContentType(fileKey, s3Response.ContentType);
+    if (contentType) {
+      headers.set('Content-Type', contentType);
+    }
+    if (s3Response.ContentLength !== undefined) {
+      headers.set('Content-Length', s3Response.ContentLength.toString());
+    }
+    if (s3Response.AcceptRanges) {
+      headers.set('Accept-Ranges', s3Response.AcceptRanges);
+    } else {
+      headers.set('Accept-Ranges', 'bytes');
+    }
+    if (s3Response.ETag) {
+      headers.set('ETag', s3Response.ETag);
+    }
+    if (s3Response.LastModified) {
+      headers.set('Last-Modified', s3Response.LastModified.toUTCString());
+    }
+
+    headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+
+    return new NextResponse(null, { status: 200, headers });
+  } catch (error: unknown) {
+    if (
+      request.signal.aborted ||
+      (error instanceof Error && error.name === 'AbortError')
+    ) {
+      return new NextResponse(null, { status: 499 });
+    }
+
+    const err = error as { name?: string; $metadata?: { httpStatusCode?: number } };
+    if (err.name === 'NoSuchKey' || err.name === 'NotFound' || err.$metadata?.httpStatusCode === 404) {
+      return new NextResponse(null, { status: 404 });
+    }
+
+    return new NextResponse(null, { status: 500 });
+  }
+}

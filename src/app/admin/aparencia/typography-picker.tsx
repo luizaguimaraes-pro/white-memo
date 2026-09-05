@@ -219,7 +219,7 @@ export function TypographyPicker({
               fontSize: `${currentBaseSize}px`,
             }}
           >
-            O acervo reúne fotografias, publicações oficiais, depoimentos audiovisuais e registros catalogados para consulta pública, pesquisa acadêmica e valorização da trajetória de previdência e seguridade.
+            O acervo reúne fotografias, publicações oficiais, depoimentos audiovisuais e registros catalogados para consulta pública, pesquisa acadêmica e valorização da trajetória e patrimônio histórico.
           </p>
 
           <div className="flex items-center gap-3 pt-1 text-xs text-ink-muted">

@@ -72,7 +72,7 @@ function formatTime(seconds: number): string {
 export function VideoPlayer({
   src,
   poster,
-  mimeType,
+  mimeType: _mimeType,
   title,
   autoPlay = false,
   loop = false,
@@ -89,6 +89,7 @@ export function VideoPlayer({
   const clickTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hudTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastClickTimeRef = useRef<number>(0);
+  const lastSeekTimeRef = useRef<number>(0);
 
   // Estados de Reprodução
   const [isPlaying, setIsPlaying] = useState(false);
@@ -116,6 +117,31 @@ export function VideoPlayer({
   // HUD & Feedback Central
   const [hudMessage, setHudMessage] = useState<string | null>(null);
   const [centerFeedback, setCenterFeedback] = useState<'play' | 'pause' | 'backward' | 'forward' | null>(null);
+
+  // Reseta estado e recarrega vídeo caso o `src` mude (ex: troca de item ou galeria)
+  useEffect(() => {
+    setIsPlaying(false);
+    setCurrentTime(0);
+    setDuration(0);
+    setBufferedPercent(0);
+    setError(null);
+    setIsBuffering(false);
+    setHasStarted(false);
+
+    const video = videoRef.current;
+    if (video) {
+      try {
+        video.load();
+      } catch {
+        // Ignora em ambientes de teste sem implementação de load()
+      }
+      if (autoPlay) {
+        video.play()?.catch?.(() => {
+          // Autoplay sem interação pode ser restrito pelo browser
+        });
+      }
+    }
+  }, [src, autoPlay]);
 
   // Detecta suporte a Picture-in-Picture
   useEffect(() => {
@@ -182,12 +208,22 @@ export function VideoPlayer({
     if (!video) return;
 
     if (video.paused || video.ended) {
-      video.play().catch(() => {
-        // Reprodução bloqueada pelo navegador
-      });
+      const playPromise = video.play();
+      if (playPromise !== undefined) {
+        playPromise
+          ?.then?.(() => {
+            setIsPlaying(true);
+            setHasStarted(true);
+            setError(null);
+          })
+          ?.catch?.(() => {
+            // Reprodução automática bloqueada pelo navegador sem interação
+          });
+      }
       triggerCenterFeedback('play');
     } else {
       video.pause();
+      setIsPlaying(false);
       triggerCenterFeedback('pause');
     }
   }, [triggerCenterFeedback]);
@@ -207,6 +243,19 @@ export function VideoPlayer({
       showHud(`${delta}s`);
     }
   }, [showHud, triggerCenterFeedback]);
+
+  // Salto para porcentagem do vídeo (0% a 90%)
+  const seekToPercent = useCallback((percent: number) => {
+    const video = videoRef.current;
+    if (!video) return;
+    const dur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : duration;
+    if (dur > 0) {
+      const targetTime = (percent / 100) * dur;
+      video.currentTime = targetTime;
+      setCurrentTime(targetTime);
+    }
+    showHud(`${percent}%`);
+  }, [duration, showHud]);
 
   // Volume e Mute
   const handleVolumeChange = useCallback((newVolume: number) => {
@@ -274,7 +323,7 @@ export function VideoPlayer({
         }
       }
     } catch {
-      // Ignora restrições do navegador
+      // Ignora restrições de permissão do navegador
     }
   }, []);
 
@@ -290,7 +339,7 @@ export function VideoPlayer({
         await video.requestPictureInPicture();
       }
     } catch {
-      // Ignora falha de PiP
+      // Ignora restrições do navegador
     }
   }, [supportsPiP]);
 
@@ -315,7 +364,7 @@ export function VideoPlayer({
     setHoverTime(null);
   };
 
-  // Iniciar Scrubbing
+  // Iniciar Scrubbing com throttling para não sobrecarregar requisições Range
   const handleProgressPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     const track = progressTrackRef.current;
     const video = videoRef.current;
@@ -332,19 +381,34 @@ export function VideoPlayer({
     const handlePointerMove = (moveEvent: globalThis.PointerEvent) => {
       const moveRatio = calculateScrubPosition(moveEvent.clientX);
       const moveTargetTime = moveRatio * (video.duration || 0);
-      video.currentTime = moveTargetTime;
       setCurrentTime(moveTargetTime);
       setHoverPositionPercent(moveRatio * 100);
       setHoverTime(moveTargetTime);
+
+      // Throttling de 80ms para evitar tempestade de requisições de range no backend
+      const now = Date.now();
+      if (now - lastSeekTimeRef.current > 80) {
+        lastSeekTimeRef.current = now;
+        if ('fastSeek' in video && typeof (video as { fastSeek?: (t: number) => void }).fastSeek === 'function') {
+          (video as { fastSeek: (t: number) => void }).fastSeek(moveTargetTime);
+        } else {
+          video.currentTime = moveTargetTime;
+        }
+      }
     };
 
     const handlePointerUp = (upEvent: globalThis.PointerEvent) => {
       try {
         track.releasePointerCapture(upEvent.pointerId);
       } catch {
-        // Ignora
+        // Ignora caso o ponteiro já tenha sido liberado
       }
       setIsScrubbing(false);
+      const finalRatio = calculateScrubPosition(upEvent.clientX);
+      const finalTargetTime = finalRatio * (video.duration || 0);
+      video.currentTime = finalTargetTime;
+      setCurrentTime(finalTargetTime);
+
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerUp);
     };
@@ -360,7 +424,6 @@ export function VideoPlayer({
     lastClickTimeRef.current = now;
 
     if (diff < 280) {
-      // Duplo clique detectado!
       if (clickTimeoutRef.current) clearTimeout(clickTimeoutRef.current);
 
       const rect = e.currentTarget.getBoundingClientRect();
@@ -374,7 +437,6 @@ export function VideoPlayer({
         toggleFullscreen();
       }
     } else {
-      // Clique simples pendente
       clickTimeoutRef.current = setTimeout(() => {
         togglePlay();
       }, 280);
@@ -384,6 +446,13 @@ export function VideoPlayer({
   // Atalhos de Teclado
   const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+      return;
+    }
+
+    // Teclas numéricas 0-9: saltar para porcentagem do vídeo
+    if (/^[0-9]$/.test(e.key)) {
+      e.preventDefault();
+      seekToPercent(parseInt(e.key, 10) * 10);
       return;
     }
 
@@ -491,6 +560,13 @@ export function VideoPlayer({
         muted={muted}
         playsInline
         preload="metadata"
+        onLoadedMetadata={(e) => {
+          const v = e.currentTarget;
+          if (v.duration && Number.isFinite(v.duration)) {
+            setDuration(v.duration);
+          }
+          updateBuffer();
+        }}
         onPlay={() => {
           setIsPlaying(true);
           setHasStarted(true);
@@ -508,7 +584,7 @@ export function VideoPlayer({
           updateBuffer();
         }}
         onDurationChange={() => {
-          if (videoRef.current) {
+          if (videoRef.current && Number.isFinite(videoRef.current.duration)) {
             setDuration(videoRef.current.duration);
           }
         }}
@@ -522,13 +598,16 @@ export function VideoPlayer({
           onEnded?.();
         }}
         onError={() => {
+          const v = videoRef.current;
+          // Ignora aborto normal de requisições de seek/troca de rota
+          if (v?.error?.code === 1) {
+            return;
+          }
           setIsBuffering(false);
           setError('Não foi possível carregar ou reproduzir este vídeo.');
         }}
         className="h-full w-full object-contain pointer-events-none"
-      >
-        {mimeType && <source src={src} type={mimeType} />}
-      </video>
+      />
 
       {/* Camada de Toque / Clique no Vídeo */}
       <div
@@ -620,7 +699,7 @@ export function VideoPlayer({
         </div>
       )}
 
-      {/* Estado de Erro */}
+      {/* Estado de Erro com Ação de Recarregamento */}
       {error && (
         <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 bg-black/90 p-6 text-center text-white">
           <AlertCircle size={40} className="text-danger" />
@@ -629,9 +708,14 @@ export function VideoPlayer({
             type="button"
             onClick={() => {
               setError(null);
-              if (videoRef.current) {
-                videoRef.current.load();
-                videoRef.current.play().catch(() => {});
+              const video = videoRef.current;
+              if (video) {
+                try {
+                  video.load();
+                } catch {
+                  // Fallback
+                }
+                video.play()?.catch?.(() => {});
               }
             }}
             className="mt-2 inline-flex items-center gap-2 rounded-pill px-4 py-2 text-xs font-semibold text-white shadow-md transition-all hover:scale-105"

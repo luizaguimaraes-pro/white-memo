@@ -158,4 +158,76 @@ describe('MediaList Component', () => {
     fireEvent.click(screen.getByRole('button', { name: /Remover imagem de capa/i }));
     expect(screen.getAllByRole('button', { name: /Definir capa/i }).length).toBeGreaterThan(0);
   });
+
+  it('o botão Definir capa dispara o input de arquivo e não está envolvido por link de navegação', () => {
+    const itemsComDoc: StoredMedia[] = [
+      {
+        id: 'media-doc',
+        url: '/api/media/acervos/doc.pdf',
+        thumbnailUrl: null,
+        fileName: 'documentoAta.pdf',
+        originalName: 'documentoAta.pdf',
+        mimeType: 'application/pdf',
+        sizeBytes: 2048000,
+        checksum: 'def456sha',
+        caption: null,
+      },
+    ];
+
+    const { container } = render(
+      <MediaList
+        items={itemsComDoc}
+        orderName="ordem"
+        captionPrefix="legenda:"
+        removeName="remover"
+      />
+    );
+
+    const fileInput = container.querySelector('input[name="capaDocumento:media-doc"]') as HTMLInputElement;
+    const inputClickSpy = vi.spyOn(fileInput, 'click');
+
+    const definirCapaBtns = screen.getAllByRole('button', { name: /Definir capa/i });
+    expect(definirCapaBtns.length).toBeGreaterThan(0);
+
+    // Clica no botão "Definir capa"
+    fireEvent.click(definirCapaBtns[0]);
+    expect(inputClickSpy).toHaveBeenCalled();
+
+    // Garante que o placeholder do documento não é um link âncora que capturaria o clique
+    const placeholder = container.querySelector('.select-none');
+    expect(placeholder?.tagName.toLowerCase()).not.toBe('a');
+  });
+
+  it('exibe miniatura visual para documento com thumbnailUrl pré-existente e exibe badge de PDF', () => {
+    const itemsComThumb: StoredMedia[] = [
+      {
+        id: 'media-pdf-thumb',
+        url: '/api/media/acervos/declaracao.pdf',
+        thumbnailUrl: '/api/media/acervos/thumbs/declaracao-capa.webp',
+        fileName: 'declaracao.pdf',
+        originalName: 'declaracao.pdf',
+        mimeType: 'application/pdf',
+        sizeBytes: 1024000,
+        checksum: 'xyz789sha',
+        caption: 'Declaração oficial',
+      },
+    ];
+
+    const { container } = render(
+      <MediaList
+        items={itemsComThumb}
+        orderName="ordem"
+        captionPrefix="legenda:"
+        removeName="remover"
+      />
+    );
+
+    // Deve renderizar a imagem da capa do PDF
+    const img = container.querySelector('img[src="/api/media/acervos/thumbs/declaracao-capa.webp"]');
+    expect(img).toBeInTheDocument();
+
+    // Deve exibir o badge PDF sobre a capa
+    expect(screen.getByText('PDF')).toBeInTheDocument();
+  });
 });
+

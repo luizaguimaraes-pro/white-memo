@@ -72,13 +72,7 @@ export const CAN_EDIT: Role[] = ["ADMIN", "CURADOR", "COLABORADOR"];
 export const CAN_PUBLISH: Role[] = ["ADMIN", "CURADOR", "REVISOR"];
 export const CAN_MANAGE_USERS: Role[] = ["ADMIN"];
 
-export const ROLE_LABEL: Record<Role, string> = {
-    ADMIN: "Administrador",
-    CURADOR: "Curador",
-    REVISOR: "Revisor",
-    COLABORADOR: "Colaborador",
-    CONSULTA: "Consulta",
-};
+export { ROLE_LABEL } from "@/lib/constants";
 
 export function can(user: Pick<User, "role"> | null, allowed: Role[]): boolean {
     return Boolean(user && allowed.includes(user.role));

@@ -1,5 +1,13 @@
 import type { Role } from '@/generated/prisma';
 
+export const ROLE_LABEL: Record<Role, string> = {
+  ADMIN: 'Administrador',
+  CURADOR: 'Curador',
+  REVISOR: 'Revisor',
+  COLABORADOR: 'Colaborador',
+  CONSULTA: 'Consulta',
+};
+
 export const ROLE_MAP: Record<string, string> = {
   ADMIN: 'Administrador',
   CURADOR: 'Aprovador',

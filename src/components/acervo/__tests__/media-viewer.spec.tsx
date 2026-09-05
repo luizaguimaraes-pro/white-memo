@@ -3,6 +3,7 @@ import React from 'react';
 import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MediaViewer } from '../media-viewer';
+import { MediaType } from '@/generated/prisma';
 
 describe('MediaViewer', () => {
   const mockImageFiles = [
@@ -103,4 +104,187 @@ describe('MediaViewer', () => {
     // Deve renderizar a badge VID do placeholder
     expect(screen.getByText('VID')).toBeDefined();
   });
+
+  it('renderiza o VideoPlayer nativo de alto padrão quando o arquivo ativo é um vídeo', () => {
+    const filesWithVideo = [
+      {
+        id: 'file-video-1',
+        url: '/api/media/acervos/corte.mp4',
+        thumbnailUrl: null,
+        caption: 'Vídeo do Congresso',
+        mimeType: 'video/mp4',
+        fileName: 'corte.mp4',
+      },
+    ];
+
+    render(
+      <MediaViewer
+        files={filesWithVideo}
+        itemTitle="Item de Vídeo"
+        mediaType={MediaType.VIDEO}
+      />
+    );
+
+    // Deve renderizar o VideoPlayer com o role de region
+    const player = screen.getByRole('region', { name: /reprodutor de vídeo/i });
+    expect(player).toBeInTheDocument();
+
+    // Não deve renderizar iframe
+    expect(document.querySelector('iframe')).toBeNull();
+  });
+
+  it('renderiza o VideoPlayer mesmo quando o item é do tipo DOCUMENTO com anexo de vídeo', () => {
+    const mixedFiles = [
+      mockImageFiles[0],
+      {
+        id: 'file-video-anexo',
+        url: '/api/media/acervos/corte_shirley.mp4',
+        thumbnailUrl: null,
+        caption: 'Depoimento em Vídeo',
+        mimeType: 'video/mp4',
+        fileName: 'corte_shirley.mp4',
+      },
+    ];
+
+    render(
+      <MediaViewer
+        files={mixedFiles}
+        itemTitle="Documento com Vídeo"
+        mediaType={MediaType.DOCUMENTO}
+      />
+    );
+
+    // Inicialmente mostra a foto (index 0)
+    expect(screen.queryByRole('region', { name: /reprodutor de vídeo/i })).toBeNull();
+
+    // Clica na miniatura do vídeo (segundo item)
+    const thumbButtons = screen.getAllByRole('button', { name: /ver arquivo/i });
+    fireEvent.click(thumbButtons[1]);
+
+    // Agora deve renderizar o VideoPlayer e não um iframe com toolbar PDF!
+    expect(screen.getByRole('region', { name: /reprodutor de vídeo/i })).toBeInTheDocument();
+    expect(document.querySelector('iframe')).toBeNull();
+  });
+
+  it('alterna perfeitamente entre dois arquivos PDF sem reter estado do primeiro', () => {
+    const twoPdfFiles = [
+      {
+        id: 'pdf-1',
+        url: '/api/media/acervos/doc1.pdf',
+        thumbnailUrl: null,
+        caption: 'Ata de Eleição 2024',
+        mimeType: 'application/pdf',
+        fileName: 'doc1.pdf',
+      },
+      {
+        id: 'pdf-2',
+        url: '/api/media/acervos/doc2.pdf',
+        thumbnailUrl: null,
+        caption: 'Relatório Anual 2024',
+        mimeType: 'application/pdf',
+        fileName: 'doc2.pdf',
+      },
+    ];
+
+    render(
+      <MediaViewer
+        files={twoPdfFiles}
+        itemTitle="Item com Dois PDFs"
+        mediaType={MediaType.DOCUMENTO}
+      />
+    );
+
+    // Inicialmente mostra as miniaturas de ambos os arquivos
+    const thumbs = screen.getAllByRole('button', { name: /ver arquivo/i });
+    expect(thumbs.length).toBe(2);
+
+    // Clica no segundo PDF
+    fireEvent.click(thumbs[1]);
+
+    // O link do PDF Original deve apontar para o segundo PDF
+    const originalLink = screen.getByTitle(/abrir arquivo pdf original em nova aba/i);
+    expect(originalLink.getAttribute('href')).toBe('/api/media/acervos/doc2.pdf');
+  });
+
+  it('não exibe botões de alternância para Modo Livro quando o item é do tipo DOCUMENTO', () => {
+    const pdfFile = [
+      {
+        id: 'cert-1',
+        url: '/api/media/acervos/certidao.pdf',
+        thumbnailUrl: '/api/media/acervos/certidao_capa.png',
+        caption: 'Certidão Negativa',
+        mimeType: 'application/pdf',
+        fileName: 'certidao.pdf',
+      },
+    ];
+
+    render(
+      <MediaViewer
+        files={pdfFile}
+        itemTitle="Certidão de Regularidade"
+        mediaType={MediaType.DOCUMENTO}
+      />
+    );
+
+    // Para DOCUMENTO, não deve exibir a opção "Modo Livro (Flipbook)"
+    expect(screen.queryByText(/modo livro \(flipbook\)/i)).toBeNull();
+  });
+
+  it('exibe botões de alternância para Modo Livro quando o item é do tipo LIVRO em dispositivos compatíveis', () => {
+    // Simula viewport desktop (1280px)
+    window.innerWidth = 1280;
+    window.innerHeight = 800;
+
+    const bookFile = [
+      {
+        id: 'livro-1',
+        url: '/api/media/acervos/livro.pdf',
+        thumbnailUrl: '/api/media/acervos/livro_capa.png',
+        caption: 'Livro de Regimes Próprios',
+        mimeType: 'application/pdf',
+        fileName: 'livro.pdf',
+      },
+    ];
+
+    render(
+      <MediaViewer
+        files={bookFile}
+        itemTitle="Livro Regimes Próprios"
+        mediaType={MediaType.LIVRO}
+      />
+    );
+
+    // Para LIVRO em tela grande, deve exibir a barra de modos
+    expect(screen.getByText(/modo livro \(flipbook\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/modo padrão/i)).toBeInTheDocument();
+  });
+
+  it('não exibe o card/loading de "Preparando edição digital" ao abrir PDF no modo padrão', () => {
+    const pdfFile = [
+      {
+        id: 'certidao-1',
+        url: '/api/media/acervos/certidao.pdf',
+        thumbnailUrl: '/api/media/acervos/certidao_capa.png',
+        caption: 'Certidão Negativa',
+        mimeType: 'application/pdf',
+        fileName: 'certidao.pdf',
+      },
+    ];
+
+    const { container } = render(
+      <MediaViewer
+        files={pdfFile}
+        itemTitle="Certidão Negativa"
+        mediaType={MediaType.DOCUMENTO}
+      />
+    );
+
+    // O container de PDFToImages com classe min-h-[520px] e o texto "Preparando edição digital" NÃO devem estar visíveis
+    expect(container.querySelector('.min-h-\\[520px\\]')).toBeNull();
+    expect(screen.queryByText(/preparando edição digital/i)).toBeNull();
+
+    // Deve exibir o DocumentReader diretamente
+    expect(container.querySelector('header[aria-label="Barra de Ferramentas do Documento"]')).toBeInTheDocument();
+  });
 });
+

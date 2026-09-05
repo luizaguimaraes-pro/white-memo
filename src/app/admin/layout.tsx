@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { getTenantVocabulary } from '@/lib/brand/tenant';
-import { requireRole, CAN_EDIT, ROLE_LABEL } from '@/lib/auth';
+import { getTenantVocabulary, getTenantConfig } from '@/lib/brand/tenant';
+import { requireRole, CAN_EDIT } from '@/lib/auth';
 import { logout } from '@/app/entrar/actions';
 import { Logo } from '@/components/logo';
-import { AdminNav } from '@/components/admin/ui';
-import { LogOut, ExternalLink, MonitorSmartphone } from 'lucide-react';
+import { AdminSidebar } from '@/components/admin/admin-sidebar';
+import { prisma as db } from '@/lib/db';
+import { MonitorSmartphone } from 'lucide-react';
 
 export const metadata: Metadata = {
   title: { default: 'Curadoria', template: '%s | Curadoria' },
@@ -16,6 +17,12 @@ export const metadata: Metadata = {
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const user = await requireRole(CAN_EDIT);
   const vocabulary = await getTenantVocabulary();
+  const config = await getTenantConfig();
+
+  // Contagem em tempo real de contribuições pendentes para sinalização na sidebar
+  const pendingContributionsCount = await db.contribution
+    .count({ where: { status: 'PENDENTE' } })
+    .catch(() => 0);
 
   return (
     <>
@@ -35,48 +42,24 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       </div>
 
       <div className="hidden min-h-screen md:flex">
-        <aside className="sticky top-0 flex h-screen w-64 flex-col border-r border-line-subtle bg-raised">
-          <div className="flex h-16 shrink-0 items-center px-6 border-b border-line-subtle">
-            <Link href="/admin" aria-label="Curadoria — visão geral">
-              <Logo compact />
-            </Link>
-          </div>
+        <AdminSidebar
+          vocabulary={vocabulary}
+          user={{
+            name: user.name,
+            role: user.role,
+            email: user.email,
+          }}
+          pendingContributionsCount={pendingContributionsCount}
+          logo={<Logo compact />}
+          brandMarkSrc={config.brand.logo?.mark?.src ?? config.brand.favicon ?? null}
+          brandMarkAlt={config.institution.shortName || config.institution.name}
+          institutionName={config.institution.name}
+          logoutAction={logout}
+        />
 
-          <div className="flex-1 overflow-y-auto py-4">
-            <AdminNav vocabulary={vocabulary} />
-          </div>
-
-          <div className="shrink-0 border-t border-line-subtle p-6 space-y-4">
-            <div className="leading-tight">
-              <p className="text-sm font-semibold truncate" title={user.name}>{user.name}</p>
-              <p className="text-xs text-ink-muted">{ROLE_LABEL[user.role]}</p>
-            </div>
-            
-            <div className="flex flex-col gap-2">
-              <Link
-                href="/"
-                className="flex items-center justify-between gap-1.5 rounded-lg border border-transparent px-3 py-2 text-sm font-medium text-ink-2 hover:bg-surface-2-hover hover:text-ink transition-colors"
-                target="_blank"
-                rel="noreferrer"
-              >
-                Ver acervo
-                <ExternalLink size={14} />
-              </Link>
-              <form action={logout}>
-                <button
-                  type="submit"
-                  className="flex w-full items-center justify-between gap-1.5 rounded-lg border border-line px-3 py-2 text-sm font-semibold text-ink-2 transition-colors hover:bg-surface-2-hover hover:text-ink"
-                >
-                  Sair
-                  <LogOut size={14} />
-                </button>
-              </form>
-            </div>
-          </div>
-        </aside>
-
-        <main className="flex-1 bg-page w-0 overflow-x-auto">{children}</main>
+        <main className="flex-1 bg-page w-0 overflow-x-auto min-w-0">{children}</main>
       </div>
     </>
   );
 }
+

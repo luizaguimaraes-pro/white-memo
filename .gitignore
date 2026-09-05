@@ -44,3 +44,7 @@ next-env.d.ts
 # Mídia enviada pela curadoria — não versionar
 public/uploads/
 RELATORIO-TESTES.*
+
+# PDF.js runtime assets (gerados automaticamente no postinstall)
+public/cmaps/
+public/standard_fonts/

@@ -18,6 +18,8 @@ import {
 import { DistribuicaoTipoChart, StatusAcervoChart, CrescimentoChart } from '@/components/admin/charts';
 import ExportMenu from '@/components/dashboard/export-menu';
 import type { DashboardStatsData } from '@/lib/dashboard-report';
+import { isImageMedia, getMediaThumbBadge } from '@/lib/acervo';
+import { parseMediaFraming } from '@/lib/media/framing';
 
 import { PublishStatus, ContributionStatus } from '@/generated/prisma';
 
@@ -315,35 +317,40 @@ export default async function AdminDashboard({ searchParams }: Props) {
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-2">
             {recentes.map((item) => {
               const cover = item.files[0];
+              const isImage = cover ? isImageMedia(cover.mimeType, cover.url) : false;
+              const coverUrl = cover?.thumbnailUrl || (isImage ? cover.url : null);
+              const { cleanUrl, style: framingStyle } = parseMediaFraming(coverUrl);
+
               return (
                 <Link
                   key={item.id}
                   href={`/admin/itens/${item.id}`}
                   className="group flex min-w-0 flex-col gap-3 rounded-card border border-line-subtle bg-raised p-4 transition-all hover:border-line hover:shadow-md sm:flex-row sm:items-center"
                 >
-                  <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-sunken">
-                    {cover ? (
-                      cover.mimeType.startsWith('image/') ? (
-                        /*
-                          Miniatura de 64px vinda de `public/uploads`. O
-                          otimizador do next/image não ajuda num quadrado
-                          desses e o painel é interno, sem métrica de LCP a
-                          defender.
-                        */
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={cover.thumbnailUrl || cover.url}
-                          alt=""
-                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                        />
-                      ) : (
+                  <div className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-md bg-sunken">
+                    {coverUrl ? (
+                      /*
+                        Miniatura de 64px vinda de `public/uploads` ou S3/MinIO. O
+                        otimizador do next/image não ajuda num quadrado
+                        desses e o painel é interno, sem métrica de LCP a
+                        defender.
+                      */
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={cleanUrl || coverUrl}
+                        alt=""
+                        style={framingStyle}
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
+                    ) : cover ? (
+                      <div className="flex h-full w-full items-center justify-center bg-surface-2">
                         <span
-                          className="text-xs font-semibold uppercase text-ink-muted"
+                          className="text-[11px] font-bold uppercase tracking-wider text-ink-muted"
                           title="Arquivo sem miniatura"
                         >
-                          {cover.mimeType.split('/')[0]}
+                          {getMediaThumbBadge(cover.mimeType, cover.url)}
                         </span>
-                      )
+                      </div>
                     ) : (
                       <ImageIcon size={20} className="text-line-strong" />
                     )}

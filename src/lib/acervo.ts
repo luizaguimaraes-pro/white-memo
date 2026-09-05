@@ -309,3 +309,89 @@ export function isImageMedia(mimeType?: string | null, fileNameOrUrl?: string | 
   return false;
 }
 
+/**
+ * Rótulos curtos em caixa alta para identificação do tipo de mídia em badges compactos.
+ */
+export const MEDIA_BADGE_LABEL: Record<MediaType, string> = {
+  [MediaType.IMAGEM]: 'IMG',
+  [MediaType.DOCUMENTO]: 'DOC',
+  [MediaType.LIVRO]: 'LIVRO',
+  [MediaType.VIDEO]: 'VÍDEO',
+  [MediaType.AUDIO]: 'ÁUDIO',
+};
+
+/**
+ * Rótulos de 3 letras para identificação ultra-compacta em miniaturas (thumbnails).
+ */
+export const MEDIA_THUMB_BADGE: Record<MediaType, string> = {
+  [MediaType.IMAGEM]: 'IMG',
+  [MediaType.DOCUMENTO]: 'DOC',
+  [MediaType.LIVRO]: 'LIV',
+  [MediaType.VIDEO]: 'VID',
+  [MediaType.AUDIO]: 'AUD',
+};
+
+/**
+ * Resolve o enum MediaType a partir de mimeType e do nome ou URL do arquivo.
+ */
+export function resolveMediaType(
+  mimeType?: string | null,
+  fileNameOrUrl?: string | null,
+  fallback: MediaType = MediaType.DOCUMENTO,
+): MediaType {
+  const clean = (fileNameOrUrl ?? '').split(/[?#]/)[0].toLowerCase();
+  const mime = (mimeType ?? '').toLowerCase();
+
+  if (isImageMedia(mimeType, fileNameOrUrl)) {
+    return MediaType.IMAGEM;
+  }
+  if (
+    mime.startsWith('video/') ||
+    /\.(mp4|webm|mov|avi|mkv|m4v|mpg|mpeg|ogv)$/i.test(clean)
+  ) {
+    return MediaType.VIDEO;
+  }
+  if (
+    mime.startsWith('audio/') ||
+    /\.(mp3|wav|ogg|aac|flac|m4a)$/i.test(clean)
+  ) {
+    return MediaType.AUDIO;
+  }
+  return fallback;
+}
+
+/**
+ * Retorna o rótulo de formato para badges (ex: 'PDF' para PDFs ou o rótulo do enum MediaType).
+ */
+export function getMediaBadgeLabel(
+  mimeType?: string | null,
+  fileNameOrUrl?: string | null,
+): string {
+  const clean = (fileNameOrUrl ?? '').split(/[?#]/)[0].toLowerCase();
+  const mime = (mimeType ?? '').toLowerCase();
+
+  if (mime.includes('pdf') || clean.endsWith('.pdf')) {
+    return 'PDF';
+  }
+  const type = resolveMediaType(mimeType, fileNameOrUrl);
+  return MEDIA_BADGE_LABEL[type] ?? 'DOC';
+}
+
+/**
+ * Retorna o rótulo ultra-curto (ex: 'PDF', 'VID', 'AUD', 'DOC') para miniaturas de mídia.
+ */
+export function getMediaThumbBadge(
+  mimeType?: string | null,
+  fileNameOrUrl?: string | null,
+): string {
+  const clean = (fileNameOrUrl ?? '').split(/[?#]/)[0].toLowerCase();
+  const mime = (mimeType ?? '').toLowerCase();
+
+  if (mime.includes('pdf') || clean.endsWith('.pdf')) {
+    return 'PDF';
+  }
+  const type = resolveMediaType(mimeType, fileNameOrUrl);
+  return MEDIA_THUMB_BADGE[type] ?? 'DOC';
+}
+
+

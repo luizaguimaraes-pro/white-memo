@@ -7,720 +7,1211 @@ import React, {
   useCallback,
   useLayoutEffect,
   useRef,
+  useMemo,
 } from 'react';
-import { PDFToImages, type PDFPage } from './pdf-to-images';
+import Image from 'next/image';
+import dynamic from 'next/dynamic';
+import type { PDFPage } from './pdf-to-images';
 import { cn } from '@/lib/utils';
 import { BookReaderToolbar } from './book-reader-toolbar';
 import { playPaperSound } from './sound';
-import Image from 'next/image';
 import {
-  ChevronLeft,
-  ChevronRight,
+  BookOpen,
   X,
   Search,
-  BookOpen,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
+import { MediaType } from '@/generated/prisma';
 
-export interface BookReaderProps {
-  pdfUrl?: string | null;
-  initialPages?: PDFPage[];
-  title?: string;
-  className?: string;
-  defaultZoom?: number;
-  downloadUrl?: string | null;
-  onPageChange?: (page: number) => void;
-  onClose?: () => void;
+const PDFToImages = dynamic(
+  () => import('./pdf-to-images').then((m) => ({ default: m.PDFToImages })),
+  { ssr: false },
+);
+
+// ─────────────────────────────────────────────────────────────────────────────
+// BookPage — formato normalizado (idêntico ao FJM)
+// ─────────────────────────────────────────────────────────────────────────────
+interface BookPage {
+  readonly id: string;
+  readonly src: string;
+  readonly thumbSrc?: string;
+  readonly alt?: string;
 }
 
-// ── Page Image Component ──────────────────────────────────────────────────
+interface LeafState {
+  readonly id: number;
+  readonly frontSrc?: string;
+  readonly backSrc?: string;
+  readonly direction: 'forward' | 'backward';
+  readonly targetSpread: number;
+  readonly isCoverTransition?: boolean;
+}
+
+export interface BookReaderProps {
+  readonly pdfUrl?: string | null;
+  readonly initialPages?: PDFPage[];
+  readonly title?: string;
+  readonly className?: string;
+  readonly defaultZoom?: number;
+  readonly defaultLayoutMode?: 'single' | 'double';
+  readonly mediaType?: MediaType | 'DOCUMENTO' | 'LIVRO' | 'IMAGEM' | 'VIDEO' | 'AUDIO';
+  readonly downloadUrl?: string | null;
+  readonly onPageChange?: (page: number) => void;
+  readonly onClose?: () => void;
+}
+
+const TURN_MS = 650;
+const MIN_ZOOM = 0.5;
+const MAX_ZOOM = 1.6;
+const ZOOM_STEP = 0.15;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PageImg — React.memo com comparação por src (idêntico ao FJM)
+// ─────────────────────────────────────────────────────────────────────────────
+interface PageImgProps {
+  readonly page: BookPage | null;
+  readonly isMobile?: boolean;
+  readonly isFullscreen?: boolean;
+  readonly side?: 'left' | 'right';
+}
+
 const PageImg = React.memo(
-  function PageImg({
-    page,
-    priority = false,
-  }: {
-    page?: PDFPage;
-    priority?: boolean;
-  }) {
-    const isBlobUrl = page?.dataUrl?.startsWith('blob:');
-    const lastValidUrlRef = useRef<string | null>(null);
-
-    if (page?.dataUrl) {
-      lastValidUrlRef.current = page.dataUrl;
-    }
-
-    const currentUrl = page?.dataUrl || lastValidUrlRef.current;
-
-    if (!currentUrl) {
-      return (
-        <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-neutral-900 text-neutral-400 select-none">
-          <div className="h-6 w-6 animate-spin rounded-full border-2 border-action/30 border-t-action" />
-        </div>
-      );
-    }
-
-    if (isBlobUrl) {
-      return (
-        <img
-          src={currentUrl}
-          alt={`Página ${page?.pageNumber || ''}`}
-          className="h-full w-full object-contain pointer-events-none select-none"
-          loading={priority ? 'eager' : 'lazy'}
-          decoding="async"
-          draggable={false}
-        />
-      );
-    }
-
+  function PageImg({ page, isMobile, isFullscreen, side }: PageImgProps): React.JSX.Element | null {
+    if (!page) return null;
     return (
-      <Image
-        src={currentUrl}
-        alt={`Página ${page?.pageNumber || ''}`}
-        fill
-        className="object-contain pointer-events-none select-none"
-        priority={priority}
-        sizes="(max-width: 768px) 100vw, 50vw"
-        unoptimized
+      <img
+        src={page.src}
+        alt={page.alt ?? ''}
+        className={cn(
+          'h-full w-full',
+          isFullscreen && isMobile ? 'object-contain' : 'object-cover',
+          side === 'left' && 'object-right',
+          side === 'right' && 'object-left',
+        )}
+        style={{
+          imageRendering: 'high-quality' as React.CSSProperties['imageRendering'],
+          WebkitFontSmoothing: 'antialiased',
+        }}
+        draggable={false}
       />
     );
   },
   (prev, next) =>
-    prev.page?.pageNumber === next.page?.pageNumber &&
-    prev.page?.dataUrl === next.page?.dataUrl &&
-    prev.priority === next.priority
+    prev.page?.src === next.page?.src &&
+    prev.isMobile === next.isMobile &&
+    prev.isFullscreen === next.isFullscreen &&
+    prev.side === next.side,
 );
 
-// ── Animated Leaf Component ───────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────
+// AnimatedLeaf — card 3D com rotação Web Animations API (idêntico ao FJM)
+// ─────────────────────────────────────────────────────────────────────────────
 interface AnimatedLeafProps {
-  leaf: {
-    origin: 'right' | 'left';
-    frontPage?: PDFPage;
-    backPage?: PDFPage;
-    fromSpread: number;
-    toSpread: number;
-  };
-  durationMs: number;
+  readonly direction: 'forward' | 'backward';
+  readonly frontSrc?: string;
+  readonly backSrc?: string;
+  readonly durationMs?: number;
+  readonly isCoverTransition?: boolean;
 }
 
-function AnimatedLeaf({ leaf, durationMs }: AnimatedLeafProps) {
-  const leafRef = useRef<HTMLDivElement>(null);
-  const isForward = leaf.origin === 'right';
+function AnimatedLeaf({
+  direction,
+  frontSrc,
+  backSrc,
+  durationMs = TURN_MS,
+  isCoverTransition = false,
+}: AnimatedLeafProps): React.JSX.Element {
+  const ref = useRef<HTMLDivElement>(null);
+  const frontShadowRef = useRef<HTMLDivElement>(null);
+  const backShadowRef = useRef<HTMLDivElement>(null);
+  const isForward = direction === 'forward';
 
   useLayoutEffect(() => {
-    const el = leafRef.current;
+    const el = ref.current;
     if (!el) return;
 
-    el.style.transition = 'none';
-    el.style.transform = isForward ? 'rotateY(0deg)' : 'rotateY(-180deg)';
-    void el.offsetHeight; // force reflow
+    const easing = 'cubic-bezier(0.645, 0.045, 0.355, 1.000)';
 
-    el.style.transition = `transform ${durationMs}ms cubic-bezier(0.25, 1, 0.5, 1)`;
-    el.style.transform = isForward ? 'rotateY(-180deg)' : 'rotateY(0deg)';
+    // Web Animations API: execução nativa no compositor da GPU sem race conditions
+    if (typeof el.animate === 'function') {
+      const keyframes = isForward
+        ? [{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(-180deg)' }]
+        : [{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(180deg)' }];
+
+      const anim = el.animate(keyframes, {
+        duration: durationMs,
+        easing,
+        fill: 'forwards',
+      });
+
+      let frontAnim: Animation | undefined;
+      let backAnim: Animation | undefined;
+
+      if (frontShadowRef.current) {
+        frontAnim = frontShadowRef.current.animate(
+          [
+            { opacity: isForward ? '0' : '0.45' },
+            { opacity: isForward ? '0.45' : '0' },
+          ],
+          {
+            duration: durationMs,
+            easing,
+            fill: 'forwards',
+          },
+        );
+      }
+
+      if (backShadowRef.current) {
+        backAnim = backShadowRef.current.animate(
+          [
+            { opacity: isForward ? '0.45' : '0' },
+            { opacity: isForward ? '0' : '0.45' },
+          ],
+          {
+            duration: durationMs,
+            easing,
+            fill: 'forwards',
+          },
+        );
+      }
+
+      return () => {
+        anim.cancel();
+        frontAnim?.cancel();
+        backAnim?.cancel();
+      };
+    } else {
+      // Fallback para testes em jsdom
+      el.style.transform = isForward ? 'rotateY(-180deg)' : 'rotateY(180deg)';
+    }
   }, [isForward, durationMs]);
 
-  const originStyle: React.CSSProperties = {
+  const faceStyle: React.CSSProperties = {
+    backfaceVisibility: 'hidden',
+    WebkitBackfaceVisibility: 'hidden',
     position: 'absolute',
-    top: 0,
-    bottom: 0,
-    width: '50%',
-    left: isForward ? '50%' : 0,
-    transformOrigin: isForward ? 'left center' : 'right center',
-    transformStyle: 'preserve-3d',
-    zIndex: 30,
-    pointerEvents: 'none',
+    inset: 0,
+    overflow: 'hidden',
+    background: 'var(--t-surface-raised, white)',
   };
 
+  const frontObjectPos = isCoverTransition
+    ? 'object-center'
+    : isForward
+      ? 'object-left'
+      : 'object-right';
+
+  const backObjectPos = isCoverTransition
+    ? 'object-center'
+    : isForward
+      ? 'object-right'
+      : 'object-left';
+
   return (
-    <div ref={leafRef} style={originStyle}>
+    <div
+      ref={ref}
+      style={{
+        width: '100%',
+        height: '100%',
+        transformStyle: 'preserve-3d',
+        WebkitTransformStyle: 'preserve-3d',
+        transformOrigin: isForward ? 'left center' : 'right center',
+        WebkitTransformOrigin: isForward ? 'left center' : 'right center',
+        transform: 'rotateY(0deg)',
+      }}
+    >
       {/* Frente */}
       <div
         style={{
-          position: 'absolute',
-          inset: 0,
-          backfaceVisibility: 'hidden',
-          WebkitBackfaceVisibility: 'hidden',
-          transform: 'rotateY(0deg)',
-          background: '#fff',
-          overflow: 'hidden',
+          ...faceStyle,
+          borderRadius: isForward ? '0 2px 2px 0' : '2px 0 0 2px',
         }}
       >
-        <PageImg page={leaf.frontPage} priority />
+        {frontSrc ? (
+          <img
+            src={frontSrc}
+            alt=""
+            className={cn(
+              'h-full w-full object-cover pointer-events-none select-none',
+              frontObjectPos,
+            )}
+            style={{
+              imageRendering: 'high-quality' as React.CSSProperties['imageRendering'],
+              WebkitFontSmoothing: 'antialiased',
+            }}
+            draggable={false}
+          />
+        ) : (
+          <div className="h-full w-full bg-raised flex items-center justify-center border border-line-subtle" />
+        )}
         <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            background: isForward
-              ? 'linear-gradient(to right, rgba(0,0,0,0.18) 0%, transparent 25%)'
-              : 'linear-gradient(to left, rgba(0,0,0,0.18) 0%, transparent 25%)',
-            pointerEvents: 'none',
-          }}
+          ref={frontShadowRef}
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/5 via-black/15 to-black/35 opacity-0"
         />
       </div>
 
       {/* Verso */}
       <div
         style={{
-          position: 'absolute',
-          inset: 0,
-          backfaceVisibility: 'hidden',
-          WebkitBackfaceVisibility: 'hidden',
+          ...faceStyle,
           transform: 'rotateY(180deg)',
-          background: '#fff',
-          overflow: 'hidden',
+          borderRadius: isForward ? '2px 0 0 2px' : '0 2px 2px 0',
         }}
       >
-        <PageImg page={leaf.backPage} priority />
+        {backSrc ? (
+          <img
+            src={backSrc}
+            alt=""
+            className={cn(
+              'h-full w-full object-cover pointer-events-none select-none',
+              backObjectPos,
+            )}
+            style={{
+              imageRendering: 'high-quality' as React.CSSProperties['imageRendering'],
+              WebkitFontSmoothing: 'antialiased',
+            }}
+            draggable={false}
+          />
+        ) : (
+          <div className="h-full w-full bg-raised flex items-center justify-center border border-line-subtle" />
+        )}
         <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            background: isForward
-              ? 'linear-gradient(to left, rgba(0,0,0,0.18) 0%, transparent 25%)'
-              : 'linear-gradient(to right, rgba(0,0,0,0.18) 0%, transparent 25%)',
-            pointerEvents: 'none',
-          }}
+          ref={backShadowRef}
+          className="pointer-events-none absolute inset-0 bg-gradient-to-l from-black/5 via-black/15 to-black/35 opacity-0"
         />
       </div>
     </div>
   );
 }
 
-// ── Page Grid (Thumbnail Drawer) ───────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────
+// PageGrid — sobreposição de miniaturas (idêntico ao FJM)
+// ─────────────────────────────────────────────────────────────────────────────
 interface PageGridProps {
-  pages: PDFPage[];
-  currentPage: number;
-  isOpen: boolean;
-  onClose: () => void;
-  onSelectPage: (pageIndex: number) => void;
+  readonly pages: BookPage[];
+  readonly currentPage: number;
+  readonly onSelect: (idx: number) => void;
+  readonly onClose: () => void;
 }
 
 function PageGrid({
   pages,
   currentPage,
-  isOpen,
+  onSelect,
   onClose,
-  onSelectPage,
-}: PageGridProps) {
-  const [filter, setFilter] = useState('');
+}: PageGridProps): React.JSX.Element {
+  const [gridDensity, setGridDensity] = useState<'sm' | 'md' | 'lg'>('md');
+  const [jumpPage, setJumpPage] = useState('');
+  const activeRef = useRef<HTMLButtonElement>(null);
 
-  if (!isOpen) return null;
+  useEffect(() => {
+    const t = setTimeout(() => {
+      activeRef.current?.scrollIntoView({ block: 'center', inline: 'center' });
+    }, 80);
+    return () => clearTimeout(t);
+  }, []);
 
-  const filteredPages = pages.filter((p) =>
-    filter ? String(p.pageNumber).includes(filter) : true
-  );
+  const handleJump = (e: React.FormEvent): void => {
+    e.preventDefault();
+    const pageNum = parseInt(jumpPage, 10);
+    if (!isNaN(pageNum) && pageNum >= 1 && pageNum <= pages.length) {
+      onSelect(pageNum - 1);
+      onClose();
+    }
+  };
 
   return (
-    <div
-      className="absolute inset-0 z-50 flex flex-col bg-black/90 p-4 text-white backdrop-blur-md transition-all sm:p-6"
-      onClick={onClose}
-    >
-      <div
-        className="flex w-full flex-1 flex-col overflow-hidden rounded-2xl border border-white/10 bg-neutral-900/95 shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-white/10 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
-            <BookOpen size={20} className="text-action" />
-            <h3 className="font-semibold text-white">Todas as Páginas</h3>
-            <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs text-neutral-400">
-              {pages.length} páginas
-            </span>
-          </div>
+    <div className="absolute inset-0 z-40 flex flex-col overflow-hidden bg-neutral-950/95 text-on-inverse backdrop-blur-xl">
+      {/* Header com controles de densidade, salto rápido e contagem */}
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line-subtle/30 px-5 py-3">
+        <div className="flex items-center gap-3">
+          <span className="text-sm font-semibold text-on-inverse/90">
+            Todas as páginas — {pages.length} no total
+          </span>
 
-          <div className="flex items-center gap-3">
-            <div className="relative flex items-center">
-              <Search
-                size={16}
-                className="absolute left-3 text-neutral-400 pointer-events-none"
-              />
+          {/* Salto Rápido de Página */}
+          {pages.length > 8 && (
+            <form onSubmit={handleJump} className="hidden sm:flex items-center gap-1.5 ml-2">
+              <span className="text-2xs text-on-inverse/60 font-medium">Ir para:</span>
               <input
-                type="text"
-                value={filter}
-                onChange={(e) => setFilter(e.target.value)}
-                placeholder="Ir para pág..."
-                className="w-32 rounded-full border border-white/10 bg-white/5 py-1.5 pl-8 pr-3 text-xs text-white placeholder-neutral-500 focus:border-action focus:outline-none sm:w-44"
+                type="number"
+                min={1}
+                max={pages.length}
+                value={jumpPage}
+                onChange={(e) => setJumpPage(e.target.value)}
+                placeholder={`${currentPage + 1}`}
+                className="w-16 rounded-md border border-line-subtle/40 bg-raised/10 px-2 py-0.5 text-center text-xs font-mono text-on-inverse placeholder:text-on-inverse/40 focus:border-action focus:outline-hidden"
               />
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-neutral-400 transition hover:bg-white/20 hover:text-white"
-            >
-              <X size={18} />
-            </button>
-          </div>
+              <button
+                type="submit"
+                className="rounded-md bg-action/80 hover:bg-action px-2 py-0.5 text-2xs font-semibold text-on-action transition"
+              >
+                Ir
+              </button>
+            </form>
+          )}
         </div>
 
-        {/* Grid List */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6">
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8">
-            {filteredPages.map((p, idx) => {
-              const isSelected = p.pageNumber - 1 === currentPage;
-              return (
-                <button
-                  key={p.pageNumber}
-                  type="button"
-                  onClick={() => {
-                    onSelectPage(p.pageNumber - 1);
-                    onClose();
-                  }}
+        <div className="flex items-center gap-3">
+          {/* Seletor de Densidade / Tamanho das Miniaturas */}
+          <div className="flex items-center gap-0.5 rounded-lg border border-line-subtle/30 bg-raised/10 p-0.5" role="group" aria-label="Tamanho das miniaturas">
+            <button
+              type="button"
+              onClick={() => setGridDensity('sm')}
+              className={cn(
+                'rounded-md px-2.5 py-1 text-xs font-medium transition-all',
+                gridDensity === 'sm'
+                  ? 'bg-action text-on-action shadow-xs'
+                  : 'text-on-inverse/70 hover:text-on-inverse hover:bg-raised/10',
+              )}
+              title="Miniaturas compactas (mais páginas por tela)"
+            >
+              Compacto
+            </button>
+            <button
+              type="button"
+              onClick={() => setGridDensity('md')}
+              className={cn(
+                'rounded-md px-2.5 py-1 text-xs font-medium transition-all',
+                gridDensity === 'md'
+                  ? 'bg-action text-on-action shadow-xs'
+                  : 'text-on-inverse/70 hover:text-on-inverse hover:bg-raised/10',
+              )}
+              title="Miniaturas médias (equilíbrio ideal)"
+            >
+              Médio
+            </button>
+            <button
+              type="button"
+              onClick={() => setGridDensity('lg')}
+              className={cn(
+                'rounded-md px-2.5 py-1 text-xs font-medium transition-all',
+                gridDensity === 'lg'
+                  ? 'bg-action text-on-action shadow-xs'
+                  : 'text-on-inverse/70 hover:text-on-inverse hover:bg-raised/10',
+              )}
+              title="Miniaturas em alta resolução HD (legibilidade máxima)"
+            >
+              Grande HD
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-raised/10 text-on-inverse/70 transition hover:bg-raised/20 hover:text-on-inverse"
+            title="Fechar"
+            aria-label="Fechar grade"
+          >
+            <X size={16} strokeWidth={2} />
+          </button>
+        </div>
+      </div>
+
+      {/* Grid com tamanho e resolução responsivos */}
+      <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+        <div
+          className={cn(
+            'grid gap-3 sm:gap-4',
+            gridDensity === 'sm' && 'grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10',
+            gridDensity === 'md' && 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8',
+            gridDensity === 'lg' && 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4',
+          )}
+        >
+          {pages.map((page, idx) => {
+            const isCurrent = idx === currentPage;
+            const imgSrc = gridDensity === 'lg'
+              ? (page.src || page.thumbSrc)
+              : (page.thumbSrc || page.src);
+
+            return (
+              <button
+                key={page.id}
+                ref={isCurrent ? activeRef : null}
+                type="button"
+                onClick={() => {
+                  onSelect(idx);
+                  onClose();
+                }}
+                className={cn(
+                  'group relative flex flex-col items-center justify-center overflow-hidden rounded-md border-2 bg-raised shadow-md transition-all duration-200 hover:scale-[1.03] hover:shadow-2xl active:scale-95',
+                  isCurrent
+                    ? 'border-action ring-2 ring-action/60 shadow-lg'
+                    : 'border-line-subtle/30 hover:border-action/80',
+                )}
+                title={`Ir para página ${idx + 1}`}
+              >
+                <div className="relative w-full aspect-[1/1.414] overflow-hidden bg-white flex items-center justify-center">
+                  <img
+                    src={imgSrc}
+                    alt={page.alt ?? `Página ${idx + 1}`}
+                    className="h-full w-full object-contain pointer-events-none select-none transition-transform duration-200 group-hover:scale-[1.01]"
+                    style={{
+                      imageRendering: 'high-quality' as React.CSSProperties['imageRendering'],
+                      WebkitFontSmoothing: 'antialiased',
+                    }}
+                    loading="lazy"
+                    draggable={false}
+                  />
+                </div>
+
+                {/* Page number badge */}
+                <div
                   className={cn(
-                    'group flex flex-col items-center gap-2 rounded-xl p-2 transition-all hover:scale-105',
-                    isSelected
-                      ? 'bg-action/20 ring-2 ring-action'
-                      : 'hover:bg-white/5'
+                    'absolute bottom-1.5 left-1/2 -translate-x-1/2 rounded-full px-2 py-0.5 text-[10px] font-bold font-mono shadow-md backdrop-blur-sm transition-colors',
+                    isCurrent
+                      ? 'bg-action text-on-action ring-2 ring-action/50'
+                      : 'bg-black/75 text-white group-hover:bg-action group-hover:text-on-action',
                   )}
                 >
-                  <div className="relative aspect-[1/1.414] w-full overflow-hidden rounded-lg border border-white/10 bg-neutral-800 shadow-md">
-                    <img
-                      src={p.thumbUrl || p.dataUrl}
-                      alt={`Miniatura da página ${p.pageNumber}`}
-                      className="h-full w-full object-cover"
-                      loading="lazy"
-                    />
-                  </div>
-                  <span
-                    className={cn(
-                      'text-xs font-semibold tabular-nums',
-                      isSelected ? 'text-action' : 'text-neutral-400'
-                    )}
-                  >
-                    Pág. {p.pageNumber}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+                  {idx + 1}
+                </div>
+              </button>
+            );
+          })}
         </div>
       </div>
     </div>
   );
 }
 
-// ── Main BookReader Component ─────────────────────────────────────────────
-const TURN_MS = 650;
-
+// ─────────────────────────────────────────────────────────────────────────────
+// BookReader principal (lógica idêntica ao FJM, adaptada para props white-memo)
+// ─────────────────────────────────────────────────────────────────────────────
 export function BookReader({
   pdfUrl,
   initialPages = [],
   title,
   className,
   defaultZoom = 1.0,
+  defaultLayoutMode,
+  mediaType,
   downloadUrl,
   onPageChange,
   onClose,
-}: BookReaderProps) {
-  const [pages, setPages] = useState<PDFPage[]>(initialPages);
-  const [totalPagesExpected, setTotalPagesExpected] = useState<number>(
-    initialPages.length
+}: BookReaderProps): React.JSX.Element {
+  // ── Converte PDFPage[] → BookPage[] (estabilidade referencial) ──
+  const [pages, setPages] = useState<BookPage[]>(() =>
+    initialPages.map((p) => ({
+      id: `pdf-p${p.pageNumber}`,
+      src: p.dataUrl,
+      thumbSrc: p.thumbUrl,
+      alt: `Página ${p.pageNumber}`,
+    })),
   );
-  const [isPdfDone, setIsPdfDone] = useState(false);
-  const [currentSpread, setCurrentSpread] = useState<number>(0);
-  const [isSinglePage, setIsSinglePage] = useState<boolean>(false);
-  const [zoom, setZoom] = useState<number>(defaultZoom);
-  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
-  const [isGridOpen, setIsGridOpen] = useState<boolean>(false);
+  const [pdfAllDone, setPdfAllDone] = useState(!pdfUrl);
+  const [pdfHasFirstPages, setPdfHasFirstPages] = useState(
+    !pdfUrl || initialPages.length > 0,
+  );
 
-  // Animação de folheamento
-  const [isTurning, setIsTurning] = useState(false);
-  const [leaf, setLeaf] = useState<{
-    origin: 'right' | 'left';
-    frontPage?: PDFPage;
-    backPage?: PDFPage;
-    fromSpread: number;
-    toSpread: number;
-  } | null>(null);
+  // Total conhecido antes de renderizar (sem pular no slider)
+  const [expectedTotal, setExpectedTotal] = useState(initialPages.length);
+
+  // Sincroniza quando initialPages muda (streaming do media-viewer)
+  useEffect(() => {
+    if (initialPages.length === 0) return;
+    setPages((prev) => {
+      const prevMap = new Map(prev.map((p) => [p.id, p]));
+      return initialPages.map((p) => {
+        const id = `pdf-p${p.pageNumber}`;
+        const existing = prevMap.get(id);
+        if (existing && existing.src === p.dataUrl) return existing; // mesma ref
+        return { id, src: p.dataUrl, thumbSrc: p.thumbUrl, alt: `Página ${p.pageNumber}` };
+      });
+    });
+    setPdfHasFirstPages(true);
+    setExpectedTotal((prev) => Math.max(prev, initialPages.length));
+  }, [initialPages]);
+
+  const [currentSpread, setCurrentSpread] = useState(0);
+  const [isMobile, setIsMobile] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isGridOpen, setIsGridOpen] = useState(false);
+
+  const [userLayoutChoice, setUserLayoutChoice] = useState<'single' | 'double'>(() => {
+    if (defaultLayoutMode) return defaultLayoutMode;
+    return 'double';
+  });
+
+  // Zoom
+  const [zoom, setZoom] = useState(defaultZoom);
+  const [zoomOrigin, setZoomOrigin] = useState('center center');
+
+  // Animação
+  const [leaf, setLeaf] = useState<LeafState | null>(null);
   const [leafVisible, setLeafVisible] = useState(false);
 
-  const containerRef = useRef<HTMLDivElement>(null);
-  const turnTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const onPageChangeRef = useRef(onPageChange);
   onPageChangeRef.current = onPageChange;
 
+  const turnTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => {
     return () => {
-      if (turnTimeoutRef.current) clearTimeout(turnTimeoutRef.current);
+      turnTimersRef.current.forEach(clearTimeout);
     };
   }, []);
 
-  const handleTotalPages = useCallback((t: number) => {
-    setTotalPagesExpected(t);
-  }, []);
-
-  const handlePagesReady = useCallback((p: PDFPage[], done: boolean) => {
-    setPages(p);
-    if (done) {
-      setTotalPagesExpected(p.length);
-      setIsPdfDone(true);
-    }
-  }, []);
-
-  // Sync initialPages (only if we don't have pages yet)
+  // ── Responsive (idêntico ao FJM) ───────────────────────────────────
   useEffect(() => {
-    if (initialPages.length > 0 && pages.length === 0) {
-      setPages(initialPages);
-      setTotalPagesExpected(initialPages.length);
-    }
-  }, [initialPages, pages.length]);
-
-  // Responsive: single page on narrow screens
-  useEffect(() => {
-    const checkViewport = () => {
-      setIsSinglePage(window.innerWidth < 768);
+    const check = (): void => {
+      const mobile = window.innerWidth < 1024;
+      setIsMobile(mobile);
+      // Zoom padrão menor no mobile/tablet para caber na tela
+      setZoom(mobile ? 0.8 : defaultZoom);
     };
-    checkViewport();
-    window.addEventListener('resize', checkViewport);
-    return () => window.removeEventListener('resize', checkViewport);
+    check();
+    window.addEventListener('resize', check);
+    return () => window.removeEventListener('resize', check);
+  }, [defaultZoom]);
+
+  // ── PDF callbacks (quando BookReader processa PDF internamente) ──────
+  const handleTotalPages = useCallback((total: number) => {
+    setExpectedTotal(total);
   }, []);
 
-  // Total de spreads
-  const totalPages = Math.max(pages.length, totalPagesExpected);
-  const totalSpreads = isSinglePage
-    ? totalPages
-    : Math.ceil((totalPages + 1) / 2);
+  const handlePDFPages = useCallback(
+    (pdfPages: PDFPage[], allDone: boolean) => {
+      setPages((prev) => {
+        // Reutiliza o mesmo objeto BookPage quando o src não mudou.
+        // Garante estabilidade de referência para React.memo do PageImg.
+        const prevMap = new Map(prev.map((p) => [p.id, p]));
+        return pdfPages.map((p) => {
+          const id = `pdf-p${p.pageNumber}`;
+          const existing = prevMap.get(id);
+          if (existing && existing.src === p.dataUrl) return existing; // mesma ref
+          return { id, src: p.dataUrl, thumbSrc: p.thumbUrl, alt: `Página ${p.pageNumber}` };
+        });
+      });
+      setPdfHasFirstPages(true);
+      if (allDone) setPdfAllDone(true);
+    },
+    [],
+  );
 
-  // Page mappings
-  const getSpreadPages = useCallback(
-    (spreadIndex: number) => {
-      if (isSinglePage) {
+  // ── Spreads (Capa, Miolo e Contracapa) ─────────────────────────────────
+  const useSingleMode = isMobile || userLayoutChoice === 'single';
+
+  const totalSpreads = useSingleMode
+    ? pages.length
+    : pages.length <= 1
+      ? 1
+      : Math.ceil(pages.length / 2) + 1;
+
+  const getSpread = useCallback(
+    (
+      idx: number,
+    ): {
+      left: BookPage | null;
+      right: BookPage | null;
+      isCover: boolean;
+      isBackCover: boolean;
+    } => {
+      if (useSingleMode) {
         return {
-          left: undefined,
-          right: pages[spreadIndex],
-          pageNumLeft: undefined,
-          pageNumRight: spreadIndex + 1,
+          left: null,
+          right: pages[idx] ?? null,
+          isCover: false,
+          isBackCover: false,
+        };
+      }
+      if (pages.length <= 1) {
+        return {
+          left: null,
+          right: pages[0] ?? null,
+          isCover: true,
+          isBackCover: false,
         };
       }
 
-      if (spreadIndex === 0) {
-        // Capa
+      const lastSpreadIdx = totalSpreads - 1;
+
+      // Capa frontal (livro fechado à esquerda)
+      if (idx === 0) {
         return {
-          left: undefined,
-          right: pages[0],
-          pageNumLeft: undefined,
-          pageNumRight: 1,
+          left: null,
+          right: pages[0] ?? null,
+          isCover: true,
+          isBackCover: false,
         };
       }
 
-      const leftIdx = spreadIndex * 2 - 1;
-      const rightIdx = spreadIndex * 2;
+      // Contracapa final (livro fechado à direita)
+      if (idx === lastSpreadIdx) {
+        const lastPage = pages[pages.length - 1] ?? null;
+        const backCoverPage = pages.length % 2 === 0 ? lastPage : null;
+        return {
+          left: backCoverPage,
+          right: null,
+          isCover: false,
+          isBackCover: true,
+        };
+      }
 
+      // Miolo interno (páginas duplas normais)
+      const base = 1 + (idx - 1) * 2;
       return {
-        left: pages[leftIdx],
-        right: pages[rightIdx],
-        pageNumLeft: leftIdx + 1,
-        pageNumRight: rightIdx < totalPages ? rightIdx + 1 : undefined,
+        left: pages[base] ?? null,
+        right: pages[base + 1] ?? null,
+        isCover: false,
+        isBackCover: false,
       };
     },
-    [pages, isSinglePage, totalPages]
+    [pages, useSingleMode, totalSpreads],
   );
 
-  // Handlers para virar página com animação 3D precisa
-  const turnNext = useCallback(() => {
-    if (isTurning || currentSpread >= totalSpreads - 1) return;
+  // ── Navigation (idêntica ao FJM com suporte a Capa e Contracapa) ────
+  const goTo = useCallback(
+    (target: number, dir: 'forward' | 'backward') => {
+      if (
+        leafVisible ||
+        target < 0 ||
+        target >= totalSpreads ||
+        target === currentSpread
+      )
+        return;
 
-    playPaperSound();
+      const from = getSpread(currentSpread);
+      const to = getSpread(target);
 
-    if (isSinglePage) {
-      setCurrentSpread((prev) => prev + 1);
-      return;
-    }
+      const frontSrc = dir === 'forward' ? from.right?.src : from.left?.src;
+      const backSrc = dir === 'forward' ? to.left?.src : to.right?.src;
 
-    const nextSpread = currentSpread + 1;
-    const currPages = getSpreadPages(currentSpread);
-    const targetPages = getSpreadPages(nextSpread);
+      const isCoverTransition =
+        from.isCover || to.isCover || from.isBackCover || to.isBackCover;
 
-    // Front: right page of current spread, Back: left page of next spread
-    setLeaf({
-      origin: 'right',
-      frontPage: currPages.right,
-      backPage: targetPages.left,
-      fromSpread: currentSpread,
-      toSpread: nextSpread,
-    });
-    setLeafVisible(true);
-    setIsTurning(true);
+      setLeaf({
+        id: Date.now(),
+        frontSrc,
+        backSrc,
+        direction: dir,
+        targetSpread: target,
+        isCoverTransition,
+      });
+      setLeafVisible(true);
+      playPaperSound();
 
-    if (turnTimeoutRef.current) clearTimeout(turnTimeoutRef.current);
-    turnTimeoutRef.current = setTimeout(() => {
-      setCurrentSpread(nextSpread);
-      setIsTurning(false);
-      setLeafVisible(false);
-      setLeaf(null);
-    }, TURN_MS);
-  }, [isTurning, currentSpread, totalSpreads, isSinglePage, getSpreadPages]);
+      turnTimersRef.current.forEach(clearTimeout);
+      turnTimersRef.current = [];
 
-  const turnPrev = useCallback(() => {
-    if (isTurning || currentSpread <= 0) return;
+      const t1 = setTimeout(() => {
+        // Passo 1: Altera a página base enquanto a folha animada AINDA a cobre!
+        setCurrentSpread(target);
+        const pageIdx = useSingleMode
+          ? target
+          : target === 0
+            ? 0
+            : target === totalSpreads - 1
+              ? pages.length - 1
+              : 1 + (target - 1) * 2;
+        onPageChangeRef.current?.(pageIdx);
+      }, TURN_MS + 20);
 
-    playPaperSound();
+      const t2 = setTimeout(() => {
+        // Passo 2: Remove a folha de cobertura quando a página real já assumiu
+        setLeafVisible(false);
+        setLeaf(null);
+      }, TURN_MS + 60);
 
-    if (isSinglePage) {
-      setCurrentSpread((prev) => prev - 1);
-      return;
-    }
-
-    const prevSpread = currentSpread - 1;
-    const currPages = getSpreadPages(currentSpread);
-    const targetPages = getSpreadPages(prevSpread);
-
-    // Front: right page of prev spread, Back: left page of current spread
-    setLeaf({
-      origin: 'left',
-      frontPage: targetPages.right,
-      backPage: currPages.left,
-      fromSpread: currentSpread,
-      toSpread: prevSpread,
-    });
-    setLeafVisible(true);
-    setIsTurning(true);
-
-    if (turnTimeoutRef.current) clearTimeout(turnTimeoutRef.current);
-    turnTimeoutRef.current = setTimeout(() => {
-      setCurrentSpread(prevSpread);
-      setIsTurning(false);
-      setLeafVisible(false);
-      setLeaf(null);
-    }, TURN_MS);
-  }, [isTurning, currentSpread, isSinglePage, getSpreadPages]);
-
-  // Jump to direct page
-  const goToPage = useCallback(
-    (pageIndex: number) => {
-      if (isTurning) return;
-      let targetSpread = pageIndex;
-      if (!isSinglePage) {
-        targetSpread = pageIndex === 0 ? 0 : Math.floor((pageIndex + 1) / 2);
-      }
-      targetSpread = Math.max(0, Math.min(targetSpread, totalSpreads - 1));
-      setCurrentSpread(targetSpread);
+      turnTimersRef.current.push(t1, t2);
     },
-    [isTurning, isSinglePage, totalSpreads]
+    [leafVisible, totalSpreads, currentSpread, getSpread, useSingleMode, pages.length],
   );
 
-  // Notificar página ativa
-  useEffect(() => {
-    let activePage = currentSpread;
-    if (!isSinglePage && currentSpread > 0) {
-      activePage = currentSpread * 2 - 1;
-    }
-    onPageChangeRef.current?.(activePage);
-  }, [currentSpread, isSinglePage]);
+  const goNext = useCallback(
+    () => goTo(currentSpread + 1, 'forward'),
+    [currentSpread, goTo],
+  );
+  const goPrev = useCallback(
+    () => goTo(currentSpread - 1, 'backward'),
+    [currentSpread, goTo],
+  );
 
-  // Keyboard navigation
+  // ── Seek (de qualquer página diretamente) ───────────────────────────
+  const handleSeek = useCallback(
+    (pageIdx: number) => {
+      const target = useSingleMode
+        ? pageIdx
+        : pageIdx === 0
+          ? 0
+          : pageIdx >= pages.length - 1 && pages.length % 2 === 0
+            ? totalSpreads - 1
+            : Math.floor((pageIdx - 1) / 2) + 1;
+      const dir = target > currentSpread ? 'forward' : 'backward';
+      if (Math.abs(target - currentSpread) > 2) {
+        setCurrentSpread(target);
+      } else if (target !== currentSpread) {
+        goTo(target, dir);
+      }
+    },
+    [useSingleMode, pages.length, totalSpreads, currentSpread, goTo],
+  );
+
+  // ── Toggle Layout Mode ────────────────────────────────────────────────
+  const toggleLayoutMode = useCallback(() => {
+    setUserLayoutChoice((prev) => (prev === 'single' ? 'double' : 'single'));
+    setCurrentSpread(0);
+  }, []);
+
+  // ── Zoom (idêntico ao FJM) ──────────────────────────────────────────
+  const zoomIn = useCallback(
+    () => setZoom((z) => Math.min(MAX_ZOOM, +(z + ZOOM_STEP).toFixed(2))),
+    [],
+  );
+  const zoomOut = useCallback(() => {
+    setZoom((z) => {
+      const newZoom = Math.max(MIN_ZOOM, +(z - ZOOM_STEP).toFixed(2));
+      if (newZoom <= 1.0) setZoomOrigin('center center');
+      return newZoom;
+    });
+  }, []);
+  const resetZoom = useCallback(() => {
+    setZoom(1.0);
+    setZoomOrigin('center center');
+  }, []);
+
+  const handleDoubleClick = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      if (zoom > 1.0) {
+        setZoom(1.0);
+        setZoomOrigin('center center');
+        return;
+      }
+      const rect = e.currentTarget.getBoundingClientRect();
+      const xPercent = ((e.clientX - rect.left) / rect.width) * 100;
+      const yPercent = ((e.clientY - rect.top) / rect.height) * 100;
+      setZoomOrigin(`${xPercent}% ${yPercent}%`);
+      setZoom(MAX_ZOOM);
+    },
+    [zoom],
+  );
+
+  // ── Keyboard (idêntico ao FJM + extras) ──────────────────────────────
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
+    const fn = (e: KeyboardEvent): void => {
       if (isGridOpen) {
         if (e.key === 'Escape') setIsGridOpen(false);
         return;
       }
-      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
-        e.preventDefault();
-        turnNext();
-      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
-        e.preventDefault();
-        turnPrev();
-      } else if (e.key === 'f' || e.key === 'F') {
-        setIsFullscreen((prev) => !prev);
-      } else if (e.key === 'g' || e.key === 'G') {
-        setIsGridOpen((prev) => !prev);
-      } else if (e.key === 'Escape') {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') goNext();
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') goPrev();
+      if (e.key === '+' || e.key === '=') zoomIn();
+      if (e.key === '-') zoomOut();
+      if (e.key === '0') resetZoom();
+      if (e.key === 'g' || e.key === 'G') setIsGridOpen(true);
+      if (e.key === 'Escape') {
         if (isFullscreen) setIsFullscreen(false);
         else onClose?.();
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [turnNext, turnPrev, isGridOpen, isFullscreen, onClose]);
+    window.addEventListener('keydown', fn);
+    return () => window.removeEventListener('keydown', fn);
+  }, [goNext, goPrev, zoomIn, zoomOut, resetZoom, isGridOpen, isFullscreen, onClose]);
 
-  // Current display page index for toolbar (0-based)
-  const currentDisplayPageIndex = isSinglePage
-    ? currentSpread
-    : currentSpread === 0
-    ? 0
-    : currentSpread * 2 - 1;
+  // ── Body lock (idêntico ao FJM) ──────────────────────────────────────
+  useEffect(() => {
+    document.body.style.overflow = isFullscreen ? 'hidden' : '';
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [isFullscreen]);
 
-  // Spreads for rendering
-  const activeSpreadPages = getSpreadPages(currentSpread);
+  // ── Layout helpers (idênticos ao FJM) ────────────────────────────────
+  const spread = getSpread(currentSpread);
 
-  // Se a capa está ativa em modo desktop, centralizamos
-  const effectiveSpread = isTurning && leaf ? leaf.toSpread : currentSpread;
-  const isCover = !isSinglePage && effectiveSpread === 0;
-  const isBackCover =
-    !isSinglePage &&
-    effectiveSpread === totalSpreads - 1 &&
-    !getSpreadPages(effectiveSpread).right;
+  // Lógica de "underlying page" para que a "próxima aba" já esteja por baixo da folha
+  let layoutLeft = spread.left;
+  let layoutRight = spread.right;
 
-  // Quando viramos a página, o fundo mostra as páginas estáticas correspondentes
-  let layoutLeft = activeSpreadPages.left;
-  let layoutRight = activeSpreadPages.right;
-
-  if (isTurning && leaf) {
-    const fromPages = getSpreadPages(leaf.fromSpread);
-    const toPages = getSpreadPages(leaf.toSpread);
-
-    if (leaf.origin === 'right') {
-      layoutLeft = fromPages.left;
-      layoutRight = toPages.right;
+  if (leafVisible && leaf) {
+    const targetSpreadObj = getSpread(leaf.targetSpread);
+    if (leaf.direction === 'forward') {
+      layoutRight = targetSpreadObj.right; // Próxima página já aparece!
+      layoutLeft = spread.left;
     } else {
-      layoutLeft = toPages.left;
-      layoutRight = fromPages.right;
+      layoutLeft = targetSpreadObj.left; // Página anterior já aparece!
+      layoutRight = spread.right;
     }
   }
 
+  const bookH = isFullscreen ? 'calc(100vh - 80px)' : 'min(85vh, 850px)';
+  const isForward = leaf?.direction === 'forward';
+
+  // Transições sincronizadas de Capa e Contracapa
+  const isCoverForward = !useSingleMode && currentSpread === 0 && leafVisible && leaf?.direction === 'forward';
+  const isCoverBackward = !useSingleMode && leafVisible && leaf?.targetSpread === 0 && leaf?.direction === 'backward';
+  const isBackCoverForward = !useSingleMode && leafVisible && leaf?.targetSpread === totalSpreads - 1 && leaf?.direction === 'forward';
+  const isBackCoverBackward = !useSingleMode && currentSpread === totalSpreads - 1 && leafVisible && leaf?.direction === 'backward';
+
+  let bookTranslate = 'translateX(0%)';
+  if (!useSingleMode) {
+    if (leafVisible && leaf) {
+      if (isCoverForward) {
+        bookTranslate = 'translateX(0%)'; // Abertura da capa: desliza para o centro
+      } else if (isCoverBackward) {
+        bookTranslate = 'translateX(-25%)'; // Fechamento para a capa: desliza para -25%
+      } else if (isBackCoverForward) {
+        bookTranslate = 'translateX(25%)'; // Fechamento para a contracapa: desliza para +25%
+      } else if (isBackCoverBackward) {
+        bookTranslate = 'translateX(0%)'; // Abertura da contracapa: desliza de volta ao centro
+      }
+    } else {
+      if (spread.isCover) {
+        bookTranslate = 'translateX(-25%)'; // Capa estática centralizada
+      } else if (spread.isBackCover) {
+        bookTranslate = 'translateX(25%)'; // Contracapa estática centralizada
+      }
+    }
+  }
+
+  // Total real (esperado) vs carregado até agora
+  const knownTotal = expectedTotal > 0 ? expectedTotal : pages.length;
+  const loadedCount = pages.length;
+
+  // ── Page label (Issuu-style) ──
+  const pageLabel = useMemo(() => {
+    if (knownTotal === 0) return '0 / 0';
+    if (useSingleMode) return `${currentSpread + 1} / ${knownTotal}`;
+    if (currentSpread === 0) return `1 / ${knownTotal}`;
+    if (spread.isBackCover) return `${knownTotal} / ${knownTotal}`;
+    const leftPage = 1 + (currentSpread - 1) * 2 + 1;
+    const rightPage = Math.min(leftPage + 1, knownTotal);
+    if (leftPage === rightPage) return `${leftPage} / ${knownTotal}`;
+    return `${leftPage}-${rightPage} / ${knownTotal}`;
+  }, [currentSpread, knownTotal, useSingleMode, spread.isBackCover]);
+
+  // ── Render (estrutura idêntica ao FJM) ────────────────────────────────
   return (
     <div
-      ref={containerRef}
       className={cn(
-        'relative flex w-full flex-col overflow-hidden bg-[#ded8cd] select-none',
+        'book-reader-container relative flex flex-col select-none overflow-hidden bg-sunken',
         isFullscreen
-          ? 'fixed inset-0 z-50 h-screen w-screen'
-          : 'h-[620px] min-h-[500px] w-full rounded-2xl border border-[#cfc6b6] shadow-2xl sm:h-[720px]',
-        className
+          ? 'fixed inset-0 z-[9999] h-full rounded-none border-0'
+          : 'rounded-card border border-line-subtle shadow-2xl',
+        className,
       )}
-      style={{
-        background:
-          'radial-gradient(ellipse at center, #f4efe6 0%, #e8e0d2 50%, #ded5c5 100%)',
-      }}
     >
-      {/* ── Background PDF Converter (Worker) ── */}
-      {pdfUrl && !isPdfDone && (
-        <div
-          className={
-            pages.length === 0
-              ? 'absolute inset-0 z-40'
-              : 'pointer-events-none absolute -left-[9999px] top-0 h-0 w-0 overflow-hidden'
-          }
-          aria-hidden={pages.length > 0}
-        >
-          <PDFToImages
-            url={pdfUrl}
-            onTotalPages={handleTotalPages}
-            onPagesReady={handlePagesReady}
-          />
-        </div>
-      )}
-
-      {/* ── Main Book Stage (Center Canvas) ── */}
+      {/* ── Stage ── */}
       <div
-        className="relative flex flex-1 items-center justify-center p-6 sm:p-12 md:p-14"
-        style={{ perspective: '2400px' }}
+        className={cn(
+          'relative flex items-center justify-center overflow-hidden bg-sunken',
+          isFullscreen ? 'min-h-0 flex-1' : 'flex-1',
+        )}
+        style={isFullscreen ? {} : { minHeight: bookH }}
       >
-        {/* Prev Arrow Floating Button */}
-        <button
-          type="button"
-          onClick={turnPrev}
-          disabled={currentSpread <= 0 || isTurning}
-          className="absolute left-3 z-30 flex h-10 w-10 items-center justify-center rounded-full bg-white/85 text-neutral-800 shadow-xl ring-1 ring-black/10 backdrop-blur-md transition-all hover:scale-110 hover:bg-white hover:text-black disabled:pointer-events-none disabled:opacity-0 sm:left-6 sm:h-12 sm:w-12"
-          aria-label="Página anterior"
-        >
-          <ChevronLeft size={24} strokeWidth={2.5} />
-        </button>
-
-        {/* Next Arrow Floating Button */}
-        <button
-          type="button"
-          onClick={turnNext}
-          disabled={currentSpread >= totalSpreads - 1 || isTurning}
-          className="absolute right-3 z-30 flex h-10 w-10 items-center justify-center rounded-full bg-white/85 text-neutral-800 shadow-xl ring-1 ring-black/10 backdrop-blur-md transition-all hover:scale-110 hover:bg-white hover:text-black disabled:pointer-events-none disabled:opacity-0 sm:right-6 sm:h-12 sm:w-12"
-          aria-label="Próxima página"
-        >
-          <ChevronRight size={24} strokeWidth={2.5} />
-        </button>
-
-        {/* ── 3D Book Layout Container ── */}
+        {/* Grain */}
         <div
-          className="relative flex h-full max-h-[82%] w-full max-w-[1100px] items-center justify-center transition-transform duration-300"
+          className="pointer-events-none absolute inset-0 opacity-40"
           style={{
-            transform: `scale(${zoom})`,
+            backgroundImage:
+              "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.08'/%3E%3C/svg%3E\")",
           }}
-        >
+        />
+
+        {/* PDF loader interno (apenas quando pdfUrl é passado diretamente SEM initialPages já providenciadas) */}
+        {pdfUrl && initialPages.length === 0 && (
           <div
             className={cn(
-              'relative flex aspect-[1/1.414] h-full items-center justify-center transition-transform duration-500',
-              !isSinglePage && 'aspect-[2/1.414]',
-              isCover && 'translate-x-[-25%]',
-              isBackCover && 'translate-x-[25%]'
+              'absolute inset-0 z-50 flex items-center justify-center bg-sunken transition-opacity duration-700',
+              pdfHasFirstPages || pdfAllDone
+                ? 'pointer-events-none opacity-0'
+                : 'opacity-100',
             )}
-            style={{
-              filter:
-                'drop-shadow(0 20px 30px rgba(50,40,30,0.22)) drop-shadow(0 6px 12px rgba(50,40,30,0.12))',
-              transformStyle: 'preserve-3d',
-            }}
           >
-            {/* Lado Esquerdo */}
-            {!isSinglePage && (
+            <PDFToImages
+              url={pdfUrl}
+              scale={3.5}
+              onPagesReady={handlePDFPages}
+              onTotalPages={handleTotalPages}
+            />
+          </div>
+        )}
+
+        {pages.length === 0 && pdfAllDone && (
+          <p className="text-sm text-ink-muted">Nenhuma página encontrada</p>
+        )}
+
+        {/* MOBILE / SINGLE — paginação single-page (idêntico ao FJM) */}
+        {pages.length > 0 && useSingleMode && (
+          <div
+            className="relative flex h-full w-full items-center justify-center"
+            style={{ height: bookH }}
+          >
+            {/* Sombra */}
+            <div
+              className="pointer-events-none absolute bottom-[-6px] left-1/2 h-6 w-2/5 -translate-x-1/2 rounded-full blur-xl"
+              style={{ background: 'rgba(0,0,0,0.3)' }}
+            />
+
+            {/* Página principal */}
+            {pages[currentSpread] && (
               <div
+                onDoubleClick={handleDoubleClick}
                 className={cn(
-                  'relative h-full w-1/2 overflow-hidden rounded-l-md border-y border-l border-neutral-300/80 bg-white transition-opacity',
-                  isCover && 'opacity-0 pointer-events-none'
+                  'relative overflow-hidden transition-all duration-300',
+                  isFullscreen
+                    ? 'h-full w-full rounded-none bg-raised'
+                    : 'rounded-card shadow-2xl bg-raised',
+                  leafVisible && 'scale-95 opacity-60',
                 )}
-                onClick={turnPrev}
+                style={{
+                  height: isFullscreen ? '100%' : 'calc(100% - 32px)',
+                  aspectRatio: isFullscreen ? 'unset' : '0.71',
+                  maxWidth: isFullscreen ? '100%' : 'calc(100vw - 32px)',
+                  transform: `scale(${zoom})`,
+                  transformOrigin: zoomOrigin,
+                  transition: leafVisible
+                    ? 'all 0.2s ease'
+                    : 'transform 0.3s cubic-bezier(0.2,0,0,1)',
+                }}
               >
-                {layoutLeft ? (
-                  <PageImg page={layoutLeft} priority />
-                ) : (
-                  <div className="h-full w-full bg-[#f8f6f0]" />
-                )}
-                {/* Sombra da Lombada Interna */}
-                <div className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-black/25 to-transparent" />
+                <PageImg
+                  page={pages[currentSpread]}
+                  isMobile={isMobile}
+                  isFullscreen={isFullscreen}
+                />
+                {/* Título sobreposto */}
+                <div className="absolute right-0 bottom-0 left-0 bg-gradient-to-t from-black/60 via-black/30 to-transparent px-4 pt-10 pb-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-medium text-white/70">
+                      Página {currentSpread + 1} de {knownTotal}
+                    </span>
+                    <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold text-white/60 backdrop-blur-sm">
+                      {Math.round(zoom * 100)}%
+                    </span>
+                  </div>
+                </div>
               </div>
             )}
 
-            {/* Lado Direito */}
-            <div
-              className={cn(
-                'relative h-full overflow-hidden border-y border-r border-neutral-300/80 bg-white transition-opacity',
-                isSinglePage ? 'w-full rounded-md border-l' : 'w-1/2 rounded-r-md',
-                isBackCover && 'opacity-0 pointer-events-none'
-              )}
-              onClick={turnNext}
+            {/* Setas laterais visíveis no mobile/tablet */}
+            <button
+              type="button"
+              onClick={goPrev}
+              disabled={currentSpread === 0 || leafVisible}
+              aria-label="Página anterior"
+              className="absolute top-1/2 left-1 z-20 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/40 text-white/80 shadow-lg backdrop-blur-sm transition-all active:scale-90 disabled:opacity-20"
             >
-              {layoutRight ? (
-                <PageImg page={layoutRight} priority />
-              ) : (
-                <div className="h-full w-full bg-[#f8f6f0]" />
-              )}
-              {/* Sombra da Lombada Interna (apenas double page) */}
-              {!isSinglePage && (
-                <div className="pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-black/25 to-transparent" />
-              )}
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="15 18 9 12 15 6" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              onClick={goNext}
+              disabled={currentSpread >= totalSpreads - 1 || leafVisible}
+              aria-label="Próxima página"
+              className="absolute top-1/2 right-1 z-20 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/40 text-white/80 shadow-lg backdrop-blur-sm transition-all active:scale-90 disabled:opacity-20"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            </button>
+          </div>
+        )}
+
+        {/* DESKTOP — spread duplo com animação 3D (idêntico ao FJM) */}
+        {pages.length > 0 && !useSingleMode && (
+          <div
+            className="book-no-select relative flex items-center justify-center"
+            style={{ height: bookH, width: '100%', maxWidth: '98vw' }}
+          >
+            {/* Sombra */}
+            <div
+              className="pointer-events-none absolute bottom-[-4px] left-1/2 h-3 w-1/4 -translate-x-1/2 rounded-full blur-lg"
+              style={{ background: 'rgba(0,0,0,0.08)' }}
+            />
+
+            {/* Bloco do livro + zoom via scale */}
+            <div
+              onDoubleClick={handleDoubleClick}
+              style={{
+                transform: `scale(${zoom})`,
+                transformOrigin: zoomOrigin,
+                transition: 'transform 0.3s cubic-bezier(0.2, 0, 0, 1)',
+              }}
+            >
+              <div
+                className="book-scene relative flex"
+                style={{
+                  height: bookH,
+                  maxHeight: '100%',
+                  aspectRatio: '1.42',
+                  transform: bookTranslate,
+                  transition: `transform ${TURN_MS}ms cubic-bezier(0.645, 0.045, 0.355, 1)`,
+                }}
+              >
+                {/* Esquerda */}
+                <div
+                  className="relative h-full w-1/2 overflow-hidden"
+                  style={{
+                    // Transparente na capa frontal (fechada ou em transição para/de capa)
+                    background:
+                      spread.isCover || isCoverForward || isCoverBackward
+                        ? 'transparent'
+                        : 'var(--t-surface-raised, white)',
+                    borderRadius: '2px 0 0 2px',
+                    boxShadow: spread.isBackCover
+                      ? '0 10px 30px rgba(0,0,0,0.2)'
+                      : undefined,
+                  }}
+                >
+                  <PageImg
+                    page={layoutLeft}
+                    isMobile={isMobile}
+                    isFullscreen={isFullscreen}
+                    side={spread.isCover || isCoverForward || isCoverBackward ? undefined : 'left'}
+                  />
+                  {/* Sombra de lombada (apenas quando o livro está aberto no miolo) */}
+                  {!spread.isCover &&
+                    !spread.isBackCover &&
+                    !isCoverBackward &&
+                    !isBackCoverForward && (
+                      <div className="book-spine-shadow-right" />
+                    )}
+                </div>
+
+                {/* Direita */}
+                <div
+                  className="relative h-full w-1/2 overflow-hidden"
+                  style={{
+                    // Transparente na contracapa (fechada ou em transição para/de contracapa)
+                    background:
+                      spread.isBackCover ||
+                      isBackCoverForward ||
+                      isBackCoverBackward
+                        ? 'transparent'
+                        : 'var(--t-surface-raised, white)',
+                    borderRadius: '0 2px 2px 0',
+                    boxShadow: spread.isCover
+                      ? '0 10px 30px rgba(0,0,0,0.2)'
+                      : undefined,
+                  }}
+                >
+                  <PageImg
+                    page={layoutRight}
+                    isMobile={isMobile}
+                    isFullscreen={isFullscreen}
+                    side={spread.isBackCover || isBackCoverForward || isBackCoverBackward ? undefined : 'right'}
+                  />
+                  {/* Sombra de lombada (apenas quando o livro está aberto no miolo) */}
+                  {!spread.isCover &&
+                    !spread.isBackCover &&
+                    !isCoverForward &&
+                    !isBackCoverBackward && (
+                      <div className="book-spine-shadow-left" />
+                    )}
+                </div>
+
+                {/* ── TURNING LEAF (idêntico ao FJM) ── */}
+                {leafVisible && leaf && (
+                  <div
+                    style={{
+                      position: 'absolute',
+                      top: 0,
+                      bottom: 0,
+                      zIndex: 30,
+                      pointerEvents: 'none',
+                      left: isForward ? '50%' : 0,
+                      right: isForward ? 0 : '50%',
+                      perspective: '2500px',
+                      perspectiveOrigin: isForward ? 'left center' : 'right center',
+                      transformStyle: 'preserve-3d',
+                      WebkitTransformStyle: 'preserve-3d',
+                    }}
+                  >
+                    <AnimatedLeaf
+                      key={leaf.id}
+                      direction={leaf.direction}
+                      frontSrc={leaf.frontSrc}
+                      backSrc={leaf.backSrc}
+                      isCoverTransition={leaf.isCoverTransition}
+                      durationMs={TURN_MS}
+                    />
+                  </div>
+                )}
+              </div>
             </div>
 
-            {/* ── Animated Leaf (Folha Virando em 3D) ── */}
-            {leafVisible && leaf && (
-              <AnimatedLeaf leaf={leaf} durationMs={TURN_MS} />
-            )}
+            {/* Flechas laterais (White-label & Brand Token Compliant) */}
+            <button
+              type="button"
+              onClick={goPrev}
+              disabled={currentSpread === 0 || leafVisible}
+              className="absolute top-1/2 left-2 md:left-6 z-40 flex h-32 w-12 -translate-y-1/2 items-center justify-center rounded-2xl text-ink-muted/50 transition-all hover:scale-105 hover:bg-raised/95 hover:text-action hover:shadow-lg hover:border hover:border-line-subtle active:scale-95 disabled:opacity-10 disabled:pointer-events-none"
+              aria-label="Página anterior"
+            >
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="15 18 9 12 15 6" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              onClick={goNext}
+              disabled={currentSpread >= totalSpreads - 1 || leafVisible}
+              className="absolute top-1/2 right-2 md:right-6 z-40 flex h-32 w-12 -translate-y-1/2 items-center justify-center rounded-2xl text-ink-muted/50 transition-all hover:scale-105 hover:bg-raised/95 hover:text-action hover:shadow-lg hover:border hover:border-line-subtle active:scale-95 disabled:opacity-10 disabled:pointer-events-none"
+              aria-label="Próxima página"
+            >
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            </button>
           </div>
-        </div>
+        )}
+
+        {/* ── PAGE GRID OVERLAY ── */}
+        {isGridOpen && pages.length > 0 && (
+          <PageGrid
+            pages={pages}
+            currentPage={
+              useSingleMode
+                ? currentSpread
+                : currentSpread === 0
+                  ? 0
+                  : spread.isBackCover
+                    ? knownTotal - 1
+                    : 1 + (currentSpread - 1) * 2
+            }
+            onSelect={handleSeek}
+            onClose={() => setIsGridOpen(false)}
+          />
+        )}
       </div>
 
-      {/* ── Thumbnail Grid Overlay ── */}
-      <PageGrid
-        pages={pages}
-        currentPage={currentDisplayPageIndex}
-        isOpen={isGridOpen}
-        onClose={() => setIsGridOpen(false)}
-        onSelectPage={goToPage}
-      />
-
-      {/* ── Bottom Reader Toolbar ── */}
-      <BookReaderToolbar
-        currentPage={currentDisplayPageIndex}
-        totalPages={totalPages}
-        loadedPages={pages.length}
-        isFullscreen={isFullscreen}
-        isGridOpen={isGridOpen}
-        zoom={zoom}
-        onPrev={turnPrev}
-        onNext={turnNext}
-        onSeek={goToPage}
-        onToggleFullscreen={() => setIsFullscreen((prev) => !prev)}
-        onToggleGrid={() => setIsGridOpen((prev) => !prev)}
-        onZoomIn={() => setZoom((z) => Math.min(1.6, Number((z + 0.1).toFixed(1))))}
-        onZoomOut={() => setZoom((z) => Math.max(0.6, Number((z - 0.1).toFixed(1))))}
-        downloadUrl={downloadUrl ?? pdfUrl}
-        title={title}
-      />
+      {/* ── Toolbar ── */}
+      {pages.length > 0 && (
+        <BookReaderToolbar
+          currentPage={
+            useSingleMode
+              ? currentSpread
+              : currentSpread === 0
+                ? 0
+                : spread.isBackCover
+                  ? knownTotal - 1
+                  : 1 + (currentSpread - 1) * 2
+          }
+          totalPages={knownTotal}
+          loadedPages={loadedCount}
+          isFullscreen={isFullscreen}
+          isGridOpen={isGridOpen}
+          zoom={zoom}
+          minZoom={MIN_ZOOM}
+          maxZoom={MAX_ZOOM}
+          layoutMode={userLayoutChoice}
+          pageLabel={pageLabel}
+          onToggleLayoutMode={toggleLayoutMode}
+          onPrev={goPrev}
+          onNext={goNext}
+          onSeek={handleSeek}
+          onToggleFullscreen={() => setIsFullscreen((v) => !v)}
+          onToggleGrid={() => setIsGridOpen((v) => !v)}
+          onZoomIn={zoomIn}
+          onZoomOut={zoomOut}
+          onResetZoom={resetZoom}
+          downloadUrl={downloadUrl ?? pdfUrl}
+          title={title}
+        />
+      )}
     </div>
   );
 }

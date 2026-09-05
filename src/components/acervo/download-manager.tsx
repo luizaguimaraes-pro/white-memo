@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { Download, CheckSquare, Square, Check } from 'lucide-react';
 import { MediaPlaceholder } from '@/components/admin/media-placeholder';
-import { isImageMedia } from '@/lib/acervo';
+import { isImageMedia, resolveMediaType, getMediaThumbBadge } from '@/lib/acervo';
+import { MediaType } from '@/generated/prisma';
 
 export interface FileItem {
   id: string;
@@ -23,20 +24,10 @@ function DownloadFileThumbnail({
 }) {
   const [imgError, setImgError] = useState(false);
 
-  const isThumbVideo = !!(
-    file.mimeType?.startsWith('video/') ||
-    /\.(mp4|webm|mov|avi|mkv|m4v|mpg|mpeg|ogv)$/i.test(file.fileName || file.url || '')
-  );
-  const isThumbPdf = !!(
-    file.mimeType?.includes('pdf') ||
-    file.fileName?.toLowerCase().endsWith('.pdf') ||
-    file.url?.toLowerCase().endsWith('.pdf')
-  );
-  const isThumbAudio = !!(
-    file.mimeType?.startsWith('audio/') ||
-    /\.(mp3|wav|ogg|aac|flac|m4a)$/i.test(file.fileName || file.url || '')
-  );
-  const isThumbImage = isImageMedia(file.mimeType, file.fileName || file.url);
+  const thumbMediaType = resolveMediaType(file.mimeType, file.fileName || file.url);
+  const isThumbImage = thumbMediaType === MediaType.IMAGEM;
+  const isThumbVideo = thumbMediaType === MediaType.VIDEO;
+  const badgeLabel = getMediaThumbBadge(file.mimeType, file.fileName || file.url);
 
   // Apenas usa file.url como imagem se for de fato uma imagem reconhecida
   const imageSrc = file.thumbnailUrl || (isThumbImage ? file.url : null);
@@ -46,8 +37,8 @@ function DownloadFileThumbnail({
     <div className="relative aspect-square w-full overflow-hidden rounded-sm bg-sunken">
       {showPlaceholder ? (
         <MediaPlaceholder
-          kind={isThumbVideo ? 'VIDEO' : isThumbPdf ? 'DOCUMENTO' : isThumbAudio ? 'AUDIO' : 'IMAGEM'}
-          label={isThumbVideo ? 'VID' : isThumbPdf ? 'PDF' : isThumbAudio ? 'AUD' : undefined}
+          kind={thumbMediaType}
+          label={badgeLabel}
           className="h-full w-full"
         />
       ) : (

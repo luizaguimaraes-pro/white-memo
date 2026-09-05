@@ -91,4 +91,33 @@ describe('VideoPlayer — Acessibilidade e Renderização', () => {
       expect(screen.getByLabelText('Desmutar (m)')).toBeInTheDocument();
     }
   });
+
+  it('suporta atalhos numéricos 0-9 para saltar na linha do tempo', () => {
+    const { container } = render(<VideoPlayer src="/api/media/teste.mp4" />);
+    const region = container.querySelector('[role="region"]');
+    expect(region).toBeInTheDocument();
+
+    if (region) {
+      fireEvent.keyDown(region, { key: '5' });
+      // Deve exibir feedback no HUD de 50%
+      expect(screen.getByText('50%')).toBeInTheDocument();
+    }
+  });
+
+  it('exibe tela de erro e botão de tentar novamente em caso de falha de carregamento', () => {
+    const { container } = render(<VideoPlayer src="/api/media/invalido.mp4" />);
+    const video = container.querySelector('video');
+    expect(video).toBeInTheDocument();
+
+    if (video) {
+      fireEvent.error(video);
+    }
+
+    expect(screen.getByText(/não foi possível carregar ou reproduzir este vídeo/i)).toBeInTheDocument();
+    const retryBtn = screen.getByRole('button', { name: /tentar novamente/i });
+    expect(retryBtn).toBeInTheDocument();
+
+    fireEvent.click(retryBtn);
+    expect(screen.queryByText(/não foi possível carregar ou reproduzir este vídeo/i)).not.toBeInTheDocument();
+  });
 });

@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { mockClient } from 'aws-sdk-client-mock';
-import { S3Client, GetObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, GetObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
 import { NextRequest } from 'next/server';
-import { GET } from '../route';
+import { Readable } from 'node:stream';
+import { GET, HEAD } from '../route';
 
 const s3 = mockClient(S3Client);
 
@@ -17,6 +18,11 @@ function corpo(conteudo = 'binário') {
         },
       }),
   };
+}
+
+/** Cria um Node.js Readable stream real para testar o adaptador seguro createSafeWebStream */
+function corpoNode(conteudo = 'conteúdo binário node') {
+  return Readable.from([Buffer.from(conteudo)]);
 }
 
 function requisicao(caminho = 'acervos/2026/03/foto.png', headers: Record<string, string> = {}) {
@@ -54,6 +60,20 @@ describe('GET /api/media/[...key]', () => {
     expect(resposta.headers.get('Content-Type')).toBe('image/png');
     expect(resposta.headers.get('Content-Length')).toBe('19');
     await expect(resposta.text()).resolves.toBe('conteúdo do arquivo');
+  });
+
+  it('transmite corretamente streams nativas Node.js com createSafeWebStream', async () => {
+    s3.on(GetObjectCommand).resolves({
+      Body: corpoNode('transmissao-node') as never,
+      ContentType: 'video/mp4',
+      ContentLength: 16,
+    });
+
+    const resposta = await GET(requisicao(), contexto(['acervos', 'video.mp4']));
+
+    expect(resposta.status).toBe(200);
+    expect(resposta.headers.get('Content-Type')).toBe('video/mp4');
+    await expect(resposta.text()).resolves.toBe('transmissao-node');
   });
 
   it('marca a resposta como imutável — a chave carrega o UUID do arquivo', async () => {
@@ -109,7 +129,7 @@ describe('GET /api/media/[...key]', () => {
   });
 
   it('falha do storage vira 500 sem vazar detalhe interno', async () => {
-    s3.on(GetObjectCommand).rejects(new Error('NoSuchKey: acervos/x na conta 123'));
+    s3.on(GetObjectCommand).rejects(new Error('Internal storage error: account 123'));
     vi.spyOn(console, 'error').mockImplementation(() => {});
 
     const resposta = await GET(requisicao(), contexto(['acervos', 'x.png']));
@@ -117,7 +137,7 @@ describe('GET /api/media/[...key]', () => {
     expect(resposta.status).toBe(500);
     const corpoTexto = await resposta.text();
     expect(corpoTexto).toBe('Erro interno ao carregar a mídia.');
-    expect(corpoTexto).not.toContain('NoSuchKey');
+    expect(corpoTexto).not.toContain('account 123');
   });
 
   it('não emite Content-Type nem Content-Length quando o storage não informa', async () => {
@@ -131,5 +151,48 @@ describe('GET /api/media/[...key]', () => {
     s3.on(GetObjectCommand).resolves({ Body: corpo('') as never, ContentLength: 0 });
     const resposta = await GET(requisicao(), contexto(['acervos', 'vazio']));
     expect(resposta.headers.get('Content-Length')).toBe('0');
+  });
+
+  it('retorna 304 Not Modified se If-None-Match coincidir com ETag', async () => {
+    s3.on(GetObjectCommand).resolves({
+      Body: corpo() as never,
+      ETag: '"hash-12345"',
+    });
+
+    const resposta = await GET(
+      requisicao('acervos/foto.png', { 'if-none-match': '"hash-12345"' }),
+      contexto(['acervos', 'foto.png']),
+    );
+
+    expect(resposta.status).toBe(304);
+  });
+});
+
+describe('HEAD /api/media/[...key]', () => {
+  it('retorna cabeçalhos de metadados sem corpo para pré-inspeção do player', async () => {
+    s3.on(HeadObjectCommand).resolves({
+      ContentType: 'video/mp4',
+      ContentLength: 70679624,
+      AcceptRanges: 'bytes',
+      ETag: '"video-tag-999"',
+    });
+
+    const resposta = await HEAD(requisicao(), contexto(['acervos', 'corte.mp4']));
+
+    expect(resposta.status).toBe(200);
+    expect(resposta.headers.get('Content-Type')).toBe('video/mp4');
+    expect(resposta.headers.get('Content-Length')).toBe('70679624');
+    expect(resposta.headers.get('Accept-Ranges')).toBe('bytes');
+    expect(resposta.headers.get('ETag')).toBe('"video-tag-999"');
+    expect(resposta.body).toBeNull();
+  });
+
+  it('retorna 404 quando o objeto não existe em requisições HEAD', async () => {
+    const notFoundError = new Error('NotFound');
+    notFoundError.name = 'NotFound';
+    s3.on(HeadObjectCommand).rejects(notFoundError);
+
+    const resposta = await HEAD(requisicao(), contexto(['acervos', 'nao-existe.mp4']));
+    expect(resposta.status).toBe(404);
   });
 });

@@ -4,6 +4,8 @@ import {
   STATUS_TOKEN,
   MEDIA_LABEL,
   MEDIA_OPTIONS,
+  MEDIA_BADGE_LABEL,
+  MEDIA_THUMB_BADGE,
   DATE_PRECISION_LABEL,
   ESTADOS,
   formatItemDate,
@@ -11,8 +13,11 @@ import {
   formatLocation,
   toEmbedUrl,
   isImageMedia,
+  resolveMediaType,
+  getMediaBadgeLabel,
+  getMediaThumbBadge,
 } from '@/lib/acervo';
-import type { PublishStatus, MediaType, DatePrecision } from '@/generated/prisma';
+import { type PublishStatus, MediaType, type DatePrecision } from '@/generated/prisma';
 
 const utc = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
 
@@ -292,5 +297,48 @@ describe('isImageMedia', () => {
     expect(isImageMedia(undefined, 'https://exemplo.com/capa.jpg')).toBe(true);
     expect(isImageMedia(undefined, 'https://exemplo.com/documento.pdf')).toBe(false);
     expect(isImageMedia(undefined, 'https://exemplo.com/audio.mp3')).toBe(false);
+  });
+});
+
+describe('acervo — resolveMediaType e badges de formato', () => {
+  it('resolve MediaType.IMAGEM corretamente', () => {
+    expect(resolveMediaType('image/jpeg', 'foto.jpg')).toBe(MediaType.IMAGEM);
+    expect(resolveMediaType(undefined, 'imagem.png')).toBe(MediaType.IMAGEM);
+    expect(resolveMediaType('image/webp')).toBe(MediaType.IMAGEM);
+  });
+
+  it('resolve MediaType.VIDEO corretamente', () => {
+    expect(resolveMediaType('video/mp4', 'filme.mp4')).toBe(MediaType.VIDEO);
+    expect(resolveMediaType(undefined, 'clip.webm')).toBe(MediaType.VIDEO);
+    expect(resolveMediaType('video/quicktime')).toBe(MediaType.VIDEO);
+  });
+
+  it('resolve MediaType.AUDIO corretamente', () => {
+    expect(resolveMediaType('audio/mpeg', 'musica.mp3')).toBe(MediaType.AUDIO);
+    expect(resolveMediaType(undefined, 'gravação.wav')).toBe(MediaType.AUDIO);
+    expect(resolveMediaType('audio/ogg')).toBe(MediaType.AUDIO);
+  });
+
+  it('retorna fallback (padrão MediaType.DOCUMENTO) para PDFs e outros tipos', () => {
+    expect(resolveMediaType('application/pdf', 'documento.pdf')).toBe(MediaType.DOCUMENTO);
+    expect(resolveMediaType('application/msword', 'arquivo.doc')).toBe(MediaType.DOCUMENTO);
+    expect(resolveMediaType(undefined, 'relatorio.pdf')).toBe(MediaType.DOCUMENTO);
+    expect(resolveMediaType(undefined, 'desconhecido.xyz', MediaType.LIVRO)).toBe(MediaType.LIVRO);
+  });
+
+  it('gera rótulos de badge corretos via getMediaBadgeLabel', () => {
+    expect(getMediaBadgeLabel('application/pdf', 'relatorio.pdf')).toBe('PDF');
+    expect(getMediaBadgeLabel(undefined, 'arquivo.pdf')).toBe('PDF');
+    expect(getMediaBadgeLabel('video/mp4', 'video.mp4')).toBe(MEDIA_BADGE_LABEL[MediaType.VIDEO]);
+    expect(getMediaBadgeLabel('audio/mpeg', 'audio.mp3')).toBe(MEDIA_BADGE_LABEL[MediaType.AUDIO]);
+    expect(getMediaBadgeLabel('image/jpeg', 'foto.jpg')).toBe(MEDIA_BADGE_LABEL[MediaType.IMAGEM]);
+    expect(getMediaBadgeLabel('application/vnd.ms-excel', 'planilha.xlsx')).toBe(MEDIA_BADGE_LABEL[MediaType.DOCUMENTO]);
+  });
+
+  it('gera mini badges ultra-curtos via getMediaThumbBadge', () => {
+    expect(getMediaThumbBadge('application/pdf', 'relatorio.pdf')).toBe('PDF');
+    expect(getMediaThumbBadge('video/mp4', 'video.mp4')).toBe(MEDIA_THUMB_BADGE[MediaType.VIDEO]);
+    expect(getMediaThumbBadge('audio/mpeg', 'som.mp3')).toBe(MEDIA_THUMB_BADGE[MediaType.AUDIO]);
+    expect(getMediaThumbBadge('application/octet-stream', 'arquivo.bin')).toBe(MEDIA_THUMB_BADGE[MediaType.DOCUMENTO]);
   });
 });

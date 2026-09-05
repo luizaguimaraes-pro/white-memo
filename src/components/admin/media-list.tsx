@@ -38,7 +38,8 @@ import {
   ImageOff,
 } from 'lucide-react';
 import { formatBytes } from '@/components/admin/ui';
-import { isImageMedia } from '@/lib/acervo';
+import { isImageMedia, resolveMediaType, getMediaBadgeLabel } from '@/lib/acervo';
+import { MediaType } from '@/generated/prisma';
 import { parseMediaFraming, encodeFramingValue } from '@/lib/media/framing';
 import { MediaFramingModal } from '@/components/admin/media-framing-modal';
 import { MediaPlaceholder } from '@/components/admin/media-placeholder';
@@ -484,15 +485,15 @@ function GridCard({
   useBodyScrollLock(isZoomOpen);
 
   const mime = media.mimeType ?? '';
-  const isDirectImage = isImageMedia(media.mimeType, media.originalName || media.fileName || media.url);
+  const mediaType = resolveMediaType(media.mimeType, media.originalName || media.fileName || media.url);
+  const isDirectImage = mediaType === MediaType.IMAGEM;
   const hasVisualCover = isDirectImage || !!customCoverUrl;
 
-  const isPdf = mime.includes('pdf') || media.fileName.toLowerCase().endsWith('.pdf');
-  const isAudio = mime.startsWith('audio/');
-  const isVideo = mime.startsWith('video/');
+  const badgeLabel = getMediaBadgeLabel(media.mimeType, media.fileName || media.url);
 
   const cleanFileUrl = media.url.split('?')[0];
   const displayImageUrl = isDirectImage ? media.thumbnailUrl ?? media.url : customCoverUrl ?? null;
+  const cleanDisplayImageUrl = displayImageUrl ? parseMediaFraming(displayImageUrl).cleanUrl : null;
 
   return (
     <div
@@ -540,7 +541,7 @@ function GridCard({
           <div className="relative h-full w-full">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={displayImageUrl}
+              src={cleanDisplayImageUrl || displayImageUrl}
               alt={media.fileName}
               style={{
                 objectPosition: `${framing.focalPoint.x}% ${framing.focalPoint.y}%`,
@@ -550,27 +551,21 @@ function GridCard({
             />
             {!isDirectImage && (
               <span className="absolute top-2 left-2 rounded-md bg-black/80 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white shadow-xs backdrop-blur-xs">
-                {isPdf ? 'PDF' : isVideo ? 'VÍDEO' : isAudio ? 'ÁUDIO' : 'DOC'}
+                {badgeLabel}
               </span>
             )}
           </div>
         ) : (
-          <a
-            href={cleanFileUrl}
-            target="_blank"
-            rel="noreferrer"
-            title="Clique para abrir o documento"
-            className="h-full w-full block cursor-pointer"
-          >
+          <div className="h-full w-full block select-none">
             <MediaPlaceholder
-              kind={isPdf ? 'DOCUMENTO' : isVideo ? 'VIDEO' : isAudio ? 'AUDIO' : 'DOCUMENTO'}
-              label={(media.fileName.split('.').pop() ?? 'DOC').toUpperCase()}
+              kind={mediaType}
+              label={badgeLabel}
             />
-          </a>
+          </div>
         )}
 
         {/* Barra de Ações Rápidas Flutuante no Hover */}
-        <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex flex-wrap items-center justify-center gap-1.5 p-2 backdrop-blur-[2px]">
+        <div className="absolute inset-0 z-30 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex flex-wrap items-center justify-center gap-1.5 p-2 backdrop-blur-[2px]">
           {hasVisualCover ? (
             <>
               <button
@@ -596,7 +591,11 @@ function GridCard({
                 <>
                   <button
                     type="button"
-                    onClick={() => fileInputRef.current?.click()}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      e.preventDefault();
+                      fileInputRef.current?.click();
+                    }}
                     title="Alterar imagem de capa deste documento"
                     className="inline-flex items-center gap-1 rounded-full bg-page/95 dark:bg-raised/95 px-2.5 py-1 text-xs font-semibold text-ink shadow-md border border-line hover:border-action hover:text-action transition-all cursor-pointer whitespace-nowrap"
                   >
@@ -620,7 +619,11 @@ function GridCard({
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => fileInputRef.current?.click()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  e.preventDefault();
+                  fileInputRef.current?.click();
+                }}
                 title="Adicionar uma imagem de capa para este documento"
                 className="inline-flex items-center gap-1 rounded-full bg-action px-3 py-1 text-xs font-semibold text-on-action shadow-md hover:bg-action-hover transition-all cursor-pointer whitespace-nowrap"
               >
@@ -719,7 +722,11 @@ function GridCard({
             ) : (
               <button
                 type="button"
-                onClick={() => fileInputRef.current?.click()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  e.preventDefault();
+                  fileInputRef.current?.click();
+                }}
                 className="inline-flex items-center gap-1 rounded-md border border-action/30 bg-action/5 hover:bg-action/10 px-2 py-0.5 text-xs font-semibold text-action transition-all cursor-pointer shadow-2xs hover:shadow-xs"
                 title={`Definir imagem de capa para ${media.fileName}`}
               >
@@ -832,12 +839,11 @@ function ListRow({
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const mime = media.mimeType ?? '';
-  const isDirectImage = isImageMedia(media.mimeType, media.originalName || media.fileName || media.url);
+  const mediaType = resolveMediaType(media.mimeType, media.originalName || media.fileName || media.url);
+  const isDirectImage = mediaType === MediaType.IMAGEM;
   const hasVisualCover = isDirectImage || !!customCoverUrl;
 
-  const isPdf = mime.includes('pdf') || media.fileName.toLowerCase().endsWith('.pdf');
-  const isAudio = mime.startsWith('audio/');
-  const isVideo = mime.startsWith('video/');
+  const badgeLabel = getMediaBadgeLabel(media.mimeType, media.fileName || media.url);
 
   const cleanFileUrl = media.url.split('?')[0];
   const displayImageUrl = isDirectImage ? media.thumbnailUrl ?? media.url : customCoverUrl ?? null;
@@ -876,7 +882,7 @@ function ListRow({
             <MediaPreview url={displayImageUrl} name={media.fileName} framing={framing} />
             {!isDirectImage && (
               <span className="absolute bottom-1 right-1 rounded bg-black/80 px-1 py-0.2 text-[9px] font-bold uppercase text-white shadow-xs">
-                {isPdf ? 'PDF' : isVideo ? 'VÍDEO' : isAudio ? 'ÁUDIO' : 'DOC'}
+                {badgeLabel}
               </span>
             )}
           </div>
@@ -889,7 +895,8 @@ function ListRow({
             className="h-12 w-14 shrink-0 rounded-xl overflow-hidden border border-line-subtle block cursor-pointer"
           >
             <MediaPlaceholder
-              kind={isPdf ? 'DOCUMENTO' : isVideo ? 'VIDEO' : isAudio ? 'AUDIO' : 'DOCUMENTO'}
+              kind={mediaType}
+              label={badgeLabel}
             />
           </a>
         )}
@@ -959,7 +966,11 @@ function ListRow({
                 <>
                   <button
                     type="button"
-                    onClick={() => fileInputRef.current?.click()}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      e.preventDefault();
+                      fileInputRef.current?.click();
+                    }}
                     title="Trocar imagem de capa"
                     className="inline-flex items-center gap-1 rounded-full border border-line bg-page px-2.5 py-1.5 text-xs font-semibold text-ink-muted hover:text-action transition-colors cursor-pointer whitespace-nowrap"
                   >
@@ -981,7 +992,11 @@ function ListRow({
           ) : (
             <button
               type="button"
-              onClick={() => fileInputRef.current?.click()}
+              onClick={(e) => {
+                e.stopPropagation();
+                e.preventDefault();
+                fileInputRef.current?.click();
+              }}
               className="inline-flex items-center gap-1.5 rounded-full border border-action/30 bg-action/5 hover:bg-action/10 px-3 py-1.5 text-xs font-semibold text-action transition-all cursor-pointer shadow-2xs whitespace-nowrap"
               title={`Definir imagem de capa para ${media.fileName}`}
             >
@@ -1046,11 +1061,12 @@ function MediaPreview({
   name: string;
   framing: { focalPoint: { x: number; y: number }; fitMode: 'cover' | 'contain' };
 }) {
+  const { cleanUrl } = parseMediaFraming(url);
   return (
     <div className="relative h-12 w-14 shrink-0 overflow-hidden rounded-xl border border-line-subtle bg-sunken">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={url}
+        src={cleanUrl || url}
         alt={name}
         style={{
           objectPosition: `${framing.focalPoint.x}% ${framing.focalPoint.y}%`,

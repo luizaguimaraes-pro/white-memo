@@ -7,6 +7,7 @@ import { getItem, getRelatedItems } from '@/lib/queries';
 import { Breadcrumbs, ItemCard, MediaBadge, SectionHeading } from '@/components/acervo';
 import { DownloadManager } from '@/components/acervo/download-manager';
 import { MediaViewer } from '@/components/acervo/media-viewer';
+import { ItemDetailLayout } from '@/components/acervo/item-detail-layout';
 import { formatItemDate, formatLocation, toEmbedUrl, isImageMedia } from '@/lib/acervo';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
@@ -71,7 +72,7 @@ export default async function ItemPage({ params }: Props) {
   const session = await getServerSession(authOptions);
 
   return (
-    <div className="container-memo py-12">
+    <div className="container-memo py-6 sm:py-12">
       <Breadcrumbs
         trail={[
           { label: 'Início', href: '/' },
@@ -81,9 +82,10 @@ export default async function ItemPage({ params }: Props) {
         ]}
       />
 
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <div>
-          {embed ? (
+      <ItemDetailLayout
+        defaultMode={item.type === 'LIVRO' ? 'book' : 'standard'}
+        mediaSlot={
+          embed ? (
             <div className="relative w-full overflow-hidden rounded-card border border-line-subtle bg-black shadow-sm aspect-video">
               <iframe
                 src={embed}
@@ -104,112 +106,107 @@ export default async function ItemPage({ params }: Props) {
             <p className="rounded-card border border-dashed border-line bg-raised px-gutter py-6 text-sm text-ink-muted">
               Item catalogado. A digitalização deste material ainda não foi publicada.
             </p>
-          )}
-        </div>
+          )
+        }
+        infoSlot={
+          <div>
+            <div className="flex flex-wrap items-center gap-3">
+              <MediaBadge type={item.type} />
+              {dateLabel && <span className="text-sm font-medium text-ink-muted">{dateLabel}</span>}
+            </div>
 
-        <div>
-          <div className="flex flex-wrap items-center gap-3">
-            <MediaBadge type={item.type} />
-            {dateLabel && <span className="text-sm font-medium text-ink-muted">{dateLabel}</span>}
-          </div>
+            <h1 className="mt-4 text-2xl sm:text-3xl leading-tight font-bold tracking-tight break-words">{item.title}</h1>
 
-          <h1 className="mt-4 text-3xl leading-tight font-bold tracking-tight break-words">{item.title}</h1>
-
-          {item.description && (
-            <p className="prose-memo mt-5 break-words whitespace-pre-wrap">{item.description}</p>
-          )}
-
-          <dl className="mt-8 divide-y divide-line-subtle border-t border-line-subtle">
-            {location && <Row label="Localização">{location}</Row>}
-
-            {item.event && (
-              <Row label="Evento">
-                <span>{item.event.name}</span>
-              </Row>
+            {item.description && (
+              <p className="prose-memo mt-5 break-words whitespace-pre-wrap">{item.description}</p>
             )}
 
-            {(() => {
-              const names = (item.peopleText ?? item.people.map((l) => l.person.name).join(', '))
-                .split(',')
-                .map((n) => n.trim())
-                .filter(Boolean);
+            <dl className="mt-8 divide-y divide-line-subtle border-t border-line-subtle">
+              {location && <Row label="Localização">{location}</Row>}
 
-              if (names.length === 0) return null;
+              {item.event && (
+                <Row label="Evento">
+                  <span>{item.event.name}</span>
+                </Row>
+              )}
 
-              return (
-                <Row label="Pessoas">
+              {(() => {
+                const names = (item.peopleText ?? item.people.map((l) => l.person.name).join(', '))
+                  .split(',')
+                  .map((n) => n.trim())
+                  .filter(Boolean);
+
+                if (names.length === 0) return null;
+
+                return (
+                  <Row label="Pessoas">
+                    <span className="flex flex-wrap gap-x-2 gap-y-1">
+                      {names.map((name, index) => {
+                        const clean = name.trim().toLowerCase();
+                        const person = publishedPersons.find(
+                          (p) =>
+                            p.name.trim().toLowerCase() === clean ||
+                            p.slug.toLowerCase() === clean.replace(/\s+/g, '-'),
+                        );
+
+                        return (
+                          <span key={name + index}>
+                            {person ? (
+                              <Link
+                                href={`/p/${person.slug}`}
+                                className="text-link underline-offset-4 hover:underline"
+                              >
+                                {name}
+                              </Link>
+                            ) : (
+                              name
+                            )}
+                            {index < names.length - 1 && ','}
+                          </span>
+                        );
+                      })}
+                    </span>
+                  </Row>
+                );
+              })()}
+
+              {item.collections.length > 0 && (
+                <Row label={item.collections.length === 1 ? 'Coleção' : 'Coleções'}>
                   <span className="flex flex-wrap gap-x-2 gap-y-1">
-                    {names.map((name, index) => {
-                      const clean = name.trim().toLowerCase();
-                      const person = publishedPersons.find(
-                        (p) =>
-                          p.name.trim().toLowerCase() === clean ||
-                          p.slug.toLowerCase() === clean.replace(/\s+/g, '-'),
-                      );
-
-                      return (
-                        <span key={name + index}>
-                          {person ? (
-                            <Link
-                              href={`/p/${person.slug}`}
-                              className="text-link underline-offset-4 hover:underline"
-                            >
-                              {name}
-                            </Link>
-                          ) : (
-                            name
-                          )}
-                          {index < names.length - 1 && ','}
-                        </span>
-                      );
-                    })}
+                    {item.collections.map((link) => (
+                      <Link
+                        key={link.collection.id}
+                        href={`/c/${link.collection.slug}`}
+                        className="text-link underline-offset-4 hover:underline"
+                      >
+                        {link.collection.title}
+                      </Link>
+                    ))}
                   </span>
                 </Row>
-              );
-            })()}
+              )}
 
-            {item.collections.length > 0 && (
-              <Row label={item.collections.length === 1 ? 'Coleção' : 'Coleções'}>
-                <span className="flex flex-wrap gap-x-2 gap-y-1">
-                  {item.collections.map((link) => (
-                    <Link
-                      key={link.collection.id}
-                      href={`/c/${link.collection.slug}`}
-                      className="text-link underline-offset-4 hover:underline"
-                    >
-                      {link.collection.title}
-                    </Link>
-                  ))}
-                </span>
-              </Row>
+              {item.rights && <Row label="Direitos autorais">{item.rights}</Row>}
+
+              {item.publishedAt && (
+                <Row label="Publicado em">
+                  <time dateTime={item.publishedAt.toISOString()}>
+                    {item.publishedAt.toLocaleDateString('pt-BR', {
+                      day: '2-digit',
+                      month: 'long',
+                      year: 'numeric',
+                    })}
+                  </time>
+                </Row>
+              )}
+            </dl>
+
+            {config.features.downloads && item.files.length > 0 && (
+              <DownloadManager files={item.files} itemTitle={item.title} />
             )}
-
-            {item.rights && <Row label="Direitos autorais">{item.rights}</Row>}
-
-            {/*
-              Data em que o item entrou no acervo público — não se confunde com
-              a datação histórica lá em cima, que é quando o documento foi
-              produzido. Um pesquisador que volta ao acervo precisa saber o que
-              é novidade desde a última visita.
-            */}
-            {item.publishedAt && (
-              <Row label="Publicado em">
-                <time dateTime={item.publishedAt.toISOString()}>
-                  {item.publishedAt.toLocaleDateString('pt-BR', {
-                    day: '2-digit',
-                    month: 'long',
-                    year: 'numeric',
-                  })}
-                </time>
-              </Row>
-            )}
-          </dl>
-
-          {config.features.downloads && item.files.length > 0 && (
-            <DownloadManager files={item.files} itemTitle={item.title} />
-          )}
-        </div>
-      </div>
+          </div>
+        }
+      />
 
       {related.length > 0 && (
         <section id="relacionado" className="mt-section scroll-mt-24">

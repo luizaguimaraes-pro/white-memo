@@ -413,8 +413,8 @@ describe('getDynamicNavigation', () => {
     db.prisma.group.findMany.mockResolvedValue([
       {
         id: 'g1',
-        name: '59º Congresso Nacional da ABIPEM',
-        slug: '59-congresso-nacional-da-abipem',
+        name: '59º Congresso Nacional de Memória',
+        slug: '59-congresso-nacional-de-memoria',
         collections: [
           { slug: '59-congresso-1-dia-abertura', title: '1º Dia — Abertura' },
           { slug: '59-congresso-2-dia-paineis', title: '2º Dia — Painéis' },
@@ -428,8 +428,8 @@ describe('getDynamicNavigation', () => {
 
     expect(nav).toEqual([
       {
-        label: '59º Congresso Nacional da ABIPEM',
-        href: '/g/59-congresso-nacional-da-abipem',
+        label: '59º Congresso Nacional de Memória',
+        href: '/g/59-congresso-nacional-de-memoria',
         children: [
           { label: '1º Dia — Abertura', href: '/c/59-congresso-1-dia-abertura' },
           { label: '2º Dia — Painéis', href: '/c/59-congresso-2-dia-paineis' },

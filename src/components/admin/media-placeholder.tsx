@@ -1,7 +1,8 @@
 import * as React from 'react';
+import { MediaType } from '@/generated/prisma';
 
-interface MediaPlaceholderProps {
-  kind?: 'DOCUMENTO' | 'IMAGEM' | 'LIVRO' | 'VIDEO' | 'AUDIO' | 'PDF' | string;
+export interface MediaPlaceholderProps {
+  kind?: MediaType | 'DOCUMENTO' | 'IMAGEM' | 'LIVRO' | 'VIDEO' | 'AUDIO' | 'PDF' | string;
   className?: string;
   label?: string;
 }
@@ -10,12 +11,12 @@ interface MediaPlaceholderProps {
  * Placeholder vetorial no padrão blueprint/marca do White Memo.
  * Utilizado para arquivos não-imagem (PDFs, Áudios, Vídeos) e capas provisórias.
  */
-export function MediaPlaceholder({ kind = 'DOCUMENTO', className = '', label }: MediaPlaceholderProps) {
-  const normalizedKind = kind.toUpperCase();
-  const isPdf = normalizedKind === 'PDF' || normalizedKind === 'DOCUMENTO';
-  const isVideo = normalizedKind === 'VIDEO';
-  const isAudio = normalizedKind === 'AUDIO';
-  const isBook = normalizedKind === 'LIVRO';
+export function MediaPlaceholder({ kind = MediaType.DOCUMENTO, className = '', label }: MediaPlaceholderProps) {
+  const normalizedKind = String(kind).toUpperCase();
+  const isPdf = normalizedKind === 'PDF' || normalizedKind === MediaType.DOCUMENTO;
+  const isVideo = normalizedKind === MediaType.VIDEO;
+  const isAudio = normalizedKind === MediaType.AUDIO;
+  const isBook = normalizedKind === MediaType.LIVRO;
   const gridId = React.useId();
 
   return (

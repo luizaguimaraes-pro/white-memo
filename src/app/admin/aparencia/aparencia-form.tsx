@@ -169,7 +169,7 @@ export function AparenciaForm({ initialConfig, vocabulary }: AparenciaFormProps)
           <Field
             label="Nome do Centro de Memória"
             required
-            placeholder="Ex.: ABIPEM - CENTRO DE MEMÓRIA"
+            placeholder="Ex.: Centro de Memória e Documentação"
             {...register('institution.name')}
             error={errors.institution?.name?.message}
           />
@@ -182,13 +182,13 @@ export function AparenciaForm({ initialConfig, vocabulary }: AparenciaFormProps)
           />
           <Field
             label="Organização mantenedora"
-            placeholder="Ex.: Associação Brasileira de Previdência"
+            placeholder="Ex.: Fundação Cultural / Instituto Histórico"
             {...register('institution.organization')}
             error={errors.institution?.organization?.message}
           />
           <Field
             label="Razão social"
-            placeholder="Ex.: Associação Brasileira de Instituições..."
+            placeholder="Ex.: Instituto de Preservação e Memória..."
             {...register('institution.legalName')}
             error={errors.institution?.legalName?.message}
             help="Utilizada em termos legais e rodapé formal."
@@ -212,7 +212,7 @@ export function AparenciaForm({ initialConfig, vocabulary }: AparenciaFormProps)
           <Field
             label="URL do site"
             type="url"
-            placeholder="https://www.abipem.org.br/"
+            placeholder="https://www.instituicao.org.br"
             {...register('institution.url')}
             error={errors.institution?.url?.message}
             help="Link oficial da instituição mantenedora."

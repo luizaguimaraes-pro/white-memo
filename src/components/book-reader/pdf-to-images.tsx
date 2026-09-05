@@ -1,7 +1,9 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
-import { AlertTriangle } from 'lucide-react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { AlertTriangle, FileText } from 'lucide-react';
+import { getCachedDocument, saveCachedPage } from './document-cache';
+import { getSharedPDFDocument } from './pdf-loader';
 
 async function getPDFJS() {
   const PDFJS = await import('pdfjs-dist');
@@ -34,12 +36,13 @@ export function PDFToImages({
   onPagesReady,
   onTotalPages,
   onError,
-}: PDFToImagesProps) {
+}: PDFToImagesProps): React.JSX.Element {
   const [status, setStatus] = useState<'loading' | 'done' | 'error'>('loading');
   const [progress, setProgress] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [errorMsg, setErrorMsg] = useState('');
   const abortRef = useRef(false);
+  const objectUrlsRef = useRef<string[]>([]);
 
   const onPagesReadyRef = useRef(onPagesReady);
   const onTotalPagesRef = useRef(onTotalPages);
@@ -57,39 +60,33 @@ export function PDFToImages({
 
     const pages: PDFPage[] = [];
 
+    // ── 1. FAST PATH: Cache inteligente em dois níveis (L1 Memória + L2 IndexedDB) ────
     try {
-      const PDFJS = await getPDFJS();
-
-      // Busca os bytes do documento com fetch nativo para evitar problemas de CORS/Range do PDF.js
-      let loadingTask;
-      try {
-        const response = await fetch(url);
-        if (!response.ok) throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-        const arrayBuffer = await response.arrayBuffer();
-
-        loadingTask = PDFJS.getDocument({
-          data: arrayBuffer,
-          cMapUrl: `https://unpkg.com/pdfjs-dist@${PDFJS.version}/cmaps/`,
-          cMapPacked: true,
-          standardFontDataUrl: `https://unpkg.com/pdfjs-dist@${PDFJS.version}/standard_fonts/`,
-          isImageDecoderSupported: false,
-          verbosity: 0,
-          stopAtErrors: false,
-        });
-      } catch {
-        // Fallback para URL direta
-        loadingTask = PDFJS.getDocument({
-          url,
-          cMapUrl: `https://unpkg.com/pdfjs-dist@${PDFJS.version}/cmaps/`,
-          cMapPacked: true,
-          standardFontDataUrl: `https://unpkg.com/pdfjs-dist@${PDFJS.version}/standard_fonts/`,
-          isImageDecoderSupported: false,
-          verbosity: 0,
-          stopAtErrors: false,
-        });
+      const cached = await getCachedDocument(url);
+      if (cached && cached.isComplete && cached.pages.length > 0) {
+        if (abortRef.current) return;
+        setTotalPages(cached.totalPages);
+        onTotalPagesRef.current?.(cached.totalPages);
+        setProgress(100);
+        setStatus('done');
+        onPagesReadyRef.current?.(cached.pages, true);
+        return;
       }
+      if (cached && cached.pages.length > 0) {
+        pages.push(...cached.pages);
+        setTotalPages(cached.totalPages);
+        onTotalPagesRef.current?.(cached.totalPages);
+        setProgress(Math.round((cached.pages.length / cached.totalPages) * 100));
+        onPagesReadyRef.current?.([...pages], false);
+      }
+    } catch (cacheErr) {
+      console.debug('[PDFToImages] Cache miss ou erro ao ler cache:', cacheErr);
+    }
 
-      const pdf = await loadingTask.promise;
+    try {
+      const pdf = await getSharedPDFDocument(url);
+      if (abortRef.current) return;
+
       const numPages = pdf.numPages;
       setTotalPages(numPages);
       onTotalPagesRef.current?.(numPages);
@@ -97,65 +94,106 @@ export function PDFToImages({
       const canvas = document.createElement('canvas');
       const ctx = canvas.getContext('2d', { willReadFrequently: false })!;
 
-      // Miniaturas geradas em background para salvar RAM do PageGrid
+      // Miniaturas geradas em background para economizar RAM
       const thumbCanvas = document.createElement('canvas');
       const thumbCtx = thumbCanvas.getContext('2d')!;
 
-      for (let i = 1; i <= numPages; i++) {
+      const startPage = pages.length + 1;
+      for (let i = startPage; i <= numPages; i++) {
         if (abortRef.current) break;
 
         const page = await pdf.getPage(i);
+        // ESTRATÉGIA DE RESOLUÇÃO DINÂMICA:
+        // Mirar em 2000px na maior dimensão garante altíssima nitidez (Retina/4K)
+        // sem estourar os limites de memória de canvas do Safari.
         const unscaledViewport = page.getViewport({ scale: 1.0 });
         const maxIntrinsic = Math.max(unscaledViewport.width, unscaledViewport.height);
-
-        // 2000px oferece nitidez excelente com uso otimizado de memória
         const TARGET_DIMENSION = 2000;
         let currentScale = TARGET_DIMENSION / maxIntrinsic;
+        // Limita a no máximo 3x para PDFs que já nasceram minúsculos
         currentScale = Math.min(currentScale, 3.0);
 
         const viewport = page.getViewport({ scale: currentScale });
 
-        // Otimização: reaproveita o MESMO canvas
-        canvas.width = viewport.width;
-        canvas.height = viewport.height;
+        // Otimização: reaproveita o mesmo canvas
+        canvas.width = Math.round(viewport.width);
+        canvas.height = Math.round(viewport.height);
 
         await page.render({ canvasContext: ctx, viewport }).promise;
 
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.90);
+        // URL.createObjectURL(blob) usa ~60% menos memória que canvas.toDataURL()
+        // e não sofre do bug de "Controller is already closed" que afeta blobs inline
+        const blob = await new Promise<Blob | null>((res) =>
+          canvas.toBlob(res, 'image/jpeg', 0.92)
+        );
+        if (!blob) throw new Error('Falha de memória ao processar frame.');
+        const dataUrl = URL.createObjectURL(blob);
+        objectUrlsRef.current.push(dataUrl);
 
-        // Criando a miniatura em segundo plano para o PageGrid
-        const thumbScale = 250 / viewport.width;
-        thumbCanvas.width = 250;
-        thumbCanvas.height = viewport.height * thumbScale;
+        // Criação otimizada de alta fidelidade da miniatura para o PageGrid e Drawer
+        const TARGET_THUMB_WIDTH = 600;
+        const thumbScale = Math.min(TARGET_THUMB_WIDTH / viewport.width, 1.0);
+        thumbCanvas.width = Math.round(viewport.width * thumbScale);
+        thumbCanvas.height = Math.round(viewport.height * thumbScale);
+
+        // Habilita interpolação bicúbica de alta qualidade para texto nítido
+        thumbCtx.imageSmoothingEnabled = true;
+        thumbCtx.imageSmoothingQuality = 'high';
         thumbCtx.drawImage(canvas, 0, 0, thumbCanvas.width, thumbCanvas.height);
-        const thumbUrl = thumbCanvas.toDataURL('image/jpeg', 0.60);
+
+        const blobThumb = await new Promise<Blob | null>((res) =>
+          thumbCanvas.toBlob(res, 'image/jpeg', 0.88)
+        );
+        let thumbUrl = dataUrl;
+        if (blobThumb) {
+          thumbUrl = URL.createObjectURL(blobThumb);
+          objectUrlsRef.current.push(thumbUrl);
+        }
 
         pages.push({
           pageNumber: i,
           dataUrl,
           thumbUrl,
-          width: viewport.width,
-          height: viewport.height,
+          width: Math.round(viewport.width),
+          height: Math.round(viewport.height),
         });
 
+        // Persiste a página de forma não-bloqueante no cache de 2 níveis (L1 + L2)
+        void saveCachedPage(
+          url,
+          numPages,
+          {
+            pageNumber: i,
+            dataBlob: blob,
+            thumbBlob: blobThumb || blob,
+            width: Math.round(viewport.width),
+            height: Math.round(viewport.height),
+          },
+          i === numPages,
+        );
+
+        // Limpeza do canvas de thumbnail para liberar pipeline do GC
         thumbCanvas.width = 0;
         thumbCanvas.height = 0;
 
         setProgress(Math.round((i / numPages) * 100));
 
-        // Stream a cada página — permite ao usuário começar a ler enquanto o resto carrega
-        if (i < numPages) {
+        // Stream da primeira página imediatamente para o usuário iniciar a leitura sem espera,
+        // e atualiza em lotes subsequentes de 5 páginas para evitar 250+ re-renders da UI e engasgos visuais
+        if (i === 1) {
+          onPagesReadyRef.current?.([...pages], false);
+        } else if (i % 5 === 0 && i < numPages) {
           onPagesReadyRef.current?.([...pages], false);
         }
 
         page.cleanup();
 
-        // Relaxa a Main Thread para o Garbage Collector
+        // Relaxa a Main Thread para permitir que o GC limpe memória nativa entre renderizações
         await new Promise((r) => setTimeout(r, 15));
       }
 
       if (!abortRef.current) {
-        onPagesReadyRef.current?.(pages, true);
+        onPagesReadyRef.current?.([...pages], true);
         setStatus('done');
       }
     } catch (err: unknown) {
@@ -181,27 +219,27 @@ export function PDFToImages({
     });
     return () => {
       abortRef.current = true;
+      // NÃO revogar objectURLs aqui — as URLs são consumidas pelo BookReader/DocumentReader
+      // no componente pai (media-viewer) e devem sobreviver ao unmount do PDFToImages.
+      // O browser libera a memória automaticamente ao navegar para outra página.
     };
   }, [renderPDF]);
 
   if (status === 'error') {
     return (
-      <div
-        className="flex min-h-full w-full flex-col items-center justify-center gap-5 p-8"
-        style={{ background: 'linear-gradient(135deg,#1a1212 0%,#2c1515 100%)' }}
-      >
-        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-red-900/40 ring-2 ring-red-500/30">
-          <AlertTriangle size={32} className="text-red-400" />
+      <div className="flex min-h-full w-full flex-col items-center justify-center gap-5 p-8 bg-sunken text-ink">
+        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-red-900/20 ring-2 ring-red-500/30 text-red-500">
+          <AlertTriangle size={32} />
         </div>
         <div className="text-center">
-          <p className="text-base font-bold text-white">Não foi possível carregar o documento</p>
-          <p className="mt-1 max-w-xs text-xs text-red-300/70">{errorMsg}</p>
+          <p className="text-base font-bold text-ink">Não foi possível carregar o documento</p>
+          <p className="mt-1 max-w-xs text-xs text-ink-muted">{errorMsg}</p>
         </div>
         <a
           href={url}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-1 rounded-xl bg-action px-6 py-2.5 text-sm font-bold text-on-action shadow-lg transition hover:opacity-90 active:scale-95"
+          className="mt-1 rounded-pill bg-action px-6 py-2.5 text-sm font-semibold text-on-action shadow-md transition-all hover:opacity-90 active:scale-95"
         >
           Abrir documento original
         </a>
@@ -209,160 +247,78 @@ export function PDFToImages({
     );
   }
 
-  // ── Premium Loading Screen ─────────────────────────────────────────────
+  // ── Loading Screen Otimizado & White-Label Compliant ───────────────────────
   const pagesLoaded = Math.round((progress / 100) * (totalPages || 1));
-  const R = 88;
+  const R = 80;
   const circ = 2 * Math.PI * R;
   const dashOffset = circ - (progress / 100) * circ;
-  const dotAngle = ((progress / 100) * 360 - 90) * (Math.PI / 180);
 
   return (
-    <div
-      className="relative flex min-h-full w-full flex-col items-center justify-center overflow-hidden py-12"
-      style={{ background: 'linear-gradient(160deg,#12100e 0%,#1e1612 50%,#12100e 100%)' }}
-    >
-      {/* ── Ambient background ── */}
-      <div className="pointer-events-none absolute inset-0">
+    <div className="relative flex min-h-full w-full flex-col items-center justify-center overflow-hidden py-12 bg-sunken text-ink select-none">
+      {/* ── Ambient Background Glow ── */}
+      <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
         <div
-          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full blur-[120px]"
+          className="rounded-full blur-3xl opacity-20"
           style={{
-            width: 480,
-            height: 480,
-            background: 'radial-gradient(circle, rgba(231,0,11,0.15) 0%, transparent 70%)',
-          }}
-        />
-        <div
-          className="absolute inset-0 opacity-[0.03]"
-          style={{
-            backgroundImage:
-              "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.08'/%3E%3C/svg%3E\")",
+            width: 380,
+            height: 380,
+            background: 'var(--t-action-primary-bg, currentColor)',
           }}
         />
       </div>
 
-      {/* ── Main card ── */}
-      <div className="relative z-10 flex flex-col items-center gap-8 px-8 py-6 text-center">
-        {/* Large circular progress ring */}
-        <div className="relative" style={{ width: 200, height: 200 }}>
+      {/* ── Main Loading Card ── */}
+      <div className="relative z-10 flex flex-col items-center gap-6 px-8 py-6 text-center">
+        {/* Circular Progress Indicator */}
+        <div className="relative" style={{ width: 180, height: 180 }}>
           <svg
-            width="200"
-            height="200"
-            viewBox="0 0 220 220"
+            width="180"
+            height="180"
+            viewBox="0 0 200 200"
             style={{ transform: 'rotate(-90deg)' }}
           >
             <circle
-              cx="110"
-              cy="110"
-              r={R + 16}
-              fill="none"
-              stroke="rgba(255,255,255,0.03)"
-              strokeWidth="1"
-            />
-            <circle
-              cx="110"
-              cy="110"
+              cx="100"
+              cy="100"
               r={R}
               fill="none"
-              stroke="rgba(255,255,255,0.06)"
+              stroke="currentColor"
+              className="text-line-subtle opacity-30"
               strokeWidth="6"
-              strokeLinecap="round"
             />
             <circle
-              cx="110"
-              cy="110"
+              cx="100"
+              cy="100"
               r={R}
               fill="none"
-              stroke="url(#redGrad)"
+              stroke="var(--t-action-primary-bg, currentColor)"
               strokeWidth="6"
               strokeLinecap="round"
               strokeDasharray={circ}
               strokeDashoffset={dashOffset}
-              style={{ transition: 'stroke-dashoffset 0.5s cubic-bezier(0.4,0,0.2,1)' }}
+              style={{ transition: 'stroke-dashoffset 0.35s ease' }}
             />
-            {progress > 0 && progress < 100 && (
-              <circle
-                cx={110 + R * Math.cos(dotAngle)}
-                cy={110 + R * Math.sin(dotAngle)}
-                r="5"
-                fill="#E7000B"
-                style={{ filter: 'drop-shadow(0 0 8px #E7000B)' }}
-              />
-            )}
-            <defs>
-              <linearGradient id="redGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#E7000B" />
-                <stop offset="100%" stopColor="#ff5c3a" />
-              </linearGradient>
-            </defs>
           </svg>
 
-          {/* Center content */}
+          {/* Center Content */}
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-1">
-            <div className="relative mb-1" style={{ width: 40, height: 48 }}>
-              <div
-                className="absolute inset-0 rounded-sm"
-                style={{
-                  background: 'linear-gradient(160deg,#c8a97a,#a07848)',
-                  boxShadow: '0 4px 20px rgba(0,0,0,0.5)',
-                  transform: 'perspective(200px) rotateY(-6deg) translateX(3px)',
-                }}
-              />
-              <div
-                className="absolute inset-0 rounded-sm"
-                style={{
-                  background: '#fdfcf7',
-                  boxShadow: '0 6px 24px rgba(0,0,0,0.4)',
-                  animation: 'leafTurn 2s cubic-bezier(0.645,0.045,0.355,1) infinite',
-                  transformOrigin: 'left center',
-                }}
-              >
-                <div
-                  style={{
-                    padding: '6px 5px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 3.5,
-                  }}
-                >
-                  {[80, 100, 55, 75, 45].map((w, i) => (
-                    <div
-                      key={i}
-                      style={{
-                        height: 2,
-                        width: `${w}%`,
-                        borderRadius: 1,
-                        background: i === 0 ? '#E7000B' : 'rgba(0,0,0,0.1)',
-                      }}
-                    />
-                  ))}
-                </div>
-              </div>
+            <div className="relative mb-1 flex items-center justify-center text-action">
+              <FileText size={32} className="animate-pulse" />
             </div>
-            {/* Percentage */}
-            <span
-              className="tabular-nums font-black leading-none tracking-tight text-white"
-              style={{ fontSize: 32, textShadow: '0 0 40px rgba(231,0,11,0.3)' }}
-            >
+            <span className="tabular-nums text-2xl font-bold tracking-tight text-ink">
               {progress}
-              <span className="text-base font-semibold text-white/40">%</span>
+              <span className="text-xs font-normal text-ink-muted ml-0.5">%</span>
             </span>
           </div>
         </div>
 
         {/* Text hierarchy */}
-        <div className="flex flex-col items-center gap-1.5">
-          <h2
-            className="font-bold tracking-tight text-white"
-            style={{
-              fontSize: '1.25rem',
-              letterSpacing: '-0.01em',
-              textShadow: '0 1px 20px rgba(0,0,0,0.5)',
-            }}
-          >
+        <div className="flex flex-col items-center gap-1">
+          <h2 className="text-base font-semibold text-ink tracking-tight">
             Preparando edição digital
           </h2>
 
-          <p className="text-xs font-medium text-amber-200/70">
+          <p className="text-xs text-ink-muted">
             {totalPages > 0
               ? `${pagesLoaded} de ${totalPages} ${
                   totalPages === 1 ? 'página processada' : 'páginas processadas'
@@ -372,31 +328,16 @@ export function PDFToImages({
         </div>
 
         {/* Slim progress bar */}
-        <div
-          className="w-56 overflow-hidden rounded-full"
-          style={{ height: 3, background: 'rgba(255,255,255,0.08)' }}
-        >
+        <div className="w-48 overflow-hidden rounded-full h-1.5 bg-line-subtle/50">
           <div
-            className="h-full rounded-full"
+            className="h-full rounded-full transition-all duration-300"
             style={{
               width: `${progress}%`,
-              background: 'linear-gradient(90deg,#E7000B,#ff5c3a)',
-              boxShadow: '0 0 10px rgba(231,0,11,0.7)',
-              transition: 'width 0.5s cubic-bezier(0.4,0,0.2,1)',
+              background: 'var(--t-action-primary-bg, currentColor)',
             }}
           />
         </div>
       </div>
-
-      <style>{`
-        @keyframes leafTurn {
-          0%   { transform: perspective(300px) rotateY(0deg); }
-          35%  { transform: perspective(300px) rotateY(-150deg); }
-          50%  { transform: perspective(300px) rotateY(-165deg); }
-          65%  { transform: perspective(300px) rotateY(-150deg); }
-          100% { transform: perspective(300px) rotateY(0deg); }
-        }
-      `}</style>
     </div>
   );
 }

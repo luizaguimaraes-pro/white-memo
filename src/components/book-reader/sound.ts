@@ -2,6 +2,12 @@
  * Sintetizador de efeito sonoro de virada de página (Paper Flip) via Web Audio API.
  * Não requer arquivos MP3 externos e executa com 0ms de latência.
  */
+
+/** Extensão de Window para suporte ao prefixo webkit (Safari legado) */
+interface WindowWithWebkit extends Window {
+  readonly webkitAudioContext?: typeof AudioContext;
+}
+
 class PageFlipSound {
   private ctx: AudioContext | null = null;
 
@@ -9,8 +15,7 @@ class PageFlipSound {
     if (typeof window === 'undefined') return null;
     if (!this.ctx) {
       const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        window.AudioContext ?? (window as WindowWithWebkit).webkitAudioContext;
       if (AudioCtx) {
         this.ctx = new AudioCtx();
       }

@@ -5,7 +5,7 @@ import { deleteItem } from '@/app/admin/actions';
 import { DeleteForm, StatusBadge } from '@/components/admin/ui';
 import { MediaBadge } from '@/components/acervo';
 import { PublishStatus, type MediaType } from '@/generated/prisma';
-import { STATUS_LABEL } from '@/lib/acervo';
+import { STATUS_LABEL, isImageMedia, getMediaThumbBadge } from '@/lib/acervo';
 import { getTenantVocabulary } from '@/lib/brand/tenant';
 import { itemsOfArchive, newLabel, withArticle } from '@/lib/brand/vocabulary';
 import { AdminSearch, ResultCount } from '@/components/admin/search-field';
@@ -135,7 +135,8 @@ export default async function ItemsPage({ searchParams }: Props) {
         <div className="mt-6 flex flex-col gap-3">
           {items.map((item) => {
             const cover = item.files[0];
-            const isImage = cover?.mimeType.startsWith('image/');
+            const isImage = cover ? isImageMedia(cover.mimeType, cover.url) : false;
+            const coverUrl = cover?.thumbnailUrl ?? (isImage ? cover?.url : null);
             return (
               <AdminRow
                 key={item.id}
@@ -153,11 +154,11 @@ export default async function ItemsPage({ searchParams }: Props) {
                 }
                 thumb={
                   <RowThumb
-                    url={isImage ? (cover.thumbnailUrl ?? cover.url) : null}
+                    url={coverUrl}
                     fallback={
                       cover ? (
-                        <span className="text-[10px] font-bold uppercase">
-                          {cover.mimeType.split('/')[0]}
+                        <span className="text-[10px] font-bold uppercase tracking-wider">
+                          {getMediaThumbBadge(cover.mimeType, cover.url)}
                         </span>
                       ) : (
                         <ImageIcon size={16} />

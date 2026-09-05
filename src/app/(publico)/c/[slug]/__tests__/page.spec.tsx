@@ -41,7 +41,7 @@ vi.mock('@/lib/queries', () => ({
       title: '2º Dia — Painéis Técnicos e Palestras',
       description: 'Cobertura do segundo dia de atividades.',
       eyebrow: '2º DIA',
-      group: { name: '59º Congresso Nacional da ABIPEM', slug: '59-congresso-nacional-da-abipem' },
+      group: { name: '59º Congresso Nacional de Memória', slug: '59-congresso-nacional-de-memoria' },
       people: [],
     },
     items: [
