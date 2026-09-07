@@ -48,3 +48,9 @@ RELATORIO-TESTES.*
 # PDF.js runtime assets (gerados automaticamente no postinstall)
 public/cmaps/
 public/standard_fonts/
+
+# Seeds e ingestões específicas de clientes (segregação White-Label)
+scripts/ingest-*
+scripts/clients/
+scripts/*abipem*
+
