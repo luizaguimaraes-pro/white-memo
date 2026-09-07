@@ -1,6 +1,11 @@
 'use client';
 
-import { AlertCircle, CheckCircle2, Loader2, Send } from 'lucide-react';
+import {
+  HiOutlineExclamationTriangle as AlertCircle,
+  HiCheckCircle as CheckCircle2,
+  HiArrowPath as Loader2,
+  HiPaperAirplane as Send,
+} from 'react-icons/hi2';
 import { useContributionViewModel } from './use-contribution-view-model';
 
 export interface ContributionFormProps {

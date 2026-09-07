@@ -513,7 +513,7 @@ export function DocumentReader({
         <aside
           ref={thumbnailStripRef}
           aria-label="Navegação rápida por miniaturas"
-          className="relative z-20 flex shrink-0 items-center gap-3 overflow-x-auto border-t border-line bg-page/95 px-5 py-3 shadow-inner backdrop-blur-md"
+          className="relative z-20 flex shrink-0 items-center gap-3 overflow-x-auto border-t border-line bg-page/95 px-5 py-3 shadow-inner backdrop-blur-md no-scrollbar scrollbar-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden scroll-smooth touch-pan-x"
           style={{ maxHeight: 125 }}
         >
           {pages.map((p) => {

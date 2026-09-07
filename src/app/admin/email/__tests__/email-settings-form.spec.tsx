@@ -1,0 +1,124 @@
+// @vitest-environment jsdom
+import React from 'react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { EmailSettingsForm } from '../email-settings-form';
+import type { SafeEmailConfig } from '@/lib/schemas/email-config';
+
+const mockSaveEmailSettingsAction = vi.fn();
+const mockTestEmailSettingsAction = vi.fn();
+const mockVerifyDomainDnsAction = vi.fn();
+
+vi.mock('@/app/admin/actions/email', () => ({
+  saveEmailSettingsAction: (...args: unknown[]) => mockSaveEmailSettingsAction(...args),
+  testEmailSettingsAction: (...args: unknown[]) => mockTestEmailSettingsAction(...args),
+  verifyDomainDnsAction: (...args: unknown[]) => mockVerifyDomainDnsAction(...args),
+}));
+
+vi.mock('sonner', () => ({
+  toast: {
+    error: vi.fn(),
+    success: vi.fn(),
+    info: vi.fn(),
+    warning: vi.fn(),
+  },
+}));
+
+const sampleEmailConfig: SafeEmailConfig = {
+  enabled: true,
+  host: 'smtp.instituicao.gov.br',
+  port: 587,
+  security: 'TLS',
+  authRequired: true,
+  user: 'comunicacao@instituicao.gov.br',
+  hasPassword: true,
+  ignoreTlsErrors: false,
+  fromName: 'Arquivo Histórico',
+  fromEmail: 'arquivo@instituicao.gov.br',
+  replyTo: 'contato@instituicao.gov.br',
+  customAppUrl: 'https://memoria.instituicao.gov.br',
+  configSource: 'database',
+  updatedAt: '2026-09-06T10:00:00Z',
+};
+
+describe('EmailSettingsForm (React Hook Form + Zod + Validation Colors)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('renderiza todos os campos de conexão SMTP com rótulos institucionais', () => {
+    render(<EmailSettingsForm initialConfig={sampleEmailConfig} />);
+
+    expect(screen.getByLabelText(/Servidor de Saída/i)).toBeDefined();
+    expect(screen.getByLabelText(/Porta/i)).toBeDefined();
+    expect(screen.getByText(/Criptografia da Conexão/i)).toBeDefined();
+    expect(screen.getByLabelText(/Usuário \/ E-mail de Envio/i)).toBeDefined();
+    expect(screen.getByLabelText(/Senha ou Chave de Acesso/i)).toBeDefined();
+    expect(screen.getByLabelText(/Nome de Exibição/i)).toBeDefined();
+    expect(screen.getByLabelText(/E-mail do Remetente/i)).toBeDefined();
+  });
+
+  it('valida campos com erros via Zod e aplica classes de erro no DOM quando e-mail for inválido', async () => {
+    render(<EmailSettingsForm initialConfig={sampleEmailConfig} />);
+
+    const emailInput = screen.getByLabelText(/E-mail do Remetente/i) as HTMLInputElement;
+
+    fireEvent.change(emailInput, { target: { value: 'email-invalido-sem-arroba' } });
+    fireEvent.blur(emailInput);
+
+    await waitFor(() => {
+      expect(emailInput.className).toContain('border-danger-ink');
+      expect(screen.getByRole('alert')).toBeDefined();
+    });
+  });
+
+  it('aplica classes de validação positiva (verde) quando campo estiver preenchido corretamente', async () => {
+    render(<EmailSettingsForm initialConfig={sampleEmailConfig} />);
+
+    const hostInput = screen.getByLabelText(/Servidor de Saída/i) as HTMLInputElement;
+
+    fireEvent.change(hostInput, { target: { value: 'smtp.camara.leg.br' } });
+    fireEvent.blur(hostInput);
+
+    await waitFor(() => {
+      expect(hostInput.className).toContain('border-emerald-500');
+    });
+  });
+
+  it('submete dados válidos para a Server Action com sucesso', async () => {
+    mockSaveEmailSettingsAction.mockResolvedValue({
+      success: true,
+      data: sampleEmailConfig,
+    });
+
+    render(<EmailSettingsForm initialConfig={sampleEmailConfig} />);
+
+    const submitBtn = screen.getByRole('button', { name: /Salvar Configurações/i });
+    fireEvent.click(submitBtn);
+
+    await waitFor(() => {
+      expect(mockSaveEmailSettingsAction).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('exibe erros retornados pelo servidor mapeando fieldErrors do backend', async () => {
+    mockSaveEmailSettingsAction.mockResolvedValue({
+      success: false,
+      error: 'Erro de validação no servidor',
+      fieldErrors: {
+        host: ['O servidor de saída não pôde ser resolvido via DNS.'],
+      },
+    });
+
+    render(<EmailSettingsForm initialConfig={sampleEmailConfig} />);
+
+    const submitBtn = screen.getByRole('button', { name: /Salvar Configurações/i });
+    fireEvent.click(submitBtn);
+
+    await waitFor(() => {
+      expect(screen.getByText('O servidor de saída não pôde ser resolvido via DNS.')).toBeDefined();
+      const hostInput = screen.getByLabelText(/Servidor de Saída/i) as HTMLInputElement;
+      expect(hostInput.className).toContain('border-danger-ink');
+    });
+  });
+});

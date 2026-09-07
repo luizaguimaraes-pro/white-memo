@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { format, parse, isValid } from "date-fns"
-import { Calendar as CalendarIcon } from "lucide-react"
+import { HiOutlineCalendarDays as CalendarIcon } from "react-icons/hi2"
 
 import { cn } from "@/lib/utils"
 import { Calendar } from "@/components/ui/calendar"

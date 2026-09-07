@@ -21,28 +21,37 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock';
 import {
-  GripVertical,
-  Star,
-  Crosshair,
-  LayoutGrid,
-  List,
-  Trash2,
-  CheckSquare,
-  Square,
-  ZoomIn,
-  Check,
-  Undo2,
-  ExternalLink,
-  Tag,
-  ImagePlus,
-  ImageOff,
-} from 'lucide-react';
+  HiStar as Star,
+  HiSquares2X2 as LayoutGrid,
+  HiQueueList as List,
+  HiTrash as Trash2,
+  HiCheckCircle as CheckSquare,
+  HiStop as Square,
+  HiMagnifyingGlassPlus as ZoomIn,
+  HiCheck as Check,
+  HiArrowUturnLeft as Undo2,
+  HiArrowTopRightOnSquare as ExternalLink,
+  HiTag as Tag,
+  HiChevronLeft as ChevronLeft,
+  HiChevronRight as ChevronRight,
+  HiMagnifyingGlass as Search,
+  HiXMark as XMark,
+} from 'react-icons/hi2';
+import {
+  LuGripVertical as GripVertical,
+  LuCrosshair as Crosshair,
+  LuImagePlus as ImagePlus,
+  LuImageOff as ImageOff,
+} from 'react-icons/lu';
 import { formatBytes } from '@/components/admin/ui';
 import { isImageMedia, resolveMediaType, getMediaBadgeLabel } from '@/lib/acervo';
 import { MediaType } from '@/generated/prisma';
 import { parseMediaFraming, encodeFramingValue } from '@/lib/media/framing';
 import { MediaFramingModal } from '@/components/admin/media-framing-modal';
+import { MediaCaptionDialog } from '@/components/admin/media-caption-dialog';
 import { MediaPlaceholder } from '@/components/admin/media-placeholder';
+import { ClientPagination } from '@/components/admin/client-pagination';
+import { useUrlPagination } from '@/hooks/use-url-pagination';
 
 export interface StoredMedia {
   id: string;
@@ -82,7 +91,6 @@ export function MediaList({
     (m) => isImageMedia(m.mimeType, m.originalName || m.fileName || m.url) || !!m.thumbnailUrl,
   );
   const [selectedCoverId, setSelectedCoverId] = useState<string>(firstVisualItem?.id ?? items[0]?.id ?? '');
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [removedIds, setRemovedIds] = useState<Set<string>>(new Set());
 
   // Capas personalizadas atribuídas nesta sessão para arquivos de documento (ex: PDFs)
@@ -105,6 +113,25 @@ export function MediaList({
   const [activeFramingMedia, setActiveFramingMedia] = useState<{ id: string; url: string; fileName: string } | null>(
     null,
   );
+
+  // Legendas gerenciadas localmente por id do arquivo
+  const [captions, setCaptions] = useState<Record<string, string>>(() => {
+    const map: Record<string, string> = {};
+    items.forEach((item) => {
+      if (item.caption) map[item.id] = item.caption;
+    });
+    return map;
+  });
+
+  // Modal de definição de legenda ativo
+  const [activeCaptionMedia, setActiveCaptionMedia] = useState<StoredMedia | null>(null);
+
+  function handleSaveCaption(mediaId: string, newCaption: string) {
+    setCaptions((prev) => ({
+      ...prev,
+      [mediaId]: newCaption,
+    }));
+  }
 
   const isMounted = useSyncExternalStore(
     emptySubscribe,
@@ -217,6 +244,48 @@ export function MediaList({
     return { totalBytes, imageCount, docCount, otherCount, total: ordered.length };
   }, [ordered]);
 
+  const mediaListContainerRef = useRef<HTMLDivElement>(null);
+
+  // Sincronização avançada de Estado na URL para Curadoria Profissional
+  const {
+    page: currentPage,
+    pageSize,
+    viewMode,
+    search,
+    setPage: setCurrentPage,
+    setPageSize,
+    setViewMode,
+    setSearch,
+  } = useUrlPagination({
+    defaultPage: 1,
+    defaultPageSize: 12,
+    defaultViewMode: 'grid',
+    totalItems: ordered.length,
+  });
+
+  // Filtro de busca textual em tempo real nas mídias (por nome do arquivo ou legenda)
+  const filteredItems = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return ordered;
+
+    return ordered.filter((m) => {
+      const name = (m.originalName || m.fileName || '').toLowerCase();
+      const cap = (captions[m.id] ?? m.caption ?? '').toLowerCase();
+      return name.includes(q) || cap.includes(q);
+    });
+  }, [ordered, search, captions]);
+
+  const totalItems = filteredItems.length;
+  const effectivePageSize = pageSize === 'all' ? totalItems : pageSize;
+  const totalPages = pageSize === 'all' ? 1 : Math.max(1, Math.ceil(totalItems / effectivePageSize));
+  const safeCurrentPage = Math.min(Math.max(1, currentPage), totalPages);
+
+  const paginatedItems = useMemo(() => {
+    if (pageSize === 'all') return filteredItems;
+    const startIndex = (safeCurrentPage - 1) * effectivePageSize;
+    return filteredItems.slice(startIndex, startIndex + effectivePageSize);
+  }, [filteredItems, safeCurrentPage, effectivePageSize, pageSize]);
+
   if (ordered.length === 0) return null;
 
   const firstVisualInOrder = ordered.find(
@@ -235,10 +304,20 @@ export function MediaList({
       : firstVisualInOrder?.id ?? selectedCoverId;
 
   return (
-    <div className="space-y-4">
+    <div ref={mediaListContainerRef} className="space-y-4">
       {/* Hidden inputs para formulário: ordem exata e capa */}
       <input type="hidden" name={orderName} value={ordered.map((m) => m.id).join(',')} />
       {coverName && <input type="hidden" name={coverName} value={effectiveCoverId} />}
+
+      {/* Hidden inputs para legendas de TODAS as mídias (garante persistência independente da página ativa) */}
+      {ordered.map((media) => (
+        <input
+          key={`caption-root-${media.id}`}
+          type="hidden"
+          name={`${captionPrefix}${media.id}`}
+          value={captions[media.id] ?? media.caption ?? ''}
+        />
+      ))}
 
       {/* Hidden inputs para persistir as diretivas de enquadramento de cada mídia */}
       {ordered.map((media) => {
@@ -264,34 +343,67 @@ export function MediaList({
         <input key={`rem-capa-${id}`} type="hidden" name="removerCapaDocumento" value={id} />
       ))}
 
-      {/* Barra de Ferramentas: Estatísticas, Ações em Lote e Seletor de Modo */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-3.5 sm:flex-row sm:items-center sm:justify-between shadow-2xs">
-        <div className="flex flex-wrap items-center gap-3.5">
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center justify-center rounded-full bg-action/10 px-3 py-1 text-xs font-bold text-action">
+      {/* Barra de Ferramentas Executiva: Estatísticas, Busca Rápida, Ações em Lote, Paginação e Seletor de Modo */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-2xl border border-line bg-raised p-3 sm:p-3.5 shadow-2xs">
+        {/* Lado Esquerdo: Estatísticas, Busca e Ação em Lote com Altura h-9 Padronizada */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          {/* Badge Resumo do Lote */}
+          <div className="inline-flex h-9 items-center gap-2 rounded-xl border border-line-subtle bg-surface px-3 text-xs shadow-2xs">
+            <span className="font-bold text-action whitespace-nowrap">
+              {search.trim() ? `${filteredItems.length} de ` : ''}
               {stats.total} {stats.total === 1 ? 'arquivo' : 'arquivos'}
             </span>
-            <span className="text-xs text-ink-muted">
-              ({stats.imageCount > 0 && `${stats.imageCount} ${stats.imageCount === 1 ? 'foto' : 'fotos'}`}
+            <span className="text-ink-muted/50">•</span>
+            <span className="text-2xs text-ink-muted whitespace-nowrap">
+              {stats.imageCount > 0 && `${stats.imageCount} ${stats.imageCount === 1 ? 'foto' : 'fotos'}`}
               {stats.docCount > 0 && `${stats.imageCount > 0 ? ', ' : ''}${stats.docCount} doc(s)`}
-              {stats.otherCount > 0 && `, ${stats.otherCount} outro(s)`} • {formatBytes(stats.totalBytes)})
+              {stats.otherCount > 0 && `, ${stats.otherCount} outro(s)`} • {formatBytes(stats.totalBytes)}
             </span>
           </div>
 
-          <div className="h-4 w-px bg-line hidden sm:block" />
+          {/* Campo de Busca Rápida em Tempo Real */}
+          {ordered.length > 3 && (
+            <div className="relative flex h-9 items-center min-w-[160px] sm:w-48">
+              <Search size={14} className="absolute left-3 text-ink-muted pointer-events-none" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Filtrar arquivos..."
+                className="h-full w-full rounded-xl border border-line-subtle bg-surface pl-8.5 pr-7 text-xs text-ink placeholder:text-ink-muted focus:border-action focus:outline-none transition-colors shadow-2xs"
+                aria-label="Filtrar arquivos deste acervo"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  className="absolute right-2.5 text-ink-muted hover:text-ink cursor-pointer"
+                  aria-label="Limpar filtro de arquivos"
+                >
+                  <XMark size={14} />
+                </button>
+              )}
+            </div>
+          )}
 
-          {/* Ação em lote de remoção */}
+          {/* Ação em lote de remoção estilizada como Pill Button */}
           <button
             type="button"
             onClick={toggleSelectAllRemoval}
-            className="inline-flex items-center gap-2 text-xs font-medium text-ink-2 hover:text-ink transition-colors cursor-pointer"
+            className={`inline-flex h-9 items-center gap-2 rounded-xl border px-3 text-xs font-medium transition-all cursor-pointer shadow-2xs active:scale-98 whitespace-nowrap ${
+              removedIds.size === ordered.length
+                ? 'border-danger-ink/30 bg-danger-ink/10 text-danger-ink font-semibold'
+                : removedIds.size > 0
+                ? 'border-action/30 bg-action/10 text-action font-semibold'
+                : 'border-line-subtle bg-surface text-ink-2 hover:bg-surface-2-hover hover:text-ink'
+            }`}
           >
             {removedIds.size === ordered.length ? (
-              <CheckSquare size={15} className="text-danger-ink" />
+              <CheckSquare size={15} className="text-danger-ink shrink-0" />
             ) : removedIds.size > 0 ? (
-              <CheckSquare size={15} className="text-action" />
+              <CheckSquare size={15} className="text-action shrink-0" />
             ) : (
-              <Square size={15} className="text-ink-muted" />
+              <Square size={15} className="text-ink-muted shrink-0" />
             )}
             <span>
               {removedIds.size === ordered.length
@@ -303,122 +415,180 @@ export function MediaList({
           </button>
         </div>
 
-        {/* Alternador de Visualização (Grade / Lista) */}
-        <div className="flex items-center gap-1 rounded-xl bg-surface p-1 border border-line-subtle self-end sm:self-auto">
-          <button
-            type="button"
-            onClick={() => setViewMode('grid')}
-            aria-label="Modo Grade"
-            className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition-all cursor-pointer ${
-              viewMode === 'grid'
-                ? 'bg-raised text-ink shadow-xs border border-line-subtle'
-                : 'text-ink-muted hover:text-ink'
-            }`}
-          >
-            <LayoutGrid size={14} />
-            <span>Grade</span>
-          </button>
+        {/* Lado Direito: Mini Paginação sem quebras e Alternador Grade/Lista perfeitamente alinhados */}
+        <div className="flex items-center justify-between sm:justify-end gap-2.5 w-full sm:w-auto pt-2.5 sm:pt-0 border-t border-line-subtle/50 sm:border-t-0">
+          {/* Mini Indicador de Página no Topo (h-9, horizontal e sem quebras) */}
+          {totalPages > 1 && (
+            <div className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-line-subtle bg-surface px-2 shadow-2xs">
+              <button
+                type="button"
+                onClick={() => setCurrentPage(Math.max(1, safeCurrentPage - 1))}
+                disabled={safeCurrentPage <= 1}
+                aria-label="Página anterior"
+                className="flex size-6 items-center justify-center rounded-lg border border-line/60 bg-raised text-ink hover:bg-surface-2-hover disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-all active:scale-95 shadow-2xs"
+              >
+                <ChevronLeft size={13} />
+              </button>
+              <div className="flex items-center gap-1 px-1.5 text-xs font-semibold text-ink whitespace-nowrap select-none">
+                <span>Pág. {safeCurrentPage}/{totalPages}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCurrentPage(Math.min(totalPages, safeCurrentPage + 1))}
+                disabled={safeCurrentPage >= totalPages}
+                aria-label="Próxima página"
+                className="flex size-6 items-center justify-center rounded-lg border border-line/60 bg-raised text-ink hover:bg-surface-2-hover disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-all active:scale-95 shadow-2xs"
+              >
+                <ChevronRight size={13} />
+              </button>
+            </div>
+          )}
 
-          <button
-            type="button"
-            onClick={() => setViewMode('list')}
-            aria-label="Modo Lista"
-            className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition-all cursor-pointer ${
-              viewMode === 'list'
-                ? 'bg-raised text-ink shadow-xs border border-line-subtle'
-                : 'text-ink-muted hover:text-ink'
-            }`}
-          >
-            <List size={14} />
-            <span>Lista</span>
-          </button>
+          {/* Alternador de Visualização (Grade / Lista, h-9 com altura e cantos combinando) */}
+          <div className="inline-flex h-9 items-center gap-1 rounded-xl border border-line-subtle bg-surface p-1 shadow-2xs">
+            <button
+              type="button"
+              onClick={() => setViewMode('grid')}
+              aria-label="Visualização em Grade"
+              className={`flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-all cursor-pointer ${
+                viewMode === 'grid'
+                  ? 'bg-raised text-ink shadow-xs border border-line/60'
+                  : 'text-ink-muted hover:text-ink'
+              }`}
+            >
+              <LayoutGrid size={13} />
+              <span>Grade</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setViewMode('list')}
+              aria-label="Visualização em Lista"
+              className={`flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-all cursor-pointer ${
+                viewMode === 'list'
+                  ? 'bg-raised text-ink shadow-xs border border-line/60'
+                  : 'text-ink-muted hover:text-ink'
+              }`}
+            >
+              <List size={13} />
+              <span>Lista</span>
+            </button>
+          </div>
         </div>
       </div>
 
       {/* Renderização Responsiva com dnd-kit */}
       {isMounted ? (
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-          {viewMode === 'grid' ? (
-            <SortableContext items={ordered.map((m) => m.id)} strategy={rectSortingStrategy}>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {ordered.map((media, index) => {
-                  const docCover = docCovers[media.id];
-                  const activeCoverUrl = docCover
-                    ? docCover.previewUrl
-                    : removedDocCoverIds.has(media.id)
-                    ? null
-                    : media.thumbnailUrl;
+        filteredItems.length === 0 ? (
+          <div className="flex flex-col items-center justify-center p-10 rounded-2xl border border-dashed border-line bg-surface/40 text-center space-y-3">
+            <div className="flex size-12 items-center justify-center rounded-2xl bg-sunken text-ink-muted">
+              <Search size={22} />
+            </div>
+            <div className="space-y-1">
+              <p className="text-sm font-bold text-ink">Nenhum arquivo encontrado</p>
+              <p className="text-xs text-ink-muted max-w-sm">
+                Nenhum arquivo deste acervo corresponde ao termo &ldquo;{search}&rdquo;.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSearch('')}
+              className="mt-1 inline-flex items-center gap-1.5 rounded-lg border border-line bg-raised px-3.5 py-1.5 text-xs font-semibold text-action hover:bg-surface-2-hover cursor-pointer transition-colors shadow-2xs"
+            >
+              <XMark size={14} />
+              <span>Limpar busca</span>
+            </button>
+          </div>
+        ) : (
+          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+            {viewMode === 'grid' ? (
+              <SortableContext items={paginatedItems.map((m) => m.id)} strategy={rectSortingStrategy}>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {paginatedItems.map((media, index) => {
+                    const globalIndex = pageSize === 'all' ? index : (safeCurrentPage - 1) * effectivePageSize + index;
+                    const docCover = docCovers[media.id];
+                    const activeCoverUrl = docCover
+                      ? docCover.previewUrl
+                      : removedDocCoverIds.has(media.id)
+                      ? null
+                      : media.thumbnailUrl;
 
-                  return (
-                    <GridCard
-                      key={media.id}
-                      media={media}
-                      index={index}
-                      isCover={effectiveCoverId === media.id}
-                      isRemoved={removedIds.has(media.id)}
-                      customCoverUrl={activeCoverUrl}
-                      onSetCover={() => handleSetCover(media.id)}
-                      onSetDocumentCover={(file) => handleSetDocumentCover(media.id, file)}
-                      onRemoveDocumentCover={() => handleRemoveDocumentCover(media.id)}
-                      onToggleRemove={() => toggleRemove(media.id)}
-                      framing={framings[media.id] ?? { focalPoint: { x: 50, y: 50 }, fitMode: 'cover' }}
-                      onOpenFraming={() =>
-                        setActiveFramingMedia({
-                          id: media.id,
-                          url: activeCoverUrl ?? media.url,
-                          fileName: media.fileName,
-                        })
-                      }
-                      captionPrefix={captionPrefix}
-                      captionPlaceholder={captionPlaceholder}
-                    />
-                  );
-                })}
-              </div>
-            </SortableContext>
-          ) : (
-            <SortableContext items={ordered.map((m) => m.id)} strategy={verticalListSortingStrategy}>
-              <ul className="flex flex-col gap-2.5">
-                {ordered.map((media, index) => {
-                  const docCover = docCovers[media.id];
-                  const activeCoverUrl = docCover
-                    ? docCover.previewUrl
-                    : removedDocCoverIds.has(media.id)
-                    ? null
-                    : media.thumbnailUrl;
+                    return (
+                      <GridCard
+                        key={media.id}
+                        media={media}
+                        index={globalIndex}
+                        isCover={effectiveCoverId === media.id}
+                        isRemoved={removedIds.has(media.id)}
+                        customCoverUrl={activeCoverUrl}
+                        onSetCover={() => handleSetCover(media.id)}
+                        onSetDocumentCover={(file) => handleSetDocumentCover(media.id, file)}
+                        onRemoveDocumentCover={() => handleRemoveDocumentCover(media.id)}
+                        onToggleRemove={() => toggleRemove(media.id)}
+                        framing={framings[media.id] ?? { focalPoint: { x: 50, y: 50 }, fitMode: 'cover' }}
+                        onOpenFraming={() =>
+                          setActiveFramingMedia({
+                            id: media.id,
+                            url: activeCoverUrl ?? media.url,
+                            fileName: media.fileName,
+                          })
+                        }
+                        captionPrefix={captionPrefix}
+                        captionPlaceholder={captionPlaceholder}
+                        currentCaption={captions[media.id] ?? media.caption ?? ''}
+                        onOpenCaption={() => setActiveCaptionMedia(media)}
+                      />
+                    );
+                  })}
+                </div>
+              </SortableContext>
+            ) : (
+              <SortableContext items={paginatedItems.map((m) => m.id)} strategy={verticalListSortingStrategy}>
+                <ul className="flex flex-col gap-2.5">
+                  {paginatedItems.map((media, index) => {
+                    const globalIndex = pageSize === 'all' ? index : (safeCurrentPage - 1) * effectivePageSize + index;
+                    const docCover = docCovers[media.id];
+                    const activeCoverUrl = docCover
+                      ? docCover.previewUrl
+                      : removedDocCoverIds.has(media.id)
+                      ? null
+                      : media.thumbnailUrl;
 
-                  return (
-                    <ListRow
-                      key={media.id}
-                      media={media}
-                      index={index}
-                      isCover={effectiveCoverId === media.id}
-                      isRemoved={removedIds.has(media.id)}
-                      customCoverUrl={activeCoverUrl}
-                      onSetCover={() => handleSetCover(media.id)}
-                      onSetDocumentCover={(file) => handleSetDocumentCover(media.id, file)}
-                      onRemoveDocumentCover={() => handleRemoveDocumentCover(media.id)}
-                      onToggleRemove={() => toggleRemove(media.id)}
-                      framing={framings[media.id] ?? { focalPoint: { x: 50, y: 50 }, fitMode: 'cover' }}
-                      onOpenFraming={() =>
-                        setActiveFramingMedia({
-                          id: media.id,
-                          url: activeCoverUrl ?? media.url,
-                          fileName: media.fileName,
-                        })
-                      }
-                      captionPrefix={captionPrefix}
-                      captionPlaceholder={captionPlaceholder}
-                    />
-                  );
-                })}
-              </ul>
-            </SortableContext>
-          )}
-        </DndContext>
+                    return (
+                      <ListRow
+                        key={media.id}
+                        media={media}
+                        index={globalIndex}
+                        isCover={effectiveCoverId === media.id}
+                        isRemoved={removedIds.has(media.id)}
+                        customCoverUrl={activeCoverUrl}
+                        onSetCover={() => handleSetCover(media.id)}
+                        onSetDocumentCover={(file) => handleSetDocumentCover(media.id, file)}
+                        onRemoveDocumentCover={() => handleRemoveDocumentCover(media.id)}
+                        onToggleRemove={() => toggleRemove(media.id)}
+                        framing={framings[media.id] ?? { focalPoint: { x: 50, y: 50 }, fitMode: 'cover' }}
+                        onOpenFraming={() =>
+                          setActiveFramingMedia({
+                            id: media.id,
+                            url: activeCoverUrl ?? media.url,
+                            fileName: media.fileName,
+                          })
+                        }
+                        captionPrefix={captionPrefix}
+                        captionPlaceholder={captionPlaceholder}
+                        currentCaption={captions[media.id] ?? media.caption ?? ''}
+                        onOpenCaption={() => setActiveCaptionMedia(media)}
+                      />
+                    );
+                  })}
+                </ul>
+              </SortableContext>
+            )}
+          </DndContext>
+        )
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {ordered.map((media, index) => (
+          {paginatedItems.map((media, index) => (
             <div key={media.id} className="rounded-2xl border border-line bg-raised p-4 h-64 animate-pulse">
               <div className="h-40 bg-sunken rounded-xl mb-3" />
               <div className="h-4 bg-line-subtle rounded w-3/4 mb-2" />
@@ -426,6 +596,27 @@ export function MediaList({
             </div>
           ))}
         </div>
+      )}
+
+      {/* Paginação do Lote de Mídias */}
+      {totalItems > 12 && (
+        <ClientPagination
+          currentPage={safeCurrentPage}
+          totalPages={totalPages}
+          totalItems={totalItems}
+          pageSize={pageSize}
+          onPageChange={(page) => {
+            setCurrentPage(page);
+            if (typeof mediaListContainerRef.current?.scrollIntoView === 'function') {
+              mediaListContainerRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+          }}
+          onPageSizeChange={(size) => {
+            setPageSize(size);
+          }}
+          itemLabelSingular="arquivo"
+          itemLabelPlural="arquivos"
+        />
       )}
 
       {/* Modal de Ajuste de Área de Foco */}
@@ -438,6 +629,25 @@ export function MediaList({
           initialFocalPoint={framings[activeFramingMedia.id]?.focalPoint ?? { x: 50, y: 50 }}
           initialFitMode={framings[activeFramingMedia.id]?.fitMode ?? 'cover'}
           onSave={(focalPoint, fitMode) => handleSaveFraming(activeFramingMedia.id, focalPoint, fitMode)}
+        />
+      )}
+
+      {/* Modal Altamente Profissional de Definição de Legenda */}
+      {activeCaptionMedia && (
+        <MediaCaptionDialog
+          isOpen={true}
+          onClose={() => setActiveCaptionMedia(null)}
+          onSave={(newCaption) => handleSaveCaption(activeCaptionMedia.id, newCaption)}
+          fileName={activeCaptionMedia.fileName}
+          originalName={activeCaptionMedia.originalName}
+          url={activeCaptionMedia.url}
+          previewUrl={docCovers[activeCaptionMedia.id]?.previewUrl || activeCaptionMedia.thumbnailUrl}
+          thumbnailUrl={activeCaptionMedia.thumbnailUrl}
+          mimeType={activeCaptionMedia.mimeType}
+          sizeBytes={activeCaptionMedia.sizeBytes}
+          checksum={activeCaptionMedia.checksum}
+          initialCaption={captions[activeCaptionMedia.id] ?? activeCaptionMedia.caption ?? ''}
+          placeholder={captionPlaceholder}
         />
       )}
     </div>
@@ -461,6 +671,8 @@ function GridCard({
   onOpenFraming,
   captionPrefix,
   captionPlaceholder,
+  currentCaption,
+  onOpenCaption,
 }: {
   media: StoredMedia;
   index: number;
@@ -475,6 +687,8 @@ function GridCard({
   onOpenFraming: () => void;
   captionPrefix: string;
   captionPlaceholder: string;
+  currentCaption: string;
+  onOpenCaption: () => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: media.id,
@@ -683,19 +897,42 @@ function GridCard({
           </div>
         </div>
 
-        {/* Input de Legenda Amplo */}
+        {/* Trigger de Legenda Amplo e Profissional */}
         <div className="relative">
-          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5 text-ink-muted">
-            <Tag size={12} />
-          </div>
-          <input
-            type="text"
-            name={`${captionPrefix}${media.id}`}
-            defaultValue={media.caption ?? ''}
-            placeholder={captionPlaceholder}
-            aria-label={`Legenda de ${media.fileName}`}
-            className="w-full rounded-lg border border-line bg-page pl-7 pr-2.5 py-1.5 text-xs text-ink placeholder:text-ink-muted focus:border-action focus:ring-1.5 focus:ring-action focus:outline-none transition-all"
-          />
+          {currentCaption ? (
+            <button
+              type="button"
+              onClick={onOpenCaption}
+              className="group/cap flex w-full items-start gap-2 rounded-xl border border-line bg-surface-2/60 hover:bg-surface-2 hover:border-action/40 p-2.5 text-left text-xs transition-all cursor-pointer shadow-2xs hover:shadow-xs"
+              title="Clique para editar a legenda no modal profissional"
+            >
+              <div className="flex size-5 shrink-0 items-center justify-center rounded-md bg-action/10 text-action mt-0.5">
+                <Tag size={12} />
+              </div>
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-action">Legenda</span>
+                  <span className="text-[10px] font-semibold text-action group-hover/cap:underline">Editar</span>
+                </div>
+                <p className="line-clamp-2 text-xs font-medium text-ink leading-relaxed">
+                  "{currentCaption}"
+                </p>
+              </div>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onOpenCaption}
+              className="group/cap flex w-full items-center gap-2 rounded-xl border border-dashed border-line hover:border-action/60 bg-page hover:bg-surface-2/60 px-2.5 py-1.5 text-left text-xs text-ink-muted hover:text-ink transition-all cursor-pointer shadow-2xs"
+              title="Clique para definir a legenda no modal profissional"
+            >
+              <Tag size={12} className="shrink-0 text-ink-muted group-hover/cap:text-action transition-colors" />
+              <span className="truncate text-xs">{captionPlaceholder || 'Adicionar legenda...'}</span>
+              <span className="ml-auto shrink-0 rounded-md bg-action/10 px-2 py-0.5 text-[10px] font-bold text-action opacity-90 group-hover/cap:opacity-100 transition-all">
+                Definir
+              </span>
+            </button>
+          )}
         </div>
 
         {/* 4. Rodapé Limpo e Compacto com Zero Cortes */}
@@ -818,6 +1055,8 @@ function ListRow({
   onOpenFraming,
   captionPrefix,
   captionPlaceholder,
+  currentCaption,
+  onOpenCaption,
 }: {
   media: StoredMedia;
   index: number;
@@ -832,6 +1071,8 @@ function ListRow({
   onOpenFraming: () => void;
   captionPrefix: string;
   captionPlaceholder: string;
+  currentCaption: string;
+  onOpenCaption: () => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: media.id,
@@ -862,92 +1103,110 @@ function ListRow({
           : 'border-line bg-raised hover:border-line-subtle'
       }`}
     >
-      <div className="flex items-center gap-3.5">
-        <button
-          type="button"
-          {...attributes}
-          {...listeners}
-          aria-label={`Reordenar ${media.fileName}`}
-          className="cursor-grab touch-none text-ink-muted hover:text-ink active:cursor-grabbing p-1.5 rounded-lg hover:bg-surface-2-hover transition-colors"
-        >
-          <GripVertical size={18} />
-        </button>
-
-        <span className="font-mono text-xs font-bold text-ink-muted shrink-0 w-7 text-center bg-surface py-0.5 rounded border border-line-subtle">
-          #{index + 1}
-        </span>
-
-        {hasVisualCover && displayImageUrl ? (
-          <div className="relative">
-            <MediaPreview url={displayImageUrl} name={media.fileName} framing={framing} />
-            {!isDirectImage && (
-              <span className="absolute bottom-1 right-1 rounded bg-black/80 px-1 py-0.2 text-[9px] font-bold uppercase text-white shadow-xs">
-                {badgeLabel}
-              </span>
-            )}
-          </div>
-        ) : (
-          <a
-            href={cleanFileUrl}
-            target="_blank"
-            rel="noreferrer"
-            title="Clique para abrir o documento"
-            className="h-12 w-14 shrink-0 rounded-xl overflow-hidden border border-line-subtle block cursor-pointer"
+      {/* Linha Superior Responsiva: Título com Espaço e Toolbar Sem Sobreposições */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 min-w-0">
+        {/* Lado Esquerdo: Alça, Posição, Thumbnail e Metadados do Arquivo */}
+        <div className="flex items-center gap-3 min-w-0 flex-1">
+          <button
+            type="button"
+            {...attributes}
+            {...listeners}
+            aria-label={`Reordenar ${media.fileName}`}
+            className="cursor-grab touch-none text-ink-muted hover:text-ink active:cursor-grabbing p-1.5 rounded-lg hover:bg-surface-2-hover transition-colors shrink-0"
           >
-            <MediaPlaceholder
-              kind={mediaType}
-              label={badgeLabel}
-            />
-          </a>
-        )}
+            <GripVertical size={18} />
+          </button>
 
-        <div className="min-w-0 flex-1 flex flex-col">
-          <a
-            href={cleanFileUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="truncate text-sm font-semibold text-ink hover:text-link transition-colors"
-          >
-            {media.originalName || media.fileName}
-          </a>
-          <div className="flex items-center gap-2 text-[11px] text-ink-muted mt-0.5 font-mono">
-            {media.originalName && media.originalName !== media.fileName && (
-              <span className="truncate max-w-[200px]" title={`Arquivo: ${media.fileName}`}>
-                {media.fileName}
-              </span>
-            )}
-            {media.sizeBytes != null && (
-              <span className="tabular-nums">
-                {formatBytes(media.sizeBytes)}
-              </span>
-            )}
-            {media.checksum && (
-              <span
-                className="rounded bg-sunken px-1.5 py-0.5 text-[10px] text-ink-muted border border-line-subtle"
-                title={`SHA-256: ${media.checksum}`}
+          <span className="font-mono text-xs font-bold text-ink-muted shrink-0 w-7 text-center bg-surface py-0.5 rounded border border-line-subtle">
+            #{index + 1}
+          </span>
+
+          {hasVisualCover && displayImageUrl ? (
+            <div className="relative shrink-0">
+              <MediaPreview url={displayImageUrl} name={media.fileName} framing={framing} />
+              {!isDirectImage && (
+                <span className="absolute bottom-1 right-1 rounded bg-black/80 px-1 py-0.2 text-[9px] font-bold uppercase text-white shadow-xs">
+                  {badgeLabel}
+                </span>
+              )}
+            </div>
+          ) : (
+            <a
+              href={cleanFileUrl}
+              target="_blank"
+              rel="noreferrer"
+              title="Clique para abrir o documento"
+              className="h-12 w-14 shrink-0 rounded-xl overflow-hidden border border-line-subtle block cursor-pointer"
+            >
+              <MediaPlaceholder
+                kind={mediaType}
+                label={badgeLabel}
+              />
+            </a>
+          )}
+
+          <div className="min-w-0 flex-1 flex flex-col justify-center gap-0.5">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <a
+                href={cleanFileUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="truncate text-sm font-semibold text-ink hover:text-action transition-colors"
+                title={media.originalName || media.fileName}
               >
-                SHA: {media.checksum.slice(0, 8)}…
-              </span>
-            )}
+                {media.originalName || media.fileName}
+              </a>
+              <a
+                href={cleanFileUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="shrink-0 text-ink-muted hover:text-action transition-colors p-0.5"
+                title="Abrir arquivo em nova aba"
+              >
+                <ExternalLink size={12} />
+              </a>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 text-[11px] text-ink-muted font-mono">
+              {media.originalName && media.originalName !== media.fileName && (
+                <span className="truncate max-w-[180px] text-ink-muted" title={`Arquivo: ${media.fileName}`}>
+                  {media.fileName}
+                </span>
+              )}
+              {media.sizeBytes != null && (
+                <span className="tabular-nums whitespace-nowrap font-medium text-ink-2">
+                  {formatBytes(media.sizeBytes)}
+                </span>
+              )}
+              {media.sizeBytes != null && media.checksum && <span>•</span>}
+              {media.checksum && (
+                <span
+                  className="rounded bg-sunken px-1.5 py-0.5 text-[10px] text-ink-muted border border-line-subtle whitespace-nowrap"
+                  title={`SHA-256: ${media.checksum}`}
+                >
+                  SHA: {media.checksum.slice(0, 8)}…
+                </span>
+              )}
+            </div>
           </div>
         </div>
 
-        {/* Ações de Imagem: Foco, Capa e Remoção */}
-        <div className="flex items-center gap-2 shrink-0">
+        {/* Lado Direito: Toolbar de Ações Limpa e Sem Quebras Indesejadas */}
+        <div className="flex flex-wrap items-center justify-start lg:justify-end gap-1.5 shrink-0 pl-11 lg:pl-0">
           {hasVisualCover ? (
             <>
               <button
                 type="button"
                 onClick={onOpenFraming}
                 title="Ajustar área de visualização e ponto focal"
-                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-page px-3 py-1.5 text-xs font-semibold text-ink-2 hover:border-action hover:text-action hover:bg-surface-2-hover transition-all cursor-pointer shadow-2xs whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-page px-2.5 py-1 text-xs font-semibold text-ink-2 hover:border-action hover:text-action hover:bg-surface-2-hover transition-all cursor-pointer shadow-2xs whitespace-nowrap"
               >
                 <Crosshair size={13} className="text-action" />
                 <span>Área de foco</span>
               </button>
 
               {isCover ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-action px-3 py-1.5 text-xs font-bold text-on-action shadow-xs animate-in fade-in duration-150 whitespace-nowrap">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-action px-3 py-1 text-xs font-bold text-on-action shadow-xs animate-in fade-in duration-150 whitespace-nowrap">
                   <Star size={12} className="fill-current" />
                   <span>Capa</span>
                 </span>
@@ -955,7 +1214,7 @@ function ListRow({
                 <button
                   type="button"
                   onClick={onSetCover}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-line bg-page px-3 py-1.5 text-xs font-semibold text-ink-muted hover:border-action hover:text-action hover:bg-surface-2-hover transition-all cursor-pointer shadow-2xs whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-line bg-page px-2.5 py-1 text-xs font-semibold text-ink-muted hover:border-action hover:text-action hover:bg-surface-2-hover transition-all cursor-pointer shadow-2xs whitespace-nowrap"
                 >
                   <Star size={12} />
                   <span>Tornar capa</span>
@@ -972,7 +1231,7 @@ function ListRow({
                       fileInputRef.current?.click();
                     }}
                     title="Trocar imagem de capa"
-                    className="inline-flex items-center gap-1 rounded-full border border-line bg-page px-2.5 py-1.5 text-xs font-semibold text-ink-muted hover:text-action transition-colors cursor-pointer whitespace-nowrap"
+                    className="inline-flex items-center gap-1 rounded-full border border-line bg-page px-2.5 py-1 text-xs font-semibold text-ink-muted hover:text-action transition-colors cursor-pointer whitespace-nowrap"
                   >
                     <ImagePlus size={12} />
                     <span>Trocar capa</span>
@@ -981,10 +1240,10 @@ function ListRow({
                     type="button"
                     onClick={onRemoveDocumentCover}
                     title="Remover imagem de capa"
-                    className="flex size-7 items-center justify-center rounded-full border border-line bg-page text-ink-muted hover:text-danger-ink hover:border-danger-ink/40 transition-colors cursor-pointer"
+                    className="flex size-6 items-center justify-center rounded-full border border-line bg-page text-ink-muted hover:text-danger-ink hover:border-danger-ink/40 transition-colors cursor-pointer"
                     aria-label="Remover imagem de capa"
                   >
-                    <ImageOff size={12} />
+                    <ImageOff size={11} />
                   </button>
                 </>
               )}
@@ -997,7 +1256,7 @@ function ListRow({
                 e.preventDefault();
                 fileInputRef.current?.click();
               }}
-              className="inline-flex items-center gap-1.5 rounded-full border border-action/30 bg-action/5 hover:bg-action/10 px-3 py-1.5 text-xs font-semibold text-action transition-all cursor-pointer shadow-2xs whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 rounded-full border border-action/30 bg-action/5 hover:bg-action/10 px-3 py-1 text-xs font-semibold text-action transition-all cursor-pointer shadow-2xs whitespace-nowrap"
               title={`Definir imagem de capa para ${media.fileName}`}
             >
               <ImagePlus size={13} />
@@ -1008,32 +1267,54 @@ function ListRow({
           <button
             type="button"
             onClick={onToggleRemove}
-            className={`flex shrink-0 items-center gap-1.5 text-xs font-semibold rounded-full border px-3 py-1.5 transition-all cursor-pointer ml-1 whitespace-nowrap ${
+            className={`flex shrink-0 items-center gap-1.5 text-xs font-semibold rounded-full border px-2.5 py-1 transition-all cursor-pointer whitespace-nowrap ${
               isRemoved
                 ? 'border-danger-ink bg-danger-ink/10 text-danger-ink font-bold'
                 : 'border-line text-ink-muted hover:border-danger-ink hover:text-danger-ink hover:bg-danger-ink/5'
             }`}
           >
-            {isRemoved ? <Undo2 size={13} /> : <Trash2 size={13} />}
+            {isRemoved ? <Undo2 size={12} /> : <Trash2 size={12} />}
             <span>{isRemoved ? 'Desfazer' : 'Remover'}</span>
           </button>
         </div>
       </div>
 
-      <div className="pl-10 w-full min-w-0">
-        <div className="relative">
-          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-ink-muted">
-            <Tag size={13} />
-          </div>
-          <input
-            type="text"
-            name={`${captionPrefix}${media.id}`}
-            defaultValue={media.caption ?? ''}
-            placeholder={captionPlaceholder}
-            aria-label={`Legenda de ${media.fileName}`}
-            className="w-full rounded-xl border border-line bg-page pl-8.5 pr-3 py-2 text-xs text-ink placeholder:text-ink-muted focus:border-action focus:ring-1.5 focus:ring-action focus:outline-none transition-all"
-          />
-        </div>
+      {/* Linha de Legenda Integrada: Alinhada, com Prévia e Abertura do Modal Profissional */}
+      <div className="pl-0 sm:pl-11 w-full min-w-0 pt-2 border-t border-line-subtle/50">
+        {currentCaption ? (
+          <button
+            type="button"
+            onClick={onOpenCaption}
+            className="group/cap flex w-full items-start gap-2.5 rounded-xl border border-line bg-surface-2/60 hover:bg-surface-2 hover:border-action/40 p-2.5 text-left text-xs transition-all cursor-pointer shadow-2xs hover:shadow-xs"
+            title="Clique para editar a legenda no modal profissional"
+          >
+            <div className="flex size-5 shrink-0 items-center justify-center rounded-md bg-action/10 text-action mt-0.5">
+              <Tag size={12} />
+            </div>
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <div className="flex items-center justify-between gap-1.5">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-action">Legenda Definida</span>
+                <span className="text-[10px] font-semibold text-action group-hover/cap:underline">Editar legenda</span>
+              </div>
+              <p className="line-clamp-2 text-xs font-medium text-ink leading-relaxed">
+                "{currentCaption}"
+              </p>
+            </div>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={onOpenCaption}
+            className="group/cap flex w-full items-center gap-2 rounded-xl border border-dashed border-line hover:border-action/60 bg-page hover:bg-surface-2/60 px-3 py-1.5 text-left text-xs text-ink-muted hover:text-ink transition-all cursor-pointer shadow-2xs"
+            title="Clique para definir a legenda no modal profissional"
+          >
+            <Tag size={12} className="shrink-0 text-ink-muted group-hover/cap:text-action transition-colors" />
+            <span className="truncate text-xs font-medium">{captionPlaceholder || 'Adicionar legenda detalhada...'}</span>
+            <span className="ml-auto shrink-0 rounded-md bg-action/10 px-2 py-0.5 text-[10px] font-bold text-action opacity-90 group-hover/cap:opacity-100 transition-all">
+              Definir Legenda
+            </span>
+          </button>
+        )}
       </div>
 
       {/* Input de arquivo invisível para envio de capa do documento */}

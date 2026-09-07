@@ -1,6 +1,10 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
-import { ArrowRight, ExternalLink, Sparkles } from 'lucide-react';
+import {
+  HiArrowRight as ArrowRight,
+  HiArrowTopRightOnSquare as ExternalLink,
+  HiSparkles as Sparkles,
+} from 'react-icons/hi2';
 import { getTenantConfig, getTenantSkin } from '@/lib/brand/tenant';
 import { SearchBar } from '@/components/search-bar';
 import type { SectionComponent } from '@/components/home/types';

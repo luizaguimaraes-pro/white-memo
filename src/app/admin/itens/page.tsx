@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Plus, ExternalLink, ImageIcon, Pencil } from 'lucide-react';
+import { HiPlus, HiArrowTopRightOnSquare, HiPhoto, HiPencilSquare } from 'react-icons/hi2';
 import { prisma } from '@/lib/db';
 import { deleteItem } from '@/app/admin/actions';
 import { DeleteForm, StatusBadge } from '@/components/admin/ui';
@@ -103,7 +103,7 @@ export default async function ItemsPage({ searchParams }: Props) {
           href="/admin/itens/novo"
           className="flex items-center gap-2 rounded-pill bg-action px-5 py-2.5 text-sm font-semibold text-on-action shadow-md shadow-action/20 transition-all hover:-translate-y-0.5 hover:bg-action-hover hover:shadow-lg"
         >
-          <Plus size={16} />
+          <HiPlus size={16} />
           {newLabel(vocabulary.item)}
         </Link>
       </div>
@@ -161,7 +161,7 @@ export default async function ItemsPage({ searchParams }: Props) {
                           {getMediaThumbBadge(cover.mimeType, cover.url)}
                         </span>
                       ) : (
-                        <ImageIcon size={16} />
+                        <HiPhoto size={16} />
                       )
                     }
                   />
@@ -173,7 +173,7 @@ export default async function ItemsPage({ searchParams }: Props) {
                       href={`/admin/itens/${item.id}`}
                       className="flex h-8 items-center gap-1.5 rounded-sm px-2 text-xs font-semibold text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink"
                     >
-                      <Pencil size={14} />
+                      <HiPencilSquare size={14} />
                       <span className="hidden lg:inline">Editar</span>
                     </Link>
                     {item.status === PublishStatus.PUBLICADO && (
@@ -183,7 +183,7 @@ export default async function ItemsPage({ searchParams }: Props) {
                         rel="noreferrer"
                         className="flex h-8 items-center gap-1.5 rounded-sm px-2 text-xs font-semibold text-ink-muted transition-colors hover:bg-link/10 hover:text-link"
                       >
-                        <ExternalLink size={14} />
+                        <HiArrowTopRightOnSquare size={14} />
                         <span className="hidden lg:inline">Ver</span>
                       </Link>
                     )}

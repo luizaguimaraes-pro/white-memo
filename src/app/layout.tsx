@@ -34,7 +34,7 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 
   if (!siteUrl) {
-    siteUrl = new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000');
+    siteUrl = new URL(process.env.APP_URL || process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000');
   }
 
   const ogImage = brand.logo?.header?.src || brand.logo?.mark?.src || '/favicon.png';

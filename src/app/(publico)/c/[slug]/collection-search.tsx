@@ -2,7 +2,7 @@
 
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { useState, useTransition } from 'react';
-import { Search, X } from 'lucide-react';
+import { HiMagnifyingGlass, HiXMark } from 'react-icons/hi2';
 
 export function CollectionSearchInput({
   defaultValue = '',
@@ -46,7 +46,7 @@ export function CollectionSearchInput({
 
   return (
     <form onSubmit={handleSubmit} role="search" className="relative w-full max-w-md">
-      <Search
+      <HiMagnifyingGlass
         size={18}
         aria-hidden="true"
         className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted"
@@ -65,9 +65,9 @@ export function CollectionSearchInput({
           onClick={handleClear}
           title="Limpar busca"
           aria-label="Limpar busca"
-          className="absolute right-2.5 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded-pill text-ink-muted transition-colors hover:bg-sunken hover:text-ink"
+          className="absolute right-2.5 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded-pill text-ink-muted transition-colors hover:bg-sunken hover:text-ink cursor-pointer"
         >
-          <X size={14} />
+          <HiXMark size={14} />
         </button>
       )}
     </form>

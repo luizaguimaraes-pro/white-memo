@@ -5,21 +5,23 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  LayoutDashboard,
-  Home,
-  FileText,
-  Library,
-  Layers,
-  User,
-  Users,
-  MessageSquare,
-  History,
-  Palette,
-  PanelLeftClose,
-  PanelLeftOpen,
-  ExternalLink,
-  LogOut,
-} from 'lucide-react';
+  HiOutlineSquares2X2,
+  HiOutlineHome,
+  HiOutlineDocumentText,
+  HiOutlineBookmarkSquare,
+  HiOutlineSquare3Stack3D,
+  HiOutlineUser,
+  HiOutlineUsers,
+  HiOutlineChatBubbleLeftRight,
+  HiOutlineEnvelope,
+  HiOutlineClock,
+  HiOutlinePaintBrush,
+  HiOutlineChevronDoubleLeft,
+  HiOutlineChevronDoubleRight,
+  HiOutlineArrowTopRightOnSquare,
+  HiOutlineArrowRightOnRectangle,
+  HiOutlineCommandLine,
+} from 'react-icons/hi2';
 import { ROLE_LABEL } from '@/lib/constants';
 import type { Role } from '@/generated/prisma';
 import { itemsOfArchive, type Vocabulary } from '@/lib/brand/vocabulary';
@@ -70,6 +72,8 @@ export enum AdminRoute {
   Persons = '/admin/personalidades',
   Contributions = '/admin/contribuicoes',
   Users = '/admin/users',
+  Email = '/admin/email',
+  Environment = '/admin/ambiente',
   History = '/admin/historico',
   Appearance = '/admin/aparencia',
 }
@@ -164,18 +168,18 @@ export function AdminSidebar({
         id: AdminSectionId.Geral,
         title: 'Geral',
         items: [
-          { href: AdminRoute.Overview, label: 'Visão geral', icon: LayoutDashboard, exact: true },
-          { href: AdminRoute.Home, label: 'Construtor de Página Inicial', icon: Home },
+          { href: AdminRoute.Overview, label: 'Visão geral', icon: HiOutlineSquares2X2, exact: true },
+          { href: AdminRoute.Home, label: 'Construtor de Página Inicial', icon: HiOutlineHome },
         ],
       },
       {
         id: AdminSectionId.Acervo,
         title: 'Acervo Digital',
         items: [
-          { href: AdminRoute.Items, label: itemsOfArchive(vocabulary), icon: FileText },
-          { href: AdminRoute.Collections, label: vocabulary.collection.many, icon: Library },
-          { href: AdminRoute.Groups, label: vocabulary.group.many, icon: Layers },
-          { href: AdminRoute.Persons, label: vocabulary.person.many, icon: User },
+          { href: AdminRoute.Items, label: itemsOfArchive(vocabulary), icon: HiOutlineDocumentText },
+          { href: AdminRoute.Collections, label: vocabulary.collection.many, icon: HiOutlineBookmarkSquare },
+          { href: AdminRoute.Groups, label: vocabulary.group.many, icon: HiOutlineSquare3Stack3D },
+          { href: AdminRoute.Persons, label: vocabulary.person.many, icon: HiOutlineUser },
         ],
       },
       {
@@ -185,7 +189,7 @@ export function AdminSidebar({
           {
             href: AdminRoute.Contributions,
             label: 'Contribuições',
-            icon: MessageSquare,
+            icon: HiOutlineChatBubbleLeftRight,
             badge: pendingContributionsCount,
           },
         ],
@@ -194,9 +198,11 @@ export function AdminSidebar({
         id: AdminSectionId.Sistema,
         title: 'Administração',
         items: [
-          { href: AdminRoute.Users, label: 'Usuários', icon: Users },
-          { href: AdminRoute.History, label: 'Histórico', icon: History },
-          { href: AdminRoute.Appearance, label: 'Aparência', icon: Palette },
+          { href: AdminRoute.Users, label: 'Usuários', icon: HiOutlineUsers },
+          { href: AdminRoute.Email, label: 'Servidor de E-mail', icon: HiOutlineEnvelope },
+          { href: AdminRoute.Environment, label: 'Ambiente do Sistema', icon: HiOutlineCommandLine },
+          { href: AdminRoute.History, label: 'Histórico', icon: HiOutlineClock },
+          { href: AdminRoute.Appearance, label: 'Aparência', icon: HiOutlinePaintBrush },
         ],
       },
     ],
@@ -241,13 +247,13 @@ export function AdminSidebar({
                   className="size-6 object-contain transition-opacity duration-200 group-hover:opacity-0"
                 />
                 {/* Ícone de expansão no hover */}
-                <PanelLeftOpen
-                  size={18}
+                <HiOutlineChevronDoubleRight
+                  size={20}
                   className="absolute inset-auto opacity-0 transition-opacity duration-200 group-hover:opacity-100"
                 />
               </>
             ) : (
-              <PanelLeftOpen size={18} />
+              <HiOutlineChevronDoubleRight size={20} />
             )}
             <div
               role="tooltip"
@@ -270,9 +276,9 @@ export function AdminSidebar({
               onClick={toggleCollapse}
               aria-label="Recolher menu lateral (Ctrl+B)"
               title="Recolher menu lateral (Ctrl+B)"
-              className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-transparent text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action"
+              className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-transparent text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action cursor-pointer"
             >
-              <PanelLeftClose size={18} />
+              <HiOutlineChevronDoubleLeft size={20} />
             </button>
           </>
         )}
@@ -327,7 +333,7 @@ export function AdminSidebar({
                       >
                         <span className="relative flex items-center justify-center">
                           <Icon
-                            size={18}
+                            size={20}
                             className={cn(
                               'shrink-0 transition-transform duration-150',
                               isActive ? 'text-on-action' : 'group-hover:scale-105'
@@ -444,7 +450,7 @@ export function AdminSidebar({
               aria-label="Ver acervo público"
               className="group relative flex size-10 items-center justify-center rounded-xl text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action"
             >
-              <ExternalLink size={18} />
+              <HiOutlineArrowTopRightOnSquare size={20} />
               <div
                 role="tooltip"
                 className="pointer-events-none absolute left-full ml-3 z-50 hidden items-center rounded-lg border border-line-subtle bg-ink px-3 py-1.5 text-xs font-medium text-page shadow-xl whitespace-nowrap group-hover:flex animate-in fade-in-0 zoom-in-95 duration-150"
@@ -457,9 +463,9 @@ export function AdminSidebar({
               <button
                 type="submit"
                 aria-label="Sair da conta"
-                className="group relative flex size-10 items-center justify-center rounded-xl border border-line-subtle text-ink-muted transition-colors hover:bg-danger/15 hover:border-danger-ink/30 hover:text-danger-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action"
+                className="group relative flex size-10 items-center justify-center rounded-xl border border-line-subtle text-ink-muted transition-colors hover:bg-danger/15 hover:border-danger-ink/30 hover:text-danger-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action cursor-pointer"
               >
-                <LogOut size={18} />
+                <HiOutlineArrowRightOnRectangle size={20} />
                 <div
                   role="tooltip"
                   className="pointer-events-none absolute left-full ml-3 z-50 hidden items-center rounded-lg border border-line-subtle bg-ink px-3 py-1.5 text-xs font-medium text-page shadow-xl whitespace-nowrap group-hover:flex animate-in fade-in-0 zoom-in-95 duration-150"
@@ -478,7 +484,7 @@ export function AdminSidebar({
               className="flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs font-medium text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink"
             >
               <span className="flex items-center gap-2">
-                <ExternalLink size={15} className="shrink-0" />
+                <HiOutlineArrowTopRightOnSquare size={17} className="shrink-0" />
                 <span>Ver acervo público</span>
               </span>
               <span className="text-[10px] text-ink-muted">↗</span>
@@ -487,10 +493,10 @@ export function AdminSidebar({
             <form action={logoutAction}>
               <button
                 type="submit"
-                className="flex w-full items-center justify-between gap-2 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-ink-muted transition-colors hover:bg-danger/10 hover:border-danger-ink/30 hover:text-danger-ink"
+                className="flex w-full items-center justify-between gap-2 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-ink-muted transition-colors hover:bg-danger/10 hover:border-danger-ink/30 hover:text-danger-ink cursor-pointer"
               >
                 <span className="flex items-center gap-2">
-                  <LogOut size={15} className="shrink-0" />
+                  <HiOutlineArrowRightOnRectangle size={17} className="shrink-0" />
                   <span>Sair</span>
                 </span>
               </button>

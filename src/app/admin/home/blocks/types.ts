@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import type { LucideIcon } from 'lucide-react';
+import type { IconType } from 'react-icons';
 import type { HomeSection } from '@/lib/brand/contract';
 
 /**
@@ -30,7 +30,7 @@ export interface BlockEditorProps<K extends HomeSection['type']> {
 export interface BlockDefinition<K extends HomeSection['type']> {
   /** Rótulo na paleta e no cabeçalho do painel de propriedades. */
   label: string;
-  icon: LucideIcon;
+  icon: IconType | ComponentType<{ size?: number | string; className?: string }>;
   /**
    * Bloco novo já utilizável.
    *

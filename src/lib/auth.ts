@@ -138,34 +138,121 @@ export async function requireRole(allowed: Role[], destination = "/admin"): Prom
 
 /* ── Credenciais ──────────────────────────────────────────────────────── */
 
-export async function verifyCredentials(email: string, password: string): Promise<User | null> {
-    const user = await prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
+export type AuthResult =
+    | { success: true; user: User }
+    | { success: false; error: string; locked?: boolean; lockedUntil?: Date };
 
-    // Compara mesmo sem usuário encontrado: responder mais rápido para e-mail
-    // inexistente entrega quais endereços existem no sistema (timing attack prevention).
+/**
+ * Autenticação avançada nível NSA com proteção contra ataques de força bruta,
+ * temporização constante (timing attack protection) e lockout progressivo.
+ */
+export async function authenticateWithBruteForceProtection(
+    email: string,
+    password: string,
+    ip?: string,
+): Promise<AuthResult> {
+    const normalizedEmail = email.trim().toLowerCase();
+    const user = await prisma.user.findUnique({ where: { email: normalizedEmail } });
+
+    // Timing-safe verification
     const hash = user?.passwordHash ?? DUMMY_HASH;
     const matches = await verifyPassword(password, hash);
 
-    if (user && user.active && matches) {
-        // Se for hash legado bcrypt ou precisar de rehash, atualiza para o padrão Argon2id
-        if (
-            user.passwordHash?.startsWith("$2") ||
-            (hash.startsWith("$argon2") && argon2.needsRehash(hash, ARGON2_CONFIG))
-        ) {
-            const newHash = await hashPassword(password);
-            await prisma.user
-                .update({
-                    where: { id: user.id },
-                    data: { passwordHash: newHash },
-                })
-                .catch(() => {
-                    // Não bloqueia login em caso de falha transitória na atualização
-                });
-        }
-        return user;
+    if (!user) {
+        return { success: false, error: "E-mail ou senha incorretos." };
     }
 
-    return null;
+    if (!user.active) {
+        return { success: false, error: "Esta conta de usuário está desativada. Contate um administrador." };
+    }
+
+    const now = new Date();
+    if (user.lockedUntil && user.lockedUntil > now) {
+        const minutesLeft = Math.max(1, Math.ceil((user.lockedUntil.getTime() - now.getTime()) / 60000));
+        await audit({
+            userId: user.id,
+            action: AuditAction.CONTA_BLOQUEADA,
+            entity: AuditEntity.User,
+            entityId: user.id,
+            before: { lockedUntil: user.lockedUntil },
+        }).catch(() => {});
+        return {
+            success: false,
+            error: `Conta temporariamente bloqueada por excesso de tentativas. Tente novamente em ${minutesLeft} minuto(s).`,
+            locked: true,
+            lockedUntil: user.lockedUntil,
+        };
+    }
+
+    if (!matches) {
+        const newAttempts = (user.failedLoginAttempts ?? 0) + 1;
+        const shouldLock = newAttempts >= 5;
+        const lockExpiry = shouldLock ? new Date(Date.now() + 15 * 60 * 1000) : null;
+
+        await prisma.user
+            .update({
+                where: { id: user.id },
+                data: {
+                    failedLoginAttempts: newAttempts,
+                    lockedUntil: lockExpiry,
+                },
+            })
+            .catch(() => {});
+
+        await audit({
+            userId: user.id,
+            action: shouldLock ? AuditAction.CONTA_BLOQUEADA : AuditAction.LOGIN_FALHOU,
+            entity: AuditEntity.User,
+            entityId: user.id,
+            after: { attempts: newAttempts, lockedUntil: lockExpiry },
+        }).catch(() => {});
+
+        if (shouldLock) {
+            return {
+                success: false,
+                error: "Conta temporariamente bloqueada por 15 minutos após 5 tentativas incorretas.",
+                locked: true,
+                lockedUntil: lockExpiry!,
+            };
+        }
+
+        return { success: false, error: "E-mail ou senha incorretos." };
+    }
+
+    // Sucesso: reseta tentativas e atualiza último acesso
+    const updateData: Record<string, unknown> = {
+        failedLoginAttempts: 0,
+        lockedUntil: null,
+        lastLoginAt: now,
+    };
+    if (ip) {
+        updateData.lastLoginIp = ip;
+    }
+
+    if (
+        user.passwordHash?.startsWith("$2") ||
+        (hash.startsWith("$argon2") && argon2.needsRehash(hash, ARGON2_CONFIG))
+    ) {
+        try {
+            updateData.passwordHash = await hashPassword(password);
+        } catch {
+            // silencioso
+        }
+    }
+
+    await prisma.user
+        .update({
+            where: { id: user.id },
+            data: updateData as never,
+        })
+        .catch(() => {});
+
+    return { success: true, user };
+}
+
+export async function verifyCredentials(email: string, password: string): Promise<User | null> {
+    const result = await authenticateWithBruteForceProtection(email, password);
+    return result.success ? result.user : null;
 }
 
 import { AuditAction, AuditEntity } from "@/lib/constants";

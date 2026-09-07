@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { AlertCircle } from 'lucide-react';
+import { HiOutlineExclamationTriangle } from 'react-icons/hi2';
 import { DATE_PRECISION_LABEL } from '@/lib/acervo';
 import type { DatePrecision } from '@/generated/prisma';
 import { DatePicker } from '@/components/ui/date-picker';
@@ -76,8 +76,8 @@ export function DateField({
           ]}
         />
         {errors?.datePrecision && (
-          <span role="alert" className="flex items-center gap-1.5 text-xs font-semibold text-danger-ink">
-            <AlertCircle size={13} className="shrink-0" />
+          <span role="alert" className="flex items-center gap-1.5 text-xs font-semibold text-danger-ink animate-in fade-in-50 duration-150">
+            <HiOutlineExclamationTriangle size={14} className="shrink-0" />
             {errors.datePrecision}
           </span>
         )}
@@ -204,7 +204,7 @@ function Wrapper({
       {children}
       {error && (
         <span role="alert" className="flex items-center gap-1.5 text-xs font-semibold text-danger-ink">
-          <AlertCircle size={13} className="shrink-0" />
+          <HiOutlineExclamationTriangle size={14} className="shrink-0" />
           {error}
         </span>
       )}

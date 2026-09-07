@@ -2,7 +2,15 @@
 
 import React, { useState, useEffect } from 'react';
 import { Control, UseFormSetValue, UseFormWatch } from 'react-hook-form';
-import { Check, Sparkles, Type, Sliders, ChevronDown, ChevronUp, ExternalLink } from 'lucide-react';
+import {
+  HiCheck as Check,
+  HiSparkles as Sparkles,
+  HiAdjustmentsHorizontal as Sliders,
+  HiChevronDown as ChevronDown,
+  HiChevronUp as ChevronUp,
+  HiArrowTopRightOnSquare as ExternalLink,
+} from 'react-icons/hi2';
+import { LuType as Type } from 'react-icons/lu';
 import { cn } from '@/lib/utils';
 import { FONT_PAIRINGS, type FontPairingPreset, findMatchingPairing } from '@/lib/brand/typography-presets';
 import type { TenantFormInput, TenantFormValues } from '@/lib/schemas/tenant';

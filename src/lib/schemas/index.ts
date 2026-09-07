@@ -7,3 +7,4 @@ export * from './user';
 export * from './media';
 export * from './contribution';
 export * from './tenant';
+export * from './email-config';

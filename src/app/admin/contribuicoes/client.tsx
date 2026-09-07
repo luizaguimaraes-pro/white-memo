@@ -6,34 +6,29 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { approveContribution, rejectContribution, deleteContribution } from "./actions";
 import {
-  Check,
-  X,
-  Trash2,
-  MessageSquare,
-  ExternalLink,
-  Clock,
-  CheckCircle2,
-  XCircle,
-  Eye,
-  Mail,
-  Calendar,
-  Shield,
-  User as UserIcon,
-  MessageSquareQuote,
-  FileText,
-  Image as ImageIcon,
-  Video,
-  BookOpen,
-  Volume2,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
-  Search,
-  RotateCcw,
-  Table as TableIcon,
-  LayoutGrid,
-} from "lucide-react";
+  HiCheck as Check,
+  HiXMark as X,
+  HiTrash as Trash2,
+  HiChatBubbleLeftEllipsis as MessageSquare,
+  HiArrowTopRightOnSquare as ExternalLink,
+  HiClock as Clock,
+  HiCheckCircle as CheckCircle2,
+  HiXCircle as XCircle,
+  HiEye as Eye,
+  HiEnvelope as Mail,
+  HiCalendarDays as Calendar,
+  HiShieldCheck as Shield,
+  HiUser as UserIcon,
+  HiChatBubbleBottomCenterText as MessageSquareQuote,
+  HiChevronLeft as ChevronLeft,
+  HiChevronRight as ChevronRight,
+  HiChevronDoubleLeft as ChevronsLeft,
+  HiChevronDoubleRight as ChevronsRight,
+  HiMagnifyingGlass as Search,
+  HiArrowPath as RotateCcw,
+  HiTableCells as TableIcon,
+  HiSquares2X2 as LayoutGrid,
+} from "react-icons/hi2";
 import { ConfirmModal } from "@/components/admin/confirm-modal";
 import {
   ViewContributionModal,
@@ -614,7 +609,7 @@ export function ContributionsClient({
                             type="button"
                             onClick={() => handleApprove(c.id)}
                             disabled={loadingAction !== null}
-                            className="inline-flex items-center gap-1 rounded-lg border border-emerald-300/70 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-100 transition-colors disabled:opacity-30 cursor-pointer shadow-2xs"
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-success-ink/30 bg-success/20 px-3 py-1.5 text-xs font-bold text-success-ink hover:bg-success/30 hover:border-success-ink/50 transition-all disabled:opacity-30 cursor-pointer shadow-2xs active:scale-95"
                           >
                             <Check size={13} />
                             Aprovar
@@ -623,7 +618,7 @@ export function ContributionsClient({
                             type="button"
                             onClick={() => handleReject(c.id)}
                             disabled={loadingAction !== null}
-                            className="inline-flex items-center gap-1 rounded-lg border border-rose-300/70 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 transition-colors disabled:opacity-30 cursor-pointer shadow-2xs"
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-danger-ink/30 bg-danger/20 px-3 py-1.5 text-xs font-bold text-danger-ink hover:bg-danger/30 hover:border-danger-ink/50 transition-all disabled:opacity-30 cursor-pointer shadow-2xs active:scale-95"
                           >
                             <X size={13} />
                             Rejeitar
@@ -635,7 +630,7 @@ export function ContributionsClient({
                         onClick={() => setDeleteTarget(c.id)}
                         disabled={loadingAction !== null}
                         title="Excluir contribuição"
-                        className="inline-flex size-8 items-center justify-center rounded-lg border border-line-subtle bg-surface text-ink-muted hover:border-danger-ink/30 hover:bg-danger hover:text-danger-ink transition-colors disabled:opacity-30 cursor-pointer shadow-2xs"
+                        className="inline-flex size-8 items-center justify-center rounded-lg border border-line bg-surface text-ink-muted hover:border-danger-ink/40 hover:bg-danger/20 hover:text-danger-ink transition-all disabled:opacity-30 cursor-pointer shadow-2xs active:scale-95"
                       >
                         <Trash2 size={13} />
                       </button>
@@ -646,16 +641,16 @@ export function ContributionsClient({
             })}
           </div>
         ) : (
-          /* Visualização em Tabela: 100% ajustada à tela, sem scroll horizontal e com excelente espaçamento */
-          <div className="overflow-hidden rounded-card border border-line-subtle bg-raised shadow-xs">
-            <table className="w-full table-fixed text-left border-collapse">
+          /* Visualização em Tabela: 100% ajustada à tela, com scroll horizontal seguro e excelente espaçamento */
+          <div className="overflow-x-auto rounded-card border border-line-subtle bg-raised shadow-xs">
+            <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-line-subtle bg-surface-2/60 text-[11px] font-bold uppercase tracking-wider text-ink-muted">
-                  <th className="px-4 py-3 w-[40%]">Relato / Conteúdo</th>
-                  <th className="px-3 py-3 w-[24%]">Autor</th>
-                  <th className="px-3 py-3 w-[20%]">Acervo Relacionado</th>
-                  <th className="px-2 py-3 w-[75px] text-center">Status</th>
-                  <th className="px-3 py-3 w-[85px] text-right">Ações</th>
+                  <th className="px-4 py-3 min-w-[260px]">Relato / Conteúdo</th>
+                  <th className="px-3 py-3 w-[22%] min-w-[170px]">Autor</th>
+                  <th className="px-3 py-3 w-[20%] min-w-[160px]">Acervo Relacionado</th>
+                  <th className="px-3 py-3 w-[120px] min-w-[120px] text-center">Status</th>
+                  <th className="px-4 py-3 w-[175px] min-w-[175px] text-right">Ações</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line-subtle bg-raised">
@@ -780,7 +775,7 @@ export function ContributionsClient({
                       </td>
 
                       {/* Coluna 4: Status */}
-                      <td className="px-2 py-3.5 align-top text-center whitespace-nowrap">
+                      <td className="px-3 py-3.5 align-top text-center whitespace-nowrap">
                         {(() => {
                           const cfg = CONTRIBUTION_STATUS_CONFIG[c.status];
                           if (!cfg) return null;
@@ -788,26 +783,26 @@ export function ContributionsClient({
                           return (
                             <span
                               className={cn(
-                                "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold",
+                                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold shadow-2xs",
                                 cfg.badgeClass
                               )}
                             >
-                              <StatusIcon size={9} /> {cfg.label}
+                              <StatusIcon size={11} /> {cfg.label}
                             </span>
                           );
                         })()}
                       </td>
 
                       {/* Coluna 5: Ações */}
-                      <td className="px-3 py-3.5 align-top text-right whitespace-nowrap">
-                        <div className="flex items-center justify-end gap-1">
+                      <td className="px-4 py-3.5 align-top text-right whitespace-nowrap">
+                        <div className="flex items-center justify-end gap-1.5">
                           <button
                             type="button"
                             onClick={() => setViewTarget(c)}
-                            title="Visualizar relato"
-                            className="inline-flex size-7 items-center justify-center rounded-md border border-line-subtle bg-surface text-ink-muted hover:border-line hover:bg-surface-2 hover:text-ink transition-colors cursor-pointer shadow-2xs"
+                            title="Visualizar relato completo"
+                            className="inline-flex size-8 items-center justify-center rounded-lg border border-line bg-surface text-ink-muted hover:border-action/40 hover:bg-action/10 hover:text-action transition-all cursor-pointer shadow-2xs active:scale-95"
                           >
-                            <Eye size={13} />
+                            <Eye size={14} />
                           </button>
 
                           {c.status === ContributionStatus.PENDENTE && (
@@ -817,18 +812,18 @@ export function ContributionsClient({
                                 onClick={() => handleApprove(c.id)}
                                 disabled={loadingAction !== null}
                                 title="Aprovar contribuição"
-                                className="inline-flex size-7 items-center justify-center rounded-md border border-emerald-300/60 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors disabled:opacity-30 cursor-pointer shadow-2xs"
+                                className="inline-flex size-8 items-center justify-center rounded-lg border border-success-ink/30 bg-success/20 text-success-ink hover:bg-success/30 hover:border-success-ink/50 transition-all disabled:opacity-30 cursor-pointer shadow-2xs active:scale-95"
                               >
-                                <Check size={13} />
+                                <Check size={14} />
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleReject(c.id)}
                                 disabled={loadingAction !== null}
                                 title="Rejeitar contribuição"
-                                className="inline-flex size-7 items-center justify-center rounded-md border border-rose-300/60 bg-rose-50 text-rose-700 hover:bg-rose-100 transition-colors disabled:opacity-30 cursor-pointer shadow-2xs"
+                                className="inline-flex size-8 items-center justify-center rounded-lg border border-danger-ink/30 bg-danger/20 text-danger-ink hover:bg-danger/30 hover:border-danger-ink/50 transition-all disabled:opacity-30 cursor-pointer shadow-2xs active:scale-95"
                               >
-                                <X size={13} />
+                                <X size={14} />
                               </button>
                             </>
                           )}
@@ -838,9 +833,9 @@ export function ContributionsClient({
                             onClick={() => setDeleteTarget(c.id)}
                             disabled={loadingAction !== null}
                             title="Excluir contribuição"
-                            className="inline-flex size-7 items-center justify-center rounded-md border border-line-subtle bg-surface text-ink-muted hover:border-danger-ink/30 hover:bg-danger hover:text-danger-ink transition-colors disabled:opacity-30 cursor-pointer shadow-2xs"
+                            className="inline-flex size-8 items-center justify-center rounded-lg border border-line bg-surface text-ink-muted hover:border-danger-ink/40 hover:bg-danger/20 hover:text-danger-ink transition-all disabled:opacity-30 cursor-pointer shadow-2xs active:scale-95"
                           >
-                            <Trash2 size={13} />
+                            <Trash2 size={14} />
                           </button>
                         </div>
                       </td>

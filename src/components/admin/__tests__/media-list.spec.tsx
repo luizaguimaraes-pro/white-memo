@@ -10,8 +10,25 @@ vi.mock('@/hooks/use-body-scroll-lock', () => ({
   unlockBodyScroll: () => {},
 }));
 
+let mockSearchParams = new URLSearchParams();
+const mockReplace = vi.fn((url: string) => {
+  const query = url.includes('?') ? url.split('?')[1] : '';
+  mockSearchParams = new URLSearchParams(query);
+});
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({
+    replace: mockReplace,
+    push: vi.fn(),
+  }),
+  usePathname: () => '/admin/itens/cmtq45sn90000jgm75jf0z8ve',
+  useSearchParams: () => mockSearchParams,
+}));
+
 describe('MediaList Component', () => {
   beforeEach(() => {
+    vi.clearAllMocks();
+    mockSearchParams = new URLSearchParams();
     // Mock global URL.createObjectURL
     if (!global.URL.createObjectURL) {
       global.URL.createObjectURL = vi.fn(() => 'blob:mock-url');
@@ -229,5 +246,116 @@ describe('MediaList Component', () => {
     // Deve exibir o badge PDF sobre a capa
     expect(screen.getByText('PDF')).toBeInTheDocument();
   });
+
+  it('abre o diálogo profissional de legenda ao clicar no trigger e atualiza a legenda do arquivo', () => {
+    const { container } = render(
+      <MediaList
+        items={mockItems}
+        orderName="ordem"
+        captionPrefix="legenda:"
+        removeName="remover"
+      />
+    );
+
+    // O primeiro item já possui a legenda 'Primeira página'
+    const captionPreview = screen.getByText(/"Primeira página"/i);
+    expect(captionPreview).toBeInTheDocument();
+
+    // Clica no trigger de legenda
+    fireEvent.click(captionPreview.closest('button')!);
+
+    // O diálogo de legenda deve abrir
+    expect(screen.getByText('Definir Legenda do Documento')).toBeInTheDocument();
+    const textarea = screen.getByRole('textbox', { name: /Texto da Legenda \/ Descrição Visual/i }) as HTMLTextAreaElement;
+    expect(textarea.value).toBe('Primeira página');
+
+    // Altera a legenda
+    fireEvent.change(textarea, { target: { value: 'Registro fotográfico da fachada principal' } });
+
+    // Clica em Aplicar Legenda
+    const applyBtn = screen.getByRole('button', { name: /Aplicar Legenda/i });
+    fireEvent.click(applyBtn);
+
+    // O modal deve fechar e a nova legenda deve ser refletida no card e no hidden input
+    expect(screen.queryByText('Definir Legenda do Documento')).toBeNull();
+    expect(screen.getByText(/"Registro fotográfico da fachada principal"/i)).toBeInTheDocument();
+
+    const hiddenInput = container.querySelector('input[name="legenda:media-1"]') as HTMLInputElement;
+    expect(hiddenInput).toBeInTheDocument();
+    expect(hiddenInput.value).toBe('Registro fotográfico da fachada principal');
+  });
+
+  it('exibe corretamente os metadados em linha sem quebras indesejadas no modo Lista', () => {
+    render(
+      <MediaList
+        items={mockItems}
+        orderName="ordem"
+        captionPrefix="legenda:"
+        removeName="remover"
+      />
+    );
+
+    const btnLista = screen.getByRole('button', { name: /Lista/i });
+    fireEvent.click(btnLista);
+
+    // No modo lista, os tamanhos dos arquivos estão formatados com whitespace-nowrap
+    expect(screen.getByText('100 KB')).toBeInTheDocument();
+    expect(screen.getByText('2.0 MB')).toBeInTheDocument();
+    expect(screen.getByText(/SHA: abc123sh/i)).toBeInTheDocument();
+  });
+
+  it('pagina os itens quando há mais de 12 arquivos preservando todos os hidden inputs de legendas', () => {
+    // Cria um lote com 25 itens simulando grande acervo
+    const manyItems: StoredMedia[] = Array.from({ length: 25 }, (_, i) => ({
+      id: `file-${i + 1}`,
+      url: `https://example.com/file-${i + 1}.jpg`,
+      thumbnailUrl: null,
+      fileName: `foto-${i + 1}.jpg`,
+      mimeType: 'image/jpeg',
+      sizeBytes: 1024 * 100,
+      checksum: `sha${i + 1}`,
+      caption: `Legenda da foto ${i + 1}`,
+    }));
+
+    const { container } = render(
+      <MediaList
+        items={manyItems}
+        orderName="ordemArquivos"
+        captionPrefix="legenda:"
+        removeName="removerArquivo"
+      />
+    );
+
+    // Deve exibir paginação: Exibindo 1–12 de 25 arquivos e Pág. 1 de 3
+    expect(screen.getByText(/1–12/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/25/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/pág\. 1\/3/i)).toBeInTheDocument();
+
+    // Na primeira página, a foto 1 deve estar visível, mas a foto 15 não
+    expect(screen.getByText('foto-1.jpg')).toBeInTheDocument();
+    expect(screen.queryByText('foto-15.jpg')).toBeNull();
+
+    // CRUCIAL: TODOS os 25 hidden inputs de legenda e ordem devem estar no DOM!
+    expect(container.querySelectorAll('input[name^="legenda:"]').length).toBe(25);
+    const orderInput = container.querySelector('input[name="ordemArquivos"]') as HTMLInputElement;
+    expect(orderInput.value.split(',').length).toBe(25);
+
+    // Clica para ir para a página 2
+    const page2Buttons = screen.getAllByRole('button', { name: /ir para a página 2/i });
+    fireEvent.click(page2Buttons[0]);
+
+    // Agora a foto 13 deve estar visível e foto 1 não
+    expect(screen.getByText('foto-13.jpg')).toBeInTheDocument();
+    expect(screen.queryByText('foto-1.jpg')).toBeNull();
+
+    // Altera para 'Todos'
+    const btnAll = screen.getByRole('button', { name: 'Todos' });
+    fireEvent.click(btnAll);
+
+    // Agora tanto a foto 1 quanto a foto 25 devem estar visíveis simultaneamente
+    expect(screen.getByText('foto-1.jpg')).toBeInTheDocument();
+    expect(screen.getByText('foto-25.jpg')).toBeInTheDocument();
+  });
 });
+
 

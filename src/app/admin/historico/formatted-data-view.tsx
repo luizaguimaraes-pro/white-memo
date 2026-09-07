@@ -1,7 +1,12 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Maximize2, X, Download, ExternalLink } from 'lucide-react';
+import {
+  HiXMark as X,
+  HiArrowDownTray as Download,
+  HiArrowTopRightOnSquare as ExternalLink,
+} from 'react-icons/hi2';
+import { LuMaximize2 as Maximize2 } from 'react-icons/lu';
 import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock';
 
 const FIELD_NAME_MAP: Record<string, string> = {

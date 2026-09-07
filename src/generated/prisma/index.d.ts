@@ -125,7 +125,8 @@ export namespace $Enums {
   DOCUMENTO: 'DOCUMENTO',
   LIVRO: 'LIVRO',
   VIDEO: 'VIDEO',
-  AUDIO: 'AUDIO'
+  AUDIO: 'AUDIO',
+  MULTIMIDIA: 'MULTIMIDIA'
 };
 
 export type MediaType = (typeof MediaType)[keyof typeof MediaType]
@@ -16631,8 +16632,18 @@ export namespace Prisma {
 
   export type AggregateUser = {
     _count: UserCountAggregateOutputType | null
+    _avg: UserAvgAggregateOutputType | null
+    _sum: UserSumAggregateOutputType | null
     _min: UserMinAggregateOutputType | null
     _max: UserMaxAggregateOutputType | null
+  }
+
+  export type UserAvgAggregateOutputType = {
+    failedLoginAttempts: number | null
+  }
+
+  export type UserSumAggregateOutputType = {
+    failedLoginAttempts: number | null
   }
 
   export type UserMinAggregateOutputType = {
@@ -16642,6 +16653,19 @@ export namespace Prisma {
     passwordHash: string | null
     role: $Enums.Role | null
     active: boolean | null
+    title: string | null
+    department: string | null
+    phone: string | null
+    emailVerifiedAt: Date | null
+    emailVerificationTokenHash: string | null
+    emailVerificationExpiresAt: Date | null
+    resetPasswordTokenHash: string | null
+    resetPasswordExpiresAt: Date | null
+    failedLoginAttempts: number | null
+    lockedUntil: Date | null
+    lastLoginAt: Date | null
+    lastLoginIp: string | null
+    forcePasswordChange: boolean | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -16653,6 +16677,19 @@ export namespace Prisma {
     passwordHash: string | null
     role: $Enums.Role | null
     active: boolean | null
+    title: string | null
+    department: string | null
+    phone: string | null
+    emailVerifiedAt: Date | null
+    emailVerificationTokenHash: string | null
+    emailVerificationExpiresAt: Date | null
+    resetPasswordTokenHash: string | null
+    resetPasswordExpiresAt: Date | null
+    failedLoginAttempts: number | null
+    lockedUntil: Date | null
+    lastLoginAt: Date | null
+    lastLoginIp: string | null
+    forcePasswordChange: boolean | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -16664,11 +16701,32 @@ export namespace Prisma {
     passwordHash: number
     role: number
     active: number
+    title: number
+    department: number
+    phone: number
+    emailVerifiedAt: number
+    emailVerificationTokenHash: number
+    emailVerificationExpiresAt: number
+    resetPasswordTokenHash: number
+    resetPasswordExpiresAt: number
+    failedLoginAttempts: number
+    lockedUntil: number
+    lastLoginAt: number
+    lastLoginIp: number
+    forcePasswordChange: number
     createdAt: number
     updatedAt: number
     _all: number
   }
 
+
+  export type UserAvgAggregateInputType = {
+    failedLoginAttempts?: true
+  }
+
+  export type UserSumAggregateInputType = {
+    failedLoginAttempts?: true
+  }
 
   export type UserMinAggregateInputType = {
     id?: true
@@ -16677,6 +16735,19 @@ export namespace Prisma {
     passwordHash?: true
     role?: true
     active?: true
+    title?: true
+    department?: true
+    phone?: true
+    emailVerifiedAt?: true
+    emailVerificationTokenHash?: true
+    emailVerificationExpiresAt?: true
+    resetPasswordTokenHash?: true
+    resetPasswordExpiresAt?: true
+    failedLoginAttempts?: true
+    lockedUntil?: true
+    lastLoginAt?: true
+    lastLoginIp?: true
+    forcePasswordChange?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -16688,6 +16759,19 @@ export namespace Prisma {
     passwordHash?: true
     role?: true
     active?: true
+    title?: true
+    department?: true
+    phone?: true
+    emailVerifiedAt?: true
+    emailVerificationTokenHash?: true
+    emailVerificationExpiresAt?: true
+    resetPasswordTokenHash?: true
+    resetPasswordExpiresAt?: true
+    failedLoginAttempts?: true
+    lockedUntil?: true
+    lastLoginAt?: true
+    lastLoginIp?: true
+    forcePasswordChange?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -16699,6 +16783,19 @@ export namespace Prisma {
     passwordHash?: true
     role?: true
     active?: true
+    title?: true
+    department?: true
+    phone?: true
+    emailVerifiedAt?: true
+    emailVerificationTokenHash?: true
+    emailVerificationExpiresAt?: true
+    resetPasswordTokenHash?: true
+    resetPasswordExpiresAt?: true
+    failedLoginAttempts?: true
+    lockedUntil?: true
+    lastLoginAt?: true
+    lastLoginIp?: true
+    forcePasswordChange?: true
     createdAt?: true
     updatedAt?: true
     _all?: true
@@ -16742,6 +16839,18 @@ export namespace Prisma {
     /**
      * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
      * 
+     * Select which fields to average
+    **/
+    _avg?: UserAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: UserSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
      * Select which fields to find the minimum value
     **/
     _min?: UserMinAggregateInputType
@@ -16772,6 +16881,8 @@ export namespace Prisma {
     take?: number
     skip?: number
     _count?: UserCountAggregateInputType | true
+    _avg?: UserAvgAggregateInputType
+    _sum?: UserSumAggregateInputType
     _min?: UserMinAggregateInputType
     _max?: UserMaxAggregateInputType
   }
@@ -16783,9 +16894,24 @@ export namespace Prisma {
     passwordHash: string
     role: $Enums.Role
     active: boolean
+    title: string | null
+    department: string | null
+    phone: string | null
+    emailVerifiedAt: Date | null
+    emailVerificationTokenHash: string | null
+    emailVerificationExpiresAt: Date | null
+    resetPasswordTokenHash: string | null
+    resetPasswordExpiresAt: Date | null
+    failedLoginAttempts: number
+    lockedUntil: Date | null
+    lastLoginAt: Date | null
+    lastLoginIp: string | null
+    forcePasswordChange: boolean
     createdAt: Date
     updatedAt: Date
     _count: UserCountAggregateOutputType | null
+    _avg: UserAvgAggregateOutputType | null
+    _sum: UserSumAggregateOutputType | null
     _min: UserMinAggregateOutputType | null
     _max: UserMaxAggregateOutputType | null
   }
@@ -16811,6 +16937,19 @@ export namespace Prisma {
     passwordHash?: boolean
     role?: boolean
     active?: boolean
+    title?: boolean
+    department?: boolean
+    phone?: boolean
+    emailVerifiedAt?: boolean
+    emailVerificationTokenHash?: boolean
+    emailVerificationExpiresAt?: boolean
+    resetPasswordTokenHash?: boolean
+    resetPasswordExpiresAt?: boolean
+    failedLoginAttempts?: boolean
+    lockedUntil?: boolean
+    lastLoginAt?: boolean
+    lastLoginIp?: boolean
+    forcePasswordChange?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     auditLogs?: boolean | User$auditLogsArgs<ExtArgs>
@@ -16825,6 +16964,19 @@ export namespace Prisma {
     passwordHash?: boolean
     role?: boolean
     active?: boolean
+    title?: boolean
+    department?: boolean
+    phone?: boolean
+    emailVerifiedAt?: boolean
+    emailVerificationTokenHash?: boolean
+    emailVerificationExpiresAt?: boolean
+    resetPasswordTokenHash?: boolean
+    resetPasswordExpiresAt?: boolean
+    failedLoginAttempts?: boolean
+    lockedUntil?: boolean
+    lastLoginAt?: boolean
+    lastLoginIp?: boolean
+    forcePasswordChange?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }, ExtArgs["result"]["user"]>
@@ -16836,6 +16988,19 @@ export namespace Prisma {
     passwordHash?: boolean
     role?: boolean
     active?: boolean
+    title?: boolean
+    department?: boolean
+    phone?: boolean
+    emailVerifiedAt?: boolean
+    emailVerificationTokenHash?: boolean
+    emailVerificationExpiresAt?: boolean
+    resetPasswordTokenHash?: boolean
+    resetPasswordExpiresAt?: boolean
+    failedLoginAttempts?: boolean
+    lockedUntil?: boolean
+    lastLoginAt?: boolean
+    lastLoginIp?: boolean
+    forcePasswordChange?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }, ExtArgs["result"]["user"]>
@@ -16847,11 +17012,24 @@ export namespace Prisma {
     passwordHash?: boolean
     role?: boolean
     active?: boolean
+    title?: boolean
+    department?: boolean
+    phone?: boolean
+    emailVerifiedAt?: boolean
+    emailVerificationTokenHash?: boolean
+    emailVerificationExpiresAt?: boolean
+    resetPasswordTokenHash?: boolean
+    resetPasswordExpiresAt?: boolean
+    failedLoginAttempts?: boolean
+    lockedUntil?: boolean
+    lastLoginAt?: boolean
+    lastLoginIp?: boolean
+    forcePasswordChange?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type UserOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "email" | "name" | "passwordHash" | "role" | "active" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
+  export type UserOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "email" | "name" | "passwordHash" | "role" | "active" | "title" | "department" | "phone" | "emailVerifiedAt" | "emailVerificationTokenHash" | "emailVerificationExpiresAt" | "resetPasswordTokenHash" | "resetPasswordExpiresAt" | "failedLoginAttempts" | "lockedUntil" | "lastLoginAt" | "lastLoginIp" | "forcePasswordChange" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
   export type UserInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     auditLogs?: boolean | User$auditLogsArgs<ExtArgs>
     contributions?: boolean | User$contributionsArgs<ExtArgs>
@@ -16873,6 +17051,19 @@ export namespace Prisma {
       passwordHash: string
       role: $Enums.Role
       active: boolean
+      title: string | null
+      department: string | null
+      phone: string | null
+      emailVerifiedAt: Date | null
+      emailVerificationTokenHash: string | null
+      emailVerificationExpiresAt: Date | null
+      resetPasswordTokenHash: string | null
+      resetPasswordExpiresAt: Date | null
+      failedLoginAttempts: number
+      lockedUntil: Date | null
+      lastLoginAt: Date | null
+      lastLoginIp: string | null
+      forcePasswordChange: boolean
       createdAt: Date
       updatedAt: Date
     }, ExtArgs["result"]["user"]>
@@ -17306,6 +17497,19 @@ export namespace Prisma {
     readonly passwordHash: FieldRef<"User", 'String'>
     readonly role: FieldRef<"User", 'Role'>
     readonly active: FieldRef<"User", 'Boolean'>
+    readonly title: FieldRef<"User", 'String'>
+    readonly department: FieldRef<"User", 'String'>
+    readonly phone: FieldRef<"User", 'String'>
+    readonly emailVerifiedAt: FieldRef<"User", 'DateTime'>
+    readonly emailVerificationTokenHash: FieldRef<"User", 'String'>
+    readonly emailVerificationExpiresAt: FieldRef<"User", 'DateTime'>
+    readonly resetPasswordTokenHash: FieldRef<"User", 'String'>
+    readonly resetPasswordExpiresAt: FieldRef<"User", 'DateTime'>
+    readonly failedLoginAttempts: FieldRef<"User", 'Int'>
+    readonly lockedUntil: FieldRef<"User", 'DateTime'>
+    readonly lastLoginAt: FieldRef<"User", 'DateTime'>
+    readonly lastLoginIp: FieldRef<"User", 'String'>
+    readonly forcePasswordChange: FieldRef<"User", 'Boolean'>
     readonly createdAt: FieldRef<"User", 'DateTime'>
     readonly updatedAt: FieldRef<"User", 'DateTime'>
   }
@@ -22159,6 +22363,19 @@ export namespace Prisma {
     passwordHash: 'passwordHash',
     role: 'role',
     active: 'active',
+    title: 'title',
+    department: 'department',
+    phone: 'phone',
+    emailVerifiedAt: 'emailVerifiedAt',
+    emailVerificationTokenHash: 'emailVerificationTokenHash',
+    emailVerificationExpiresAt: 'emailVerificationExpiresAt',
+    resetPasswordTokenHash: 'resetPasswordTokenHash',
+    resetPasswordExpiresAt: 'resetPasswordExpiresAt',
+    failedLoginAttempts: 'failedLoginAttempts',
+    lockedUntil: 'lockedUntil',
+    lastLoginAt: 'lastLoginAt',
+    lastLoginIp: 'lastLoginIp',
+    forcePasswordChange: 'forcePasswordChange',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
   };
@@ -23340,6 +23557,19 @@ export namespace Prisma {
     passwordHash?: StringFilter<"User"> | string
     role?: EnumRoleFilter<"User"> | $Enums.Role
     active?: BoolFilter<"User"> | boolean
+    title?: StringNullableFilter<"User"> | string | null
+    department?: StringNullableFilter<"User"> | string | null
+    phone?: StringNullableFilter<"User"> | string | null
+    emailVerifiedAt?: DateTimeNullableFilter<"User"> | Date | string | null
+    emailVerificationTokenHash?: StringNullableFilter<"User"> | string | null
+    emailVerificationExpiresAt?: DateTimeNullableFilter<"User"> | Date | string | null
+    resetPasswordTokenHash?: StringNullableFilter<"User"> | string | null
+    resetPasswordExpiresAt?: DateTimeNullableFilter<"User"> | Date | string | null
+    failedLoginAttempts?: IntFilter<"User"> | number
+    lockedUntil?: DateTimeNullableFilter<"User"> | Date | string | null
+    lastLoginAt?: DateTimeNullableFilter<"User"> | Date | string | null
+    lastLoginIp?: StringNullableFilter<"User"> | string | null
+    forcePasswordChange?: BoolFilter<"User"> | boolean
     createdAt?: DateTimeFilter<"User"> | Date | string
     updatedAt?: DateTimeFilter<"User"> | Date | string
     auditLogs?: AuditLogListRelationFilter
@@ -23353,6 +23583,19 @@ export namespace Prisma {
     passwordHash?: SortOrder
     role?: SortOrder
     active?: SortOrder
+    title?: SortOrderInput | SortOrder
+    department?: SortOrderInput | SortOrder
+    phone?: SortOrderInput | SortOrder
+    emailVerifiedAt?: SortOrderInput | SortOrder
+    emailVerificationTokenHash?: SortOrderInput | SortOrder
+    emailVerificationExpiresAt?: SortOrderInput | SortOrder
+    resetPasswordTokenHash?: SortOrderInput | SortOrder
+    resetPasswordExpiresAt?: SortOrderInput | SortOrder
+    failedLoginAttempts?: SortOrder
+    lockedUntil?: SortOrderInput | SortOrder
+    lastLoginAt?: SortOrderInput | SortOrder
+    lastLoginIp?: SortOrderInput | SortOrder
+    forcePasswordChange?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     auditLogs?: AuditLogOrderByRelationAggregateInput
@@ -23362,6 +23605,8 @@ export namespace Prisma {
   export type UserWhereUniqueInput = Prisma.AtLeast<{
     id?: string
     email?: string
+    emailVerificationTokenHash?: string
+    resetPasswordTokenHash?: string
     AND?: UserWhereInput | UserWhereInput[]
     OR?: UserWhereInput[]
     NOT?: UserWhereInput | UserWhereInput[]
@@ -23369,11 +23614,22 @@ export namespace Prisma {
     passwordHash?: StringFilter<"User"> | string
     role?: EnumRoleFilter<"User"> | $Enums.Role
     active?: BoolFilter<"User"> | boolean
+    title?: StringNullableFilter<"User"> | string | null
+    department?: StringNullableFilter<"User"> | string | null
+    phone?: StringNullableFilter<"User"> | string | null
+    emailVerifiedAt?: DateTimeNullableFilter<"User"> | Date | string | null
+    emailVerificationExpiresAt?: DateTimeNullableFilter<"User"> | Date | string | null
+    resetPasswordExpiresAt?: DateTimeNullableFilter<"User"> | Date | string | null
+    failedLoginAttempts?: IntFilter<"User"> | number
+    lockedUntil?: DateTimeNullableFilter<"User"> | Date | string | null
+    lastLoginAt?: DateTimeNullableFilter<"User"> | Date | string | null
+    lastLoginIp?: StringNullableFilter<"User"> | string | null
+    forcePasswordChange?: BoolFilter<"User"> | boolean
     createdAt?: DateTimeFilter<"User"> | Date | string
     updatedAt?: DateTimeFilter<"User"> | Date | string
     auditLogs?: AuditLogListRelationFilter
     contributions?: ContributionListRelationFilter
-  }, "id" | "email">
+  }, "id" | "email" | "emailVerificationTokenHash" | "resetPasswordTokenHash">
 
   export type UserOrderByWithAggregationInput = {
     id?: SortOrder
@@ -23382,11 +23638,26 @@ export namespace Prisma {
     passwordHash?: SortOrder
     role?: SortOrder
     active?: SortOrder
+    title?: SortOrderInput | SortOrder
+    department?: SortOrderInput | SortOrder
+    phone?: SortOrderInput | SortOrder
+    emailVerifiedAt?: SortOrderInput | SortOrder
+    emailVerificationTokenHash?: SortOrderInput | SortOrder
+    emailVerificationExpiresAt?: SortOrderInput | SortOrder
+    resetPasswordTokenHash?: SortOrderInput | SortOrder
+    resetPasswordExpiresAt?: SortOrderInput | SortOrder
+    failedLoginAttempts?: SortOrder
+    lockedUntil?: SortOrderInput | SortOrder
+    lastLoginAt?: SortOrderInput | SortOrder
+    lastLoginIp?: SortOrderInput | SortOrder
+    forcePasswordChange?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: UserCountOrderByAggregateInput
+    _avg?: UserAvgOrderByAggregateInput
     _max?: UserMaxOrderByAggregateInput
     _min?: UserMinOrderByAggregateInput
+    _sum?: UserSumOrderByAggregateInput
   }
 
   export type UserScalarWhereWithAggregatesInput = {
@@ -23399,6 +23670,19 @@ export namespace Prisma {
     passwordHash?: StringWithAggregatesFilter<"User"> | string
     role?: EnumRoleWithAggregatesFilter<"User"> | $Enums.Role
     active?: BoolWithAggregatesFilter<"User"> | boolean
+    title?: StringNullableWithAggregatesFilter<"User"> | string | null
+    department?: StringNullableWithAggregatesFilter<"User"> | string | null
+    phone?: StringNullableWithAggregatesFilter<"User"> | string | null
+    emailVerifiedAt?: DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
+    emailVerificationTokenHash?: StringNullableWithAggregatesFilter<"User"> | string | null
+    emailVerificationExpiresAt?: DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
+    resetPasswordTokenHash?: StringNullableWithAggregatesFilter<"User"> | string | null
+    resetPasswordExpiresAt?: DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
+    failedLoginAttempts?: IntWithAggregatesFilter<"User"> | number
+    lockedUntil?: DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
+    lastLoginAt?: DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
+    lastLoginIp?: StringNullableWithAggregatesFilter<"User"> | string | null
+    forcePasswordChange?: BoolWithAggregatesFilter<"User"> | boolean
     createdAt?: DateTimeWithAggregatesFilter<"User"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"User"> | Date | string
   }
@@ -24616,6 +24900,19 @@ export namespace Prisma {
     passwordHash: string
     role?: $Enums.Role
     active?: boolean
+    title?: string | null
+    department?: string | null
+    phone?: string | null
+    emailVerifiedAt?: Date | string | null
+    emailVerificationTokenHash?: string | null
+    emailVerificationExpiresAt?: Date | string | null
+    resetPasswordTokenHash?: string | null
+    resetPasswordExpiresAt?: Date | string | null
+    failedLoginAttempts?: number
+    lockedUntil?: Date | string | null
+    lastLoginAt?: Date | string | null
+    lastLoginIp?: string | null
+    forcePasswordChange?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
@@ -24629,6 +24926,19 @@ export namespace Prisma {
     passwordHash: string
     role?: $Enums.Role
     active?: boolean
+    title?: string | null
+    department?: string | null
+    phone?: string | null
+    emailVerifiedAt?: Date | string | null
+    emailVerificationTokenHash?: string | null
+    emailVerificationExpiresAt?: Date | string | null
+    resetPasswordTokenHash?: string | null
+    resetPasswordExpiresAt?: Date | string | null
+    failedLoginAttempts?: number
+    lockedUntil?: Date | string | null
+    lastLoginAt?: Date | string | null
+    lastLoginIp?: string | null
+    forcePasswordChange?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -24642,6 +24952,19 @@ export namespace Prisma {
     passwordHash?: StringFieldUpdateOperationsInput | string
     role?: EnumRoleFieldUpdateOperationsInput | $Enums.Role
     active?: BoolFieldUpdateOperationsInput | boolean
+    title?: NullableStringFieldUpdateOperationsInput | string | null
+    department?: NullableStringFieldUpdateOperationsInput | string | null
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    emailVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailVerificationTokenHash?: NullableStringFieldUpdateOperationsInput | string | null
+    emailVerificationExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    resetPasswordTokenHash?: NullableStringFieldUpdateOperationsInput | string | null
+    resetPasswordExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedLoginAttempts?: IntFieldUpdateOperationsInput | number
+    lockedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastLoginAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastLoginIp?: NullableStringFieldUpdateOperationsInput | string | null
+    forcePasswordChange?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
@@ -24655,6 +24978,19 @@ export namespace Prisma {
     passwordHash?: StringFieldUpdateOperationsInput | string
     role?: EnumRoleFieldUpdateOperationsInput | $Enums.Role
     active?: BoolFieldUpdateOperationsInput | boolean
+    title?: NullableStringFieldUpdateOperationsInput | string | null
+    department?: NullableStringFieldUpdateOperationsInput | string | null
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    emailVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailVerificationTokenHash?: NullableStringFieldUpdateOperationsInput | string | null
+    emailVerificationExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    resetPasswordTokenHash?: NullableStringFieldUpdateOperationsInput | string | null
+    resetPasswordExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedLoginAttempts?: IntFieldUpdateOperationsInput | number
+    lockedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastLoginAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastLoginIp?: NullableStringFieldUpdateOperationsInput | string | null
+    forcePasswordChange?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -24668,6 +25004,19 @@ export namespace Prisma {
     passwordHash: string
     role?: $Enums.Role
     active?: boolean
+    title?: string | null
+    department?: string | null
+    phone?: string | null
+    emailVerifiedAt?: Date | string | null
+    emailVerificationTokenHash?: string | null
+    emailVerificationExpiresAt?: Date | string | null
+    resetPasswordTokenHash?: string | null
+    resetPasswordExpiresAt?: Date | string | null
+    failedLoginAttempts?: number
+    lockedUntil?: Date | string | null
+    lastLoginAt?: Date | string | null
+    lastLoginIp?: string | null
+    forcePasswordChange?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -24679,6 +25028,19 @@ export namespace Prisma {
     passwordHash?: StringFieldUpdateOperationsInput | string
     role?: EnumRoleFieldUpdateOperationsInput | $Enums.Role
     active?: BoolFieldUpdateOperationsInput | boolean
+    title?: NullableStringFieldUpdateOperationsInput | string | null
+    department?: NullableStringFieldUpdateOperationsInput | string | null
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    emailVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailVerificationTokenHash?: NullableStringFieldUpdateOperationsInput | string | null
+    emailVerificationExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    resetPasswordTokenHash?: NullableStringFieldUpdateOperationsInput | string | null
+    resetPasswordExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedLoginAttempts?: IntFieldUpdateOperationsInput | number
+    lockedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastLoginAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastLoginIp?: NullableStringFieldUpdateOperationsInput | string | null
+    forcePasswordChange?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -24690,6 +25052,19 @@ export namespace Prisma {
     passwordHash?: StringFieldUpdateOperationsInput | string
     role?: EnumRoleFieldUpdateOperationsInput | $Enums.Role
     active?: BoolFieldUpdateOperationsInput | boolean
+    title?: NullableStringFieldUpdateOperationsInput | string | null
+    department?: NullableStringFieldUpdateOperationsInput | string | null
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    emailVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailVerificationTokenHash?: NullableStringFieldUpdateOperationsInput | string | null
+    emailVerificationExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    resetPasswordTokenHash?: NullableStringFieldUpdateOperationsInput | string | null
+    resetPasswordExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedLoginAttempts?: IntFieldUpdateOperationsInput | number
+    lockedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastLoginAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastLoginIp?: NullableStringFieldUpdateOperationsInput | string | null
+    forcePasswordChange?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -25807,8 +26182,25 @@ export namespace Prisma {
     passwordHash?: SortOrder
     role?: SortOrder
     active?: SortOrder
+    title?: SortOrder
+    department?: SortOrder
+    phone?: SortOrder
+    emailVerifiedAt?: SortOrder
+    emailVerificationTokenHash?: SortOrder
+    emailVerificationExpiresAt?: SortOrder
+    resetPasswordTokenHash?: SortOrder
+    resetPasswordExpiresAt?: SortOrder
+    failedLoginAttempts?: SortOrder
+    lockedUntil?: SortOrder
+    lastLoginAt?: SortOrder
+    lastLoginIp?: SortOrder
+    forcePasswordChange?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
+  }
+
+  export type UserAvgOrderByAggregateInput = {
+    failedLoginAttempts?: SortOrder
   }
 
   export type UserMaxOrderByAggregateInput = {
@@ -25818,6 +26210,19 @@ export namespace Prisma {
     passwordHash?: SortOrder
     role?: SortOrder
     active?: SortOrder
+    title?: SortOrder
+    department?: SortOrder
+    phone?: SortOrder
+    emailVerifiedAt?: SortOrder
+    emailVerificationTokenHash?: SortOrder
+    emailVerificationExpiresAt?: SortOrder
+    resetPasswordTokenHash?: SortOrder
+    resetPasswordExpiresAt?: SortOrder
+    failedLoginAttempts?: SortOrder
+    lockedUntil?: SortOrder
+    lastLoginAt?: SortOrder
+    lastLoginIp?: SortOrder
+    forcePasswordChange?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -25829,8 +26234,25 @@ export namespace Prisma {
     passwordHash?: SortOrder
     role?: SortOrder
     active?: SortOrder
+    title?: SortOrder
+    department?: SortOrder
+    phone?: SortOrder
+    emailVerifiedAt?: SortOrder
+    emailVerificationTokenHash?: SortOrder
+    emailVerificationExpiresAt?: SortOrder
+    resetPasswordTokenHash?: SortOrder
+    resetPasswordExpiresAt?: SortOrder
+    failedLoginAttempts?: SortOrder
+    lockedUntil?: SortOrder
+    lastLoginAt?: SortOrder
+    lastLoginIp?: SortOrder
+    forcePasswordChange?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
+  }
+
+  export type UserSumOrderByAggregateInput = {
+    failedLoginAttempts?: SortOrder
   }
 
   export type EnumRoleWithAggregatesFilter<$PrismaModel = never> = {
@@ -29234,6 +29656,19 @@ export namespace Prisma {
     passwordHash: string
     role?: $Enums.Role
     active?: boolean
+    title?: string | null
+    department?: string | null
+    phone?: string | null
+    emailVerifiedAt?: Date | string | null
+    emailVerificationTokenHash?: string | null
+    emailVerificationExpiresAt?: Date | string | null
+    resetPasswordTokenHash?: string | null
+    resetPasswordExpiresAt?: Date | string | null
+    failedLoginAttempts?: number
+    lockedUntil?: Date | string | null
+    lastLoginAt?: Date | string | null
+    lastLoginIp?: string | null
+    forcePasswordChange?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     contributions?: ContributionCreateNestedManyWithoutUserInput
@@ -29246,6 +29681,19 @@ export namespace Prisma {
     passwordHash: string
     role?: $Enums.Role
     active?: boolean
+    title?: string | null
+    department?: string | null
+    phone?: string | null
+    emailVerifiedAt?: Date | string | null
+    emailVerificationTokenHash?: string | null
+    emailVerificationExpiresAt?: Date | string | null
+    resetPasswordTokenHash?: string | null
+    resetPasswordExpiresAt?: Date | string | null
+    failedLoginAttempts?: number
+    lockedUntil?: Date | string | null
+    lastLoginAt?: Date | string | null
+    lastLoginIp?: string | null
+    forcePasswordChange?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     contributions?: ContributionUncheckedCreateNestedManyWithoutUserInput
@@ -29274,6 +29722,19 @@ export namespace Prisma {
     passwordHash?: StringFieldUpdateOperationsInput | string
     role?: EnumRoleFieldUpdateOperationsInput | $Enums.Role
     active?: BoolFieldUpdateOperationsInput | boolean
+    title?: NullableStringFieldUpdateOperationsInput | string | null
+    department?: NullableStringFieldUpdateOperationsInput | string | null
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    emailVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailVerificationTokenHash?: NullableStringFieldUpdateOperationsInput | string | null
+    emailVerificationExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    resetPasswordTokenHash?: NullableStringFieldUpdateOperationsInput | string | null
+    resetPasswordExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedLoginAttempts?: IntFieldUpdateOperationsInput | number
+    lockedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastLoginAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastLoginIp?: NullableStringFieldUpdateOperationsInput | string | null
+    forcePasswordChange?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     contributions?: ContributionUpdateManyWithoutUserNestedInput
@@ -29286,6 +29747,19 @@ export namespace Prisma {
     passwordHash?: StringFieldUpdateOperationsInput | string
     role?: EnumRoleFieldUpdateOperationsInput | $Enums.Role
     active?: BoolFieldUpdateOperationsInput | boolean
+    title?: NullableStringFieldUpdateOperationsInput | string | null
+    department?: NullableStringFieldUpdateOperationsInput | string | null
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    emailVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailVerificationTokenHash?: NullableStringFieldUpdateOperationsInput | string | null
+    emailVerificationExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    resetPasswordTokenHash?: NullableStringFieldUpdateOperationsInput | string | null
+    resetPasswordExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedLoginAttempts?: IntFieldUpdateOperationsInput | number
+    lockedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastLoginAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastLoginIp?: NullableStringFieldUpdateOperationsInput | string | null
+    forcePasswordChange?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     contributions?: ContributionUncheckedUpdateManyWithoutUserNestedInput
@@ -29357,6 +29831,19 @@ export namespace Prisma {
     passwordHash: string
     role?: $Enums.Role
     active?: boolean
+    title?: string | null
+    department?: string | null
+    phone?: string | null
+    emailVerifiedAt?: Date | string | null
+    emailVerificationTokenHash?: string | null
+    emailVerificationExpiresAt?: Date | string | null
+    resetPasswordTokenHash?: string | null
+    resetPasswordExpiresAt?: Date | string | null
+    failedLoginAttempts?: number
+    lockedUntil?: Date | string | null
+    lastLoginAt?: Date | string | null
+    lastLoginIp?: string | null
+    forcePasswordChange?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
@@ -29369,6 +29856,19 @@ export namespace Prisma {
     passwordHash: string
     role?: $Enums.Role
     active?: boolean
+    title?: string | null
+    department?: string | null
+    phone?: string | null
+    emailVerifiedAt?: Date | string | null
+    emailVerificationTokenHash?: string | null
+    emailVerificationExpiresAt?: Date | string | null
+    resetPasswordTokenHash?: string | null
+    resetPasswordExpiresAt?: Date | string | null
+    failedLoginAttempts?: number
+    lockedUntil?: Date | string | null
+    lastLoginAt?: Date | string | null
+    lastLoginIp?: string | null
+    forcePasswordChange?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -29462,6 +29962,19 @@ export namespace Prisma {
     passwordHash?: StringFieldUpdateOperationsInput | string
     role?: EnumRoleFieldUpdateOperationsInput | $Enums.Role
     active?: BoolFieldUpdateOperationsInput | boolean
+    title?: NullableStringFieldUpdateOperationsInput | string | null
+    department?: NullableStringFieldUpdateOperationsInput | string | null
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    emailVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailVerificationTokenHash?: NullableStringFieldUpdateOperationsInput | string | null
+    emailVerificationExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    resetPasswordTokenHash?: NullableStringFieldUpdateOperationsInput | string | null
+    resetPasswordExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedLoginAttempts?: IntFieldUpdateOperationsInput | number
+    lockedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastLoginAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastLoginIp?: NullableStringFieldUpdateOperationsInput | string | null
+    forcePasswordChange?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
@@ -29474,6 +29987,19 @@ export namespace Prisma {
     passwordHash?: StringFieldUpdateOperationsInput | string
     role?: EnumRoleFieldUpdateOperationsInput | $Enums.Role
     active?: BoolFieldUpdateOperationsInput | boolean
+    title?: NullableStringFieldUpdateOperationsInput | string | null
+    department?: NullableStringFieldUpdateOperationsInput | string | null
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    emailVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailVerificationTokenHash?: NullableStringFieldUpdateOperationsInput | string | null
+    emailVerificationExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    resetPasswordTokenHash?: NullableStringFieldUpdateOperationsInput | string | null
+    resetPasswordExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedLoginAttempts?: IntFieldUpdateOperationsInput | number
+    lockedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastLoginAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastLoginIp?: NullableStringFieldUpdateOperationsInput | string | null
+    forcePasswordChange?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput

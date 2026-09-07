@@ -3,21 +3,23 @@
 import { useState, useRef, useEffect } from 'react';
 import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock';
 import {
-  ArrowUpLeft,
-  ArrowUp,
-  ArrowUpRight,
-  ArrowLeft,
-  CircleDot,
-  ArrowRight,
-  ArrowDownLeft,
-  ArrowDown,
-  ArrowDownRight,
-  Maximize2,
-  Minimize2,
-  Check,
-  X,
-  Crosshair,
-} from 'lucide-react';
+  HiCheck as Check,
+  HiXMark as X,
+} from 'react-icons/hi2';
+import {
+  LuArrowUpLeft as ArrowUpLeft,
+  LuArrowUp as ArrowUp,
+  LuArrowUpRight as ArrowUpRight,
+  LuArrowLeft as ArrowLeft,
+  LuCircleDot as CircleDot,
+  LuArrowRight as ArrowRight,
+  LuArrowDownLeft as ArrowDownLeft,
+  LuArrowDown as ArrowDown,
+  LuArrowDownRight as ArrowDownRight,
+  LuMaximize2 as Maximize2,
+  LuMinimize2 as Minimize2,
+  LuCrosshair as Crosshair,
+} from 'react-icons/lu';
 
 const PRESETS = [
   { icon: ArrowUpLeft, x: 0, y: 0, title: 'Superior Esquerdo' },

@@ -1,0 +1,9 @@
+{
+  "remote.portsAttributes": {
+    "3000": {
+      "label": "WhiteMemo Web",
+      "onAutoForward": "openBrowserOnce",
+      "visibility": "public"
+    }
+  }
+}

@@ -2,7 +2,13 @@
 
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
-import { Bold, Italic, Strikethrough, List, ListOrdered } from 'lucide-react';
+import {
+  LuBold as Bold,
+  LuItalic as Italic,
+  LuStrikethrough as Strikethrough,
+  LuList as List,
+  LuListOrdered as ListOrdered,
+} from 'react-icons/lu';
 import { useEffect } from 'react';
 
 interface RichTextEditorProps {

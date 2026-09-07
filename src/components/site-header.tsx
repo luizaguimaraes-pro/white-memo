@@ -7,7 +7,7 @@ import { SearchBar } from '@/components/search-bar';
 import type { NavItem } from '@/lib/brand/contract';
 import { getCurrentUser, CAN_EDIT } from '@/lib/auth';
 import { logout } from '@/app/entrar/actions';
-import { LogOut } from 'lucide-react';
+import { HiArrowRightOnRectangle } from 'react-icons/hi2';
 import type { User } from '@/generated/prisma';
 import { GlobalNavbar } from '@/components/global-navbar';
 
@@ -93,7 +93,7 @@ function CleanHeader({
                     type="submit"
                     className="flex items-center gap-1.5 rounded-pill bg-action px-4 py-2 text-sm font-semibold text-on-action transition-all hover:bg-action-hover shadow-xs hover:shadow-md"
                   >
-                    <LogOut size={14} />
+                    <HiArrowRightOnRectangle size={16} />
                     Sair
                   </button>
                 </form>
@@ -169,7 +169,7 @@ function BandHeader({
                     type="submit"
                     className="flex items-center gap-1 rounded-pill bg-white/15 px-2.5 sm:px-3.5 py-1 text-xs sm:text-sm font-semibold transition-colors hover:bg-white/25"
                   >
-                    <LogOut size={13} />
+                    <HiArrowRightOnRectangle size={15} />
                     Sair
                   </button>
                 </form>

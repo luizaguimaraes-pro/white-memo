@@ -1,4 +1,4 @@
-import { Search } from 'lucide-react';
+import { HiMagnifyingGlass } from 'react-icons/hi2';
 
 /**
  * Filtro por texto das listagens da curadoria.
@@ -29,7 +29,7 @@ export function AdminSearch({
 
       <div className="relative w-full max-w-sm">
         <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-ink-muted">
-          <Search size={16} />
+          <HiMagnifyingGlass size={18} />
         </div>
         <input
           name="q"

@@ -260,6 +260,19 @@ exports.Prisma.UserScalarFieldEnum = {
   passwordHash: 'passwordHash',
   role: 'role',
   active: 'active',
+  title: 'title',
+  department: 'department',
+  phone: 'phone',
+  emailVerifiedAt: 'emailVerifiedAt',
+  emailVerificationTokenHash: 'emailVerificationTokenHash',
+  emailVerificationExpiresAt: 'emailVerificationExpiresAt',
+  resetPasswordTokenHash: 'resetPasswordTokenHash',
+  resetPasswordExpiresAt: 'resetPasswordExpiresAt',
+  failedLoginAttempts: 'failedLoginAttempts',
+  lockedUntil: 'lockedUntil',
+  lastLoginAt: 'lastLoginAt',
+  lastLoginIp: 'lastLoginIp',
+  forcePasswordChange: 'forcePasswordChange',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -346,7 +359,8 @@ exports.MediaType = exports.$Enums.MediaType = {
   DOCUMENTO: 'DOCUMENTO',
   LIVRO: 'LIVRO',
   VIDEO: 'VIDEO',
-  AUDIO: 'AUDIO'
+  AUDIO: 'AUDIO',
+  MULTIMIDIA: 'MULTIMIDIA'
 };
 
 exports.DatePrecision = exports.$Enums.DatePrecision = {

@@ -1,7 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { Download, CheckSquare, Square, Check } from 'lucide-react';
+import {
+  HiArrowDownTray as Download,
+  HiCheck as Check,
+  HiCheckCircle as CheckSquare,
+  HiStop as Square,
+} from 'react-icons/hi2';
 import { MediaPlaceholder } from '@/components/admin/media-placeholder';
 import { isImageMedia, resolveMediaType, getMediaThumbBadge } from '@/lib/acervo';
 import { MediaType } from '@/generated/prisma';

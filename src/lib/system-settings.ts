@@ -15,6 +15,9 @@ import { prisma } from '@/lib/db';
  */
 
 export async function getSystemSetting<T>(key: string): Promise<T | null> {
+  if (!prisma?.systemSetting?.findUnique) {
+    return null;
+  }
   const setting = await prisma.systemSetting.findUnique({ where: { key } });
   // O `unknown` no meio é obrigatório: o Prisma devolve `JsonValue`, e o
   // formato do conteúdo é contrato de quem grava, não do banco.

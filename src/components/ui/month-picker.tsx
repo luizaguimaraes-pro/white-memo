@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Calendar as CalendarIcon, ChevronLeft, ChevronRight } from "lucide-react";
+import { HiOutlineCalendarDays as CalendarIcon, HiChevronLeft, HiChevronRight } from "react-icons/hi2";
 import { cn } from "@/lib/utils";
 import {
   Popover,
@@ -263,7 +263,7 @@ export function MonthPicker({
               aria-label="Ano anterior"
               className="size-7.5 bg-surface hover:bg-surface-2 text-ink border border-line-subtle rounded-full flex items-center justify-center shadow-2xs transition-all active:scale-95 cursor-pointer"
             >
-              <ChevronLeft className="size-4" />
+              <HiChevronLeft className="size-4" />
             </button>
 
             {/* Dropdown de Ano com estilo elegante */}
@@ -296,7 +296,7 @@ export function MonthPicker({
               aria-label="Próximo ano"
               className="size-7.5 bg-surface hover:bg-surface-2 text-ink border border-line-subtle rounded-full flex items-center justify-center shadow-2xs transition-all active:scale-95 cursor-pointer"
             >
-              <ChevronRight className="size-4" />
+              <HiChevronRight className="size-4" />
             </button>
           </div>
 

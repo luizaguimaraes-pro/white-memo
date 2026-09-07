@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Search, ArrowLeft } from "lucide-react";
+import { HiMagnifyingGlass, HiArrowLeft } from "react-icons/hi2";
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -31,7 +31,7 @@ export default function NotFound() {
                         href="/"
                         className="inline-flex h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-pill bg-action px-8 text-base font-semibold text-on-action transition-all hover:bg-action-hover hover:-translate-y-0.5 active:translate-y-0 shadow-sm"
                     >
-                        <ArrowLeft className="size-4" aria-hidden="true" />
+                        <HiArrowLeft className="size-4" aria-hidden="true" />
                         Voltar ao início
                     </Link>
 
@@ -39,7 +39,7 @@ export default function NotFound() {
                         href="/busca"
                         className="inline-flex h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-pill border border-line-strong bg-transparent px-8 text-base font-semibold text-ink transition-all hover:bg-surface-2-hover hover:border-ink/20"
                     >
-                        <Search className="size-4" aria-hidden="true" />
+                        <HiMagnifyingGlass className="size-4" aria-hidden="true" />
                         Buscar no acervo
                     </Link>
                 </div>

@@ -297,11 +297,35 @@ model User {
   role         Role    @default(CONSULTA)
   active       Boolean @default(true)
 
-  auditLogs AuditLog[]
+  // ─── Governança institucional adicional ───
+  title        String? // Cargo ou função institucional (ex: Curadora-chefe, Historiador)
+  department   String? // Departamento ou setor (ex: Acervo Histórico, Presidência)
+  phone        String? // Contato ou ramal institucional
+
+  // ─── Confirmação de conta (Email Verification) ───
+  emailVerifiedAt            DateTime?
+  emailVerificationTokenHash String?   @unique
+  emailVerificationExpiresAt DateTime?
+
+  // ─── Recuperação de senha (Password Reset) ───
+  resetPasswordTokenHash     String?   @unique
+  resetPasswordExpiresAt     DateTime?
+
+  // ─── Segurança nível NSA & Proteção contra força bruta (NIST / OWASP) ───
+  failedLoginAttempts        Int       @default(0)
+  lockedUntil                DateTime?
+  lastLoginAt                DateTime?
+  lastLoginIp                String?
+  forcePasswordChange        Boolean   @default(false)
+
+  auditLogs     AuditLog[]
   contributions Contribution[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([role])
+  @@index([active])
 }
 
 /// Auditoria imutável. Em instituição de memória isto é requisito contratual:
@@ -332,6 +356,7 @@ enum MediaType {
   LIVRO
   VIDEO
   AUDIO
+  MULTIMIDIA
 }
 
 /// Precisão da datação. Existe para não inventar exatidão: um item de 1950

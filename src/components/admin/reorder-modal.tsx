@@ -19,7 +19,8 @@ import {
   useSortable,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { GripVertical, X } from 'lucide-react';
+import { LuGripVertical as GripVertical } from 'react-icons/lu';
+import { HiXMark as X } from 'react-icons/hi2';
 import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock';
 
 export interface ReorderItem {

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ShieldCheck, ArrowLeft, UserPlus } from "lucide-react";
+import { HiShieldCheck, HiArrowLeft, HiUserPlus } from "react-icons/hi2";
 import { getTenantConfig } from "@/lib/brand/tenant";
 import { getCurrentUser } from "@/lib/auth";
 import { LoginForm } from "./login-form";
@@ -48,7 +48,7 @@ export default async function LoginPage({ searchParams }: Props) {
                 <div className="rounded-card border border-line-subtle bg-raised p-6 shadow-overlay sm:p-8 backdrop-blur-sm">
                     <div className="mb-6 flex flex-col items-start gap-2">
                         <span className="inline-flex items-center gap-1.5 rounded-full border border-line-subtle bg-page px-3 py-1 text-xs font-semibold uppercase tracking-wider text-ink-muted">
-                            <ShieldCheck className="h-3.5 w-3.5 text-action" aria-hidden="true" />
+                            <HiShieldCheck className="h-4 w-4 text-action" aria-hidden="true" />
                             Área Restrita
                         </span>
                         <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
@@ -72,7 +72,7 @@ export default async function LoginPage({ searchParams }: Props) {
                         href="/"
                         className="inline-flex items-center gap-1.5 transition-colors hover:text-ink hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action rounded-sm"
                     >
-                        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                        <HiArrowLeft className="h-4 w-4" aria-hidden="true" />
                         <span>Voltar ao acervo público</span>
                     </Link>
 
@@ -83,7 +83,7 @@ export default async function LoginPage({ searchParams }: Props) {
                                 href="/cadastro"
                                 className="inline-flex items-center gap-1 font-semibold text-action underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action rounded-sm"
                             >
-                                <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                                <HiUserPlus className="h-4 w-4" aria-hidden="true" />
                                 Criar conta
                             </Link>
                         </p>

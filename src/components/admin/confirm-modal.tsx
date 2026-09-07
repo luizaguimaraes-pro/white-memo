@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect } from "react";
-import { AlertTriangle, X } from "lucide-react";
+import { HiOutlineExclamationTriangle, HiXMark } from "react-icons/hi2";
 import { useBodyScrollLock } from "@/hooks/use-body-scroll-lock";
 
 interface ConfirmModalProps {
@@ -49,14 +49,14 @@ export function ConfirmModal({
       >
         <div className="flex items-start justify-between gap-4">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-danger/10 text-danger-ink">
-            <AlertTriangle size={20} />
+            <HiOutlineExclamationTriangle size={20} />
           </div>
           <button
             onClick={onClose}
             disabled={loading}
             className="rounded-lg p-1.5 text-ink-muted transition-colors hover:bg-raised hover:text-ink disabled:opacity-50"
           >
-            <X size={18} />
+            <HiXMark size={18} />
           </button>
         </div>
 

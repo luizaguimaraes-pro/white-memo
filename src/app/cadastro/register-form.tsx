@@ -4,9 +4,10 @@ import { useState, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import Link from 'next/link';
-import { Loader2 } from 'lucide-react';
-import { register as registerAction, type RegisterState } from './actions';
+import { HiArrowPath } from 'react-icons/hi2';
+import { register as registerAction } from './actions';
 import { registerSchema, type RegisterInput } from '@/lib/schemas/auth';
+import { Field } from '@/components/admin/ui';
 
 export function RegisterForm() {
   const [serverError, setServerError] = useState<string | null>(null);
@@ -47,94 +48,53 @@ export function RegisterForm() {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="mt-6 flex flex-col gap-4" noValidate>
-      <label className="flex flex-col gap-1.5">
-        <span className="text-sm font-semibold text-ink-2">Nome completo</span>
-        <input
-          {...register('nome')}
-          type="text"
-          autoComplete="name"
-          autoFocus
-          placeholder="Nome completo"
-          disabled={isLoading}
-          className={`h-11 rounded-sm border bg-page px-3 text-sm text-ink outline-none transition-all placeholder:text-ink-muted focus:ring-1 ${
-            errors.nome
-              ? 'border-danger-ink/50 focus:border-danger-ink focus:ring-danger-ink/20'
-              : 'border-line focus:border-action focus:ring-action/20'
-          }`}
-          style={{ borderWidth: 'var(--t-border-width)' }}
-        />
-        {errors.nome && (
-          <span role="alert" className="text-xs font-medium text-danger-ink">
-            {errors.nome.message}
-          </span>
-        )}
-      </label>
+      <Field
+        label="Nome completo"
+        id="nome"
+        placeholder="Nome completo"
+        autoComplete="name"
+        autoFocus
+        required
+        disabled={isLoading}
+        error={errors.nome?.message}
+        {...register('nome')}
+      />
 
-      <label className="flex flex-col gap-1.5">
-        <span className="text-sm font-semibold text-ink-2">E-mail</span>
-        <input
-          {...register('email')}
-          type="email"
-          autoComplete="email"
-          placeholder="usuario@instituicao.org.br"
-          disabled={isLoading}
-          className={`h-11 rounded-sm border bg-page px-3 text-sm text-ink outline-none transition-all placeholder:text-ink-muted focus:ring-1 ${
-            errors.email
-              ? 'border-danger-ink/50 focus:border-danger-ink focus:ring-danger-ink/20'
-              : 'border-line focus:border-action focus:ring-action/20'
-          }`}
-          style={{ borderWidth: 'var(--t-border-width)' }}
-        />
-        {errors.email && (
-          <span role="alert" className="text-xs font-medium text-danger-ink">
-            {errors.email.message}
-          </span>
-        )}
-      </label>
+      <Field
+        label="E-mail"
+        id="email"
+        type="email"
+        placeholder="usuario@instituicao.org.br"
+        autoComplete="email"
+        required
+        disabled={isLoading}
+        error={errors.email?.message}
+        {...register('email')}
+      />
 
-      <label className="flex flex-col gap-1.5">
-        <span className="text-sm font-semibold text-ink-2">Senha</span>
-        <input
-          {...register('senha')}
-          type="password"
-          autoComplete="new-password"
-          placeholder="••••••••"
-          disabled={isLoading}
-          className={`h-11 rounded-sm border bg-page px-3 text-sm text-ink outline-none transition-all placeholder:text-ink-muted focus:ring-1 ${
-            errors.senha
-              ? 'border-danger-ink/50 focus:border-danger-ink focus:ring-danger-ink/20'
-              : 'border-line focus:border-action focus:ring-action/20'
-          }`}
-          style={{ borderWidth: 'var(--t-border-width)' }}
-        />
-        {errors.senha && (
-          <span role="alert" className="text-xs font-medium text-danger-ink">
-            {errors.senha.message}
-          </span>
-        )}
-      </label>
+      <Field
+        label="Senha"
+        id="senha"
+        type="password"
+        placeholder="••••••••"
+        autoComplete="new-password"
+        required
+        disabled={isLoading}
+        error={errors.senha?.message}
+        {...register('senha')}
+      />
 
-      <label className="flex flex-col gap-1.5">
-        <span className="text-sm font-semibold text-ink-2">Confirmar senha</span>
-        <input
-          {...register('confirmar')}
-          type="password"
-          autoComplete="new-password"
-          placeholder="••••••••"
-          disabled={isLoading}
-          className={`h-11 rounded-sm border bg-page px-3 text-sm text-ink outline-none transition-all placeholder:text-ink-muted focus:ring-1 ${
-            errors.confirmar
-              ? 'border-danger-ink/50 focus:border-danger-ink focus:ring-danger-ink/20'
-              : 'border-line focus:border-action focus:ring-action/20'
-          }`}
-          style={{ borderWidth: 'var(--t-border-width)' }}
-        />
-        {errors.confirmar && (
-          <span role="alert" className="text-xs font-medium text-danger-ink">
-            {errors.confirmar.message}
-          </span>
-        )}
-      </label>
+      <Field
+        label="Confirmar senha"
+        id="confirmar"
+        type="password"
+        placeholder="••••••••"
+        autoComplete="new-password"
+        required
+        disabled={isLoading}
+        error={errors.confirmar?.message}
+        {...register('confirmar')}
+      />
 
       {serverError && (
         <p
@@ -152,7 +112,7 @@ export function RegisterForm() {
       >
         {isLoading ? (
           <>
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <HiArrowPath className="h-4 w-4 animate-spin" />
             <span>Criando conta…</span>
           </>
         ) : (

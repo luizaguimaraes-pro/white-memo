@@ -42,6 +42,7 @@ export const MEDIA_LABEL: Record<MediaType, string> = {
   [MediaType.LIVRO]: 'Livro',
   [MediaType.VIDEO]: 'Vídeo',
   [MediaType.AUDIO]: 'Áudio',
+  [MediaType.MULTIMIDIA]: 'Multimídia',
 };
 
 export const MEDIA_OPTIONS = (Object.keys(MEDIA_LABEL) as MediaType[]).map((value) => ({
@@ -318,6 +319,7 @@ export const MEDIA_BADGE_LABEL: Record<MediaType, string> = {
   [MediaType.LIVRO]: 'LIVRO',
   [MediaType.VIDEO]: 'VÍDEO',
   [MediaType.AUDIO]: 'ÁUDIO',
+  [MediaType.MULTIMIDIA]: 'MULTIMÍDIA',
 };
 
 /**
@@ -329,6 +331,7 @@ export const MEDIA_THUMB_BADGE: Record<MediaType, string> = {
   [MediaType.LIVRO]: 'LIV',
   [MediaType.VIDEO]: 'VID',
   [MediaType.AUDIO]: 'AUD',
+  [MediaType.MULTIMIDIA]: 'MIX',
 };
 
 /**
@@ -392,6 +395,72 @@ export function getMediaThumbBadge(
   }
   const type = resolveMediaType(mimeType, fileNameOrUrl);
   return MEDIA_THUMB_BADGE[type] ?? 'DOC';
+}
+
+/**
+ * Informações estruturadas sobre a composição de mídias de um acervo.
+ */
+export interface MediaCompositionInfo {
+  total: number;
+  isMixed: boolean;
+  counts: {
+    images: number;
+    documents: number;
+    videos: number;
+    audios: number;
+  };
+  typesPresent: MediaType[];
+  summaryText: string;
+}
+
+/**
+ * Analisa uma lista de arquivos e computa sua distribuição entre os tipos de mídia.
+ */
+export function getMediaComposition(
+  files: Array<{ mimeType?: string | null; fileName?: string | null; url?: string | null }>,
+): MediaCompositionInfo {
+  let images = 0;
+  let documents = 0;
+  let videos = 0;
+  let audios = 0;
+
+  for (const f of files) {
+    const resolved = resolveMediaType(f.mimeType, f.fileName || f.url);
+    if (resolved === MediaType.IMAGEM) images++;
+    else if (resolved === MediaType.VIDEO) videos++;
+    else if (resolved === MediaType.AUDIO) audios++;
+    else documents++;
+  }
+
+  const typesPresent: MediaType[] = [];
+  const parts: string[] = [];
+
+  if (documents > 0) {
+    typesPresent.push(MediaType.DOCUMENTO);
+    parts.push(`${documents} ${documents === 1 ? 'documento' : 'documentos'}`);
+  }
+  if (images > 0) {
+    typesPresent.push(MediaType.IMAGEM);
+    parts.push(`${images} ${images === 1 ? 'imagem' : 'imagens'}`);
+  }
+  if (videos > 0) {
+    typesPresent.push(MediaType.VIDEO);
+    parts.push(`${videos} ${videos === 1 ? 'vídeo' : 'vídeos'}`);
+  }
+  if (audios > 0) {
+    typesPresent.push(MediaType.AUDIO);
+    parts.push(`${audios} ${audios === 1 ? 'áudio' : 'áudios'}`);
+  }
+
+  const isMixed = typesPresent.length > 1;
+
+  return {
+    total: files.length,
+    isMixed,
+    counts: { images, documents, videos, audios },
+    typesPresent,
+    summaryText: parts.join(', '),
+  };
 }
 
 

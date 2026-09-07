@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Plus, ImageIcon, Pencil } from 'lucide-react';
+import { HiPlus, HiPhoto, HiPencilSquare } from 'react-icons/hi2';
 import { prisma } from '@/lib/db';
 import { deleteCollection } from '@/app/admin/actions';
 import { DeleteForm, StatusBadge } from '@/components/admin/ui';
@@ -67,7 +67,7 @@ export default async function CollectionsPage({ searchParams }: Props) {
             href="/admin/colecoes/nova"
             className="flex items-center gap-2 rounded-pill bg-action px-5 py-2.5 text-sm font-semibold text-on-action shadow-md shadow-action/20 transition-all hover:-translate-y-0.5 hover:bg-action-hover hover:shadow-lg"
           >
-            <Plus size={16} />
+            <HiPlus size={16} />
             {newLabel(vocabulary.collection)}
           </Link>
         </div>
@@ -97,7 +97,7 @@ export default async function CollectionsPage({ searchParams }: Props) {
                   {collection.featured && <FeaturedBadge />}
                 </>
               }
-              thumb={<RowThumb url={collection.coverUrl} fallback={<ImageIcon size={16} />} />}
+              thumb={<RowThumb url={collection.coverUrl} fallback={<HiPhoto size={16} />} />}
               meta={`${collection._count.items} ${(collection._count.items === 1 ? vocabulary.item.one : vocabulary.item.many).toLowerCase()}`}
               actions={
                 <>
@@ -105,7 +105,7 @@ export default async function CollectionsPage({ searchParams }: Props) {
                     href={`/admin/colecoes/${collection.id}`}
                     className="flex h-8 items-center gap-1.5 rounded-sm px-2 text-xs font-semibold text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink"
                   >
-                    <Pencil size={14} />
+                    <HiPencilSquare size={14} />
                     <span className="hidden lg:inline">Editar</span>
                   </Link>
                   <DeleteForm

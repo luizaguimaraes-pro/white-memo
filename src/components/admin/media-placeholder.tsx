@@ -17,6 +17,7 @@ export function MediaPlaceholder({ kind = MediaType.DOCUMENTO, className = '', l
   const isVideo = normalizedKind === MediaType.VIDEO;
   const isAudio = normalizedKind === MediaType.AUDIO;
   const isBook = normalizedKind === MediaType.LIVRO;
+  const isMultimidia = normalizedKind === MediaType.MULTIMIDIA;
   const gridId = React.useId();
 
   return (
@@ -93,6 +94,22 @@ export function MediaPlaceholder({ kind = MediaType.DOCUMENTO, className = '', l
             <path d="M80 20 C60 8 36 6 16 12 L16 102 C36 96 60 98 80 110 Z" className="fill-action/15 stroke-action/40" strokeWidth="2" />
             <path d="M80 20 C100 8 124 6 144 12 L144 102 C124 96 100 98 80 110 Z" className="fill-action/25 stroke-action/40" strokeWidth="2" />
             <line x1="80" y1="20" x2="80" y2="110" className="stroke-action" strokeWidth="3" />
+          </svg>
+        ) : isMultimidia ? (
+          <svg viewBox="0 0 140 110" className="h-full w-auto max-h-[68%] max-w-[85%] drop-shadow-sm transition-transform duration-200 group-hover:scale-105 shrink-0" fill="none">
+            {/* Camada traseira: Documento */}
+            <rect x="10" y="10" width="85" height="65" rx="8" className="fill-action/10 stroke-action/30" strokeWidth="2" />
+            <line x1="22" y1="26" x2="65" y2="26" className="stroke-action/40" strokeWidth="2" strokeLinecap="round" />
+            <line x1="22" y1="36" x2="55" y2="36" className="stroke-action/30" strokeWidth="2" strokeLinecap="round" />
+            <line x1="22" y1="46" x2="70" y2="46" className="stroke-action/30" strokeWidth="2" strokeLinecap="round" />
+
+            {/* Camada frontal: Foto/Vídeo e Player sobrepostos */}
+            <rect x="42" y="32" width="88" height="68" rx="10" className="fill-action/20 stroke-action/60" strokeWidth="2.5" />
+            <circle cx="64" cy="52" r="10" className="fill-action/30 stroke-action/40" strokeWidth="1.5" />
+            <path d="M44 98 L72 65 L94 85 L108 72 L128 98 Z" className="fill-action/35" />
+            {/* Ícone de camadas central */}
+            <circle cx="106" cy="50" r="12" className="fill-action/80" />
+            <path d="M102 44 L112 50 L102 56 Z" className="fill-surface" />
           </svg>
         ) : (
           <svg viewBox="0 0 130 100" className="h-full w-auto max-h-[65%] max-w-[85%] drop-shadow-sm transition-transform duration-200 group-hover:scale-105 shrink-0" fill="none">

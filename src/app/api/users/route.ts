@@ -45,14 +45,26 @@ export async function POST(req: Request) {
       );
     }
 
+    const randomSecret = Math.random().toString(36).slice(-12) + "A1!";
+    const passwordHash = await (await import("@/lib/auth")).hashPassword(randomSecret);
+
     const user = await db.user.create({
       data: {
         name,
         email,
         role: targetRole,
-        passwordHash: "$2a$10$invalidinvalidinvalidinvalidinvalidinvalidinvalidinvalid",
+        passwordHash,
       },
     });
+
+    const { audit, AuditAction, AuditEntity } = await import("@/lib/auth");
+    await audit({
+      userId: admin.id ?? null,
+      action: AuditAction.USUARIO_CRIADO,
+      entity: AuditEntity.User,
+      entityId: user.id,
+      after: { name, email, role: targetRole },
+    }).catch(() => {});
 
     return NextResponse.json(user, { status: 201 });
   } catch {

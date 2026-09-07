@@ -1,7 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import { Trash2, Image as ImageIcon, Sparkles } from 'lucide-react';
+import {
+  HiTrash as Trash2,
+  HiPhoto as ImageIcon,
+  HiSparkles as Sparkles,
+} from 'react-icons/hi2';
 
 interface LogoSlotProps {
   label: string;

@@ -23,7 +23,7 @@ const utc = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
 
 describe('acervo — vocabulário de estado e tipo', () => {
   const STATUSES: PublishStatus[] = ['RASCUNHO', 'EM_REVISAO', 'APROVADO', 'PUBLICADO', 'ARQUIVADO'];
-  const TYPES: MediaType[] = ['IMAGEM', 'DOCUMENTO', 'LIVRO', 'VIDEO', 'AUDIO'];
+  const TYPES: MediaType[] = ['IMAGEM', 'DOCUMENTO', 'LIVRO', 'VIDEO', 'AUDIO', 'MULTIMIDIA'];
   const PRECISIONS: DatePrecision[] = ['DIA', 'MES', 'ANO', 'PERIODO'];
 
   it('rotula todo estado de publicação do schema', () => {

@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { ChevronLeft, ChevronRight } from "lucide-react"
+import { HiChevronLeft, HiChevronRight } from "react-icons/hi2"
 import { DayPicker } from "react-day-picker"
 import { ptBR } from 'date-fns/locale'
 
@@ -143,9 +143,9 @@ function Calendar({
         components={{
           Chevron: ({ orientation }) =>
             orientation === "left" ? (
-              <ChevronLeft className="size-4 text-ink" />
+              <HiChevronLeft className="size-4 text-ink" />
             ) : (
-              <ChevronRight className="size-4 text-ink" />
+              <HiChevronRight className="size-4 text-ink" />
             ),
           Dropdown: CustomDropdown,
           DayButton: CustomDayButton,

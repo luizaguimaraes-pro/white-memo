@@ -11,7 +11,7 @@ import { storeFiles, storeDocumentCover, deleteStoredFile, downloadExternalImage
 import { CopyObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { s3Client, BUCKET_NAME } from '@/lib/storage/s3-client';
 import { buildStorageKey, generateStorageId } from '@/lib/storage/path-builder';
-import { toEmbedUrl, STATUS_LABEL } from '@/lib/acervo';
+import { toEmbedUrl, STATUS_LABEL, getMediaComposition } from '@/lib/acervo';
 import { decodeFramingValue, stringifyMediaFraming } from '@/lib/media/framing';
 import { StorageFolder, type StorageFolderInput } from '@/lib/storage/contracts';
 import { logger } from '@/lib/logger';
@@ -93,7 +93,7 @@ function publicationDate(status: PublishStatus, current: Date | null | undefined
 
 const itemSchema = z.object({
   title: z.string().min(2, 'O título precisa de pelo menos 2 caracteres.'),
-  type: z.enum(['IMAGEM', 'DOCUMENTO', 'LIVRO', 'VIDEO', 'AUDIO']),
+  type: z.enum(['IMAGEM', 'DOCUMENTO', 'LIVRO', 'VIDEO', 'AUDIO', 'MULTIMIDIA']),
   status: z.enum(['RASCUNHO', 'EM_REVISAO', 'APROVADO', 'PUBLICADO', 'ARQUIVADO']),
 });
 
@@ -453,12 +453,30 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
       }),
     });
 
-    // O tipo passa a vir do arquivo. Deixar o select mandar produziria o erro
-    // clássico de catálogo: um PDF registrado como "Imagem" porque ninguém
-    // lembrou de trocar o campo.
-    const inferred = stored[0].mediaType;
-    if (inferred !== saved.type) {
-      saved = await prisma.item.update({ where: { id: saved.id }, data: { type: inferred } });
+    // Preserva a escolha do curador para LIVRO ou MULTIMIDIA (ex.: um livro é composto
+    // por PDF/imagens; um acervo multimídia reúne formatos heterogêneos).
+    // Caso contrário, avalia a composição geral: se houver formatos mistos, classifica como MULTIMIDIA.
+    const explicitType = form.get('type') as string | null;
+    const isCuratorProtected = explicitType === 'LIVRO' || explicitType === 'MULTIMIDIA';
+
+    if (!isCuratorProtected) {
+      const currentFiles = await prisma.mediaFile.findMany({
+        where: { itemId: saved.id },
+        select: { mimeType: true, fileName: true, url: true },
+      });
+      const allFiles = [
+        ...currentFiles,
+        ...stored.map((s) => ({ mimeType: s.mimeType, fileName: s.fileName, url: s.url })),
+      ];
+      const composition = getMediaComposition(allFiles);
+
+      if (composition.isMixed) {
+        if (saved.type !== 'MULTIMIDIA') {
+          saved = await prisma.item.update({ where: { id: saved.id }, data: { type: 'MULTIMIDIA' } });
+        }
+      } else if (composition.typesPresent.length === 1 && composition.typesPresent[0] !== saved.type) {
+        saved = await prisma.item.update({ where: { id: saved.id }, data: { type: composition.typesPresent[0] } });
+      }
     }
   }
 
@@ -557,9 +575,25 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
         },
       });
 
-      // Atualizar tipo do item se o primeiro staged upload for um vídeo
-      if (inferredType !== saved.type) {
-        saved = await prisma.item.update({ where: { id: saved.id }, data: { type: inferredType } });
+      // Atualizar tipo apenas se curador não escolheu LIVRO ou MULTIMIDIA
+      const explicitType = form.get('type') as string | null;
+      if (saved.type !== 'LIVRO' && saved.type !== 'MULTIMIDIA') {
+        const currentFiles = await prisma.mediaFile.findMany({
+          where: { itemId: saved.id },
+          select: { mimeType: true, fileName: true, url: true },
+        });
+        const allFiles = [
+          ...currentFiles,
+          { mimeType: parsed.fileType, fileName: parsed.fileName, url },
+        ];
+        const composition = getMediaComposition(allFiles);
+        if (composition.isMixed) {
+          if ((saved.type as string) !== 'MULTIMIDIA') {
+            saved = await prisma.item.update({ where: { id: saved.id }, data: { type: 'MULTIMIDIA' as never } });
+          }
+        } else if (composition.typesPresent.length === 1 && composition.typesPresent[0] !== saved.type) {
+          saved = await prisma.item.update({ where: { id: saved.id }, data: { type: composition.typesPresent[0] } });
+        }
       }
     }
   }

@@ -1,0 +1,916 @@
+'use client';
+
+import * as React from 'react';
+import { useState, useTransition, useEffect } from 'react';
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { toast } from 'sonner';
+import {
+  HiOutlineEnvelope,
+  HiOutlineServerStack,
+  HiOutlineShieldCheck,
+  HiOutlineKey,
+  HiOutlinePaperAirplane,
+  HiOutlineCheckCircle,
+  HiOutlineExclamationTriangle,
+  HiOutlineEye,
+  HiOutlineEyeSlash,
+  HiOutlineBolt,
+  HiOutlineArrowPath,
+  HiOutlineGlobeAlt,
+  HiOutlineClipboardDocument,
+  HiOutlineCheckBadge,
+  HiOutlineCpuChip,
+} from 'react-icons/hi2';
+import {
+  emailConfigSchema,
+  testEmailSchema,
+  verifyDomainSchema,
+  type EmailConfigInput,
+  type EmailConfigValues,
+  type SafeEmailConfig,
+  type EmailSecurityMode,
+  EMAIL_SECURITY_LABELS,
+} from '@/lib/schemas/email-config';
+import {
+  saveEmailSettingsAction,
+  testEmailSettingsAction,
+  verifyDomainDnsAction,
+} from '@/app/admin/actions/email';
+import { extractDomain } from '@/lib/utils/domain';
+import type { DomainHealthResult, HostingGuide } from '@/lib/email/types';
+import { Field, Select, Checkbox } from '@/components/admin/ui';
+import { cn } from '@/lib/utils';
+
+export interface EmailSettingsFormProps {
+  readonly initialConfig: SafeEmailConfig;
+  readonly adminEmail?: string;
+}
+
+interface SmtpPreset {
+  readonly name: string;
+  readonly host: string;
+  readonly port: number;
+  readonly security: EmailSecurityMode;
+  readonly authRequired: boolean;
+  readonly note: string;
+}
+
+const SMTP_PRESETS: readonly SmtpPreset[] = [
+  {
+    name: 'Google Workspace',
+    host: 'smtp.gmail.com',
+    port: 587,
+    security: 'TLS',
+    authRequired: true,
+    note: 'Utilize uma Senha de App criada nas configurações de segurança da conta Google.',
+  },
+  {
+    name: 'Microsoft 365',
+    host: 'smtp.office365.com',
+    port: 587,
+    security: 'TLS',
+    authRequired: true,
+    note: 'Utilize sua conta institucional com envio SMTP habilitado pelo administrador do Microsoft 365.',
+  },
+  {
+    name: 'Amazon SES',
+    host: 'email-smtp.us-east-1.amazonaws.com',
+    port: 587,
+    security: 'TLS',
+    authRequired: true,
+    note: 'Insira o usuário e a senha de SMTP gerados no painel do Amazon SES.',
+  },
+  {
+    name: 'Servidor Local / Rede Interna',
+    host: '127.0.0.1',
+    port: 25,
+    security: 'NONE',
+    authRequired: false,
+    note: 'Para servidores de correio internos na mesma rede da instituição (sem autenticação).',
+  },
+] as const;
+
+export function EmailSettingsForm({
+  initialConfig,
+  adminEmail = '',
+}: EmailSettingsFormProps): React.JSX.Element {
+  const [showPassword, setShowPassword] = useState(false);
+  const [hasStoredPassword, setHasStoredPassword] = useState(initialConfig.hasPassword);
+  const [isPendingSave, startTransitionSave] = useTransition();
+  const [isPendingTest, startTransitionTest] = useTransition();
+  const [isPendingDns, startTransitionDns] = useTransition();
+
+  const [testEmail, setTestEmail] = useState(adminEmail);
+  const [testResult, setTestResult] = useState<{
+    status: 'idle' | 'success' | 'error';
+    message: string;
+  }>({ status: 'idle', message: '' });
+
+  // Diagnóstico de Domínio e DNS
+  const initialDomain = extractDomain(initialConfig.fromEmail || initialConfig.customAppUrl || '');
+  const [domainQuery, setDomainQuery] = useState(initialDomain);
+  const [dnsHealth, setDnsHealth] = useState<DomainHealthResult | null>(null);
+  const [activeGuideTab, setActiveGuideTab] = useState<'vps' | 'cpanel' | 'cloudflare'>('vps');
+
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    setError,
+    watch,
+    control,
+    formState: { errors, touchedFields, dirtyFields },
+  } = useForm<EmailConfigInput, unknown, EmailConfigValues>({
+    resolver: zodResolver(emailConfigSchema),
+    mode: 'onTouched',
+    defaultValues: {
+      enabled: initialConfig.enabled,
+      host: initialConfig.host,
+      port: initialConfig.port,
+      security: initialConfig.security,
+      authRequired: initialConfig.authRequired,
+      user: initialConfig.user,
+      pass: '',
+      ignoreTlsErrors: initialConfig.ignoreTlsErrors,
+      fromName: initialConfig.fromName,
+      fromEmail: initialConfig.fromEmail,
+      replyTo: initialConfig.replyTo,
+      customAppUrl: initialConfig.customAppUrl,
+    },
+  });
+
+  const isFieldValid = (field: keyof EmailConfigInput): boolean => {
+    return Boolean((touchedFields[field] || dirtyFields[field]) && !errors[field]);
+  };
+
+  const isEnabled = watch('enabled');
+  const authRequired = watch('authRequired');
+  const watchedFromEmail = watch('fromEmail');
+
+  // Atualiza automaticamente a sugestão de domínio ao digitar o e-mail de remetente
+  useEffect(() => {
+    const extracted = extractDomain(watchedFromEmail);
+    if (extracted && !dnsHealth && !domainQuery) {
+      setDomainQuery(extracted);
+    }
+  }, [watchedFromEmail, dnsHealth, domainQuery]);
+
+  const applyPreset = (preset: SmtpPreset) => {
+    setValue('host', preset.host, { shouldDirty: true, shouldTouch: true, shouldValidate: true });
+    setValue('port', preset.port, { shouldDirty: true, shouldTouch: true, shouldValidate: true });
+    setValue('security', preset.security, { shouldDirty: true, shouldTouch: true, shouldValidate: true });
+    setValue('authRequired', preset.authRequired, { shouldDirty: true, shouldTouch: true, shouldValidate: true });
+    toast.info(`Modelo "${preset.name}" aplicado!`, {
+      description: preset.note,
+    });
+  };
+
+  const onSubmit = (values: EmailConfigValues) => {
+    startTransitionSave(async () => {
+      const result = await saveEmailSettingsAction(values);
+      if (result.success) {
+        toast.success('Configurações de e-mail salvas com sucesso!', {
+          description: 'O serviço de mensagens já está pronto para uso.',
+        });
+        if (values.pass && values.pass.trim().length > 0) {
+          setHasStoredPassword(true);
+          setValue('pass', '', { shouldDirty: false, shouldTouch: false });
+        }
+      } else {
+        if (result.fieldErrors) {
+          for (const [key, messages] of Object.entries(result.fieldErrors)) {
+            if (messages && messages[0]) {
+              setError(key as keyof EmailConfigInput, {
+                type: 'server',
+                message: messages[0],
+              });
+            }
+          }
+        }
+        toast.error(result.error || 'Não foi possível salvar as configurações.');
+      }
+    });
+  };
+
+  const handleTestConnection = () => {
+    const parse = testEmailSchema.safeParse({ recipientEmail: testEmail });
+    if (!parse.success) {
+      toast.error(parse.error.issues[0]?.message || 'Informe um e-mail válido para o teste.');
+      return;
+    }
+
+    setTestResult({ status: 'idle', message: '' });
+    startTransitionTest(async () => {
+      const res = await testEmailSettingsAction({ recipientEmail: testEmail });
+      if (res.success) {
+        setTestResult({
+          status: 'success',
+          message: res.data.message,
+        });
+        toast.success('E-mail de teste enviado com sucesso!');
+      } else {
+        setTestResult({
+          status: 'error',
+          message: res.error,
+        });
+        toast.error('Falha ao comunicar com o servidor de e-mail.');
+      }
+    });
+  };
+
+  const handleVerifyDns = () => {
+    const parse = verifyDomainSchema.safeParse({ domainOrEmail: domainQuery });
+    if (!parse.success) {
+      toast.error(parse.error.issues[0]?.message || 'Informe um domínio ou e-mail válido.');
+      return;
+    }
+
+    startTransitionDns(async () => {
+      const res = await verifyDomainDnsAction({ domainOrEmail: domainQuery });
+      if (res.success) {
+        setDnsHealth(res.data);
+        if (res.data.isHealthy) {
+          toast.success('Apontamentos de DNS validados com excelente conformidade!');
+        } else {
+          toast.warning('Alguns registros recomendados de DNS ainda não foram detectados.');
+        }
+      } else {
+        toast.error(res.error || 'Não foi possível consultar o DNS no momento.');
+      }
+    });
+  };
+
+  const copyToClipboard = (text: string, label: string) => {
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(text);
+      toast.success(`${label} copiado para a área de transferência!`);
+    }
+  };
+
+  return (
+    <div className="space-y-8">
+      {/* Banner de Soberania e Privacidade */}
+      <div className="rounded-xl border border-line bg-surface-2/40 p-5 shadow-2xs">
+        <div className="flex items-start gap-4">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-action/10 text-action">
+            <HiOutlineShieldCheck className="size-5" />
+          </div>
+          <div className="space-y-1">
+            <h2 className="text-sm font-bold text-ink">Comunicação Direta e Protegida</h2>
+            <p className="text-xs text-ink-muted leading-relaxed">
+              As mensagens são enviadas diretamente pelo servidor de correio da sua instituição,
+              preservando a privacidade dos dados e o domínio oficial do seu acervo.
+              Todas as senhas e chaves de acesso são salvas com criptografia protegida no banco de dados local.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Indicador de Origem da Configuração (.env vs Banco de Dados) */}
+      {initialConfig.configSource === 'env' && (
+        <div className="rounded-xl border border-action/30 bg-action/5 p-4 text-xs text-ink flex items-start gap-3 shadow-2xs">
+          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-action/10 text-action mt-0.5">
+            <HiOutlineCpuChip className="size-4" />
+          </div>
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <span className="font-bold text-ink">
+                Parâmetros Carregados das Variáveis de Ambiente (.env)
+              </span>
+              <span className="rounded-pill bg-action/10 px-2 py-0.5 text-[10px] font-bold text-action">
+                Modo Infraestrutura
+              </span>
+            </div>
+            <p className="text-ink-muted leading-relaxed">
+              Os campos abaixo foram pré-preenchidos a partir das variáveis de ambiente configuradas no servidor (ex: Docker Compose ou arquivo <code className="font-mono text-ink">.env</code>).
+              Ao salvar o formulário abaixo, as configurações serão persistidas de forma prioritária e criptografadas no banco de dados local.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {initialConfig.configSource === 'database' && (
+        <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 text-xs text-ink flex items-start gap-3 shadow-2xs">
+          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 mt-0.5">
+            <HiOutlineShieldCheck className="size-4" />
+          </div>
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <span className="font-bold text-ink">
+                Configuração Ativa no Banco de Dados
+              </span>
+              <span className="rounded-pill bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-400">
+                AES-256-GCM
+              </span>
+            </div>
+            <p className="text-ink-muted leading-relaxed">
+              O serviço está operando com as credenciais salvas com segurança no banco de dados da instituição (prioritárias sobre o <code className="font-mono text-ink">.env</code>).
+              {initialConfig.updatedAt && (
+                <span className="block mt-0.5 text-[11px] text-ink-muted/80">
+                  Última atualização em {new Date(initialConfig.updatedAt).toLocaleDateString('pt-BR')} às {new Date(initialConfig.updatedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}.
+                </span>
+              )}
+            </p>
+          </div>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
+        {/* Card 1: Status Geral de Envio */}
+        <div className="rounded-xl border border-line bg-raised p-6 shadow-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="flex size-10 items-center justify-center rounded-xl bg-surface-2 text-action">
+                <HiOutlineEnvelope className="size-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-ink">Envio Automático de E-mails</h3>
+                <p className="text-xs text-ink-muted">
+                  Ative para enviar automaticamente convites a novos membros e instruções de acesso.
+                </p>
+              </div>
+            </div>
+
+            <label className="relative inline-flex cursor-pointer items-center">
+              <input
+                type="checkbox"
+                {...register('enabled')}
+                className="peer sr-only"
+              />
+              <div className="peer h-7 w-12 rounded-full bg-surface-2 border border-line after:absolute after:top-[4px] after:left-[4px] after:h-5 after:w-5 after:rounded-full after:bg-ink-muted after:transition-all after:content-[''] peer-checked:bg-action peer-checked:border-action peer-checked:after:translate-x-5 peer-checked:after:bg-on-action peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-action" />
+              <span className="ml-3 text-xs font-bold text-ink">
+                {isEnabled ? (
+                  <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
+                    <HiOutlineCheckCircle className="size-4" /> Ativado
+                  </span>
+                ) : (
+                  <span className="text-ink-muted">Desativado</span>
+                )}
+              </span>
+            </label>
+          </div>
+
+          {!isEnabled && (
+            <div className="mt-4 rounded-lg bg-surface-2/60 border border-line-subtle p-3 text-xs text-ink-muted">
+              <strong>Modo manual ativo:</strong> Com o envio automático desativado, os links de convite e recuperação de senha continuarão sendo gerados normalmente na tela para você copiar e compartilhar diretamente com os usuários.
+            </div>
+          )}
+        </div>
+
+        {/* Card 2: Modelos Recomendados (Presets) */}
+        <div className="rounded-xl border border-line bg-raised p-6 shadow-xs space-y-4">
+          <div className="flex items-center gap-3">
+            <div className="flex size-10 items-center justify-center rounded-xl bg-surface-2 text-action">
+              <HiOutlineBolt className="size-5" />
+            </div>
+            <div>
+              <h3 className="text-base font-bold text-ink">Configuração Rápida</h3>
+              <p className="text-xs text-ink-muted">
+                Selecione seu provedor para preencher os dados recomendados com um clique.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
+            {SMTP_PRESETS.map((preset) => (
+              <button
+                key={preset.name}
+                type="button"
+                onClick={() => applyPreset(preset)}
+                className="flex flex-col items-start p-3.5 rounded-lg border border-line-subtle bg-surface-2/40 hover:bg-surface-2 hover:border-action/50 transition-all text-left group"
+              >
+                <span className="text-xs font-bold text-ink group-hover:text-action transition-colors">
+                  {preset.name}
+                </span>
+                <span className="text-[11px] text-ink-muted mt-1 truncate w-full font-mono">
+                  {preset.host}:{preset.port}
+                </span>
+                <span className="text-[10px] text-ink-muted/80 mt-2 line-clamp-2">
+                  {preset.note}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Card 3: Servidor de E-mail */}
+        <div className="rounded-xl border border-line bg-raised p-6 shadow-xs space-y-6">
+          <div className="flex items-center gap-3 border-b border-line-subtle pb-4">
+            <div className="flex size-10 items-center justify-center rounded-xl bg-surface-2 text-action">
+              <HiOutlineServerStack className="size-5" />
+            </div>
+            <div>
+              <h3 className="text-base font-bold text-ink">Dados do Servidor de E-mail</h3>
+              <p className="text-xs text-ink-muted">
+                Endereço e parâmetros de conexão fornecidos pela sua equipe de tecnologia ou provedor.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {/* Host */}
+            <div className="md:col-span-2">
+              <Field
+                id="host"
+                label="Servidor de Saída (Host)"
+                required
+                placeholder="ex: smtp.instituicao.gov.br"
+                {...register('host')}
+                error={errors.host?.message}
+                valid={isFieldValid('host') && Boolean(watch('host'))}
+              />
+            </div>
+
+            {/* Porta */}
+            <div>
+              <Field
+                id="port"
+                type="number"
+                label="Porta"
+                required
+                placeholder="587"
+                {...register('port')}
+                error={errors.port?.message}
+                valid={isFieldValid('port') && Boolean(watch('port'))}
+                help="Padrão: 587 (TLS), 465 (SSL) ou 25 (Rede interna)"
+              />
+            </div>
+
+            {/* Tipo de Criptografia */}
+            <div className="md:col-span-2">
+              <Controller
+                control={control}
+                name="security"
+                render={({ field }) => (
+                  <Select
+                    label="Criptografia da Conexão"
+                    name="security"
+                    value={field.value}
+                    onValueChange={(val) => field.onChange(val as EmailSecurityMode)}
+                    valid={isFieldValid('security') && Boolean(field.value)}
+                    options={[
+                      { value: 'TLS', label: EMAIL_SECURITY_LABELS.TLS },
+                      { value: 'SSL', label: EMAIL_SECURITY_LABELS.SSL },
+                      { value: 'NONE', label: EMAIL_SECURITY_LABELS.NONE },
+                    ]}
+                    error={errors.security?.message}
+                  />
+                )}
+              />
+            </div>
+
+            {/* Certificados Autoassinados */}
+            <div className="md:col-span-3 pt-2">
+              <Controller
+                control={control}
+                name="ignoreTlsErrors"
+                render={({ field }) => (
+                  <Checkbox
+                    name="ignoreTlsErrors"
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                    label="Permitir certificados internos ou corporativos"
+                    help="Ative apenas se o servidor de e-mail estiver em uma rede restrita da instituição e usar certificado próprio."
+                  />
+                )}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Card 4: Autenticação */}
+        <div className="rounded-xl border border-line bg-raised p-6 shadow-xs space-y-6">
+          <div className="flex items-center gap-3 border-b border-line-subtle pb-4">
+            <div className="flex size-10 items-center justify-center rounded-xl bg-surface-2 text-action">
+              <HiOutlineKey className="size-5" />
+            </div>
+            <div>
+              <h3 className="text-base font-bold text-ink">Acesso e Credenciais</h3>
+              <p className="text-xs text-ink-muted">
+                Conta autorizada a enviar mensagens em nome do sistema.
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            <Controller
+              control={control}
+              name="authRequired"
+              render={({ field }) => (
+                <Checkbox
+                  name="authRequired"
+                  checked={field.value}
+                  onCheckedChange={field.onChange}
+                  label="O servidor exige usuário e senha para envio"
+                  help="Mantenha ativo na maioria dos provedores institucionais e comerciais."
+                />
+              )}
+            />
+
+            {authRequired && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
+                {/* Usuário */}
+                <div>
+                  <Field
+                    id="user"
+                    label="Usuário / E-mail de Envio"
+                    required
+                    placeholder="ex: comunicacao@instituicao.gov.br"
+                    {...register('user')}
+                    error={errors.user?.message}
+                    valid={isFieldValid('user') && Boolean(watch('user'))}
+                  />
+                </div>
+
+                {/* Senha */}
+                <div>
+                  <Field
+                    id="pass"
+                    type={showPassword ? 'text' : 'password'}
+                    label="Senha ou Chave de Acesso"
+                    placeholder={hasStoredPassword ? '•••••••••••• (Preencha apenas para alterar)' : 'Digite a senha do e-mail'}
+                    {...register('pass')}
+                    error={errors.pass?.message}
+                    valid={isFieldValid('pass') && Boolean(watch('pass'))}
+                    help={hasStoredPassword ? 'Deixe em branco para manter a senha já cadastrada e protegida.' : undefined}
+                    action={
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((p) => !p)}
+                        aria-label={showPassword ? 'Ocultar senha' : 'Ver senha'}
+                        className="text-ink-muted hover:text-ink transition-colors cursor-pointer"
+                      >
+                        {showPassword ? (
+                          <HiOutlineEyeSlash className="size-4" />
+                        ) : (
+                          <HiOutlineEye className="size-4" />
+                        )}
+                      </button>
+                    }
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Card 5: Identidade e Remetente */}
+        <div className="rounded-xl border border-line bg-raised p-6 shadow-xs space-y-6">
+          <div className="flex items-center gap-3 border-b border-line-subtle pb-4">
+            <div className="flex size-10 items-center justify-center rounded-xl bg-surface-2 text-action">
+              <HiOutlinePaperAirplane className="size-5" />
+            </div>
+            <div>
+              <h3 className="text-base font-bold text-ink">Identificação do Remetente</h3>
+              <p className="text-xs text-ink-muted">
+                Como a sua instituição será apresentada aos destinatários das mensagens.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {/* Nome do Remetente */}
+            <div>
+              <Field
+                id="fromName"
+                label="Nome de Exibição"
+                required
+                placeholder="ex: Centro de Memória Cultural"
+                {...register('fromName')}
+                error={errors.fromName?.message}
+                valid={isFieldValid('fromName') && Boolean(watch('fromName'))}
+              />
+            </div>
+
+            {/* E-mail do Remetente */}
+            <div>
+              <Field
+                id="fromEmail"
+                type="email"
+                label="E-mail do Remetente"
+                required
+                placeholder="ex: contato@instituicao.gov.br"
+                {...register('fromEmail')}
+                error={errors.fromEmail?.message}
+                valid={isFieldValid('fromEmail') && Boolean(watch('fromEmail'))}
+              />
+            </div>
+
+            {/* E-mail de Resposta */}
+            <div>
+              <Field
+                id="replyTo"
+                type="email"
+                label="E-mail para Respostas (opcional)"
+                placeholder="ex: atendimento@instituicao.gov.br"
+                {...register('replyTo')}
+                error={errors.replyTo?.message}
+                valid={isFieldValid('replyTo') && Boolean(watch('replyTo'))}
+                help="Caso alguém responda ao e-mail, a mensagem será direcionada para este endereço."
+              />
+            </div>
+
+            {/* URL Base da Instalação */}
+            <div>
+              <Field
+                id="customAppUrl"
+                type="url"
+                label="Endereço do Sistema na Web (URL)"
+                placeholder="ex: https://memoria.instituicao.gov.br"
+                {...register('customAppUrl')}
+                error={errors.customAppUrl?.message}
+                valid={isFieldValid('customAppUrl') && Boolean(watch('customAppUrl'))}
+                help="Endereço público utilizado para criar os links de acesso enviados por e-mail."
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Barra de Ações: Salvar */}
+        <div className="flex items-center justify-end gap-3 pt-2">
+          <button
+            type="submit"
+            disabled={isPendingSave}
+            className={cn(
+              'inline-flex items-center gap-2 rounded-lg bg-action px-6 py-2.5 text-sm font-bold text-on-action shadow-sm transition-all hover:bg-action-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action disabled:opacity-50 disabled:cursor-not-allowed'
+            )}
+          >
+            {isPendingSave ? (
+              <>
+                <HiOutlineArrowPath className="size-4 animate-spin" />
+                Salvando...
+              </>
+            ) : (
+              <>
+                <HiOutlineCheckCircle className="size-4" />
+                Salvar Configurações
+              </>
+            )}
+          </button>
+        </div>
+      </form>
+
+      {/* Card 6: Assistente de Domínio e Entregabilidade (DNS / SPF / DMARC / Hospedagens) */}
+      <div className="rounded-xl border border-line bg-raised p-6 shadow-xs space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-line-subtle pb-4">
+          <div className="flex items-center gap-3">
+            <div className="flex size-10 items-center justify-center rounded-xl bg-surface-2 text-action">
+              <HiOutlineGlobeAlt className="size-5" />
+            </div>
+            <div>
+              <h3 className="text-base font-bold text-ink">Assistente de Domínio e Entregabilidade (DNS)</h3>
+              <p className="text-xs text-ink-muted">
+                Verifique se o domínio do seu e-mail possui os apontamentos recomendados para nunca cair no spam.
+              </p>
+            </div>
+          </div>
+
+          {dnsHealth && (
+            <div className="flex items-center gap-2 self-start sm:self-auto">
+              <span className="text-xs font-medium text-ink-muted">Pontuação de Entrega:</span>
+              <span
+                className={cn(
+                  'rounded-pill px-2.5 py-1 text-xs font-bold',
+                  dnsHealth.score >= 80
+                    ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300'
+                    : dnsHealth.score >= 50
+                    ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                    : 'bg-danger/15 text-danger'
+                )}
+              >
+                {dnsHealth.score}% {dnsHealth.score >= 80 ? 'Excelente' : dnsHealth.score >= 50 ? 'Bom' : 'Atenção'}
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Campo de Consulta de Domínio */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-3">
+          <div className="flex-1">
+            <Field
+              id="domainQuery"
+              label="Domínio da Instituição para Verificação"
+              value={domainQuery}
+              onChange={(e) => setDomainQuery(e.target.value)}
+              placeholder="ex: instituicao.gov.br"
+              valid={Boolean(domainQuery && domainQuery.trim().length >= 3 && extractDomain(domainQuery))}
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={handleVerifyDns}
+            disabled={isPendingDns || !domainQuery}
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-surface-2 border border-line px-5 py-2.5 text-sm font-bold text-ink transition-colors hover:border-action hover:text-action focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+          >
+            {isPendingDns ? (
+              <>
+                <HiOutlineArrowPath className="size-4 animate-spin" />
+                Consultando DNS...
+              </>
+            ) : (
+              <>
+                <HiOutlineGlobeAlt className="size-4" />
+                Verificar Apontamentos (DNS)
+              </>
+            )}
+          </button>
+        </div>
+
+        {/* Resultados dos Registros de DNS */}
+        {dnsHealth && dnsHealth.records.length > 0 && (
+          <div className="space-y-4 pt-2">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {dnsHealth.records.map((rec) => (
+                <div
+                  key={rec.recordType}
+                  className="flex flex-col justify-between rounded-xl border border-line bg-page p-4 shadow-2xs space-y-3"
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-ink font-mono">{rec.recordType}</span>
+                      {rec.status === 'VERIFIED' ? (
+                        <span className="inline-flex items-center gap-1 rounded-pill bg-emerald-500/10 px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
+                          <HiOutlineCheckBadge className="size-3.5" /> Válido
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 rounded-pill bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:text-amber-300">
+                          <HiOutlineExclamationTriangle className="size-3.5" /> Recomendado
+                        </span>
+                      )}
+                    </div>
+
+                    <h4 className="text-xs font-bold text-ink">{rec.title}</h4>
+                    <p className="text-[11px] text-ink-muted leading-relaxed">{rec.description}</p>
+                  </div>
+
+                  <div className="space-y-1.5 pt-2 border-t border-line-subtle">
+                    <div className="flex items-center justify-between text-[10px] font-semibold text-ink-muted uppercase">
+                      <span>Registro Sugerido:</span>
+                      <button
+                        type="button"
+                        onClick={() => copyToClipboard(rec.recommendedValue, `Registro ${rec.recordType}`)}
+                        className="inline-flex items-center gap-1 text-action hover:underline"
+                      >
+                        <HiOutlineClipboardDocument className="size-3" /> Copiar
+                      </button>
+                    </div>
+                    <code className="block rounded bg-surface-2 p-2 text-[10px] font-mono text-ink break-all select-all">
+                      {rec.recommendedValue}
+                    </code>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Guias Rápidos por Provedor / VPS */}
+        <div className="rounded-xl border border-line-subtle bg-surface-2/30 p-5 space-y-4">
+          <div className="flex items-center gap-2.5">
+            <HiOutlineCpuChip className="size-5 text-action" />
+            <h4 className="text-xs font-bold text-ink uppercase tracking-wide">
+              Guias de Instalação Rápida por Ambiente
+            </h4>
+          </div>
+
+          <div className="flex border-b border-line-subtle gap-2">
+            <button
+              type="button"
+              onClick={() => setActiveGuideTab('vps')}
+              className={cn(
+                'px-3 py-1.5 text-xs font-bold border-b-2 transition-all',
+                activeGuideTab === 'vps'
+                  ? 'border-action text-action'
+                  : 'border-transparent text-ink-muted hover:text-ink'
+              )}
+            >
+              Servidores VPS & Nuvem
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveGuideTab('cpanel')}
+              className={cn(
+                'px-3 py-1.5 text-xs font-bold border-b-2 transition-all',
+                activeGuideTab === 'cpanel'
+                  ? 'border-action text-action'
+                  : 'border-transparent text-ink-muted hover:text-ink'
+              )}
+            >
+              cPanel & Hospedagens
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveGuideTab('cloudflare')}
+              className={cn(
+                'px-3 py-1.5 text-xs font-bold border-b-2 transition-all',
+                activeGuideTab === 'cloudflare'
+                  ? 'border-action text-action'
+                  : 'border-transparent text-ink-muted hover:text-ink'
+              )}
+            >
+              DNS (Cloudflare / Registro.br)
+            </button>
+          </div>
+
+          <div className="text-xs space-y-3">
+            {dnsHealth?.guides ? (
+              (() => {
+                const currentGuide = dnsHealth.guides.find((g) => g.id === activeGuideTab);
+                if (!currentGuide) return null;
+                return (
+                  <div className="space-y-2.5">
+                    <ol className="list-decimal list-inside space-y-1.5 text-ink-muted">
+                      {currentGuide.steps.map((step, idx) => (
+                        <li key={idx} className="leading-relaxed">
+                          <span className="text-ink">{step}</span>
+                        </li>
+                      ))}
+                    </ol>
+                    <p className="text-[11px] text-ink-muted/80 bg-surface-2/60 p-2.5 rounded-lg border border-line-subtle">
+                      <strong>Dica prática:</strong> {currentGuide.tip}
+                    </p>
+                  </div>
+                );
+              })()
+            ) : (
+              <p className="text-ink-muted">
+                Clique no botão &quot;Verificar Apontamentos (DNS)&quot; acima para carregar os passos detalhados personalizados para o seu domínio.
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Card 7: Teste de Envio */}
+      <div className="rounded-xl border border-line bg-raised p-6 shadow-xs space-y-5">
+        <div className="flex items-center gap-3 border-b border-line-subtle pb-4">
+          <div className="flex size-10 items-center justify-center rounded-xl bg-surface-2 text-action">
+            <HiOutlinePaperAirplane className="size-5" />
+          </div>
+          <div>
+            <h3 className="text-base font-bold text-ink">Testar Envio de Mensagem</h3>
+            <p className="text-xs text-ink-muted">
+              Envie um e-mail de teste para confirmar que a comunicação com o servidor está funcionando.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-3">
+          <div className="flex-1">
+            <Field
+              id="testEmail"
+              type="email"
+              label="E-mail de Destino para o Teste"
+              value={testEmail}
+              onChange={(e) => setTestEmail(e.target.value)}
+              placeholder="seu.email@instituicao.gov.br"
+              valid={Boolean(testEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(testEmail))}
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={handleTestConnection}
+            disabled={isPendingTest || !testEmail}
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-line px-5 py-2.5 text-sm font-bold text-ink transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+          >
+            {isPendingTest ? (
+              <>
+                <HiOutlineArrowPath className="size-4 animate-spin" />
+                Enviando teste...
+              </>
+            ) : (
+              <>
+                <HiOutlinePaperAirplane className="size-4" />
+                Enviar E-mail de Teste
+              </>
+            )}
+          </button>
+        </div>
+
+        {/* Feedback do Teste */}
+        {testResult.status === 'success' && (
+          <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/10 p-4 text-xs text-emerald-800 dark:text-emerald-300 flex items-start gap-3">
+            <HiOutlineCheckCircle className="size-5 shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5" />
+            <div className="space-y-1">
+              <p className="font-bold">E-mail enviado com sucesso!</p>
+              <p className="leading-relaxed">{testResult.message}</p>
+            </div>
+          </div>
+        )}
+
+        {testResult.status === 'error' && (
+          <div className="rounded-lg border border-danger/20 bg-danger/10 p-4 text-xs text-danger flex items-start gap-3">
+            <HiOutlineExclamationTriangle className="size-5 shrink-0 text-danger mt-0.5" />
+            <div className="space-y-1">
+              <p className="font-bold">Não foi possível enviar o e-mail</p>
+              <p className="leading-relaxed">{testResult.message}</p>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

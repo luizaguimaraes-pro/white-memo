@@ -5,7 +5,19 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useFormStatus, createPortal } from 'react-dom';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, FileText, Library, Users, History, User, Home, Palette, Layers, MessageSquare } from 'lucide-react';
+import {
+  HiOutlineSquares2X2,
+  HiOutlineHome,
+  HiOutlineDocumentText,
+  HiOutlineBookmarkSquare,
+  HiOutlineUsers,
+  HiOutlineUser,
+  HiOutlineClock,
+  HiOutlinePaintBrush,
+  HiOutlineSquare3Stack3D,
+  HiOutlineChatBubbleLeftRight,
+  HiOutlineEnvelope,
+} from 'react-icons/hi2';
 import type { PublishStatus } from '@/generated/prisma';
 import { STATUS_LABEL, STATUS_TOKEN } from '@/lib/acervo';
 import { itemsOfArchive, type Vocabulary } from '@/lib/brand/vocabulary';
@@ -24,16 +36,17 @@ import { toast } from 'sonner';
  */
 function navFor(vocabulary: Vocabulary) {
   return [
-    { href: '/admin', label: 'Visão geral', icon: LayoutDashboard, exact: true },
-    { href: '/admin/home', label: 'Construtor de Página Inicial', icon: Home },
-    { href: '/admin/itens', label: itemsOfArchive(vocabulary), icon: FileText },
-    { href: '/admin/colecoes', label: vocabulary.collection.many, icon: Library },
-    { href: '/admin/grupos', label: vocabulary.group.many, icon: Users },
-    { href: '/admin/personalidades', label: vocabulary.person.many, icon: User },
-    { href: '/admin/users', label: 'Usuários', icon: Users },
-    { href: '/admin/contribuicoes', label: 'Contribuições', icon: MessageSquare },
-    { href: '/admin/historico', label: 'Histórico', icon: History },
-    { href: '/admin/aparencia', label: 'Aparência', icon: Palette },
+    { href: '/admin', label: 'Visão geral', icon: HiOutlineSquares2X2, exact: true },
+    { href: '/admin/home', label: 'Construtor de Página Inicial', icon: HiOutlineHome },
+    { href: '/admin/itens', label: itemsOfArchive(vocabulary), icon: HiOutlineDocumentText },
+    { href: '/admin/colecoes', label: vocabulary.collection.many, icon: HiOutlineBookmarkSquare },
+    { href: '/admin/grupos', label: vocabulary.group.many, icon: HiOutlineSquare3Stack3D },
+    { href: '/admin/personalidades', label: vocabulary.person.many, icon: HiOutlineUser },
+    { href: '/admin/users', label: 'Usuários', icon: HiOutlineUsers },
+    { href: '/admin/email', label: 'Servidor de E-mail', icon: HiOutlineEnvelope },
+    { href: '/admin/contribuicoes', label: 'Contribuições', icon: HiOutlineChatBubbleLeftRight },
+    { href: '/admin/historico', label: 'Histórico', icon: HiOutlineClock },
+    { href: '/admin/aparencia', label: 'Aparência', icon: HiOutlinePaintBrush },
   ];
 }
 
@@ -59,7 +72,7 @@ export function AdminNav({ vocabulary }: { vocabulary: Vocabulary }) {
                     : 'text-ink-muted hover:bg-surface-2 hover:text-ink'
                 }`}
               >
-                <Icon size={16} />
+                <Icon size={20} className="shrink-0" />
                 {entry.label}
               </Link>
             </li>
@@ -89,74 +102,167 @@ export function formatBytes(bytes: number): string {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
-import { AlertCircle, Loader2 } from 'lucide-react';
+import { HiOutlineExclamationTriangle, HiArrowPath, HiOutlineCheckCircle } from 'react-icons/hi2';
 
 const INPUT =
   'w-full rounded-sm border border-line bg-page px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-action focus:ring-1 focus:ring-action/20 disabled:cursor-not-allowed disabled:opacity-50 transition-colors';
 
 export interface FieldProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'defaultValue'> {
   label: string;
-  name: string;
+  name?: string;
   defaultValue?: string | number | readonly string[] | null;
   type?: string;
   help?: string;
   required?: boolean;
   placeholder?: string;
   error?: string;
+  valid?: boolean;
+  icon?: React.ReactNode;
+  action?: React.ReactNode;
+  loading?: boolean;
 }
 
 export const Field = React.forwardRef<HTMLInputElement, FieldProps>(
-  ({ label, name, defaultValue, type = 'text', help, required, placeholder, error, className, id, ...props }, ref) => {
-    const inputId = id ?? name;
+  (
+    {
+      label,
+      name,
+      defaultValue,
+      type = 'text',
+      help,
+      required,
+      placeholder,
+      error,
+      valid,
+      className,
+      id,
+      icon,
+      action,
+      loading,
+      ...props
+    },
+    ref
+  ) => {
+    const inputId = id ?? name ?? '';
+    const fieldName = name ?? id;
     return (
       <div className="flex flex-col gap-1.5">
-        <label htmlFor={inputId} className="text-sm font-semibold text-ink-2">
+        <label htmlFor={inputId} className={cn("text-sm font-semibold transition-colors", error ? "text-danger-ink" : "text-ink-2")}>
           {label} {required && <span className="text-danger-ink">*</span>}
         </label>
-        {type === 'date' ? (
+        {loading ? (
+          <div className="relative">
+            <div
+              data-testid={`${inputId}-skeleton`}
+              className={cn(
+                "h-10 w-full rounded-sm bg-surface-2 animate-pulse border border-line-subtle",
+                className
+              )}
+            />
+          </div>
+        ) : type === 'date' ? (
           <DatePicker
             id={inputId}
-            name={name}
+            name={fieldName}
             defaultValue={typeof defaultValue === 'string' ? defaultValue : undefined}
             placeholder={placeholder}
             disabled={props.disabled}
           />
         ) : type === 'number' ? (
-          <NumberInput
-            id={inputId}
-            name={name}
-            defaultValue={typeof defaultValue === 'string' || typeof defaultValue === 'number' ? defaultValue : ''}
-            required={required}
-            placeholder={placeholder}
-            style={{ borderWidth: 'var(--t-border-width)' }}
-          />
-        ) : (
-          <input
-            id={inputId}
-            ref={ref}
-            name={name}
-            type={type}
-            {...(props.value !== undefined ? {} : { defaultValue: defaultValue ?? '' })}
-            required={required}
-            placeholder={placeholder}
-            className={cn(
-              INPUT,
-              "h-10",
-              error && "border-danger-ink text-ink focus:border-danger-ink focus:ring-danger-ink/20",
-              className
+          <div className="relative">
+            {icon && (
+              <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-ink-muted">
+                {icon}
+              </div>
             )}
-            style={{ borderWidth: 'var(--t-border-width)' }}
-            aria-invalid={!!error}
-            {...props}
-          />
+            <NumberInput
+              id={inputId}
+              ref={ref}
+              name={fieldName}
+              required={required}
+              placeholder={placeholder}
+              className={cn(
+                INPUT,
+                "h-10",
+                icon && "pl-9",
+                action ? "pr-16" : (error || valid) ? "pr-10" : "",
+                error && "border-danger-ink text-ink focus:border-danger-ink focus:ring-danger-ink/20 bg-danger-bg/5",
+                valid && !error && "border-emerald-500/70 focus:border-emerald-600 focus:ring-emerald-500/20 bg-emerald-500/[0.02]",
+                className
+              )}
+              style={{ borderWidth: 'var(--t-border-width)' }}
+              aria-invalid={!!error}
+              {...props}
+              {...(props.value !== undefined
+                ? { value: props.value }
+                : defaultValue !== undefined
+                  ? { defaultValue: typeof defaultValue === 'string' || typeof defaultValue === 'number' ? defaultValue : '' }
+                  : {})}
+            />
+            {action ? (
+              <div className="absolute inset-y-0 right-0 flex items-center pr-3">
+                {action}
+              </div>
+            ) : error ? (
+              <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-danger-ink animate-in fade-in-50 duration-150">
+                <HiOutlineExclamationTriangle className="size-4" />
+              </div>
+            ) : valid ? (
+              <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-emerald-600 dark:text-emerald-400 animate-in fade-in-50 duration-150">
+                <HiOutlineCheckCircle className="size-4" />
+              </div>
+            ) : null}
+          </div>
+        ) : (
+          <div className="relative">
+            {icon && (
+              <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-ink-muted">
+                {icon}
+              </div>
+            )}
+            <input
+              id={inputId}
+              ref={ref}
+              name={fieldName}
+              type={type}
+              {...(props.value !== undefined ? {} : { defaultValue: defaultValue ?? '' })}
+              required={required}
+              placeholder={placeholder}
+              className={cn(
+                INPUT,
+                "h-10",
+                icon && "pl-9",
+                action ? "pr-16" : (error || valid) ? "pr-10" : "",
+                error && "border-danger-ink text-ink focus:border-danger-ink focus:ring-danger-ink/20 bg-danger-bg/5",
+                valid && !error && "border-emerald-500/70 focus:border-emerald-600 focus:ring-emerald-500/20 bg-emerald-500/[0.02]",
+                className
+              )}
+              style={{ borderWidth: 'var(--t-border-width)' }}
+              aria-invalid={!!error}
+              {...props}
+            />
+            {action ? (
+              <div className="absolute inset-y-0 right-0 flex items-center pr-3">
+                {action}
+              </div>
+            ) : error ? (
+              <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-danger-ink animate-in fade-in-50 duration-150">
+                <HiOutlineExclamationTriangle className="size-4" />
+              </div>
+            ) : valid ? (
+              <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-emerald-600 dark:text-emerald-400 animate-in fade-in-50 duration-150">
+                <HiOutlineCheckCircle className="size-4" />
+              </div>
+            ) : null}
+          </div>
         )}
         {error ? (
           <span role="alert" className="flex items-center gap-1.5 text-xs font-semibold text-danger-ink animate-in fade-in-50 duration-150">
-            <AlertCircle size={13} className="shrink-0" />
+            <HiOutlineExclamationTriangle size={14} className="shrink-0" />
             {error}
           </span>
         ) : help ? (
-          <span className="text-xs text-ink-muted">{help}</span>
+          <span className="text-xs text-ink-muted leading-relaxed">{help}</span>
         ) : null}
       </div>
     );
@@ -171,36 +277,53 @@ export interface TextAreaProps extends Omit<React.TextareaHTMLAttributes<HTMLTex
   rows?: number;
   help?: string;
   error?: string;
+  valid?: boolean;
+  required?: boolean;
+  loading?: boolean;
 }
 
 export const TextArea = React.forwardRef<HTMLTextAreaElement, TextAreaProps>(
-  ({ label, name, defaultValue, rows = 4, help, error, className, id, ...props }, ref) => {
+  ({ label, name, defaultValue, rows = 4, help, error, valid, required, className, id, loading, ...props }, ref) => {
     const inputId = id ?? name;
     return (
       <div className="flex flex-col gap-1.5">
-        <label htmlFor={inputId} className="text-sm font-semibold text-ink-2">{label}</label>
-        <textarea
-          id={inputId}
-          ref={ref}
-          name={name}
-          rows={rows}
-          defaultValue={defaultValue ?? ''}
-          className={cn(
-            INPUT,
-            error && "border-danger-ink text-ink focus:border-danger-ink focus:ring-danger-ink/20",
-            className
-          )}
-          style={{ borderWidth: 'var(--t-border-width)' }}
-          aria-invalid={!!error}
-          {...props}
-        />
+        <label htmlFor={inputId} className={cn("text-sm font-semibold transition-colors", error ? "text-danger-ink" : "text-ink-2")}>
+          {label} {required && <span className="text-danger-ink">*</span>}
+        </label>
+        {loading ? (
+          <div
+            data-testid={`${inputId}-skeleton`}
+            className={cn(
+              "w-full rounded-sm bg-surface-2 animate-pulse border border-line-subtle",
+              rows === 4 ? "h-24" : "h-32",
+              className
+            )}
+          />
+        ) : (
+          <textarea
+            id={inputId}
+            ref={ref}
+            name={name}
+            rows={rows}
+            defaultValue={defaultValue ?? ''}
+            className={cn(
+              INPUT,
+              error && "border-danger-ink text-ink focus:border-danger-ink focus:ring-danger-ink/20 bg-danger-bg/5",
+              valid && !error && "border-emerald-500/70 focus:border-emerald-600 focus:ring-emerald-500/20 bg-emerald-500/[0.02]",
+              className
+            )}
+            style={{ borderWidth: 'var(--t-border-width)' }}
+            aria-invalid={!!error}
+            {...props}
+          />
+        )}
         {error ? (
           <span role="alert" className="flex items-center gap-1.5 text-xs font-semibold text-danger-ink animate-in fade-in-50 duration-150">
-            <AlertCircle size={13} className="shrink-0" />
+            <HiOutlineExclamationTriangle size={14} className="shrink-0" />
             {error}
           </span>
         ) : help ? (
-          <span className="text-xs text-ink-muted">{help}</span>
+          <span className="text-xs text-ink-muted leading-relaxed">{help}</span>
         ) : null}
       </div>
     );
@@ -217,6 +340,13 @@ export function Select({
   options,
   help,
   error,
+  valid,
+  required,
+  placeholder = 'Selecione...',
+  disabled = false,
+  threshold = 10,
+  className,
+  loading = false,
 }: {
   label: string;
   name: string;
@@ -226,24 +356,49 @@ export function Select({
   options: Array<{ value: string; label: string }>;
   help?: string;
   error?: string;
+  valid?: boolean;
+  required?: boolean;
+  placeholder?: string;
+  disabled?: boolean;
+  threshold?: number;
+  className?: string;
+  loading?: boolean;
 }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-sm font-semibold text-ink-2">{label}</span>
-      <SmartSelect
-        name={name}
-        defaultValue={defaultValue ?? undefined}
-        value={value}
-        onValueChange={onValueChange}
-        options={options}
-      />
+      <span className={cn("text-sm font-semibold transition-colors", error ? "text-danger-ink" : "text-ink-2")}>
+        {label} {required && <span className="text-danger-ink">*</span>}
+      </span>
+      {loading ? (
+        <div
+          data-testid={`${name}-skeleton`}
+          className={cn(
+            "h-10 w-full rounded-sm bg-surface-2 animate-pulse border border-line-subtle",
+            className
+          )}
+        />
+      ) : (
+        <SmartSelect
+          name={name}
+          defaultValue={defaultValue ?? undefined}
+          value={value}
+          onValueChange={onValueChange}
+          options={options}
+          placeholder={placeholder}
+          disabled={disabled}
+          threshold={threshold}
+          error={error}
+          valid={valid}
+          className={className}
+        />
+      )}
       {error ? (
         <span role="alert" className="flex items-center gap-1.5 text-xs font-semibold text-danger-ink animate-in fade-in-50 duration-150">
-          <AlertCircle size={13} className="shrink-0" />
+          <HiOutlineExclamationTriangle size={14} className="shrink-0" />
           {error}
         </span>
       ) : help ? (
-        <span className="text-xs text-ink-muted">{help}</span>
+        <span className="text-xs text-ink-muted leading-relaxed">{help}</span>
       ) : null}
     </div>
   );
@@ -253,25 +408,44 @@ export function Checkbox({
   label,
   name,
   defaultChecked,
+  checked,
+  onCheckedChange,
   help,
+  error,
+  disabled,
 }: {
   label: string;
   name: string;
   defaultChecked?: boolean;
+  checked?: boolean;
+  onCheckedChange?: (checked: boolean) => void;
   help?: string;
+  error?: string;
+  disabled?: boolean;
 }) {
   return (
-    <label className="flex items-start gap-3 cursor-pointer">
-      <RadixCheckbox
-        name={name}
-        defaultChecked={defaultChecked}
-        className="mt-0.5"
-      />
-      <span className="cursor-pointer">
-        <span className="block text-sm font-semibold text-ink-2">{label}</span>
-        {help && <span className="block text-xs text-ink-muted">{help}</span>}
-      </span>
-    </label>
+    <div className="flex flex-col gap-1">
+      <label className={cn("flex items-start gap-3 cursor-pointer", disabled && "cursor-not-allowed opacity-60")}>
+        <RadixCheckbox
+          name={name}
+          defaultChecked={defaultChecked}
+          checked={checked}
+          onCheckedChange={onCheckedChange}
+          disabled={disabled}
+          className="mt-0.5"
+        />
+        <span className="cursor-pointer">
+          <span className="block text-sm font-semibold text-ink-2">{label}</span>
+          {help && <span className="block text-xs text-ink-muted leading-relaxed">{help}</span>}
+        </span>
+      </label>
+      {error && (
+        <span role="alert" className="flex items-center gap-1.5 text-xs font-semibold text-danger-ink animate-in fade-in-50 duration-150">
+          <HiOutlineExclamationTriangle size={14} className="shrink-0" />
+          {error}
+        </span>
+      )}
+    </div>
   );
 }
 
@@ -292,7 +466,7 @@ export function SubmitButton({
       disabled={isPending || disabled}
       className="rounded-pill bg-action px-5 py-2.5 text-sm font-semibold text-on-action transition-colors hover:bg-action-hover disabled:bg-action-disabled flex items-center gap-2 cursor-pointer disabled:cursor-not-allowed shadow-sm"
     >
-      {isPending && <Loader2 className="size-4 animate-spin" />}
+      {isPending && <HiArrowPath className="size-4 animate-spin" />}
       {isPending ? 'Salvando…' : children}
     </button>
   );
@@ -305,7 +479,7 @@ export function FormError({ message }: { message?: string }) {
       role="alert"
       className="rounded-sm border border-danger-ink/20 bg-danger px-3 py-2 text-sm font-medium text-danger-ink flex items-center gap-2"
     >
-      <AlertCircle size={16} className="shrink-0" />
+      <HiOutlineExclamationTriangle size={16} className="shrink-0" />
       <span>{message}</span>
     </p>
   );

@@ -26,6 +26,11 @@ describe('MediaPlaceholder Component', () => {
     expect(container.textContent).toContain('LIVRO');
   });
 
+  it('renderiza com o glifo de MULTIMIDIA', () => {
+    const { container } = render(<MediaPlaceholder kind={MediaType.MULTIMIDIA} label="MIX" />);
+    expect(container.textContent).toContain('MIX');
+  });
+
   it('mantém retrocompatibilidade com strings literais de tipo', () => {
     const { container } = render(<MediaPlaceholder kind="VIDEO" label="MP4" />);
     expect(container.textContent).toContain('MP4');

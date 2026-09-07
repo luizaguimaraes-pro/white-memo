@@ -1,7 +1,8 @@
 'use client';
 
-import { Fragment, useState, useRef, useTransition } from 'react';
+import { Fragment, useState, useRef, useTransition, useMemo } from 'react';
 import Link from 'next/link';
+import { HiSquare3Stack3D } from 'react-icons/hi2';
 import { useForm, Controller, type FieldErrors } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
@@ -14,7 +15,7 @@ import { MediaList } from '@/components/admin/media-list';
 import { DateField, type DateFieldValue } from '@/components/admin/date-field';
 import { CollectionPicker } from '@/components/admin/collection-picker';
 import { StatePicker } from '@/components/admin/state-picker';
-import { MEDIA_OPTIONS } from '@/lib/acervo';
+import { MEDIA_OPTIONS, getMediaComposition } from '@/lib/acervo';
 import type { DatePrecision } from '@/generated/prisma';
 import { DraftBanner } from '@/components/admin/draft-banner';
 import {
@@ -89,6 +90,8 @@ function ItemFormFields({
   const [isCustomSlug, setIsCustomSlug] = useState(
     Boolean(initialSlug && initialSlug !== slugify(initialTitle))
   );
+
+  const mediaComposition = useMemo(() => getMediaComposition(files), [files]);
 
   const {
     register,
@@ -339,6 +342,24 @@ function ItemFormFields({
               )}
             />
 
+            {mediaComposition.isMixed && (
+              <div
+                data-testid="mixed-media-notice"
+                className="rounded-lg border border-action/25 bg-action/5 p-3 text-xs leading-relaxed space-y-1.5 animate-in fade-in-50 duration-200"
+              >
+                <div className="flex items-center gap-1.5 font-semibold text-ink">
+                  <HiSquare3Stack3D size={14} className="text-action shrink-0" />
+                  <span>Mídias mistas detectadas no acervo</span>
+                </div>
+                <p className="text-ink-muted">
+                  Este item possui formatos variados: <strong className="text-ink font-medium">{mediaComposition.summaryText}</strong>.
+                </p>
+                <p className="text-ink-muted text-[11px]">
+                  Você pode classificá-lo como <strong className="text-ink font-medium">Multimídia</strong> para acervos compostos ou eleger o tipo principal de destaque (ex.: <strong className="text-ink font-medium">Livro</strong> ou <strong className="text-ink font-medium">Documento</strong>).
+                </p>
+              </div>
+            )}
+
             <Controller
               name="type"
               control={control}
@@ -350,7 +371,11 @@ function ItemFormFields({
                   onValueChange={field.onChange}
                   error={errors.type?.message}
                   options={MEDIA_OPTIONS}
-                  help="Ao enviar um arquivo, o tipo passa a ser o dele — evita um PDF catalogado como imagem."
+                  help={
+                    mediaComposition.isMixed
+                      ? 'Para acervos com formatos múltiplos, selecione "Multimídia" ou o tipo principal de catálogo.'
+                      : 'Classificação principal do item no acervo e na busca pública.'
+                  }
                 />
               )}
             />

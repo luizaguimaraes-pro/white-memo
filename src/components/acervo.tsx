@@ -10,6 +10,7 @@ const MEDIA_TOKEN: Record<MediaType, string> = {
   LIVRO: 'bg-badge-livro text-badge-livro-ink',
   VIDEO: 'bg-badge-video text-badge-video-ink',
   AUDIO: 'bg-badge-audio text-badge-audio-ink',
+  MULTIMIDIA: 'bg-badge-video text-badge-video-ink',
 };
 
 export function MediaBadge({ type }: { type: MediaType }) {

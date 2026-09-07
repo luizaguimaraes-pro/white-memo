@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Check, ChevronDown } from "lucide-react"
+import { HiCheck, HiChevronDown, HiOutlineCheckCircle, HiOutlineExclamationTriangle } from "react-icons/hi2"
 import { cn } from "@/lib/utils"
 
 import {
@@ -33,6 +33,8 @@ interface SmartSelectProps {
   threshold?: number
   disabled?: boolean
   className?: string
+  error?: boolean | string
+  valid?: boolean
 }
 
 export function SmartSelect({
@@ -43,6 +45,8 @@ export function SmartSelect({
   threshold = 10,
   disabled = false,
   className,
+  error,
+  valid,
   value: controlledValue,
   onValueChange: setControlledValue,
 }: SmartSelectProps) {
@@ -77,15 +81,26 @@ export function SmartSelect({
             type="button"
             disabled={disabled}
             className={cn(
-              "flex h-10 w-full cursor-pointer items-center justify-between rounded-sm border border-line bg-page px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-action/20 disabled:cursor-not-allowed disabled:opacity-50",
+              "flex h-10 w-full cursor-pointer items-center justify-between rounded-sm border border-line bg-page px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-action/20 disabled:cursor-not-allowed disabled:opacity-50 transition-colors",
               !value && "text-ink-muted",
+              error && "border-danger-ink text-ink focus:border-danger-ink focus:ring-danger-ink/20 bg-danger-bg/5",
+              valid && !error && "border-emerald-500/70 focus:border-emerald-600 focus:ring-emerald-500/20 bg-emerald-500/[0.02]",
               className
             )}
+            aria-invalid={!!error}
           >
             <span className="line-clamp-1 text-left">
               {selectedOption ? selectedOption.label : placeholder}
             </span>
-            <ChevronDown className="h-4 w-4 shrink-0 opacity-50" />
+            <div className="flex items-center gap-1.5 shrink-0">
+              {valid && !error && (
+                <HiOutlineCheckCircle className="size-4 text-emerald-600 dark:text-emerald-400" />
+              )}
+              {error && (
+                <HiOutlineExclamationTriangle className="size-4 text-danger-ink" />
+              )}
+              <HiChevronDown className="h-4 w-4 opacity-50" />
+            </div>
           </button>
         </PopoverTrigger>
         <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
@@ -103,7 +118,7 @@ export function SmartSelect({
                       setOpen(false)
                     }}
                   >
-                    <Check
+                    <HiCheck
                       className={cn(
                         "mr-2 h-4 w-4",
                         value === opt.value ? "opacity-100" : "opacity-0"

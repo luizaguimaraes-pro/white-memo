@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -10,6 +10,7 @@ import {
   ExternalLink,
   BookOpen,
   Layers,
+  Images,
 } from 'lucide-react';
 import { isImageMedia, resolveMediaType, getMediaThumbBadge } from '@/lib/acervo';
 import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock';
@@ -21,81 +22,94 @@ import { VideoPlayer } from '@/components/ui/video-player';
 import { MediaType } from '@/generated/prisma';
 
 export interface MediaFileItem {
-  id: string;
-  url: string;
-  thumbnailUrl?: string | null;
-  mimeType?: string | null;
-  fileName?: string | null;
-  caption?: string | null;
-  credit?: string | null;
+  readonly id: string;
+  readonly url: string;
+  readonly thumbnailUrl?: string | null;
+  readonly mimeType?: string | null;
+  readonly fileName?: string | null;
+  readonly caption?: string | null;
+  readonly credit?: string | null;
 }
 
 export interface MediaViewerProps {
-  files: MediaFileItem[];
-  itemTitle: string;
-  mediaType?: MediaType;
-  rights?: string | null;
-  viewMode?: 'standard' | 'book';
-  onViewModeChange?: (mode: 'standard' | 'book') => void;
+  readonly files: MediaFileItem[];
+  readonly itemTitle: string;
+  readonly mediaType?: MediaType;
+  readonly rights?: string | null;
+  readonly viewMode?: 'standard' | 'book';
+  readonly onViewModeChange?: (mode: 'standard' | 'book') => void;
 }
 
-function CarouselThumbnail({
-  file,
-  index,
-  isSelected,
-  onClick,
-}: {
-  file: MediaFileItem;
-  index: number;
-  isSelected: boolean;
-  onClick: () => void;
-}) {
-  const [imgError, setImgError] = useState(false);
+interface CarouselThumbnailProps {
+  readonly file: MediaFileItem;
+  readonly index: number;
+  readonly isSelected: boolean;
+  readonly onClick: () => void;
+}
 
-  const thumbMediaType = resolveMediaType(file.mimeType, file.fileName || file.url);
-  const isThumbImage = thumbMediaType === MediaType.IMAGEM;
-  const isThumbVideo = thumbMediaType === MediaType.VIDEO;
-  const badgeLabel = getMediaThumbBadge(file.mimeType, file.fileName || file.url);
+const CarouselThumbnail = React.forwardRef<HTMLButtonElement, CarouselThumbnailProps>(
+  function CarouselThumbnail({ file, index, isSelected, onClick }, ref): React.JSX.Element {
+    const [imgError, setImgError] = useState(false);
 
-  // Apenas usa file.url como fallback visual se for de fato uma imagem reconhecida
-  const imageSrc = file.thumbnailUrl || (isThumbImage ? file.url : null);
-  const showPlaceholder = !imageSrc || imgError;
+    const thumbMediaType = resolveMediaType(file.mimeType, file.fileName || file.url);
+    const isThumbImage = thumbMediaType === MediaType.IMAGEM;
+    const isThumbVideo = thumbMediaType === MediaType.VIDEO;
+    const badgeLabel = getMediaThumbBadge(file.mimeType, file.fileName || file.url);
 
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={`Ver arquivo ${index + 1}`}
-      className={`relative h-16 w-16 shrink-0 overflow-hidden rounded-md border transition-all ${
-        isSelected
-          ? 'border-action ring-2 ring-action ring-offset-1'
-          : 'border-line opacity-60 hover:opacity-100 hover:border-ink-muted'
-      }`}
-    >
-      {showPlaceholder ? (
-        <MediaPlaceholder
-          kind={thumbMediaType}
-          label={badgeLabel}
-          className="h-full w-full"
-        />
-      ) : (
-        <>
-          <img
-            src={imageSrc}
-            alt=""
-            onError={() => setImgError(true)}
-            className="h-full w-full object-cover"
+    // Apenas usa file.url como fallback visual se for de fato uma imagem reconhecida
+    const imageSrc = file.thumbnailUrl || (isThumbImage ? file.url : null);
+    const showPlaceholder = !imageSrc || imgError;
+
+    return (
+      <button
+        ref={ref}
+        type="button"
+        onClick={onClick}
+        aria-label={`Ver arquivo ${index + 1}${file.caption ? `: ${file.caption}` : ''}`}
+        aria-current={isSelected ? 'true' : undefined}
+        className={`group relative size-16 sm:size-20 md:size-22 shrink-0 overflow-hidden rounded-xl border transition-all duration-200 select-none ${
+          isSelected
+            ? 'border-action ring-2 ring-action ring-offset-2 ring-offset-page scale-[1.03] shadow-md z-10'
+            : 'border-line/70 opacity-65 hover:opacity-100 hover:border-ink-muted hover:scale-[1.02] shadow-2xs'
+        }`}
+      >
+        {showPlaceholder ? (
+          <MediaPlaceholder
+            kind={thumbMediaType}
+            label={badgeLabel}
+            className="h-full w-full"
           />
-          {isThumbVideo && (
-            <span className="absolute bottom-1 right-1 rounded bg-black/80 px-1 py-0.2 text-[8px] font-bold uppercase text-white shadow-xs backdrop-blur-xs">
-              VID
+        ) : (
+          <>
+            <img
+              src={imageSrc}
+              alt=""
+              loading="lazy"
+              onError={() => setImgError(true)}
+              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+            />
+            {/* Indicador numérico da posição no carrossel */}
+            <span
+              className={`absolute top-1 left-1 rounded-xs px-1 py-0.2 text-[9px] font-mono font-bold backdrop-blur-xs transition-colors ${
+                isSelected
+                  ? 'bg-action text-on-action shadow-xs'
+                  : 'bg-black/60 text-white/90 group-hover:bg-black/80'
+              }`}
+            >
+              {index + 1}
             </span>
-          )}
-        </>
-      )}
-    </button>
-  );
-}
+            {isThumbVideo && (
+              <span className="absolute bottom-1 right-1 rounded bg-black/80 px-1 py-0.2 text-[8px] font-bold uppercase text-white shadow-xs backdrop-blur-xs">
+                VID
+              </span>
+            )}
+          </>
+        )}
+      </button>
+    );
+  }
+);
+CarouselThumbnail.displayName = 'CarouselThumbnail';
 
 export function MediaViewer({
   files,
@@ -103,7 +117,7 @@ export function MediaViewer({
   mediaType,
   viewMode: propViewMode,
   onViewModeChange,
-}: MediaViewerProps) {
+}: MediaViewerProps): React.JSX.Element {
   const isBookType = mediaType === MediaType.LIVRO;
   const isDocumentType = mediaType === MediaType.DOCUMENTO;
 
@@ -121,6 +135,74 @@ export function MediaViewer({
     }
     return 0;
   });
+
+  // Referências e controle do Carrossel de Miniaturas
+  const carouselRef = useRef<HTMLDivElement>(null);
+  const activeThumbRef = useRef<HTMLButtonElement>(null);
+  const [canScrollPrev, setCanScrollPrev] = useState(false);
+  const [canScrollNext, setCanScrollNext] = useState(false);
+
+  const updateScrollState = useCallback(() => {
+    const el = carouselRef.current;
+    if (!el) return;
+    const { scrollLeft, scrollWidth, clientWidth } = el;
+    setCanScrollPrev(scrollLeft > 6);
+    setCanScrollNext(scrollLeft < scrollWidth - clientWidth - 6);
+  }, []);
+
+  useEffect(() => {
+    const el = carouselRef.current;
+    if (!el) return;
+    updateScrollState();
+    el.addEventListener('scroll', updateScrollState, { passive: true });
+    window.addEventListener('resize', updateScrollState);
+    return () => {
+      el.removeEventListener('scroll', updateScrollState);
+      window.removeEventListener('resize', updateScrollState);
+    };
+  }, [updateScrollState, files.length]);
+
+  // Centraliza automaticamente a miniatura selecionada com scroll suave
+  useEffect(() => {
+    const container = carouselRef.current;
+    const activeEl = activeThumbRef.current;
+    if (!container || !activeEl) return;
+
+    const containerRect = container.getBoundingClientRect();
+    const activeRect = activeEl.getBoundingClientRect();
+
+    const currentScroll = container.scrollLeft;
+    const targetScroll =
+      currentScroll +
+      (activeRect.left - containerRect.left) -
+      containerRect.width / 2 +
+      activeRect.width / 2;
+
+    const safeTarget = Math.max(0, targetScroll);
+    if (typeof container.scrollTo === 'function') {
+      container.scrollTo({
+        left: safeTarget,
+        behavior: 'smooth',
+      });
+    } else {
+      container.scrollLeft = safeTarget;
+    }
+  }, [currentIndex]);
+
+  const scrollCarousel = useCallback((direction: 'prev' | 'next') => {
+    const container = carouselRef.current;
+    if (!container) return;
+    const scrollAmount = Math.max(220, Math.floor(container.clientWidth * 0.7));
+    const delta = direction === 'next' ? scrollAmount : -scrollAmount;
+    if (typeof container.scrollBy === 'function') {
+      container.scrollBy({
+        left: delta,
+        behavior: 'smooth',
+      });
+    } else {
+      container.scrollLeft += delta;
+    }
+  }, []);
 
   const [internalViewMode, setInternalViewMode] = useState<'standard' | 'book'>(
     propViewMode ?? (isBookType ? 'book' : 'standard')
@@ -503,19 +585,114 @@ export function MediaViewer({
         </figure>
       )}
 
-      {/* Carrossel de Miniaturas */}
+      {/* Carrossel de Miniaturas Profissional e Responsivo */}
       {hasMultiple && (
-        <div className="flex gap-2 overflow-x-auto pb-1 pt-0.5">
-          {files.map((file, idx) => (
-            <CarouselThumbnail
-              key={file.id || idx}
-              file={file}
-              index={idx}
-              isSelected={idx === currentIndex}
-              onClick={() => setCurrentIndex(idx)}
+        <section
+          aria-label="Carrossel de mídias do acervo"
+          className="relative flex flex-col gap-2 rounded-card border border-line-subtle bg-surface/50 p-2.5 sm:p-3 shadow-2xs backdrop-blur-xs"
+        >
+          {/* Cabeçalho do Carrossel com Contador e Progresso */}
+          <div className="flex items-center justify-between gap-3 px-1 text-xs">
+            <div className="flex items-center gap-2">
+              <Images size={15} className="text-action shrink-0" />
+              <span className="font-semibold text-ink">
+                Galeria ({files.length} mídias)
+              </span>
+              <span className="rounded-full bg-sunken px-2 py-0.5 text-2xs font-bold text-ink-muted border border-line-subtle">
+                {currentIndex + 1} de {files.length}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-3">
+              {/* Barra de Progresso Discreta */}
+              <div
+                className="hidden sm:block h-1.5 w-24 md:w-32 overflow-hidden rounded-full bg-sunken border border-line-subtle"
+                role="progressbar"
+                aria-valuenow={currentIndex + 1}
+                aria-valuemin={1}
+                aria-valuemax={files.length}
+                aria-label="Progresso na galeria"
+              >
+                <div
+                  className="h-full bg-action transition-all duration-300"
+                  style={{ width: `${((currentIndex + 1) / files.length) * 100}%` }}
+                />
+              </div>
+
+              <span className="hidden md:inline-block text-2xs text-ink-muted/80">
+                Use <kbd className="rounded bg-sunken px-1 py-0.5 font-mono text-2xs border border-line-subtle">←</kbd> <kbd className="rounded bg-sunken px-1 py-0.5 font-mono text-2xs border border-line-subtle">→</kbd> no teclado
+              </span>
+            </div>
+          </div>
+
+          {/* Área do Carrossel com Botões de Navegação e Máscaras de Fade */}
+          <div className="relative group/carousel">
+            {/* Botão Anterior do Carrossel */}
+            <button
+              type="button"
+              onClick={() => scrollCarousel('prev')}
+              disabled={!canScrollPrev}
+              aria-label="Rolar miniaturas para a esquerda"
+              className={`absolute left-0 top-1/2 z-20 -translate-y-1/2 -translate-x-1 sm:-translate-x-2 flex size-9 sm:size-10 items-center justify-center rounded-full border border-line bg-raised/95 text-ink shadow-md backdrop-blur-md transition-all duration-200 ${
+                canScrollPrev
+                  ? 'opacity-95 hover:opacity-100 hover:scale-110 hover:bg-action hover:text-on-action hover:border-action cursor-pointer'
+                  : 'opacity-0 pointer-events-none'
+              }`}
+            >
+              <ChevronLeft size={20} />
+            </button>
+
+            {/* Máscara de Gradiente Esquerda */}
+            <div
+              aria-hidden="true"
+              className={`pointer-events-none absolute left-0 inset-y-0 z-10 w-8 sm:w-12 bg-gradient-to-r from-surface via-surface/80 to-transparent transition-opacity duration-200 ${
+                canScrollPrev ? 'opacity-100' : 'opacity-0'
+              }`}
             />
-          ))}
-        </div>
+
+            {/* Fita de Miniaturas (Sem Scrollbar Nativa) */}
+            <div
+              ref={carouselRef}
+              role="region"
+              aria-label="Lista de miniaturas"
+              className="flex gap-2 sm:gap-2.5 overflow-x-auto scroll-smooth py-1 px-1 no-scrollbar scrollbar-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden touch-pan-x"
+            >
+              {files.map((file, idx) => (
+                <CarouselThumbnail
+                  key={file.id || idx}
+                  ref={idx === currentIndex ? activeThumbRef : null}
+                  file={file}
+                  index={idx}
+                  isSelected={idx === currentIndex}
+                  onClick={() => setCurrentIndex(idx)}
+                />
+              ))}
+            </div>
+
+            {/* Máscara de Gradiente Direita */}
+            <div
+              aria-hidden="true"
+              className={`pointer-events-none absolute right-0 inset-y-0 z-10 w-8 sm:w-12 bg-gradient-to-l from-surface via-surface/80 to-transparent transition-opacity duration-200 ${
+                canScrollNext ? 'opacity-100' : 'opacity-0'
+              }`}
+            />
+
+            {/* Botão Próximo do Carrossel */}
+            <button
+              type="button"
+              onClick={() => scrollCarousel('next')}
+              disabled={!canScrollNext}
+              aria-label="Rolar miniaturas para a direita"
+              className={`absolute right-0 top-1/2 z-20 -translate-y-1/2 translate-x-1 sm:translate-x-2 flex size-9 sm:size-10 items-center justify-center rounded-full border border-line bg-raised/95 text-ink shadow-md backdrop-blur-md transition-all duration-200 ${
+                canScrollNext
+                  ? 'opacity-95 hover:opacity-100 hover:scale-110 hover:bg-action hover:text-on-action hover:border-action cursor-pointer'
+                  : 'opacity-0 pointer-events-none'
+              }`}
+            >
+              <ChevronRight size={20} />
+            </button>
+          </div>
+        </section>
       )}
 
       {/* Modal de Tela Cheia / Lightbox (Imagens) */}
@@ -527,11 +704,19 @@ export function MediaViewer({
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm"
           onClick={() => setIsFullscreen(false)}
         >
+          {/* Indicador de Posição no Lightbox */}
+          {hasMultiple && (
+            <div className="absolute top-4 left-4 z-50 rounded-full bg-black/60 px-3.5 py-1 text-xs font-semibold text-white/90 backdrop-blur-md border border-white/10 shadow-md">
+              {currentIndex + 1} de {files.length}
+            </div>
+          )}
+
           {/* Botão Fechar */}
           <button
             type="button"
             onClick={() => setIsFullscreen(false)}
             title="Fechar (Esc)"
+            aria-label="Fechar visualizador em tela cheia"
             className="absolute top-4 right-4 z-50 flex size-10 items-center justify-center rounded-pill bg-white/10 text-white transition-all hover:bg-white/20"
           >
             <X size={20} />

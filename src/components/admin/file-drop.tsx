@@ -25,26 +25,29 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock';
 import {
-  GripVertical,
-  CheckCircle2,
-  AlertCircle,
-  Loader2,
-  Star,
-  Crosshair,
-  ImagePlus,
-  Trash2,
-  RotateCcw,
-  Clock,
-  X,
-  Film,
-  FileText,
-} from 'lucide-react';
+  HiCheckCircle as CheckCircle2,
+  HiOutlineExclamationTriangle as AlertCircle,
+  HiArrowPath as Loader2,
+  HiStar as Star,
+  HiTrash as Trash2,
+  HiArrowPath as RotateCcw,
+  HiClock as Clock,
+  HiXMark as X,
+  HiFilm as Film,
+  HiDocumentText as FileText,
+} from 'react-icons/hi2';
+import {
+  LuGripVertical as GripVertical,
+  LuCrosshair as Crosshair,
+  LuImagePlus as ImagePlus,
+} from 'react-icons/lu';
 import { encodeFramingValue } from '@/lib/media/framing';
 import { MediaFramingModal } from '@/components/admin/media-framing-modal';
 import { MediaPlaceholder } from '@/components/admin/media-placeholder';
 import { VideoPlayer } from '@/components/ui/video-player';
 import { getPendingStagedUploads, deleteStagedUpload } from '@/app/actions/media/get-pending-staged-uploads';
 import { toast } from 'sonner';
+import { ClientPagination } from '@/components/admin/client-pagination';
 
 interface Chosen {
   id: string;
@@ -391,8 +394,23 @@ export function FileDrop({
     };
   }, [activeFramingChosen]);
 
+  const fileDropContainerRef = useRef<HTMLDivElement>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState<number | 'all'>(12);
+
+  const totalItems = files.length;
+  const effectivePageSize = pageSize === 'all' ? totalItems : pageSize;
+  const totalPages = pageSize === 'all' ? 1 : Math.max(1, Math.ceil(totalItems / effectivePageSize));
+  const safeCurrentPage = Math.min(Math.max(1, currentPage), totalPages);
+
+  const paginatedFiles = useMemo(() => {
+    if (pageSize === 'all') return files;
+    const startIndex = (safeCurrentPage - 1) * effectivePageSize;
+    return files.slice(startIndex, startIndex + effectivePageSize);
+  }, [files, safeCurrentPage, effectivePageSize, pageSize]);
+
   return (
-    <div className="flex flex-col gap-4">
+    <div ref={fileDropContainerRef} className="flex flex-col gap-4">
       {/* Campos escondidos de enquadramento enviados junto com o form */}
       {files.map((chosen) => (
         <input
@@ -402,6 +420,17 @@ export function FileDrop({
           value={encodeFramingValue(chosen.focalPoint, chosen.fitMode)}
         />
       ))}
+
+      {/* Legendas de todos os novos arquivos para envio no formulário */}
+      {captionName &&
+        files.map((chosen) => (
+          <input
+            key={`caption-root-${chosen.id}`}
+            type="hidden"
+            name={captionName}
+            value={chosen.caption}
+          />
+        ))}
 
       {/* Metadados de uploads diretos (vídeos grandes enviados ao S3 em segundo plano) */}
       {files
@@ -502,28 +531,53 @@ export function FileDrop({
 
       {files.length > 0 && (
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-          <SortableContext items={files.map((f) => f.id)} strategy={verticalListSortingStrategy}>
+          <SortableContext items={paginatedFiles.map((f) => f.id)} strategy={verticalListSortingStrategy}>
             <ul className="flex flex-col gap-2">
-              {files.map((chosen, index) => (
-                <SortableFile
-                  key={chosen.id}
-                  id={chosen.id}
-                  index={index}
-                  chosen={chosen}
-                  isCover={selectedCoverIndex === index}
-                  onSetCover={() => setSelectedCoverIndex(index)}
-                  onSetDocumentCover={(f) => handleSetDocumentCover(chosen.id, f)}
-                  onRemoveDocumentCover={() => handleRemoveDocumentCover(chosen.id)}
-                  onOpenFraming={() => setActiveFramingId(chosen.id)}
-                  captionName={captionName}
-                  onCaptionChange={(c) => setCaption(chosen.id, c)}
-                  onRemove={() => remove(chosen.id)}
-                  onRetry={() => engine.retry(chosen.id)}
-                />
-              ))}
+              {paginatedFiles.map((chosen, index) => {
+                const globalIndex = pageSize === 'all' ? index : (safeCurrentPage - 1) * effectivePageSize + index;
+                return (
+                  <SortableFile
+                    key={chosen.id}
+                    id={chosen.id}
+                    index={globalIndex}
+                    chosen={chosen}
+                    isCover={selectedCoverIndex === globalIndex}
+                    onSetCover={() => setSelectedCoverIndex(globalIndex)}
+                    onSetDocumentCover={(f) => handleSetDocumentCover(chosen.id, f)}
+                    onRemoveDocumentCover={() => handleRemoveDocumentCover(chosen.id)}
+                    onOpenFraming={() => setActiveFramingId(chosen.id)}
+                    captionName={captionName}
+                    onCaptionChange={(c) => setCaption(chosen.id, c)}
+                    onRemove={() => remove(chosen.id)}
+                    onRetry={() => engine.retry(chosen.id)}
+                  />
+                );
+              })}
             </ul>
           </SortableContext>
         </DndContext>
+      )}
+
+      {/* Paginação de Novos Arquivos Selecionados */}
+      {totalItems > 12 && (
+        <ClientPagination
+          currentPage={safeCurrentPage}
+          totalPages={totalPages}
+          totalItems={totalItems}
+          pageSize={pageSize}
+          onPageChange={(page) => {
+            setCurrentPage(page);
+            if (typeof fileDropContainerRef.current?.scrollIntoView === 'function') {
+              fileDropContainerRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+          }}
+          onPageSizeChange={(size) => {
+            setPageSize(size);
+            setCurrentPage(1);
+          }}
+          itemLabelSingular="novo arquivo"
+          itemLabelPlural="novos arquivos"
+        />
       )}
 
       {/* Modal de Ajuste de Área de Foco para novos arquivos */}
@@ -755,7 +809,6 @@ function SortableFile({
         <div className="pl-8 w-full min-w-0">
           <input
             type="text"
-            name={captionName}
             value={chosen.caption}
             onChange={(e) => onCaptionChange(e.target.value)}
             placeholder="Legenda (opcional) — ex.: verso da folha 3"

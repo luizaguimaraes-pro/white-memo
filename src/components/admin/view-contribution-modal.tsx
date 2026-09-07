@@ -3,24 +3,19 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
-  X,
-  MessageSquareQuote,
-  Clock,
-  CheckCircle2,
-  XCircle,
-  ExternalLink,
-  Copy,
-  Check,
-  Calendar,
-  Mail,
-  User as UserIcon,
-  Shield,
-  FileText,
-  Image as ImageIcon,
-  Video,
-  BookOpen,
-  Volume2,
-} from 'lucide-react';
+  HiXMark,
+  HiChatBubbleBottomCenterText,
+  HiClock,
+  HiCheckCircle,
+  HiXCircle,
+  HiArrowTopRightOnSquare,
+  HiClipboardDocument,
+  HiCheck,
+  HiCalendarDays,
+  HiEnvelope,
+  HiUser as UserIcon,
+  HiShieldCheck,
+} from 'react-icons/hi2';
 import { toast } from 'sonner';
 import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock';
 import { ContributionStatus, type MediaType } from '@/generated/prisma';
@@ -38,19 +33,24 @@ export interface ContributionData {
   content: string;
   status: ContributionStatus;
   createdAt: string | Date;
+  item: ContributionItemData;
+  userId?: string | null;
+  user?: {
+    id?: string;
+    name: string;
+    email: string;
+    role?: string;
+  } | null;
   authorName?: string | null;
   authorEmail?: string | null;
-  userId?: string | null;
-  user?: { id: string; name: string | null; email: string | null } | null;
-  item: ContributionItemData;
 }
 
 interface ViewContributionModalProps {
   isOpen: boolean;
   onClose: () => void;
   contribution: ContributionData | null;
-  onApprove?: (id: string) => Promise<void>;
-  onReject?: (id: string) => Promise<void>;
+  onApprove?: (id: string) => void;
+  onReject?: (id: string) => void;
   loading?: boolean;
 }
 
@@ -79,23 +79,19 @@ export function ViewContributionModal({
 
   if (!isOpen || !contribution) return null;
 
+  const handleCopyContent = () => {
+    navigator.clipboard.writeText(contribution.content);
+    setCopied(true);
+    toast.success('Conteúdo copiado para a área de transferência!');
+    setTimeout(() => setCopied(false), 2000);
+  };
+
   const authorName = contribution.user?.name || contribution.authorName || 'Anônimo';
   const authorEmail = contribution.user?.email || contribution.authorEmail;
-  const isRegisteredUser = Boolean(contribution.userId || contribution.user?.id);
-  const createdDate = new Date(contribution.createdAt);
+  const isRegisteredUser = !!contribution.user;
   const MediaIcon = getMediaIcon(contribution.item.type);
   const thumbnail = contribution.item.files?.[0]?.thumbnailUrl || contribution.item.files?.[0]?.url;
-
-  const handleCopyContent = async () => {
-    try {
-      await navigator.clipboard.writeText(contribution.content);
-      setCopied(true);
-      toast.success('Texto copiado para a área de transferência');
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      toast.error('Não foi possível copiar o texto');
-    }
-  };
+  const createdDate = new Date(contribution.createdAt);
 
   return (
     <div
@@ -113,7 +109,7 @@ export function ViewContributionModal({
         <div className="flex items-center justify-between border-b border-line-subtle px-6 py-4">
           <div className="flex items-center gap-3">
             <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-action/10 text-action">
-              <MessageSquareQuote size={20} />
+              <HiChatBubbleBottomCenterText size={20} />
             </div>
             <div>
               <h2 id="modal-contribution-title" className="text-lg font-bold text-ink">
@@ -128,17 +124,17 @@ export function ViewContributionModal({
           <div className="flex items-center gap-3">
             {contribution.status === ContributionStatus.PENDENTE && (
               <span className="inline-flex items-center gap-1 rounded-full border border-warning-ink/30 bg-warning px-2.5 py-1 text-xs font-semibold text-warning-ink">
-                <Clock size={12} /> Pendente
+                <HiClock size={12} /> Pendente
               </span>
             )}
             {contribution.status === ContributionStatus.APROVADO && (
               <span className="inline-flex items-center gap-1 rounded-full border border-success-ink/30 bg-success px-2.5 py-1 text-xs font-semibold text-success-ink">
-                <CheckCircle2 size={12} /> Aprovado
+                <HiCheckCircle size={12} /> Aprovado
               </span>
             )}
             {contribution.status === ContributionStatus.REJEITADO && (
               <span className="inline-flex items-center gap-1 rounded-full border border-danger-ink/30 bg-danger px-2.5 py-1 text-xs font-semibold text-danger-ink">
-                <XCircle size={12} /> Rejeitado
+                <HiXCircle size={12} /> Rejeitado
               </span>
             )}
 
@@ -148,7 +144,7 @@ export function ViewContributionModal({
               aria-label="Fechar modal"
               className="rounded-lg p-1.5 text-ink-muted transition-colors hover:bg-page hover:text-ink disabled:opacity-50 cursor-pointer"
             >
-              <X size={18} />
+              <HiXMark size={18} />
             </button>
           </div>
         </div>
@@ -190,7 +186,7 @@ export function ViewContributionModal({
                 className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-action shadow-2xs transition-colors hover:bg-action/10"
               >
                 <span>Ver no Acervo</span>
-                <ExternalLink size={13} />
+                <HiArrowTopRightOnSquare size={13} />
               </Link>
             </div>
           </div>
@@ -217,7 +213,7 @@ export function ViewContributionModal({
                       href={`mailto:${authorEmail}`}
                       className="inline-flex items-center gap-1 text-xs text-action hover:underline"
                     >
-                      <Mail size={12} />
+                      <HiEnvelope size={12} />
                       <span className="truncate">{authorEmail}</span>
                     </a>
                   ) : (
@@ -226,7 +222,7 @@ export function ViewContributionModal({
                   <div className="mt-1.5">
                     {isRegisteredUser ? (
                       <span className="inline-flex items-center gap-1 rounded-sm bg-action/10 px-1.5 py-0.5 text-[10px] font-semibold text-action">
-                        <Shield size={10} /> Usuário do Sistema
+                        <HiShieldCheck size={10} /> Usuário do Sistema
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 rounded-sm bg-surface-2 px-1.5 py-0.5 text-[10px] font-semibold text-ink-muted">
@@ -244,7 +240,7 @@ export function ViewContributionModal({
               </span>
               <div className="space-y-1.5">
                 <p className="flex items-center gap-1.5 text-sm font-semibold text-ink">
-                  <Calendar size={14} className="text-ink-muted" />
+                  <HiCalendarDays size={14} className="text-ink-muted" />
                   <span>
                     {createdDate.toLocaleDateString('pt-BR', {
                       weekday: 'long',
@@ -255,7 +251,7 @@ export function ViewContributionModal({
                   </span>
                 </p>
                 <p className="flex items-center gap-1.5 text-xs text-ink-muted">
-                  <Clock size={13} />
+                  <HiClock size={13} />
                   <span>
                     Horário: {createdDate.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
                   </span>
@@ -277,12 +273,12 @@ export function ViewContributionModal({
               >
                 {copied ? (
                   <>
-                    <Check size={13} className="text-success-ink" />
+                    <HiCheck size={13} className="text-success-ink" />
                     <span className="text-success-ink">Copiado</span>
                   </>
                 ) : (
                   <>
-                    <Copy size={13} />
+                    <HiClipboardDocument size={13} />
                     <span>Copiar Texto</span>
                   </>
                 )}
@@ -321,7 +317,7 @@ export function ViewContributionModal({
                 disabled={loading}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-danger-ink/30 bg-danger px-4 py-2 text-sm font-semibold text-danger-ink shadow-2xs transition-colors hover:bg-danger/80 disabled:opacity-50 cursor-pointer"
               >
-                <XCircle size={16} />
+                <HiXCircle size={16} />
                 <span>Rejeitar</span>
               </button>
 
@@ -331,7 +327,7 @@ export function ViewContributionModal({
                 disabled={loading}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
               >
-                <CheckCircle2 size={16} />
+                <HiCheckCircle size={16} />
                 <span>Aprovar Contribuição</span>
               </button>
             </div>

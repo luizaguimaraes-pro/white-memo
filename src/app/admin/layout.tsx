@@ -6,7 +6,7 @@ import { logout } from '@/app/entrar/actions';
 import { Logo } from '@/components/logo';
 import { AdminSidebar } from '@/components/admin/admin-sidebar';
 import { prisma as db } from '@/lib/db';
-import { MonitorSmartphone } from 'lucide-react';
+import { HiComputerDesktop } from 'react-icons/hi2';
 
 export const metadata: Metadata = {
   title: { default: 'Curadoria', template: '%s | Curadoria' },
@@ -27,7 +27,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <>
       <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-page p-8 text-center md:hidden">
-        <MonitorSmartphone className="mb-6 text-ink-muted" size={56} strokeWidth={1.5} />
+        <HiComputerDesktop className="mb-6 text-ink-muted size-14" />
         <h2 className="mb-3 text-2xl font-bold tracking-tight text-ink">Acesso Restrito</h2>
         <p className="mb-8 text-base text-ink-muted leading-relaxed max-w-sm">
           O painel de curadoria é uma ferramenta avançada projetada para telas grandes. 

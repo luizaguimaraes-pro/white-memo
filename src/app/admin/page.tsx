@@ -4,17 +4,16 @@ import { prisma } from '@/lib/db';
 import { getCurrentUser, ROLE_LABEL } from '@/lib/auth';
 import { StatusBadge } from '@/components/admin/ui';
 import {
-  FileBox,
-  CheckCircle2,
-  Clock,
-  FileEdit,
-  LibraryBig,
-  UsersRound,
-  ArrowRight,
-  ImageIcon,
-  MessageSquare,
-  Search,
-} from 'lucide-react';
+  HiArchiveBox,
+  HiCheckCircle,
+  HiPencilSquare,
+  HiBookOpen,
+  HiUserGroup,
+  HiArrowRight,
+  HiPhoto,
+  HiChatBubbleLeftEllipsis,
+  HiMagnifyingGlass,
+} from 'react-icons/hi2';
 import { DistribuicaoTipoChart, StatusAcervoChart, CrescimentoChart } from '@/components/admin/charts';
 import ExportMenu from '@/components/dashboard/export-menu';
 import type { DashboardStatsData } from '@/lib/dashboard-report';
@@ -157,21 +156,21 @@ export default async function AdminDashboard({ searchParams }: Props) {
       </div>
 
       <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Itens no acervo" value={total} href="/admin/itens" icon={FileBox} />
-        <Stat label="Publicados" value={publicados} href="/admin/itens?status=PUBLICADO" icon={CheckCircle2} />
+        <Stat label="Itens no acervo" value={total} href="/admin/itens" icon={HiArchiveBox} />
+        <Stat label="Publicados" value={publicados} href="/admin/itens?status=PUBLICADO" icon={HiCheckCircle} />
         <Stat
           label="Contribuições (Pendentes)"
           value={contribuicoesPendentes}
           href="/admin/contribuicoes"
           highlight={contribuicoesPendentes > 0}
-          icon={MessageSquare}
+          icon={HiChatBubbleLeftEllipsis}
         />
-        <Stat label="Incompletos" value={rascunhos} href="/admin/itens?status=RASCUNHO" icon={FileEdit} />
+        <Stat label="Incompletos" value={rascunhos} href="/admin/itens?status=RASCUNHO" icon={HiPencilSquare} />
       </div>
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        <Stat label="Coleções" value={colecoes} href="/admin/colecoes" icon={LibraryBig} />
-        <Stat label="Grupos" value={grupos} href="/admin/grupos" icon={UsersRound} />
+        <Stat label="Coleções" value={colecoes} href="/admin/colecoes" icon={HiBookOpen} />
+        <Stat label="Grupos" value={grupos} href="/admin/grupos" icon={HiUserGroup} />
       </div>
 
       {/* CHARTS GRID */}
@@ -294,7 +293,7 @@ export default async function AdminDashboard({ searchParams }: Props) {
             })}
             {topSearches.length === 0 && (
               <div className="flex flex-col items-center justify-center py-8 text-ink-muted">
-                <Search size={32} className="mb-3 opacity-20" />
+                <HiMagnifyingGlass size={32} className="mb-3 opacity-20" />
                 <p className="text-sm">Nenhuma busca registrada no período.</p>
               </div>
             )}
@@ -352,7 +351,7 @@ export default async function AdminDashboard({ searchParams }: Props) {
                         </span>
                       </div>
                     ) : (
-                      <ImageIcon size={20} className="text-line-strong" />
+                      <HiPhoto size={20} className="text-line-strong" />
                     )}
                   </div>
 
@@ -374,7 +373,7 @@ export default async function AdminDashboard({ searchParams }: Props) {
                     </p>
                   </div>
 
-                  <ArrowRight
+                  <HiArrowRight
                     size={18}
                     className="hidden text-ink-muted opacity-0 transition-all group-hover:translate-x-1 group-hover:text-action group-hover:opacity-100 sm:block"
                   />

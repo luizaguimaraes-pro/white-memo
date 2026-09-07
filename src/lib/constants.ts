@@ -43,10 +43,18 @@ export function normalizeRole(roleInput: string): Role | null {
 export const AuditAction = {
   // Autenticação & Usuários
   LOGIN: 'LOGIN',
+  LOGIN_FALHOU: 'LOGIN_FALHOU',
   REGISTER: 'REGISTER',
   USUARIO_CRIADO: 'USUARIO_CRIADO',
   USUARIO_ATUALIZADO: 'USUARIO_ATUALIZADO',
   USUARIO_EXCLUIDO: 'USUARIO_EXCLUIDO',
+  STATUS_USUARIO_ALTERADO: 'STATUS_USUARIO_ALTERADO',
+  CONTA_BLOQUEADA: 'CONTA_BLOQUEADA',
+  CONTA_DESBLOQUEADA: 'CONTA_DESBLOQUEADA',
+  CONTA_CONFIRMADA: 'CONTA_CONFIRMADA',
+  CONFIRMACAO_REENVIADA: 'CONFIRMACAO_REENVIADA',
+  RECUPERACAO_SENHA_SOLICITADA: 'RECUPERACAO_SENHA_SOLICITADA',
+  SENHA_REDEFINIDA: 'SENHA_REDEFINIDA',
 
   // Itens de Acervo
   ITEM_CRIADO: 'ITEM_CRIADO',
@@ -74,10 +82,17 @@ export const AuditAction = {
   HOME_RESTAURADA: 'HOME_RESTAURADA',
   HOME_IMAGEM_ENVIADA: 'HOME_IMAGEM_ENVIADA',
   HOME_IMAGEM_REMOVIDA: 'HOME_IMAGEM_REMOVIDA',
+  CONFIGURACAO_EMAIL_ATUALIZADA: 'CONFIGURACAO_EMAIL_ATUALIZADA',
+  EMAIL_TESTE_ENVIADO: 'EMAIL_TESTE_ENVIADO',
+  CONFIGURACAO_AMBIENTE_ATUALIZADA: 'CONFIGURACAO_AMBIENTE_ATUALIZADA',
+  HIGIENIZACAO_STORAGE_EXECUTADA: 'HIGIENIZACAO_STORAGE_EXECUTADA',
 
   // Histórico & Restaurações
   RESTAURACAO_EXECUTADA: 'RESTAURACAO_EXECUTADA',
 } as const;
+
+export const EMAIL_CONFIG_KEY = 'email_config';
+export const ENVIRONMENT_CONFIG_KEY = 'environment_config';
 
 export type AuditAction = (typeof AuditAction)[keyof typeof AuditAction];
 
@@ -89,6 +104,7 @@ export const AuditEntity = {
   Person: 'Person',
   SystemSetting: 'SystemSetting',
   AuditLog: 'AuditLog',
+  Storage: 'Storage',
 } as const;
 
 export type AuditEntity = (typeof AuditEntity)[keyof typeof AuditEntity];

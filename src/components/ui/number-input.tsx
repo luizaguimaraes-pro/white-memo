@@ -32,6 +32,30 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
       }
     }
 
+    const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+      const pasteText = e.clipboardData.getData('text');
+      if (/\D/.test(pasteText)) {
+        e.preventDefault();
+        const numeric = pasteText.replace(/\D/g, '');
+        const target = e.currentTarget;
+        const start = target.selectionStart ?? target.value.length;
+        const end = target.selectionEnd ?? target.value.length;
+        const nextValue = target.value.slice(0, start) + numeric + target.value.slice(end);
+        target.value = nextValue;
+        if (onChange) {
+          const syntheticEvent = Object.create(e, {
+            target: { value: target },
+            currentTarget: { value: target },
+          }) as React.ChangeEvent<HTMLInputElement>;
+          syntheticEvent.target.value = nextValue;
+          onChange(syntheticEvent);
+        }
+      }
+    };
+
+    const safeValue =
+      props.value !== undefined ? (props.value === null ? '' : String(props.value)) : undefined;
+
     return (
       <input
         type="text"
@@ -43,12 +67,14 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
         )}
         onChange={handleChange}
         onKeyDown={handleKeyDown}
+        onPaste={handlePaste}
         ref={ref}
         {...props}
+        {...(safeValue !== undefined ? { value: safeValue } : {})}
       />
-    )
+    );
   }
-)
-NumberInput.displayName = "NumberInput"
+);
+NumberInput.displayName = "NumberInput";
 
-export { NumberInput }
+export { NumberInput };

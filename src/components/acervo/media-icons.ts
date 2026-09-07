@@ -1,11 +1,12 @@
-import type { LucideIcon } from "lucide-react";
+import type { IconType } from "react-icons";
 import {
-  FileText,
-  Image as ImageIcon,
-  Video,
-  BookOpen,
-  Volume2,
-} from "lucide-react";
+  HiOutlineDocumentText,
+  HiOutlinePhoto,
+  HiOutlineVideoCamera,
+  HiOutlineBookOpen,
+  HiOutlineSpeakerWave,
+  HiSquare3Stack3D,
+} from "react-icons/hi2";
 import { MediaType } from "@/generated/prisma";
 
 /**
@@ -13,20 +14,21 @@ import { MediaType } from "@/generated/prisma";
  * Utiliza o Enum `MediaType` gerado pelo Prisma para garantir segurança em tempo de compilação.
  */
 export const MEDIA_ICON_MAP = {
-  [MediaType.DOCUMENTO]: FileText,
-  [MediaType.IMAGEM]: ImageIcon,
-  [MediaType.LIVRO]: BookOpen,
-  [MediaType.VIDEO]: Video,
-  [MediaType.AUDIO]: Volume2,
-} as const satisfies Record<MediaType, LucideIcon>;
+  [MediaType.DOCUMENTO]: HiOutlineDocumentText,
+  [MediaType.IMAGEM]: HiOutlinePhoto,
+  [MediaType.LIVRO]: HiOutlineBookOpen,
+  [MediaType.VIDEO]: HiOutlineVideoCamera,
+  [MediaType.AUDIO]: HiOutlineSpeakerWave,
+  [MediaType.MULTIMIDIA]: HiSquare3Stack3D,
+} as const satisfies Record<MediaType, IconType>;
 
 /**
  * Retorna o componente de ícone correspondente ao `MediaType`.
- * Caso o tipo seja nulo ou indefinido, retorna o ícone padrão de documento (`FileText`).
+ * Caso o tipo seja nulo ou indefinido, retorna o ícone padrão de documento (`HiOutlineDocumentText`).
  */
-export function getMediaIcon(type?: MediaType | null): LucideIcon {
+export function getMediaIcon(type?: MediaType | null): IconType {
   if (!type) {
-    return FileText;
+    return HiOutlineDocumentText;
   }
-  return MEDIA_ICON_MAP[type] ?? FileText;
+  return MEDIA_ICON_MAP[type] ?? HiOutlineDocumentText;
 }

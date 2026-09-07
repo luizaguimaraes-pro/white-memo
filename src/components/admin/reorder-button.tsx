@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { ArrowUpDown, Loader2 } from 'lucide-react';
+import { HiArrowsUpDown, HiArrowPath } from 'react-icons/hi2';
 import { ReorderModal, ReorderItem } from './reorder-modal';
 
 interface ReorderButtonProps {
@@ -31,7 +31,7 @@ export function ReorderButton({ label, fetchItems, onSave }: ReorderButtonProps)
         disabled={isPending}
         className="flex items-center gap-2 rounded-pill border border-line-strong bg-page px-4 py-2 text-sm font-semibold text-ink transition-all hover:-translate-y-0.5 hover:border-ink hover:shadow-sm disabled:opacity-50"
       >
-        {isPending ? <Loader2 size={16} className="animate-spin" /> : <ArrowUpDown size={16} />}
+        {isPending ? <HiArrowPath size={16} className="animate-spin" /> : <HiArrowsUpDown size={16} />}
         Reordenar {label}
       </button>
 

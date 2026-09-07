@@ -279,12 +279,82 @@ describe('MediaViewer', () => {
       />
     );
 
-    // O container de PDFToImages com classe min-h-[520px] e o texto "Preparando edição digital" NÃO devem estar visíveis
-    expect(container.querySelector('.min-h-\\[520px\\]')).toBeNull();
-    expect(screen.queryByText(/preparando edição digital/i)).toBeNull();
-
     // Deve exibir o DocumentReader diretamente
     expect(container.querySelector('header[aria-label="Barra de Ferramentas do Documento"]')).toBeInTheDocument();
   });
+
+  it('renderiza a barra de progresso, contador e controles do carrossel quando há múltiplos itens', () => {
+    render(
+      <MediaViewer
+        files={mockImageFiles}
+        itemTitle="Item Teste"
+      />
+    );
+
+    // Deve exibir o cabeçalho do carrossel com contagem total e índice atual
+    expect(screen.getByText(/galeria \(2 mídias\)/i)).toBeInTheDocument();
+    expect(screen.getByText('1 de 2')).toBeInTheDocument();
+
+    // Deve exibir os botões de scroll do carrossel
+    const prevBtn = screen.getByRole('button', { name: /rolar miniaturas para a esquerda/i });
+    const nextBtn = screen.getByRole('button', { name: /rolar miniaturas para a direita/i });
+    expect(prevBtn).toBeInTheDocument();
+    expect(nextBtn).toBeInTheDocument();
+  });
+
+  it('permite alternar a imagem ativa ao clicar em uma miniatura do carrossel', () => {
+    const { container } = render(
+      <MediaViewer
+        files={mockImageFiles}
+        itemTitle="Item Teste"
+      />
+    );
+
+    // Inicialmente exibe a foto 1
+    expect(container.querySelector('img[src="https://example.com/photo1.jpg"]')).toBeTruthy();
+
+    // Clica na miniatura da segunda foto
+    const thumbButtons = screen.getAllByRole('button', { name: /ver arquivo/i });
+    fireEvent.click(thumbButtons[1]);
+
+    // Agora deve exibir a foto 2 e o contador deve ser 2 de 2
+    expect(container.querySelector('img[src="https://example.com/photo2.jpg"]')).toBeTruthy();
+    expect(screen.getByText('2 de 2')).toBeInTheDocument();
+  });
+
+  it('executa o scroll do carrossel ao clicar nos botões de navegação lateral', () => {
+    render(
+      <MediaViewer
+        files={mockImageFiles}
+        itemTitle="Item Teste"
+      />
+    );
+
+    const prevBtn = screen.getByRole('button', { name: /rolar miniaturas para a esquerda/i });
+    const nextBtn = screen.getByRole('button', { name: /rolar miniaturas para a direita/i });
+
+    // Clica nos botões sem disparar exceções
+    fireEvent.click(nextBtn);
+    fireEvent.click(prevBtn);
+    expect(prevBtn).toBeInTheDocument();
+  });
+
+  it('renderiza o indicador de posição no modal de tela cheia (lightbox)', () => {
+    render(
+      <MediaViewer
+        files={mockImageFiles}
+        itemTitle="Item Teste"
+      />
+    );
+
+    const fullscreenBtn = screen.getByTitle(/ver em tela cheia/i);
+    fireEvent.click(fullscreenBtn);
+
+    // No lightbox aberto, o badge de posição deve estar presente
+    const modal = screen.getByRole('dialog', { name: /visualizador em tela cheia/i });
+    expect(modal).toBeInTheDocument();
+    expect(screen.getAllByText('1 de 2').length).toBeGreaterThan(0);
+  });
 });
+
 

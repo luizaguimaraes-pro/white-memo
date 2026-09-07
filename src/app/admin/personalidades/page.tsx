@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Plus, User, Pencil } from 'lucide-react';
+import { HiPlus, HiUser, HiPencilSquare } from 'react-icons/hi2';
 import { prisma } from '@/lib/db';
 import { deletePerson } from '@/app/admin/actions';
 import { DeleteForm, StatusBadge } from '@/components/admin/ui';
@@ -58,7 +58,7 @@ export default async function PersonalidadesPage({ searchParams }: Props) {
           href="/admin/personalidades/novo"
           className="flex items-center gap-2 rounded-pill bg-action px-5 py-2.5 text-sm font-semibold text-on-action shadow-md shadow-action/20 transition-all hover:-translate-y-0.5 hover:bg-action-hover hover:shadow-lg"
         >
-          <Plus size={16} />
+          <HiPlus size={16} />
           {newLabel(vocabulary.person)}
         </Link>
       </div>
@@ -87,7 +87,7 @@ export default async function PersonalidadesPage({ searchParams }: Props) {
                   {person.featured && <FeaturedBadge />}
                 </>
               }
-              thumb={<RowThumb url={person.coverUrl} fallback={<User size={16} />} round />}
+              thumb={<RowThumb url={person.coverUrl} fallback={<HiUser size={16} />} round />}
               meta={`${person._count.items} ${(person._count.items === 1 ? vocabulary.item.one : vocabulary.item.many).toLowerCase()} ${of(vocabulary.archive)}`}
               actions={
                 <>
@@ -95,7 +95,7 @@ export default async function PersonalidadesPage({ searchParams }: Props) {
                     href={`/admin/personalidades/${person.id}`}
                     className="flex h-8 items-center gap-1.5 rounded-sm px-2 text-xs font-semibold text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink"
                   >
-                    <Pencil size={14} />
+                    <HiPencilSquare size={14} />
                     <span className="hidden lg:inline">Editar</span>
                   </Link>
                   <DeleteForm

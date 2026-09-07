@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { AlertCircle } from 'lucide-react';
+import { HiOutlineExclamationTriangle } from 'react-icons/hi2';
 import { cn } from '@/lib/utils';
 
 const INPUT =
@@ -88,7 +88,7 @@ export function SlugField({
           role="alert"
           className="flex items-center gap-1.5 text-xs font-semibold text-danger-ink animate-in fade-in-50 duration-150"
         >
-          <AlertCircle size={13} className="shrink-0" />
+          <HiOutlineExclamationTriangle size={14} className="shrink-0" />
           {error}
         </span>
       ) : help ? (

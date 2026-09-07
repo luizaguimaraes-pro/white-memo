@@ -1,7 +1,13 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { Download, FileSpreadsheet, FileText, ChevronDown, X } from 'lucide-react';
+import {
+  HiArrowDownTray,
+  HiTableCells,
+  HiDocumentText,
+  HiChevronDown,
+  HiXMark,
+} from 'react-icons/hi2';
 import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock';
 import {
   type DashboardStatsData,
@@ -94,9 +100,9 @@ export default function ExportMenu({ stats }: ExportMenuProps) {
         }}
         className="inline-flex items-center gap-2 rounded-pill border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-800 shadow-xs transition-all hover:bg-slate-50 cursor-pointer"
       >
-        <Download className="h-4 w-4 text-action" />
+        <HiArrowDownTray className="h-4 w-4 text-action" />
         Exportar
-        <ChevronDown
+        <HiChevronDown
           className={`h-3 w-3 transition-transform ${isOpen ? 'rotate-180' : ''}`}
         />
       </button>
@@ -107,7 +113,7 @@ export default function ExportMenu({ stats }: ExportMenuProps) {
             onClick={() => setShowPdfModal(true)}
             className="flex w-full items-center gap-2.5 px-4 py-3 text-left text-xs font-semibold text-slate-800 hover:bg-slate-50 transition-colors cursor-pointer"
           >
-            <FileText className="h-4 w-4 text-rose-600 shrink-0" />
+            <HiDocumentText className="h-4 w-4 text-rose-600 shrink-0" />
             <div className="flex flex-col">
               <span>Relatório PDF Executivo</span>
               <span className="text-[10px] font-normal text-slate-500">PDF com métricas e gráficos</span>
@@ -120,10 +126,10 @@ export default function ExportMenu({ stats }: ExportMenuProps) {
               className="flex w-full items-center justify-between px-4 py-3 text-left text-xs font-semibold text-slate-800 hover:bg-slate-50 transition-colors cursor-pointer"
             >
               <div className="flex items-center gap-2.5">
-                <FileSpreadsheet className="h-4 w-4 text-emerald-600 shrink-0" />
+                <HiTableCells className="h-4 w-4 text-emerald-600 shrink-0" />
                 <span>Exportar Dados Brutos</span>
               </div>
-              <ChevronDown
+              <HiChevronDown
                 className={`h-3 w-3 transition-transform ${showExcelOptions ? 'rotate-180' : '-rotate-90'}`}
               />
             </button>
@@ -189,7 +195,7 @@ export default function ExportMenu({ stats }: ExportMenuProps) {
                 onClick={() => setShowPdfModal(false)}
                 className="rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
               >
-                <X className="h-5 w-5" />
+                <HiXMark className="h-5 w-5" />
               </button>
             </div>
 

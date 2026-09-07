@@ -2,7 +2,11 @@
 
 import { useActionState, useEffect, useState } from 'react';
 import { saveTenantConfig } from './actions';
-import { CheckCircle2, AlertCircle, X } from 'lucide-react';
+import {
+  HiCheckCircle as CheckCircle2,
+  HiOutlineExclamationTriangle as AlertCircle,
+  HiXMark as X,
+} from 'react-icons/hi2';
 
 export function FormWithToast({ children }: { children: React.ReactNode }) {
   const [state, formAction, isPending] = useActionState(saveTenantConfig, null);

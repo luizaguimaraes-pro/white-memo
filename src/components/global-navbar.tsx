@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { ChevronDown, Menu, X } from "lucide-react";
+import { HiChevronDown, HiBars3, HiXMark } from "react-icons/hi2";
 import type { NavItem } from "@/lib/brand/contract";
 
 /**
@@ -113,7 +113,7 @@ export function GlobalNavbar({
                 className="rounded-sm border border-line bg-surface p-2 text-ink shadow-2xs transition-colors hover:bg-surface-2-hover hover:text-action focus:outline-none lg:hidden cursor-pointer shrink-0"
                 aria-label="Abrir Menu Principal"
             >
-                {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+                {isMobileMenuOpen ? <HiXMark className="h-5 w-5" /> : <HiBars3 className="h-5 w-5" />}
             </button>
 
             {/* Mobile Drawer */}
@@ -181,7 +181,7 @@ function DesktopNavItem({ item, variant }: { item: NavItem; variant: "clean" | "
                 className={baseClasses}
             >
                 {item.label}
-                <ChevronDown className="ml-1 h-3 w-3 opacity-70 transition-opacity group-hover:opacity-100" />
+                <HiChevronDown className="ml-1 h-3 w-3 opacity-70 transition-opacity group-hover:opacity-100" />
             </Link>
 
             {/* Dropdown Popover com as animações invisível/visível do memo-fjm */}
@@ -246,7 +246,7 @@ function MobileNavItem({ item, onNavigate }: { item: NavItem; onNavigate?: () =>
                     onClick={() => setSubOpen(!subOpen)}
                     className="py-1 pl-4 hover:text-action focus:outline-none"
                 >
-                    <ChevronDown
+                    <HiChevronDown
                         className={`h-4 w-4 transition-transform ${subOpen ? "rotate-180 text-action" : ""}`}
                     />
                 </button>
