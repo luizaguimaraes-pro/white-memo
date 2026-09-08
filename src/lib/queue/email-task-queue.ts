@@ -6,8 +6,20 @@ import { checkDomainDnsHealth, type DomainHealthResult } from '@/lib/email/dns-v
 import { audit } from '@/lib/auth';
 import { AuditAction, AuditEntity, EMAIL_CONFIG_KEY } from '@/lib/constants';
 
-export type EmailTaskType = 'TEST_EMAIL' | 'VERIFY_DNS';
-export type EmailTaskStatus = 'QUEUED' | 'PROCESSING' | 'COMPLETED' | 'FAILED';
+export enum EmailTaskType {
+  TEST_EMAIL = 'TEST_EMAIL',
+  VERIFY_DNS = 'VERIFY_DNS',
+}
+
+export enum EmailTaskStatus {
+  QUEUED = 'QUEUED',
+  PROCESSING = 'PROCESSING',
+  COMPLETED = 'COMPLETED',
+  FAILED = 'FAILED',
+}
+
+export const EMAIL_TASK_TYPE = EmailTaskType;
+export const EMAIL_TASK_STATUS = EmailTaskStatus;
 
 export interface TestEmailTaskData {
   readonly recipientEmail: string;
@@ -83,7 +95,7 @@ export class EmailTaskQueue {
     const job: EmailTaskJob<TData, TResult> = {
       id: randomUUID(),
       type,
-      status: 'QUEUED',
+      status: EmailTaskStatus.QUEUED,
       data,
       attempts: 0,
       maxAttempts: 1,
@@ -119,7 +131,7 @@ export class EmailTaskQueue {
     const job = this.queue.shift();
     if (!job) return;
 
-    job.status = 'PROCESSING';
+    job.status = EmailTaskStatus.PROCESSING;
     job.attempts++;
     job.startedAt = new Date();
     this.activeJobs.set(job.id, job);
@@ -132,53 +144,59 @@ export class EmailTaskQueue {
         '[EmailTaskQueue] Iniciando processamento do job'
       );
 
-      if (job.type === 'TEST_EMAIL') {
-        const payload = job.data as TestEmailTaskData;
-        const testResult = await verifySmtpConnectionAndSendTest({
-          recipientEmail: payload.recipientEmail,
-        });
+      switch (job.type) {
+        case EmailTaskType.TEST_EMAIL: {
+          const payload = job.data as TestEmailTaskData;
+          const testResult = await verifySmtpConnectionAndSendTest({
+            recipientEmail: payload.recipientEmail,
+          });
 
-        if (!testResult.success) {
-          job.status = 'FAILED';
-          job.error = testResult.message;
-          this.failedCount++;
-        } else {
-          if (payload.adminId) {
-            try {
-              await audit({
-                userId: payload.adminId,
-                action: AuditAction.EMAIL_TESTE_ENVIADO,
-                entity: AuditEntity.SystemSetting,
-                entityId: EMAIL_CONFIG_KEY,
-                after: {
-                  recipientEmail: payload.recipientEmail,
-                  queuedJobId: job.id,
-                  timestamp: new Date().toISOString(),
-                },
-              });
-            } catch (auditErr) {
-              logger.warn({ auditErr, jobId: job.id }, '[EmailTaskQueue] Falha não impeditiva ao registrar auditoria');
+          if (!testResult.success) {
+            job.status = EmailTaskStatus.FAILED;
+            job.error = testResult.message;
+            this.failedCount++;
+          } else {
+            if (payload.adminId) {
+              try {
+                await audit({
+                  userId: payload.adminId,
+                  action: AuditAction.EMAIL_TESTE_ENVIADO,
+                  entity: AuditEntity.SystemSetting,
+                  entityId: EMAIL_CONFIG_KEY,
+                  after: {
+                    recipientEmail: payload.recipientEmail,
+                    queuedJobId: job.id,
+                    timestamp: new Date().toISOString(),
+                  },
+                });
+              } catch (auditErr) {
+                logger.warn({ auditErr, jobId: job.id }, '[EmailTaskQueue] Falha não impeditiva ao registrar auditoria');
+              }
             }
-          }
 
-          job.status = 'COMPLETED';
-          job.result = {
-            message: testResult.message,
-            details: testResult.details,
-          };
-          this.completedCount++;
+            job.status = EmailTaskStatus.COMPLETED;
+            job.result = {
+              message: testResult.message,
+              details: testResult.details,
+            };
+            this.completedCount++;
+          }
+          break;
         }
-      } else if (job.type === 'VERIFY_DNS') {
-        const payload = job.data as VerifyDnsTaskData;
-        const health = await checkDomainDnsHealth(payload.domainOrEmail);
-        job.status = 'COMPLETED';
-        job.result = health;
-        this.completedCount++;
+
+        case EmailTaskType.VERIFY_DNS: {
+          const payload = job.data as VerifyDnsTaskData;
+          const health = await checkDomainDnsHealth(payload.domainOrEmail);
+          job.status = EmailTaskStatus.COMPLETED;
+          job.result = health;
+          this.completedCount++;
+          break;
+        }
       }
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err);
       logger.error({ err: message, jobId: job.id, type: job.type }, '[EmailTaskQueue] Erro inesperado ao processar job');
-      job.status = 'FAILED';
+      job.status = EmailTaskStatus.FAILED;
       job.error = message;
       this.failedCount++;
     } finally {

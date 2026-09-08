@@ -59,7 +59,11 @@ import {
   enqueueVerifyDnsAction,
   getEmailTaskStatusAction,
 } from '../email';
-import { emailTaskQueue } from '@/lib/queue/email-task-queue';
+import {
+  emailTaskQueue,
+  EmailTaskType,
+  EmailTaskStatus,
+} from '@/lib/queue/email-task-queue';
 
 describe('Admin Email Server Actions', () => {
   beforeEach(() => {
@@ -305,14 +309,14 @@ describe('Admin Email Server Actions', () => {
       expect(result.success).toBe(true);
       if (result.success) {
         expect(result.data.jobId).toBeDefined();
-        expect(result.data.status).toBe('QUEUED');
+        expect(result.data.status).toBe(EmailTaskStatus.QUEUED);
 
         // Consulta o status do job pela action de status
         const statusRes = await getEmailTaskStatusAction(result.data.jobId);
         expect(statusRes.success).toBe(true);
         if (statusRes.success) {
           expect(statusRes.data.id).toBe(result.data.jobId);
-          expect(statusRes.data.type).toBe('TEST_EMAIL');
+          expect(statusRes.data.type).toBe(EmailTaskType.TEST_EMAIL);
         }
       }
     });
@@ -346,12 +350,12 @@ describe('Admin Email Server Actions', () => {
       expect(result.success).toBe(true);
       if (result.success) {
         expect(result.data.jobId).toBeDefined();
-        expect(result.data.status).toBe('QUEUED');
+        expect(result.data.status).toBe(EmailTaskStatus.QUEUED);
 
         const statusRes = await getEmailTaskStatusAction(result.data.jobId);
         expect(statusRes.success).toBe(true);
         if (statusRes.success) {
-          expect(statusRes.data.type).toBe('VERIFY_DNS');
+          expect(statusRes.data.type).toBe(EmailTaskType.VERIFY_DNS);
         }
       }
     });

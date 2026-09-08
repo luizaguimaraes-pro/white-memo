@@ -22,8 +22,9 @@ import {
 } from '@/lib/email/dns-verifier';
 import {
   emailTaskQueue,
+  EmailTaskType,
+  EmailTaskStatus,
   type SafeEmailTaskJob,
-  type EmailTaskStatus,
 } from '@/lib/queue/email-task-queue';
 
 export type ActionResult<T = void> =
@@ -407,7 +408,7 @@ export async function enqueueTestEmailAction(
   const { recipientEmail } = parsed.data;
 
   try {
-    const job = emailTaskQueue.enqueue('TEST_EMAIL', {
+    const job = emailTaskQueue.enqueue(EmailTaskType.TEST_EMAIL, {
       recipientEmail,
       adminId: admin.id,
     });
@@ -449,7 +450,7 @@ export async function enqueueVerifyDnsAction(
   const { domainOrEmail } = parsed.data;
 
   try {
-    const job = emailTaskQueue.enqueue('VERIFY_DNS', {
+    const job = emailTaskQueue.enqueue(EmailTaskType.VERIFY_DNS, {
       domainOrEmail,
     });
 

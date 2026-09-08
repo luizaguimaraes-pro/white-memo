@@ -25,7 +25,11 @@ vi.mock('@/lib/logger', () => ({
   },
 }));
 
-import { EmailTaskQueue } from '../email-task-queue';
+import {
+  EmailTaskQueue,
+  EmailTaskType,
+  EmailTaskStatus,
+} from '../email-task-queue';
 
 describe('EmailTaskQueue', () => {
   let queue: EmailTaskQueue;
@@ -36,14 +40,14 @@ describe('EmailTaskQueue', () => {
   });
 
   it('deve enfileirar tarefa de teste de e-mail e retornar status QUEUED imediatamente', () => {
-    const job = queue.enqueue('TEST_EMAIL', {
+    const job = queue.enqueue(EmailTaskType.TEST_EMAIL, {
       recipientEmail: 'teste@dominio.com',
       adminId: 'admin_1',
     });
 
     expect(job.id).toBeDefined();
-    expect(job.type).toBe('TEST_EMAIL');
-    expect(job.status).toBe('QUEUED');
+    expect(job.type).toBe(EmailTaskType.TEST_EMAIL);
+    expect(job.status).toBe(EmailTaskStatus.QUEUED);
     expect(job.attempts).toBe(0);
 
     const queried = queue.getJob(job.id);
@@ -58,7 +62,7 @@ describe('EmailTaskQueue', () => {
       details: { host: 'smtp.teste.com', port: 587 },
     });
 
-    const job = queue.enqueue('TEST_EMAIL', {
+    const job = queue.enqueue(EmailTaskType.TEST_EMAIL, {
       recipientEmail: 'admin@dominio.com',
       adminId: 'admin_1',
     });
@@ -67,7 +71,7 @@ describe('EmailTaskQueue', () => {
 
     const completedJob = queue.getJob(job.id);
     expect(completedJob).not.toBeNull();
-    expect(completedJob?.status).toBe('COMPLETED');
+    expect(completedJob?.status).toBe(EmailTaskStatus.COMPLETED);
     expect(completedJob?.result).toEqual({
       message: 'Servidor validado e e-mail entregue com sucesso.',
       details: { host: 'smtp.teste.com', port: 587 },
@@ -81,7 +85,7 @@ describe('EmailTaskQueue', () => {
       message: 'Falha de autenticação (535)',
     });
 
-    const job = queue.enqueue('TEST_EMAIL', {
+    const job = queue.enqueue(EmailTaskType.TEST_EMAIL, {
       recipientEmail: 'admin@dominio.com',
       adminId: 'admin_1',
     });
@@ -89,7 +93,7 @@ describe('EmailTaskQueue', () => {
     await queue.processNext();
 
     const failedJob = queue.getJob(job.id);
-    expect(failedJob?.status).toBe('FAILED');
+    expect(failedJob?.status).toBe(EmailTaskStatus.FAILED);
     expect(failedJob?.error).toBe('Falha de autenticação (535)');
   });
 
@@ -112,28 +116,28 @@ describe('EmailTaskQueue', () => {
 
     mockCheckDns.mockResolvedValue(mockHealthResult);
 
-    const job = queue.enqueue('VERIFY_DNS', {
+    const job = queue.enqueue(EmailTaskType.VERIFY_DNS, {
       domainOrEmail: 'instituicao.gov.br',
     });
 
     await queue.processNext();
 
     const completed = queue.getJob(job.id);
-    expect(completed?.status).toBe('COMPLETED');
+    expect(completed?.status).toBe(EmailTaskStatus.COMPLETED);
     expect(completed?.result).toEqual(mockHealthResult);
   });
 
   it('deve capturar exceções não tratadas e marcar o job como FAILED', async () => {
     mockCheckDns.mockRejectedValue(new Error('DNS Timeout após 5000ms'));
 
-    const job = queue.enqueue('VERIFY_DNS', {
+    const job = queue.enqueue(EmailTaskType.VERIFY_DNS, {
       domainOrEmail: 'invalido.com',
     });
 
     await queue.processNext();
 
     const failed = queue.getJob(job.id);
-    expect(failed?.status).toBe('FAILED');
+    expect(failed?.status).toBe(EmailTaskStatus.FAILED);
     expect(failed?.error).toContain('DNS Timeout após 5000ms');
   });
 

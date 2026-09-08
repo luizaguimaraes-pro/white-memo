@@ -40,7 +40,11 @@ import {
   enqueueVerifyDnsAction,
   getEmailTaskStatusAction,
 } from '@/app/admin/actions/email';
-import type { SafeEmailTaskJob } from '@/lib/queue/email-task-queue';
+import {
+  EmailTaskType,
+  EmailTaskStatus,
+  type SafeEmailTaskJob,
+} from '@/lib/queue/email-task-queue';
 import { extractDomain } from '@/lib/utils/domain';
 import type { DomainHealthResult } from '@/lib/email/types';
 import { Field, Select, Checkbox } from '@/components/admin/ui';
@@ -220,7 +224,10 @@ export function EmailSettingsForm({
       return;
     }
 
-    if (testQueueJob && (testQueueJob.status === 'QUEUED' || testQueueJob.status === 'PROCESSING')) {
+    if (
+      testQueueJob &&
+      (testQueueJob.status === EmailTaskStatus.QUEUED || testQueueJob.status === EmailTaskStatus.PROCESSING)
+    ) {
       toast.info('Um teste de e-mail já está sendo processado na fila.');
       return;
     }
@@ -244,8 +251,8 @@ export function EmailSettingsForm({
       const jobId = res.data.jobId;
       setTestQueueJob({
         id: jobId,
-        type: 'TEST_EMAIL',
-        status: 'QUEUED',
+        type: EmailTaskType.TEST_EMAIL,
+        status: EmailTaskStatus.QUEUED,
         createdAt: new Date().toISOString(),
       });
 
@@ -263,7 +270,7 @@ export function EmailSettingsForm({
           const job = pollRes.data;
           setTestQueueJob(job);
 
-          if (job.status === 'COMPLETED') {
+          if (job.status === EmailTaskStatus.COMPLETED) {
             if (testPollingRef.current) clearInterval(testPollingRef.current);
             const resData = job.result as { message?: string } | undefined;
             setTestResult({
@@ -271,7 +278,7 @@ export function EmailSettingsForm({
               message: resData?.message || 'E-mail enviado e validado com sucesso!',
             });
             toast.success('E-mail de teste enviado com sucesso!');
-          } else if (job.status === 'FAILED') {
+          } else if (job.status === EmailTaskStatus.FAILED) {
             if (testPollingRef.current) clearInterval(testPollingRef.current);
             setTestResult({
               status: 'error',
@@ -298,7 +305,10 @@ export function EmailSettingsForm({
       return;
     }
 
-    if (dnsQueueJob && (dnsQueueJob.status === 'QUEUED' || dnsQueueJob.status === 'PROCESSING')) {
+    if (
+      dnsQueueJob &&
+      (dnsQueueJob.status === EmailTaskStatus.QUEUED || dnsQueueJob.status === EmailTaskStatus.PROCESSING)
+    ) {
       toast.info('Uma verificação de DNS já está em processamento na fila.');
       return;
     }
@@ -317,8 +327,8 @@ export function EmailSettingsForm({
       const jobId = res.data.jobId;
       setDnsQueueJob({
         id: jobId,
-        type: 'VERIFY_DNS',
-        status: 'QUEUED',
+        type: EmailTaskType.VERIFY_DNS,
+        status: EmailTaskStatus.QUEUED,
         createdAt: new Date().toISOString(),
       });
 
@@ -336,7 +346,7 @@ export function EmailSettingsForm({
           const job = pollRes.data;
           setDnsQueueJob(job);
 
-          if (job.status === 'COMPLETED') {
+          if (job.status === EmailTaskStatus.COMPLETED) {
             if (dnsPollingRef.current) clearInterval(dnsPollingRef.current);
             const healthResult = job.result as DomainHealthResult;
             setDnsHealth(healthResult);
@@ -345,7 +355,7 @@ export function EmailSettingsForm({
             } else {
               toast.warning('Alguns registros recomendados de DNS ainda não foram detectados.');
             }
-          } else if (job.status === 'FAILED') {
+          } else if (job.status === EmailTaskStatus.FAILED) {
             if (dnsPollingRef.current) clearInterval(dnsPollingRef.current);
             toast.error(job.error || 'Não foi possível consultar o DNS no momento.');
           }
@@ -856,14 +866,17 @@ export function EmailSettingsForm({
                 )}
               </button>
 
-              {dnsQueueJob && (dnsQueueJob.status === 'QUEUED' || dnsQueueJob.status === 'PROCESSING') && (
-                <div className="inline-flex h-10 items-center gap-2 rounded-lg bg-surface-2 border border-line px-3 text-xs font-semibold text-action shrink-0 animate-pulse">
-                  <HiOutlineArrowPath className="size-3.5 animate-spin" />
-                  <span>
-                    {dnsQueueJob.status === 'QUEUED' ? 'Na fila de consulta...' : 'Verificando DNS na fila...'}
-                  </span>
-                </div>
-              )}
+              {dnsQueueJob &&
+                (dnsQueueJob.status === EmailTaskStatus.QUEUED || dnsQueueJob.status === EmailTaskStatus.PROCESSING) && (
+                  <div className="inline-flex h-10 items-center gap-2 rounded-lg bg-surface-2 border border-line px-3 text-xs font-semibold text-action shrink-0 animate-pulse">
+                    <HiOutlineArrowPath className="size-3.5 animate-spin" />
+                    <span>
+                      {dnsQueueJob.status === EmailTaskStatus.QUEUED
+                        ? 'Na fila de consulta...'
+                        : 'Verificando DNS na fila...'}
+                    </span>
+                  </div>
+                )}
             </div>
           </div>
 
@@ -1058,14 +1071,18 @@ export function EmailSettingsForm({
                 )}
               </button>
 
-              {testQueueJob && (testQueueJob.status === 'QUEUED' || testQueueJob.status === 'PROCESSING') && (
-                <div className="inline-flex h-10 items-center gap-2 rounded-lg bg-surface-2 border border-line px-3 text-xs font-semibold text-action shrink-0 animate-pulse">
-                  <HiOutlineArrowPath className="size-3.5 animate-spin" />
-                  <span>
-                    {testQueueJob.status === 'QUEUED' ? 'Na fila de envio...' : 'Processando envio na fila...'}
-                  </span>
-                </div>
-              )}
+              {testQueueJob &&
+                (testQueueJob.status === EmailTaskStatus.QUEUED ||
+                  testQueueJob.status === EmailTaskStatus.PROCESSING) && (
+                  <div className="inline-flex h-10 items-center gap-2 rounded-lg bg-surface-2 border border-line px-3 text-xs font-semibold text-action shrink-0 animate-pulse">
+                    <HiOutlineArrowPath className="size-3.5 animate-spin" />
+                    <span>
+                      {testQueueJob.status === EmailTaskStatus.QUEUED
+                        ? 'Na fila de envio...'
+                        : 'Processando envio na fila...'}
+                    </span>
+                  </div>
+                )}
             </div>
           </div>
 
