@@ -178,6 +178,12 @@ describe('Email Dispatcher Subsystem', () => {
       expect(result.success).toBe(true);
       expect(verifyMock).toHaveBeenCalledTimes(1);
       expect(sendMailMock).toHaveBeenCalledTimes(1);
+      const callArg = sendMailMock.mock.calls[0][0];
+      expect(callArg.subject).toBe('[Teste Admin] Confirmação de Conectividade do Servidor de E-mail');
+      expect(callArg.html).not.toContain('software de prateleira');
+      expect(callArg.html).not.toContain('White Memo');
+      expect(callArg.html).toContain('Servidor SMTP Operacional');
+      expect(callArg.html).toContain('Parâmetros Técnicos da Conexão');
       expect(result.message).toContain('Conexão SMTP validada com sucesso');
     });
 

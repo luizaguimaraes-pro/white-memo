@@ -83,8 +83,8 @@ export async function getActiveEmailConfig(): Promise<StoredEmailConfig | null> 
       user: process.env.SMTP_USER?.trim() || '',
       encryptedPass: undefined, // Senhas em ENV são lidas diretamente quando aplicável via SMTP_PASS
       ignoreTlsErrors: process.env.SMTP_IGNORE_TLS_ERRORS === 'true',
-      fromName: process.env.SMTP_FROM_NAME?.trim() || 'White Memo',
-      fromEmail: process.env.SMTP_FROM?.trim() || 'noreply@whitememo.local',
+      fromName: process.env.SMTP_FROM_NAME?.trim() || 'Centro de Memória',
+      fromEmail: process.env.SMTP_FROM?.trim() || 'noreply@instituicao.local',
       replyTo: process.env.SMTP_REPLY_TO?.trim() || '',
       customAppUrl: (process.env.APP_URL || process.env.NEXT_PUBLIC_SITE_URL)?.trim() || '',
     };
@@ -128,46 +128,68 @@ export function createMailTransporter(config: StoredEmailConfig) {
 }
 
 /**
- * Gera o template HTML executivo e acessível para e-mails do sistema.
+ * Interface para renderização de templates de e-mail institucionais e transacionais.
  */
-function renderEmailTemplate({
-  institutionName,
-  title,
-  paragraphs,
-  buttonText,
-  buttonUrl,
-  footerNote,
-  brandColor = '#004E91',
-}: {
+interface RenderEmailTemplateParams {
   institutionName: string;
+  organization?: string;
+  logoUrl?: string;
+  tenantUrl?: string;
+  badge?: {
+    text: string;
+    variant?: 'success' | 'info' | 'warning';
+  };
   title: string;
-  paragraphs: string[];
+  paragraphs?: string[];
+  contentHtml?: string;
   buttonText?: string;
   buttonUrl?: string;
   footerNote?: string;
   brandColor?: string;
-}): string {
+}
+
+/**
+ * Gera o template HTML executivo e acessível para e-mails do sistema.
+ * Suporta identidade visual customizada do cliente (logo, paleta de cor, instituição)
+ * e aplica fallback neutro e sofisticado quando os dados não tiverem sido configurados.
+ */
+function renderEmailTemplate({
+  institutionName,
+  organization,
+  logoUrl,
+  tenantUrl,
+  badge,
+  title,
+  paragraphs = [],
+  contentHtml,
+  buttonText,
+  buttonUrl,
+  footerNote,
+  brandColor = '#004E91',
+}: RenderEmailTemplateParams): string {
   const paragraphHtml = paragraphs
     .map(
       (p) =>
-        `<p style="margin: 0 0 16px; font-size: 15px; line-height: 1.6; color: #334155;">${p}</p>`
+        `<p style="margin: 0 0 16px; font-size: 15px; line-height: 1.65; color: #334155;">${p}</p>`
     )
     .join('');
 
   const buttonHtml =
     buttonText && buttonUrl
       ? `
-      <div style="margin: 32px 0; text-align: center;">
-        <a href="${buttonUrl}" target="_blank" rel="noopener noreferrer" style="display: inline-block; background-color: ${brandColor}; color: #ffffff; text-decoration: none; padding: 14px 28px; border-radius: 8px; font-size: 15px; font-weight: 600; letter-spacing: 0.2px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+      <div style="margin: 32px 0 24px; text-align: center;">
+        <a href="${buttonUrl}" target="_blank" rel="noopener noreferrer" style="display: inline-block; background-color: ${brandColor}; color: #ffffff; text-decoration: none; padding: 14px 28px; border-radius: 8px; font-size: 15px; font-weight: 600; letter-spacing: 0.2px; box-shadow: 0 2px 4px rgba(0,0,0,0.12);">
           ${buttonText}
         </a>
       </div>
-      <p style="margin: 16px 0 0; font-size: 12px; line-height: 1.5; color: #64748b; word-break: break-all;">
+      <p style="margin: 16px 0 0; font-size: 12px; line-height: 1.5; color: #64748b; word-break: break-all; text-align: center;">
         Se o botão acima não funcionar, copie e cole o seguinte link no seu navegador:<br />
         <a href="${buttonUrl}" style="color: ${brandColor}; text-decoration: underline;">${buttonUrl}</a>
       </p>
     `
       : '';
+
+  const cleanTenantUrl = tenantUrl ? tenantUrl.replace(/^https?:\/\//, '').replace(/\/$/, '') : undefined;
 
   return `
 <!DOCTYPE html>
@@ -181,34 +203,108 @@ function renderEmailTemplate({
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f8fafc; padding: 40px 16px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" max-width="600" cellspacing="0" cellpadding="0" border="0" style="max-width: 600px; background-color: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
-          <!-- Header -->
+        <table role="presentation" width="100%" max-width="600" cellspacing="0" cellpadding="0" border="0" style="max-width: 600px; background-color: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); border-top: 4px solid ${brandColor};">
+          <!-- Header Institucional -->
           <tr>
-            <td style="padding: 28px 32px; background-color: #ffffff; border-bottom: 2px solid #f1f5f9;">
-              <h2 style="margin: 0; font-size: 18px; font-weight: 700; color: #0f172a; letter-spacing: -0.3px;">
-                ${institutionName}
-              </h2>
+            <td style="padding: 24px 32px; background-color: #ffffff; border-bottom: 1px solid #f1f5f9;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                <tr>
+                  <td align="left" style="vertical-align: middle;">
+                    ${
+                      logoUrl
+                        ? `<img src="${logoUrl}" alt="${institutionName}" style="max-height: 44px; max-width: 220px; width: auto; height: auto; display: block; border: 0;" />`
+                        : `
+                        <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                          <tr>
+                            <td style="width: 12px; height: 12px; border-radius: 3px; background-color: ${brandColor}; vertical-align: middle;"></td>
+                            <td style="padding-left: 10px; font-size: 18px; font-weight: 700; color: #0f172a; letter-spacing: -0.3px; vertical-align: middle;">
+                              ${institutionName}
+                            </td>
+                          </tr>
+                        </table>
+                        ${
+                          organization && organization !== institutionName
+                            ? `<div style="font-size: 12px; color: #64748b; margin-top: 4px; padding-left: 22px;">${organization}</div>`
+                            : ''
+                        }
+                      `
+                    }
+                  </td>
+                  <td align="right" style="vertical-align: middle; text-align: right;">
+                    <span style="display: inline-block; font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 4px; background-color: #f1f5f9; color: #475569; letter-spacing: 0.3px;">
+                      ${organization || 'Comunicação Institucional'}
+                    </span>
+                  </td>
+                </tr>
+              </table>
             </td>
           </tr>
           <!-- Body Content -->
           <tr>
-            <td style="padding: 36px 32px 28px;">
-              <h1 style="margin: 0 0 20px; font-size: 20px; font-weight: 700; color: #0f172a; line-height: 1.3;">
+            <td style="padding: 32px 32px 28px;">
+              ${
+                badge
+                  ? `
+                <div style="margin: 0 0 16px 0;">
+                  <span style="display: inline-block; padding: 4px 12px; border-radius: 9999px; font-size: 12px; font-weight: 600; line-height: 1.4; background-color: ${
+                    badge.variant === 'warning'
+                      ? '#fef3c7'
+                      : badge.variant === 'info'
+                        ? '#e0f2fe'
+                        : '#ecfdf5'
+                  }; border: 1px solid ${
+                    badge.variant === 'warning'
+                      ? '#fde68a'
+                      : badge.variant === 'info'
+                        ? '#bae6fd'
+                        : '#a7f3d0'
+                  }; color: ${
+                    badge.variant === 'warning'
+                      ? '#92400e'
+                      : badge.variant === 'info'
+                        ? '#0369a1'
+                        : '#065f46'
+                  };">
+                    <span style="display: inline-block; width: 7px; height: 7px; border-radius: 50%; background-color: ${
+                      badge.variant === 'warning'
+                        ? '#f59e0b'
+                        : badge.variant === 'info'
+                          ? '#0284c7'
+                          : '#10b981'
+                    }; margin-right: 6px; vertical-align: middle;"></span>${badge.text}
+                  </span>
+                </div>
+              `
+                  : ''
+              }
+              <h1 style="margin: 0 0 20px; font-size: 20px; font-weight: 700; color: #0f172a; line-height: 1.35; letter-spacing: -0.02em;">
                 ${title}
               </h1>
               ${paragraphHtml}
+              ${contentHtml || ''}
               ${buttonHtml}
             </td>
           </tr>
-          <!-- Footer -->
+          <!-- Footer Institucional -->
           <tr>
             <td style="padding: 24px 32px; background-color: #f8fafc; border-top: 1px solid #e2e8f0; text-align: center;">
-              <p style="margin: 0 0 8px; font-size: 12px; color: #94a3b8;">
-                ${footerNote || 'Esta é uma mensagem automática de segurança emitida pela plataforma White Memo.'}
+              <p style="margin: 0 0 8px; font-size: 12px; line-height: 1.5; color: #64748b;">
+                ${footerNote || 'Esta é uma mensagem automática emitida pelo sistema institucional para validação e segurança. Não é necessário responder.'}
               </p>
-              <p style="margin: 0; font-size: 11px; color: #cbd5e1;">
-                ${institutionName} • Centro de Memória Digital
+              <p style="margin: 0; font-size: 12px; font-weight: 600; color: #475569;">
+                ${organization && organization !== institutionName ? `${organization} &bull; ` : ''}${institutionName}
               </p>
+              ${
+                cleanTenantUrl
+                  ? `
+                <p style="margin: 6px 0 0; font-size: 11px; color: #94a3b8;">
+                  <a href="${tenantUrl}" target="_blank" rel="noopener noreferrer" style="color: #64748b; text-decoration: underline;">
+                    ${cleanTenantUrl}
+                  </a>
+                </p>
+              `
+                  : ''
+              }
             </td>
           </tr>
         </table>
@@ -232,9 +328,14 @@ export async function sendPasswordResetEmail({
 }: SendPasswordResetParams): Promise<SendEmailResult> {
   const config = await getActiveEmailConfig();
   const tenant = await getTenantConfig();
-  const baseUrl = resolveBaseUrl(config?.customAppUrl);
+  const baseUrl = resolveBaseUrl(config?.customAppUrl || tenant.institution.url);
   const absoluteUrl = buildAbsoluteUrl(resetUrl, baseUrl);
-  const institutionName = config?.fromName || tenant.institution.name || 'Centro de Memória';
+  const institutionName = config?.fromName?.trim() || tenant.institution.name?.trim() || 'Centro de Memória';
+  const logoSrc = tenant.brand.logo?.header?.src;
+  const logoUrl = logoSrc ? buildAbsoluteUrl(logoSrc, baseUrl) : undefined;
+  const brandColor = tenant.brand.primary || '#004E91';
+  const organization = tenant.institution.organization?.trim() || tenant.institution.legalName?.trim();
+  const tenantUrl = tenant.institution.url?.trim() || baseUrl;
 
   if (!config || !config.enabled) {
     logger.info(
@@ -252,17 +353,20 @@ export async function sendPasswordResetEmail({
 
     const html = renderEmailTemplate({
       institutionName,
+      organization,
+      logoUrl,
+      tenantUrl,
+      brandColor,
       title: 'Redefinição de Senha de Acesso',
       paragraphs: [
         `Olá, <strong>${name}</strong>!`,
-        'Recebemos uma solicitação para redefinir a senha da sua conta institucional.',
+        `Recebemos uma solicitação para redefinir a senha da sua conta institucional no <strong>${institutionName}</strong>.`,
         'Clique no botão abaixo para criar sua nova senha de acesso.',
       ],
       buttonText: 'Redefinir Minha Senha',
       buttonUrl: absoluteUrl,
       footerNote:
         'Por razões de segurança, este link é válido por 1 hora. Se você não solicitou esta redefinição, nenhuma ação é necessária e sua senha permanece segura.',
-      brandColor: tenant.brand.primary || '#004E91',
     });
 
     const text = `
@@ -315,9 +419,14 @@ export async function sendAccountConfirmationEmail({
 }: SendConfirmationParams): Promise<SendEmailResult> {
   const config = await getActiveEmailConfig();
   const tenant = await getTenantConfig();
-  const baseUrl = resolveBaseUrl(config?.customAppUrl);
+  const baseUrl = resolveBaseUrl(config?.customAppUrl || tenant.institution.url);
   const absoluteUrl = buildAbsoluteUrl(confirmUrl, baseUrl);
-  const institutionName = config?.fromName || tenant.institution.name || 'Centro de Memória';
+  const institutionName = config?.fromName?.trim() || tenant.institution.name?.trim() || 'Centro de Memória';
+  const logoSrc = tenant.brand.logo?.header?.src;
+  const logoUrl = logoSrc ? buildAbsoluteUrl(logoSrc, baseUrl) : undefined;
+  const brandColor = tenant.brand.primary || '#004E91';
+  const organization = tenant.institution.organization?.trim() || tenant.institution.legalName?.trim();
+  const tenantUrl = tenant.institution.url?.trim() || baseUrl;
 
   if (!config || !config.enabled) {
     logger.info(
@@ -351,13 +460,16 @@ export async function sendAccountConfirmationEmail({
 
     const html = renderEmailTemplate({
       institutionName,
+      organization,
+      logoUrl,
+      tenantUrl,
+      brandColor,
       title,
       paragraphs,
       buttonText: isInvite ? 'Ativar Minha Conta' : 'Confirmar E-mail',
       buttonUrl: absoluteUrl,
       footerNote:
         'Por razões de segurança, este link expira em 24 horas e pode ser utilizado uma única vez.',
-      brandColor: tenant.brand.primary || '#004E91',
     });
 
     const text = `
@@ -422,7 +534,13 @@ export async function verifySmtpConnectionAndSendTest({
   }
 
   const tenant = await getTenantConfig();
-  const institutionName = config.fromName || tenant.institution.name || 'White Memo';
+  const baseUrl = resolveBaseUrl(config.customAppUrl || tenant.institution.url);
+  const logoSrc = tenant.brand.logo?.header?.src;
+  const logoUrl = logoSrc ? buildAbsoluteUrl(logoSrc, baseUrl) : undefined;
+  const brandColor = tenant.brand.primary || '#004E91';
+  const institutionName = config.fromName?.trim() || tenant.institution.name?.trim() || 'Centro de Memória';
+  const organization = tenant.institution.organization?.trim() || tenant.institution.legalName?.trim();
+  const tenantUrl = tenant.institution.url?.trim() || baseUrl;
 
   try {
     const transporter = createMailTransporter(config);
@@ -436,35 +554,79 @@ export async function verifySmtpConnectionAndSendTest({
 
     const html = renderEmailTemplate({
       institutionName,
-      title: 'Diagnóstico de Conexão SMTP: Sucesso',
+      organization,
+      logoUrl,
+      tenantUrl,
+      brandColor,
+      badge: {
+        text: 'Servidor SMTP Operacional',
+        variant: 'success',
+      },
+      title: 'Conexão com o Servidor de E-mail Validada com Sucesso',
       paragraphs: [
-        'Este é um e-mail de teste disparado pelo painel administrativo da plataforma White Memo.',
-        'Se você recebeu esta mensagem, significa que as credenciais, portas e certificados do seu servidor de e-mail corporativo/institucional estão <strong>corretamente configurados e operacionais</strong>.',
-        `<strong>Servidor Host:</strong> ${config.host}<br />` +
-          `<strong>Porta:</strong> ${config.port}<br />` +
-          `<strong>Modo de Segurança:</strong> ${config.security}<br />` +
-          `<strong>Data/Hora da Verificação:</strong> ${timestamp} (Horário de Brasília)`,
+        `Este é um e-mail de diagnóstico técnico disparado a partir do painel administrativo do <strong>${institutionName}</strong>.`,
+        'Se você recebeu esta mensagem, significa que as credenciais de autenticação, portas e certificados de segurança do seu servidor de e-mail estão <strong>corretamente configurados e operacionais</strong>.',
+        'A plataforma está apta a realizar o envio pontual e seguro de convites para novos membros da equipe, instruções de segurança e comunicados institucionais.',
       ],
-      footerNote: 'Mensagem de teste para validação de entrega em software de prateleira (on-premise).',
-      brandColor: tenant.brand.primary || '#004E91',
+      contentHtml: `
+        <div style="margin: 24px 0 16px; border: 1px solid #e2e8f0; border-radius: 8px; background-color: #f8fafc; overflow: hidden;">
+          <div style="padding: 10px 16px; background-color: #f1f5f9; border-bottom: 1px solid #e2e8f0; font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px;">
+            Parâmetros Técnicos da Conexão
+          </div>
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="font-size: 13px; color: #334155; border-collapse: collapse;">
+            <tr>
+              <td style="padding: 10px 16px; border-bottom: 1px solid #e2e8f0; font-weight: 600; color: #64748b; width: 40%;">Servidor Host:</td>
+              <td style="padding: 10px 16px; border-bottom: 1px solid #e2e8f0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, monospace; font-weight: 600; color: #0f172a;">${config.host}</td>
+            </tr>
+            <tr>
+              <td style="padding: 10px 16px; border-bottom: 1px solid #e2e8f0; font-weight: 600; color: #64748b;">Porta de Saída:</td>
+              <td style="padding: 10px 16px; border-bottom: 1px solid #e2e8f0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, monospace; color: #0f172a;">${config.port}</td>
+            </tr>
+            <tr>
+              <td style="padding: 10px 16px; border-bottom: 1px solid #e2e8f0; font-weight: 600; color: #64748b;">Camada de Criptografia:</td>
+              <td style="padding: 10px 16px; border-bottom: 1px solid #e2e8f0; color: #0f172a;">${config.security}</td>
+            </tr>
+            <tr>
+              <td style="padding: 10px 16px; border-bottom: 1px solid #e2e8f0; font-weight: 600; color: #64748b;">Remetente Configurado:</td>
+              <td style="padding: 10px 16px; border-bottom: 1px solid #e2e8f0; color: #0f172a;">${config.fromName} &lt;${config.fromEmail}&gt;</td>
+            </tr>
+            <tr>
+              <td style="padding: 10px 16px; border-bottom: 1px solid #e2e8f0; font-weight: 600; color: #64748b;">Modo de Autenticação:</td>
+              <td style="padding: 10px 16px; border-bottom: 1px solid #e2e8f0; color: #0f172a;">${config.authRequired ? 'Credenciais Autenticadas (Ativa)' : 'Sem Autenticação'}</td>
+            </tr>
+            <tr>
+              <td style="padding: 10px 16px; font-weight: 600; color: #64748b;">Data e Hora da Validação:</td>
+              <td style="padding: 10px 16px; color: #0f172a;">${timestamp} (Horário de Brasília)</td>
+            </tr>
+          </table>
+        </div>
+      `,
+      buttonText: 'Acessar Painel Administrativo',
+      buttonUrl: buildAbsoluteUrl('/admin/email', baseUrl),
+      footerNote: 'Esta é uma mensagem de verificação técnica emitida automaticamente pelo sistema institucional. Por favor, não responda a este e-mail.',
     });
 
     const text = `
-Teste de Conexão SMTP - White Memo
+[${institutionName}] Confirmação de Conectividade do Servidor de E-mail
 
-As configurações do servidor de e-mail institucional foram validadas com sucesso.
+O diagnóstico de conexão e autenticação com o servidor SMTP foi concluído com êxito.
 
+Parâmetros Técnicos da Conexão:
 - Servidor Host: ${config.host}
-- Porta: ${config.port}
-- Segurança: ${config.security}
-- Remetente: ${config.fromEmail}
-- Data/Hora: ${timestamp}
+- Porta de Saída: ${config.port}
+- Camada de Segurança: ${config.security}
+- Remetente Configurado: "${config.fromName}" <${config.fromEmail}>
+- Modo de Autenticação: ${config.authRequired ? 'Autenticado' : 'Sem Autenticação'}
+- Data/Hora da Validação: ${timestamp} (Horário de Brasília)
+- Status: Conectado e operacional
+
+Esta é uma mensagem automática emitida pelo sistema institucional para validação técnica. Por favor, não responda a este e-mail.
     `.trim();
 
     await transporter.sendMail({
       from: fromFormatted,
       to: recipientEmail,
-      subject: `[Teste White Memo] Verificação SMTP com Sucesso — ${institutionName}`,
+      subject: `[${institutionName}] Confirmação de Conectividade do Servidor de E-mail`,
       text,
       html,
     });

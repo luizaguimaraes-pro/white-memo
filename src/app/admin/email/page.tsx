@@ -1,5 +1,6 @@
 import { requireRole, CAN_MANAGE_USERS } from '@/lib/auth';
 import { getEmailSettingsAction } from '@/app/admin/actions/email';
+import { getTenantConfig } from '@/lib/brand/tenant';
 import { EmailSettingsForm } from './email-settings-form';
 
 export const metadata = {
@@ -8,7 +9,10 @@ export const metadata = {
 
 export default async function AdminEmailPage() {
   const admin = await requireRole(CAN_MANAGE_USERS, '/admin');
-  const result = await getEmailSettingsAction();
+  const [result, tenant] = await Promise.all([
+    getEmailSettingsAction(),
+    getTenantConfig(),
+  ]);
 
   const initialConfig = result.success
     ? result.data
@@ -21,10 +25,10 @@ export default async function AdminEmailPage() {
         user: '',
         hasPassword: false,
         ignoreTlsErrors: false,
-        fromName: 'White Memo',
+        fromName: tenant.institution.name || 'Centro de Memória',
         fromEmail: '',
         replyTo: '',
-        customAppUrl: '',
+        customAppUrl: tenant.institution.url || '',
         configSource: 'default' as const,
       };
 
