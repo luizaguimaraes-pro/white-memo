@@ -36,17 +36,21 @@ export function SearchBar({
   }, []);
 
   const dimensions = {
-    sm: 'h-9 text-sm pl-9',
-    md: 'h-11 text-base pl-11',
-    lg: 'h-14 text-lg pl-14',
+    sm: 'h-9 text-xs sm:text-sm pl-8.5 pr-20',
+    md: 'h-10 sm:h-11 text-sm sm:text-base pl-10 pr-24',
+    lg: 'h-11 sm:h-12 text-sm sm:text-base pl-10.5 sm:pl-11 pr-24 sm:pr-28',
   }[size];
 
-  const iconPosition = { sm: 'left-3 size-4', md: 'left-4 size-5', lg: 'left-5 size-6' }[size];
+  const iconPosition = {
+    sm: 'left-2.5 size-4',
+    md: 'left-3.5 size-4.5',
+    lg: 'left-3.5 sm:left-4 size-5',
+  }[size];
 
   const btnSize = {
-    sm: 'px-3 py-1 text-xs',
-    md: 'px-4 py-1.5 text-sm',
-    lg: 'px-5 py-2 text-sm',
+    sm: 'px-2.5 sm:px-3 py-1 text-xs',
+    md: 'px-3.5 sm:px-4 py-1.5 text-xs sm:text-sm',
+    lg: 'px-4 sm:px-5 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold',
   }[size];
 
   function submit(event: React.FormEvent) {
@@ -80,11 +84,11 @@ export function SearchBar({
         value={term}
         onChange={(event) => setTerm(event.target.value)}
         placeholder={placeholder}
-        className={`w-full rounded-pill border border-line bg-raised text-ink placeholder:text-ink-muted transition-all duration-300 hover:shadow-raised hover:border-link focus:border-link focus:bg-page focus:shadow-[0_0_0_4px_var(--color-brand-soft)] outline-none pr-[140px] sm:pr-[160px] ${dimensions}`}
+        className={`w-full rounded-pill border border-line bg-raised text-ink placeholder:text-ink-muted transition-all duration-300 hover:shadow-raised hover:border-link focus:border-link focus:bg-page focus:shadow-[0_0_0_4px_var(--color-brand-soft)] outline-none [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden ${dimensions}`}
         style={{ borderWidth: 'var(--t-border-width)' }}
       />
       {/* Botão de submit */}
-      <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
+      <div className="absolute right-1.5 sm:right-2 top-1/2 -translate-y-1/2 flex items-center">
         <button
           type="submit"
           className={`rounded-pill bg-action font-bold text-on-action shadow-xs transition-all hover:bg-action-hover hover:shadow-sm active:scale-[0.97] cursor-pointer ${btnSize}`}

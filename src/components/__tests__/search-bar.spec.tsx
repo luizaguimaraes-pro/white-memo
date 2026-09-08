@@ -131,7 +131,7 @@ describe('SearchBar — escala', () => {
   it.each(['sm', 'md', 'lg'] as const)('o tamanho %s muda a caixa, não a semântica', (size) => {
     const { container, unmount } = render(<SearchBar size={size} />);
     expect(container.querySelector('form')).toHaveAttribute('role', 'search');
-    expect(container.querySelector('input')!.className).toMatch(/h-(9|11|14)/);
+    expect(container.querySelector('input')!.className).toMatch(/h-(9|10|11|12)/);
     unmount();
   });
 });
