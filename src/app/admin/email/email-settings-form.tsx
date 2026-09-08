@@ -291,16 +291,16 @@ export function EmailSettingsForm({
       )}
 
       {initialConfig.configSource === 'database' && (
-        <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 text-xs text-ink flex items-start gap-3 shadow-2xs">
-          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 mt-0.5">
-            <HiOutlineShieldCheck className="size-4" />
+        <div className="rounded-xl border border-success-ink/25 bg-success/15 p-4 text-xs text-ink flex items-start gap-3.5 shadow-2xs">
+          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-success-ink/15 text-success-ink mt-0.5">
+            <HiOutlineShieldCheck className="size-4.5" />
           </div>
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <span className="font-bold text-ink">
                 Configuração Ativa no Banco de Dados
               </span>
-              <span className="rounded-pill bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-400">
+              <span className="rounded-pill bg-success-ink/15 border border-success-ink/25 px-2 py-0.5 text-[10px] font-bold text-success-ink">
                 AES-256-GCM
               </span>
             </div>
@@ -341,7 +341,7 @@ export function EmailSettingsForm({
               <div className="peer h-7 w-12 rounded-full bg-surface-2 border border-line after:absolute after:top-[4px] after:left-[4px] after:h-5 after:w-5 after:rounded-full after:bg-ink-muted after:transition-all after:content-[''] peer-checked:bg-action peer-checked:border-action peer-checked:after:translate-x-5 peer-checked:after:bg-on-action peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-action" />
               <span className="ml-3 text-xs font-bold text-ink">
                 {isEnabled ? (
-                  <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
+                  <span className="inline-flex items-center gap-1.5 text-success-ink font-bold">
                     <HiOutlineCheckCircle className="size-4" /> Ativado
                   </span>
                 ) : (
@@ -675,12 +675,12 @@ export function EmailSettingsForm({
               <span className="text-xs font-medium text-ink-muted">Pontuação de Entrega:</span>
               <span
                 className={cn(
-                  'rounded-pill px-2.5 py-1 text-xs font-bold',
+                  'rounded-pill px-2.5 py-1 text-xs font-bold border',
                   dnsHealth.score >= 80
-                    ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300'
+                    ? 'bg-success/20 text-success-ink border-success-ink/30'
                     : dnsHealth.score >= 50
-                    ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
-                    : 'bg-danger/15 text-danger'
+                    ? 'bg-warning/20 text-warning-ink border-warning-ink/30'
+                    : 'bg-danger/20 text-danger-ink border-danger-ink/30'
                 )}
               >
                 {dnsHealth.score}% {dnsHealth.score >= 80 ? 'Excelente' : dnsHealth.score >= 50 ? 'Bom' : 'Atenção'}
@@ -736,11 +736,11 @@ export function EmailSettingsForm({
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-ink font-mono">{rec.recordType}</span>
                       {rec.status === 'VERIFIED' ? (
-                        <span className="inline-flex items-center gap-1 rounded-pill bg-emerald-500/10 px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
+                        <span className="inline-flex items-center gap-1 rounded-pill bg-success/20 border border-success-ink/30 px-2 py-0.5 text-[11px] font-bold text-success-ink">
                           <HiOutlineCheckBadge className="size-3.5" /> Válido
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 rounded-pill bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:text-amber-300">
+                        <span className="inline-flex items-center gap-1 rounded-pill bg-warning/20 border border-warning-ink/30 px-2 py-0.5 text-[11px] font-bold text-warning-ink">
                           <HiOutlineExclamationTriangle className="size-3.5" /> Recomendado
                         </span>
                       )}
@@ -898,21 +898,25 @@ export function EmailSettingsForm({
 
         {/* Feedback do Teste */}
         {testResult.status === 'success' && (
-          <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/10 p-4 text-xs text-emerald-800 dark:text-emerald-300 flex items-start gap-3">
-            <HiOutlineCheckCircle className="size-5 shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5" />
-            <div className="space-y-1">
-              <p className="font-bold">E-mail enviado com sucesso!</p>
-              <p className="leading-relaxed">{testResult.message}</p>
+          <div className="rounded-xl border border-success-ink/25 bg-success/20 p-4 text-xs text-success-ink flex items-start gap-3.5 shadow-2xs transition-all animate-in fade-in-50 duration-200">
+            <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-success-ink/15 text-success-ink mt-0.5">
+              <HiOutlineCheckCircle className="size-4.5" />
+            </div>
+            <div className="space-y-1 min-w-0">
+              <p className="font-bold text-sm text-success-ink">E-mail enviado com sucesso!</p>
+              <p className="leading-relaxed text-success-ink/90 font-medium">{testResult.message}</p>
             </div>
           </div>
         )}
 
         {testResult.status === 'error' && (
-          <div className="rounded-lg border border-danger/20 bg-danger/10 p-4 text-xs text-danger flex items-start gap-3">
-            <HiOutlineExclamationTriangle className="size-5 shrink-0 text-danger mt-0.5" />
-            <div className="space-y-1">
-              <p className="font-bold">Não foi possível enviar o e-mail</p>
-              <p className="leading-relaxed">{testResult.message}</p>
+          <div className="rounded-xl border border-danger-ink/25 bg-danger/20 p-4 text-xs text-danger-ink flex items-start gap-3.5 shadow-2xs transition-all animate-in fade-in-50 duration-200">
+            <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-danger-ink/15 text-danger-ink mt-0.5">
+              <HiOutlineExclamationTriangle className="size-4.5" />
+            </div>
+            <div className="space-y-1 min-w-0">
+              <p className="font-bold text-sm text-danger-ink">Não foi possível enviar o e-mail</p>
+              <p className="leading-relaxed text-danger-ink/90 font-medium">{testResult.message}</p>
             </div>
           </div>
         )}

@@ -297,18 +297,18 @@ function EnvironmentSettingsFormInner({
                   className={cn(
                     'mt-2 rounded-lg border p-2.5 text-xs font-medium flex items-start gap-2 animate-in fade-in',
                     portCheckResult.available
-                      ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300'
+                      ? 'border-success-ink/30 bg-success/20 text-success-ink'
                       : portCheckResult.isCurrentAppPort
-                      ? 'border-blue-500/30 bg-blue-500/10 text-blue-800 dark:text-blue-300'
-                      : 'border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300'
+                      ? 'border-info-ink/30 bg-info/20 text-info-ink'
+                      : 'border-warning-ink/30 bg-warning/20 text-warning-ink'
                   )}
                 >
                   {portCheckResult.available ? (
-                    <HiOutlineCheckCircle className="size-4 shrink-0 text-emerald-600 mt-0.5" />
+                    <HiOutlineCheckCircle className="size-4 shrink-0 text-success-ink mt-0.5" />
                   ) : portCheckResult.isCurrentAppPort ? (
-                    <HiOutlineInformationCircle className="size-4 shrink-0 text-blue-600 mt-0.5" />
+                    <HiOutlineInformationCircle className="size-4 shrink-0 text-info-ink mt-0.5" />
                   ) : (
-                    <HiOutlineExclamationTriangle className="size-4 shrink-0 text-amber-600 mt-0.5" />
+                    <HiOutlineExclamationTriangle className="size-4 shrink-0 text-warning-ink mt-0.5" />
                   )}
                   <span>{portCheckResult.message}</span>
                 </div>
@@ -385,10 +385,10 @@ function EnvironmentSettingsFormInner({
               className={cn(
                 'rounded-xl border p-4 text-xs shadow-xs animate-in fade-in duration-200',
                 storageTestResult.success
-                  ? 'border-emerald-500/30 bg-emerald-500/[0.04] text-ink'
+                  ? 'border-success-ink/30 bg-success/15 text-ink'
                   : storageTestResult.status === STORAGE_CONNECTION_STATUS.BUCKET_NOT_FOUND
-                  ? 'border-amber-500/30 bg-amber-500/[0.04] text-ink'
-                  : 'border-rose-500/30 bg-rose-500/[0.04] text-ink'
+                  ? 'border-warning-ink/30 bg-warning/15 text-ink'
+                  : 'border-danger-ink/30 bg-danger/15 text-ink'
               )}
             >
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
@@ -397,10 +397,10 @@ function EnvironmentSettingsFormInner({
                     className={cn(
                       'flex size-8 shrink-0 items-center justify-center rounded-lg mt-0.5',
                       storageTestResult.success
-                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
+                        ? 'bg-success-ink/15 text-success-ink'
                         : storageTestResult.status === STORAGE_CONNECTION_STATUS.BUCKET_NOT_FOUND
-                        ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400'
-                        : 'bg-rose-500/15 text-rose-700 dark:text-rose-400'
+                        ? 'bg-warning-ink/15 text-warning-ink'
+                        : 'bg-danger-ink/15 text-danger-ink'
                     )}
                   >
                     {storageTestResult.success ? (
