@@ -142,6 +142,7 @@ model Item {
   collections   CollectionOnItem[]
   people        PersonOnItem[]
   files         MediaFile[]
+  pages         MediaPage[]
   tags          TagOnItem[]
   contributions Contribution[]
 
@@ -266,9 +267,64 @@ model MediaFile {
   /// Miniatura da peça.
   thumbnailUrl String?
 
+  /// Status do processamento de OCR e extração textual atômica
+  ocrStatus OcrStatus   @default(PENDENTE)
+  pages     MediaPage[]
+  ocrJobs   OcrJob[]
+
   createdAt DateTime @default(now())
 
   @@index([itemId, position])
+  @@index([ocrStatus])
+}
+
+/// Página individual de um documento ou face de uma imagem histórica.
+model MediaPage {
+  id          String    @id @default(cuid())
+  mediaFileId String
+  mediaFile   MediaFile @relation(fields: [mediaFileId], references: [id], onDelete: Cascade)
+  itemId      String
+  item        Item      @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  /// Número sequencial da página (1-indexed)
+  pageNumber Int
+
+  /// Texto integral extraído da página
+  extractedText String? @db.Text
+
+  /// Coordenadas das palavras extraídas para marca-texto visual no leitor
+  wordBoxes Json?
+
+  /// Coluna gerada pelo Postgres para busca full-text com pesos
+  searchVector Unsupported("tsvector")?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([mediaFileId, pageNumber])
+  @@index([itemId, pageNumber])
+}
+
+/// Fila transacional no PostgreSQL para processamento assíncrono de OCR.
+model OcrJob {
+  id          String    @id @default(cuid())
+  mediaFileId String
+  mediaFile   MediaFile @relation(fields: [mediaFileId], references: [id], onDelete: Cascade)
+
+  status      JobStatus @default(PENDENTE)
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(3)
+
+  lockedAt DateTime?
+  lockedBy String?
+  error    String?
+
+  runAt     DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, runAt])
+  @@index([mediaFileId])
 }
 
 model Tag {
@@ -433,4 +489,19 @@ model SearchLog {
 
   @@index([createdAt])
   @@index([term])
+}
+
+enum OcrStatus {
+  NAO_APLICAVEL
+  PENDENTE
+  PROCESSANDO
+  CONCLUIDO
+  FALHA
+}
+
+enum JobStatus {
+  PENDENTE
+  PROCESSANDO
+  CONCLUIDO
+  FALHA
 }

@@ -33,6 +33,7 @@ import {
   withArticle,
   type Vocabulary,
 } from '@/lib/brand/vocabulary';
+import { GRAMMATICAL_GENDER } from '@/lib/brand/contract';
 import {
   Select,
   SelectContent,
@@ -224,8 +225,8 @@ export function CollectionsClient({
           <p className="mt-1 text-sm text-ink-muted">
             {total}{' '}
             {total === 1
-              ? `${vocabulary.collection.one.toLowerCase()} registrad${vocabulary.collection.gender === 'f' ? 'a' : 'o'}`
-              : `${vocabulary.collection.many.toLowerCase()} registrad${vocabulary.collection.gender === 'f' ? 'as' : 'os'}`}
+              ? `${vocabulary.collection.one.toLowerCase()} registrad${vocabulary.collection.gender === GRAMMATICAL_GENDER.FEMININE ? 'a' : 'o'}`
+              : `${vocabulary.collection.many.toLowerCase()} registrad${vocabulary.collection.gender === GRAMMATICAL_GENDER.FEMININE ? 'as' : 'os'}`}
           </p>
         </div>
 
@@ -515,12 +516,12 @@ export function CollectionsClient({
             <LuFolder size={24} />
           </div>
           <p className="font-semibold text-ink">
-            {`Nenhum${vocabulary.collection.gender === 'f' ? 'a' : ''} ${vocabulary.collection.one.toLowerCase()} encontrad${vocabulary.collection.gender === 'f' ? 'a' : 'o'}`}
+            {`Nenhum${vocabulary.collection.gender === GRAMMATICAL_GENDER.FEMININE ? 'a' : ''} ${vocabulary.collection.one.toLowerCase()} encontrad${vocabulary.collection.gender === GRAMMATICAL_GENDER.FEMININE ? 'a' : 'o'}`}
           </p>
           <p className="mt-1 text-xs text-ink-muted max-w-md">
             {hasActiveFilters
               ? 'Tente remover ou ajustar os filtros aplicados para localizar os registros desejados.'
-              : `Nenhum${vocabulary.collection.gender === 'f' ? 'a' : ''} ${vocabulary.collection.one.toLowerCase()} cadastrad${vocabulary.collection.gender === 'f' ? 'a' : 'o'} no momento. Clique no botão acima para adicionar.`}
+              : `Nenhum${vocabulary.collection.gender === GRAMMATICAL_GENDER.FEMININE ? 'a' : ''} ${vocabulary.collection.one.toLowerCase()} cadastrad${vocabulary.collection.gender === GRAMMATICAL_GENDER.FEMININE ? 'a' : 'o'} no momento. Clique no botão acima para adicionar.`}
           </p>
           {hasActiveFilters && (
             <button

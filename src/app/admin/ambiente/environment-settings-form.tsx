@@ -19,6 +19,7 @@ import {
   HiOutlineExclamationTriangle,
   HiOutlineXCircle,
   HiOutlinePlusCircle,
+  HiOutlineLockClosed,
 } from 'react-icons/hi2';
 import {
   environmentSettingsSchema,
@@ -555,7 +556,7 @@ function EnvironmentSettingsFormInner({
         </div>
 
         {/* Card 3: Informações de Frota e Segurança do Sistema */}
-        <div className="rounded-xl border border-line bg-raised p-6 shadow-xs space-y-4">
+        <div className="rounded-xl border border-line bg-raised p-6 shadow-xs space-y-6">
           <div className="flex items-center gap-3 border-b border-line-subtle pb-4">
             <div className="flex size-10 items-center justify-center rounded-xl bg-surface-2 text-action">
               <HiOutlineShieldCheck className="size-5" />
@@ -563,12 +564,12 @@ function EnvironmentSettingsFormInner({
             <div>
               <h3 className="text-base font-bold text-ink">Identidade da Instância e Governança Criptográfica</h3>
               <p className="text-xs font-medium text-ink-2">
-                Parâmetros estruturais e níveis de proteção criptográfica da instalação.
+                Parâmetros estruturais, governança de acesso e controles criptográficos da instalação (Nível NSA / NIST SP 800-53).
               </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="rounded-lg border border-line-subtle bg-surface-2/40 p-3 space-y-1">
               <span className="text-xs font-bold text-ink-2 uppercase tracking-wider">Identificador Institucional da Instância</span>
               <p className="text-xs font-mono font-bold text-ink truncate">{initialConfig.clientId}</p>
@@ -583,12 +584,94 @@ function EnvironmentSettingsFormInner({
               <span className="text-xs font-bold text-ink-2 uppercase tracking-wider">Criptografia de Dados em Repouso</span>
               <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
                 <HiOutlineCheckCircle className="size-4 shrink-0" />
-                {initialConfig.hasEncryptionKey ? 'Chave Master Dedicada (AES-256-GCM)' : 'Derivação Segura via Chave de Autenticação'}
+                {initialConfig.hasEncryptionKey ? 'Chave Master Dedicada (AES-256-GCM)' : 'Derivação Segura via AUTH_SECRET'}
               </p>
             </div>
           </div>
 
-          <p className="text-xs font-medium text-ink-2 flex items-center gap-1.5 pt-2">
+          {/* Seção de Políticas Criptográficas e Governança Ativa (.env) */}
+          <div className="rounded-lg border border-line-subtle bg-surface-2/20 p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold uppercase tracking-wider text-ink flex items-center gap-1.5">
+                <HiOutlineLockClosed className="size-3.5 text-action" />
+                Políticas de Segurança e Governança Ativa (.env)
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                <HiOutlineCheckCircle className="size-3" />
+                Em Conformidade
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+              <div className="rounded-md border border-line-subtle bg-surface p-2.5 space-y-1">
+                <span className="font-semibold text-ink-2">Cadeia de Auditoria (Genesis)</span>
+                <p className="font-mono text-[11px] font-bold text-ink truncate" title={initialConfig.auditGenesisHash || 'Padrão Determinístico'}>
+                  {initialConfig.auditGenesisHash
+                    ? `${initialConfig.auditGenesisHash.slice(0, 8)}...${initialConfig.auditGenesisHash.slice(-6)}`
+                    : 'SHA-256 RFC 8785'}
+                </p>
+                <p className="text-[10px] text-ink-muted">AU-9 Hash-chaining</p>
+              </div>
+
+              <div className="rounded-md border border-line-subtle bg-surface p-2.5 space-y-1">
+                <span className="font-semibold text-ink-2">Sessão & Anti-Hijacking</span>
+                <p className="font-mono text-[11px] font-bold text-ink">
+                  {Math.round((initialConfig.sessionTtlSeconds ?? 28800) / 3600)}h TTL • {initialConfig.sessionBindUserAgent !== false ? 'Binding Ativo' : 'Sem Binding'}
+                </p>
+                <p className="text-[10px] text-ink-muted">NIST SP 800-63B</p>
+              </div>
+
+              <div className="rounded-md border border-line-subtle bg-surface p-2.5 space-y-1">
+                <span className="font-semibold text-ink-2">Lockout Anti-Bruteforce</span>
+                <p className="font-mono text-[11px] font-bold text-ink">
+                  {initialConfig.maxFailedAttempts ?? 5} tentativas • {initialConfig.lockoutDurationMinutes ?? 15}m
+                </p>
+                <p className="text-[10px] text-ink-muted">OWASP ASVS L3</p>
+              </div>
+
+              <div className="rounded-md border border-line-subtle bg-surface p-2.5 space-y-1">
+                <span className="font-semibold text-ink-2">Rate Limiter & S3 TTL</span>
+                <p className="font-mono text-[11px] font-bold text-ink">
+                  {initialConfig.rateLimitEnabled !== false ? `${initialConfig.rateLimitMaxRequests ?? 60}req/${initialConfig.rateLimitWindowSeconds ?? 60}s` : 'Off'} • S3 {Math.round((initialConfig.presignedTtlSeconds ?? 600) / 60)}m
+                </p>
+                <p className="text-[10px] text-ink-muted">Defesa em Profundidade</p>
+              </div>
+
+              <div className="rounded-md border border-line-subtle bg-surface p-2.5 space-y-1">
+                <span className="font-semibold text-ink-2">Limites de Upload (.env)</span>
+                <p className="font-mono text-[11px] font-bold text-ink">
+                  {initialConfig.maxUploadSizeMb ?? 25}MB Doc • {initialConfig.maxVideoUploadSizeGb ?? 50}GB Vídeo
+                </p>
+                <p className="text-[10px] text-ink-muted">Proteção contra Exaustão</p>
+              </div>
+
+              <div className="rounded-md border border-line-subtle bg-surface p-2.5 space-y-1">
+                <span className="font-semibold text-ink-2">Motor de OCR</span>
+                <p className="font-mono text-[11px] font-bold text-ink">
+                  {initialConfig.ocrEnabled !== false ? 'Processamento Ativo' : 'Kill-Switch (Pausado)'}
+                </p>
+                <p className="text-[10px] text-ink-muted">Indexação Assíncrona</p>
+              </div>
+
+              <div className="rounded-md border border-line-subtle bg-surface p-2.5 space-y-1">
+                <span className="font-semibold text-ink-2">Alertas SIEM (AU-6)</span>
+                <p className="font-mono text-[11px] font-bold text-ink">
+                  {initialConfig.hasSecurityWebhook ? 'Webhook Criptográfico' : 'Padrão Local (Stdout)'}
+                </p>
+                <p className="text-[10px] text-ink-muted">Monitoramento Contínuo</p>
+              </div>
+
+              <div className="rounded-md border border-line-subtle bg-surface p-2.5 space-y-1">
+                <span className="font-semibold text-ink-2">Modo Operacional</span>
+                <p className="font-mono text-[11px] font-bold text-ink">
+                  {initialConfig.maintenanceMode ? 'Manutenção' : initialConfig.readOnlyMode ? 'Somente Leitura' : 'Normal / Produção'}
+                </p>
+                <p className="text-[10px] text-ink-muted">Resiliência Operacional</p>
+              </div>
+            </div>
+          </div>
+
+          <p className="text-xs font-medium text-ink-2 flex items-center gap-1.5 pt-1">
             <HiOutlineInformationCircle className="size-4 shrink-0 text-action" />
             Para parametrização de servidores de correio eletrônico e mensageria institucional, utilize a seção dedicada em{' '}
             <a href="/admin/email" className="font-bold text-action hover:underline">

@@ -1,9 +1,17 @@
+export const DISK_HEALTH_STATUS = {
+  HEALTHY: 'healthy',
+  WARNING: 'warning',
+  CRITICAL: 'critical',
+} as const;
+
+export type DiskHealthStatus = (typeof DISK_HEALTH_STATUS)[keyof typeof DISK_HEALTH_STATUS];
+
 export interface DiskUsageStats {
   readonly totalBytes: number;
   readonly usedBytes: number;
   readonly freeBytes: number;
   readonly usagePercent: number;
-  readonly status: 'healthy' | 'warning' | 'critical';
+  readonly status: DiskHealthStatus;
 }
 
 export interface DatabaseStats {

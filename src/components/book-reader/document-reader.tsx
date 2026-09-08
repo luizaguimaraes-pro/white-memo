@@ -45,12 +45,12 @@ export function DocumentReader({
   initialPage = 1,
   onPageChange,
 }: DocumentReaderProps): React.JSX.Element {
-  const [currentPage, setCurrentPage] = useState(initialPage);
+  const [currentPage, setCurrentPage] = useState(() => Math.max(1, initialPage));
   const [scale, setScale] = useState(1);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showThumbnails, setShowThumbnails] = useState(false);
   const [isEditingPage, setIsEditingPage] = useState(false);
-  const [pageInputValue, setPageInputValue] = useState(String(initialPage));
+  const [pageInputValue, setPageInputValue] = useState(() => String(Math.max(1, initialPage)));
   const [pdfDocument, setPdfDocument] = useState<PDFDocumentProxy | null>(null);
 
   const viewerAreaRef = useRef<HTMLDivElement>(null);
@@ -72,10 +72,24 @@ export function DocumentReader({
     1,
   );
 
-  // Sincroniza página se initialPage mudar externamente
+  // Clampa currentPage se totalPages for menor que a página atual (ex: troca de arquivo)
   useEffect(() => {
-    if (initialPage >= 1 && initialPage <= totalPages) {
-      setCurrentPage(initialPage);
+    if (totalPages > 0 && currentPage > totalPages) {
+      setCurrentPage(totalPages);
+      setPageInputValue(String(totalPages));
+    }
+  }, [totalPages, currentPage]);
+
+  // Sincroniza página apenas quando initialPage mudar externamente
+  const prevInitialPageRef = useRef(initialPage);
+  useEffect(() => {
+    if (initialPage !== prevInitialPageRef.current) {
+      prevInitialPageRef.current = initialPage;
+      if (initialPage >= 1 && totalPages > 0) {
+        const clamped = Math.min(initialPage, totalPages);
+        setCurrentPage(clamped);
+        setPageInputValue(String(clamped));
+      }
     }
   }, [initialPage, totalPages]);
 

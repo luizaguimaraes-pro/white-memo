@@ -108,6 +108,21 @@ describe('DocumentReader (Exibição de uma página por vez)', () => {
     expect(nextBtn).toBeDisabled();
   });
 
+  it('clampa initialPage maior que totalPages para a última página', () => {
+    render(
+      <DocumentReader
+        pages={mockPages}
+        title="Documento Histórico"
+        initialPage={204}
+      />
+    );
+
+    // Documento possui 3 páginas, deve limitar na página 3
+    expect(screen.getByAltText('Documento Histórico - Página 3')).toBeDefined();
+    const nextBtn = screen.getByTitle(/Próxima página/i);
+    expect(nextBtn).toBeDisabled();
+  });
+
   it('controla zoom aumentando, diminuindo e resetando para 100%', () => {
     render(
       <DocumentReader

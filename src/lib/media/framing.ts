@@ -1,45 +1,37 @@
-/**
- * Utilitários para enquadramento e ponto focal de mídias e capas.
- *
- * Permite ao curador/administrador escolher a área de foco visual
- * (ex: rosto de uma pessoa, cabeçalho de um documento, centro de um mapa)
- * e o modo de ajuste (cover vs contain), garantindo que a renderização
- * em qualquer proporção (4:3, 16:9, 1:1) nunca corte o detalhe essencial.
- */
+export const MEDIA_FIT_MODE = {
+  COVER: 'cover',
+  CONTAIN: 'contain',
+} as const;
+
+export type MediaFitMode = (typeof MEDIA_FIT_MODE)[keyof typeof MEDIA_FIT_MODE];
 
 export interface MediaFraming {
   cleanUrl: string;
-  focalPoint: { x: number; y: number }; // 0 a 100%
-  fitMode: 'cover' | 'contain';
+  focalPoint: { x: number; y: number };
+  fitMode: MediaFitMode;
   style: {
     objectPosition: string;
-    objectFit: 'cover' | 'contain';
+    objectFit: MediaFitMode;
   };
 }
 
-/**
- * Se uma URL interna (/api/media/ ou /api/placeholder) contiver um prefixo
- * de domínio absoluto (ex: http://localhost:3000/api/media/... ou http://192.168.x.x:3000/api/media/...),
- * remove o protocolo e o host para transformá-la em caminho relativo seguro (/api/media/...).
- */
+/** Remove protocolo e host de URLs internas para garantir caminhos relativos seguros. */
 export function sanitizeLocalMediaUrl(url?: string | null): string {
   if (!url) return '';
   return url.replace(/^https?:\/\/[^\/]+(\/api\/(media|placeholder)[^"'\s]*)/i, '$1');
 }
 
-/**
- * Decodifica as diretivas de enquadramento da URL.
- */
+/** Decodifica diretivas de enquadramento (focal e fit) da URL. */
 export function parseMediaFraming(url?: string | null): MediaFraming {
   const normalizedUrl = sanitizeLocalMediaUrl(url);
   if (!normalizedUrl) {
     return {
       cleanUrl: '',
       focalPoint: { x: 50, y: 50 },
-      fitMode: 'cover',
+      fitMode: MEDIA_FIT_MODE.COVER,
       style: {
         objectPosition: '50% 50%',
-        objectFit: 'cover',
+        objectFit: MEDIA_FIT_MODE.COVER,
       },
     };
   }
@@ -61,7 +53,8 @@ export function parseMediaFraming(url?: string | null): MediaFraming {
     }
   }
 
-  const fitMode = fitParam === 'contain' ? 'contain' : 'cover';
+  const fitMode: MediaFitMode =
+    fitParam === MEDIA_FIT_MODE.CONTAIN ? MEDIA_FIT_MODE.CONTAIN : MEDIA_FIT_MODE.COVER;
 
   return {
     cleanUrl: cleanUrl || url || '',
@@ -74,13 +67,11 @@ export function parseMediaFraming(url?: string | null): MediaFraming {
   };
 }
 
-/**
- * Monta a URL parametrizada com as diretivas de enquadramento.
- */
+/** Monta URL com parâmetros de enquadramento (focal e fit). */
 export function stringifyMediaFraming(
   rawUrl: string,
   focalPoint?: { x: number; y: number } | null,
-  fitMode?: 'cover' | 'contain' | null
+  fitMode?: MediaFitMode | null
 ): string {
   if (!rawUrl) return '';
   const cleanUrl = rawUrl.split(/[?#]/)[0];
@@ -90,38 +81,33 @@ export function stringifyMediaFraming(
     params.set('focal', `${Math.round(focalPoint.x)},${Math.round(focalPoint.y)}`);
   }
 
-  if (fitMode === 'contain') {
-    params.set('fit', 'contain');
+  if (fitMode === MEDIA_FIT_MODE.CONTAIN) {
+    params.set('fit', MEDIA_FIT_MODE.CONTAIN);
   }
 
   const query = params.toString();
   return query ? `${cleanUrl}?${query}` : cleanUrl;
 }
 
-/**
- * Serializa os parâmetros de enquadramento em uma string compacta "x,y:fitMode".
- */
+/** Serializa parâmetros de enquadramento no formato "x,y:fitMode". */
 export function encodeFramingValue(
   focalPoint: { x: number; y: number },
-  fitMode: 'cover' | 'contain' = 'cover'
+  fitMode: MediaFitMode = MEDIA_FIT_MODE.COVER
 ): string {
   const x = Math.max(0, Math.min(100, Math.round(focalPoint.x)));
   const y = Math.max(0, Math.min(100, Math.round(focalPoint.y)));
   return `${x},${y}:${fitMode}`;
 }
 
-/**
- * Decodifica uma string compacta "x,y:fitMode" ou URL em valores de enquadramento.
- */
+/** Decodifica string compacta "x,y:fitMode" ou URL em valores de enquadramento. */
 export function decodeFramingValue(value?: string | null): {
   focalPoint: { x: number; y: number };
-  fitMode: 'cover' | 'contain';
+  fitMode: MediaFitMode;
 } {
   if (!value) {
-    return { focalPoint: { x: 50, y: 50 }, fitMode: 'cover' };
+    return { focalPoint: { x: 50, y: 50 }, fitMode: MEDIA_FIT_MODE.COVER };
   }
 
-  // Caso seja uma URL
   if (value.includes('?') || value.includes('/')) {
     const parsed = parseMediaFraming(value);
     return { focalPoint: parsed.focalPoint, fitMode: parsed.fitMode };
@@ -139,7 +125,8 @@ export function decodeFramingValue(value?: string | null): {
     }
   }
 
-  const fitMode: 'cover' | 'contain' = fit === 'contain' ? 'contain' : 'cover';
+  const fitMode: MediaFitMode =
+    fit === MEDIA_FIT_MODE.CONTAIN ? MEDIA_FIT_MODE.CONTAIN : MEDIA_FIT_MODE.COVER;
 
   return { focalPoint: { x, y }, fitMode };
 }

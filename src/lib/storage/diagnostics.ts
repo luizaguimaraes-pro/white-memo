@@ -7,6 +7,8 @@ import {
   type DatabaseStats,
   type StorageProviderStats,
   type StorageDiagnostics,
+  type DiskHealthStatus,
+  DISK_HEALTH_STATUS,
   formatBytes,
 } from './types';
 
@@ -15,13 +17,11 @@ export type {
   DatabaseStats,
   StorageProviderStats,
   StorageDiagnostics,
+  DiskHealthStatus,
 };
-export { formatBytes };
+export { formatBytes, DISK_HEALTH_STATUS };
 
-/**
- * Coleta métricas da partição de disco do host via chamada nativa statfs (POSIX/libuv).
- * Não executa comandos de shell, garantindo segurança estrita contra injeção e execução instantânea.
- */
+/** Coleta métricas da partição de disco via statfs (POSIX nativo). */
 export async function getDiskUsageStats(targetPath = '/'): Promise<DiskUsageStats> {
   try {
     const stats = await fs.statfs(targetPath);
@@ -30,11 +30,11 @@ export async function getDiskUsageStats(targetPath = '/'): Promise<DiskUsageStat
     const usedBytes = Math.max(0, totalBytes - freeBytes);
     const usagePercent = totalBytes > 0 ? Math.round((usedBytes / totalBytes) * 100) : 0;
 
-    let status: 'healthy' | 'warning' | 'critical' = 'healthy';
+    let status: DiskHealthStatus = DISK_HEALTH_STATUS.HEALTHY;
     if (usagePercent >= 85) {
-      status = 'critical';
+      status = DISK_HEALTH_STATUS.CRITICAL;
     } else if (usagePercent >= 70) {
-      status = 'warning';
+      status = DISK_HEALTH_STATUS.WARNING;
     }
 
     return {
@@ -51,7 +51,7 @@ export async function getDiskUsageStats(targetPath = '/'): Promise<DiskUsageStat
       usedBytes: 0,
       freeBytes: 0,
       usagePercent: 0,
-      status: 'healthy',
+      status: DISK_HEALTH_STATUS.HEALTHY,
     };
   }
 }

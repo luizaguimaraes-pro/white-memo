@@ -2,10 +2,16 @@ import 'server-only';
 import dns from 'node:dns/promises';
 import { logger } from '@/lib/logger';
 import { extractDomain } from '@/lib/utils/domain';
-import type { DnsRecordStatus, HostingGuide, DomainHealthResult } from './types';
+import {
+  type DnsRecordStatus,
+  type HostingGuide,
+  type DomainHealthResult,
+  DNS_RECORD_TYPE,
+  DNS_RECORD_STATUS,
+} from './types';
 
 export type { DnsRecordStatus, HostingGuide, DomainHealthResult };
-export { extractDomain };
+export { extractDomain, DNS_RECORD_TYPE, DNS_RECORD_STATUS };
 
 /**
  * Timeout defensivo para consultas de DNS para prevenir travamento em resolvers lentos.
@@ -161,8 +167,8 @@ export async function checkDomainDnsHealth(input: string): Promise<DomainHealthR
       detectedProvider = detectEmailProvider(mxRecords);
 
       records.push({
-        recordType: 'MX',
-        status: 'VERIFIED',
+        recordType: DNS_RECORD_TYPE.MX,
+        status: DNS_RECORD_STATUS.VERIFIED,
         title: 'Servidor de Recebimento (MX)',
         description: `Servidor de correio identificado (${detectedProvider.name}). Mensagens enviadas para este domínio serão recebidas corretamente.`,
         currentValue: `${topMx.priority} ${topMx.exchange}`,
@@ -172,8 +178,8 @@ export async function checkDomainDnsHealth(input: string): Promise<DomainHealthR
       score += 34;
     } else {
       records.push({
-        recordType: 'MX',
-        status: 'WARNING',
+        recordType: DNS_RECORD_TYPE.MX,
+        status: DNS_RECORD_STATUS.WARNING,
         title: 'Servidor de Recebimento (MX)',
         description: 'Nenhum servidor MX detectado. Se este domínio apenas envia e-mails, este apontamento é opcional.',
         recommendedValue: `10 mail.${domain}`,
@@ -184,8 +190,8 @@ export async function checkDomainDnsHealth(input: string): Promise<DomainHealthR
   } catch (error) {
     logger.warn({ domain, error, context: 'checkDomainDnsHealth:MX' }, 'Nenhum registro MX encontrado.');
     records.push({
-      recordType: 'MX',
-      status: 'WARNING',
+      recordType: DNS_RECORD_TYPE.MX,
+      status: DNS_RECORD_STATUS.WARNING,
       title: 'Servidor de Recebimento (MX)',
       description: 'Nenhum apontamento MX localizado para este domínio.',
       recommendedValue: `10 mail.${domain}`,
@@ -203,8 +209,8 @@ export async function checkDomainDnsHealth(input: string): Promise<DomainHealthR
     if (spfEntries.length > 1) {
       // RFC 7208 Seção 3.2: Múltiplos registros SPF causam PermError imediato e rejeição no Gmail/Outlook
       records.push({
-        recordType: 'SPF',
-        status: 'WARNING',
+        recordType: DNS_RECORD_TYPE.SPF,
+        status: DNS_RECORD_STATUS.WARNING,
         title: 'Múltiplos Registros SPF (Violação RFC 7208)',
         description: `Foram detectados ${spfEntries.length} registros SPF distintos (violação do padrão RFC 7208). Provedores como Google e Microsoft rejeitam e-mails de domínios com múltiplos registros SPF. Unifique todas as regras em um único registro TXT.`,
         currentValue: spfEntries.join(' | '),
@@ -222,8 +228,8 @@ export async function checkDomainDnsHealth(input: string): Promise<DomainHealthR
       }
 
       records.push({
-        recordType: 'SPF',
-        status: hasDangerousAll ? 'WARNING' : 'VERIFIED',
+        recordType: DNS_RECORD_TYPE.SPF,
+        status: hasDangerousAll ? DNS_RECORD_STATUS.WARNING : DNS_RECORD_STATUS.VERIFIED,
         title: 'Autorização de Remetente (SPF)',
         description: spfDescription,
         currentValue: spfRecord,
@@ -233,8 +239,8 @@ export async function checkDomainDnsHealth(input: string): Promise<DomainHealthR
       score += hasDangerousAll ? 20 : 33;
     } else {
       records.push({
-        recordType: 'SPF',
-        status: 'MISSING',
+        recordType: DNS_RECORD_TYPE.SPF,
+        status: DNS_RECORD_STATUS.MISSING,
         title: 'Autorização de Remetente (SPF)',
         description: 'Registro SPF ausente. Adicione uma entrada TXT para evitar que seus e-mails caiam na caixa de spam.',
         recommendedValue: detectedProvider.recommendedSpf,
@@ -244,8 +250,8 @@ export async function checkDomainDnsHealth(input: string): Promise<DomainHealthR
   } catch (error) {
     logger.warn({ domain, error, context: 'checkDomainDnsHealth:SPF' }, 'Nenhum registro SPF localizado.');
     records.push({
-      recordType: 'SPF',
-      status: 'MISSING',
+      recordType: DNS_RECORD_TYPE.SPF,
+      status: DNS_RECORD_STATUS.MISSING,
       title: 'Autorização de Remetente (SPF)',
       description: 'Registro SPF ausente no DNS. Mensagens podem ser rejeitadas por provedores como Gmail e Outlook.',
       recommendedValue: detectedProvider.recommendedSpf,
@@ -272,8 +278,8 @@ export async function checkDomainDnsHealth(input: string): Promise<DomainHealthR
       }
 
       records.push({
-        recordType: 'DMARC',
-        status: 'VERIFIED',
+        recordType: DNS_RECORD_TYPE.DMARC,
+        status: DNS_RECORD_STATUS.VERIFIED,
         title: 'Proteção Anti-Spoofing (DMARC)',
         description: policyDescription,
         currentValue: dmarcRecord,
@@ -283,8 +289,8 @@ export async function checkDomainDnsHealth(input: string): Promise<DomainHealthR
       score += 33;
     } else {
       records.push({
-        recordType: 'DMARC',
-        status: 'MISSING',
+        recordType: DNS_RECORD_TYPE.DMARC,
+        status: DNS_RECORD_STATUS.MISSING,
         title: 'Proteção Anti-Spoofing (DMARC)',
         description: 'Registro DMARC ausente. Recomendado para assegurar máxima taxa de entrega em caixas de entrada.',
         recommendedValue: `v=DMARC1; p=none; rua=mailto:dmarc@${domain}`,
@@ -294,8 +300,8 @@ export async function checkDomainDnsHealth(input: string): Promise<DomainHealthR
   } catch (error) {
     logger.warn({ domain, error, context: 'checkDomainDnsHealth:DMARC' }, 'Nenhum registro DMARC localizado.');
     records.push({
-      recordType: 'DMARC',
-      status: 'MISSING',
+      recordType: DNS_RECORD_TYPE.DMARC,
+      status: DNS_RECORD_STATUS.MISSING,
       title: 'Proteção Anti-Spoofing (DMARC)',
       description: 'Registro DMARC ausente. Adicione a entrada _dmarc na sua zona DNS.',
       recommendedValue: `v=DMARC1; p=none; rua=mailto:dmarc@${domain}`,

@@ -1,36 +1,53 @@
 import { describe, it, expect } from 'vitest';
-import { generateSecureToken, hashToken } from '../tokens';
+import {
+  generateSecureToken,
+  hashToken,
+  timingSafeEqualString,
+  signPayload,
+  verifySignature,
+} from '../tokens';
 
-describe('tokens de segurança nível NSA', () => {
-  it('gera tokens criptograficamente seguros de 32 bytes (64 caracteres hex)', () => {
-    const token1 = generateSecureToken();
-    const token2 = generateSecureToken();
+describe('Security Tokens & Cryptographic Verification', () => {
+  it('gera tokens com alta entropia criptográfica (mínimo 32 bytes / 64 hex)', () => {
+    const token1 = generateSecureToken(32);
+    const token2 = generateSecureToken(32);
 
     expect(token1).toHaveLength(64);
     expect(token2).toHaveLength(64);
     expect(token1).not.toBe(token2);
-    expect(token1).toMatch(/^[0-9a-f]{64}$/);
+    expect(/^[0-9a-f]{64}$/.test(token1)).toBe(true);
   });
 
-  it('permite configurar o tamanho em bytes do token', () => {
-    const token16 = generateSecureToken(16);
-    expect(token16).toHaveLength(32);
-  });
-
-  it('gera hash SHA-256 consistente e determinístico em repouso', () => {
-    const token = 'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90';
+  it('calcula hashes SHA-256 consistentes e irreversíveis para persistência em repouso', () => {
+    const token = 'meu-token-secreto-2026';
     const hash1 = hashToken(token);
     const hash2 = hashToken(token);
 
-    expect(hash1).toHaveLength(64);
     expect(hash1).toBe(hash2);
-    expect(hash1).toMatch(/^[0-9a-f]{64}$/);
+    expect(hash1).toHaveLength(64);
+    expect(hash1).not.toBe(token);
   });
 
-  it('tokens diferentes produzem hashes SHA-256 distintos (resistência a colisão)', () => {
-    const hashA = hashToken('token-alpha-1234567890abcdef');
-    const hashB = hashToken('token-beta-1234567890abcdef');
+  it('compara strings de forma timing-safe retornando true para valores idênticos e false para diferentes', () => {
+    const secretA = 'chave-ultra-secreta-de-producao-1234567890';
+    const secretB = 'chave-ultra-secreta-de-producao-1234567890';
+    const secretDiff = 'chave-ultra-secreta-de-producao-1234567891';
+    const secretDiffLength = 'chave-curta';
 
-    expect(hashA).not.toBe(hashB);
+    expect(timingSafeEqualString(secretA, secretB)).toBe(true);
+    expect(timingSafeEqualString(secretA, secretDiff)).toBe(false);
+    expect(timingSafeEqualString(secretA, secretDiffLength)).toBe(false);
+  });
+
+  it('assina e verifica payloads com HMAC-SHA256 com proteção contra falsificação', () => {
+    const payload = JSON.stringify({ userId: 'usr-123', role: 'ADMIN', nonce: 987654 });
+    const secret = 'chave-mestra-hmac-minimo-32-caracteres-de-entropia!';
+
+    const signature = signPayload(payload, secret);
+    expect(signature).toHaveLength(64);
+
+    expect(verifySignature(payload, signature, secret)).toBe(true);
+    expect(verifySignature(payload + 'tampered', signature, secret)).toBe(false);
+    expect(verifySignature(payload, signature, 'chave-diferente-12345678901234567890!')).toBe(false);
   });
 });

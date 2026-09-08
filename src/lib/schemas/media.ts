@@ -149,12 +149,21 @@ export interface FileValidationFailure {
 
 export type FileValidationResult = FileValidationSuccess | FileValidationFailure;
 
+export function getMaxUploadBytes(): number {
+  const mb = Number(process.env.MAX_UPLOAD_SIZE_MB || 25);
+  return (isNaN(mb) || mb <= 0 ? 25 : mb) * 1024 * 1024;
+}
+
+export function getMaxVideoUploadBytes(): number {
+  const gb = Number(process.env.MAX_VIDEO_UPLOAD_SIZE_GB || 50);
+  return (isNaN(gb) || gb <= 0 ? 50 : gb) * 1024 * 1024 * 1024;
+}
+
 export function validateMediaFile(
   file: { readonly name: string; readonly size: number; readonly type?: string },
-  maxBytes: number = 25 * 1024 * 1024,
-  maxVideoBytes: number = 50 * 1024 * 1024 * 1024
+  maxBytes: number = getMaxUploadBytes(),
+  maxVideoBytes: number = getMaxVideoUploadBytes()
 ): FileValidationResult {
-  // 1. Arquivo vazio (0 bytes)
   if (file.size <= 0) {
     return {
       valid: false,
@@ -163,7 +172,6 @@ export function validateMediaFile(
     };
   }
 
-  // 2. Validação e sanitização do nome do arquivo
   const trimmedName = file.name.trim();
   if (!trimmedName || trimmedName.length > 255) {
     return {
@@ -173,7 +181,6 @@ export function validateMediaFile(
     };
   }
 
-  // Defesa contra Directory / Path Traversal
   if (trimmedName.includes('..') || trimmedName.includes('/') || trimmedName.includes('\\')) {
     return {
       valid: false,
@@ -182,7 +189,6 @@ export function validateMediaFile(
     };
   }
 
-  // 3. Extração da extensão e detecção de extensão dupla perigosa (ex.: arquivo.php.jpg ou arquivo.exe.pdf)
   const parts = trimmedName.toLowerCase().split('.');
   if (parts.length < 2) {
     return {
@@ -194,7 +200,7 @@ export function validateMediaFile(
 
   const primaryExt = `.${parts[parts.length - 1]}`;
 
-  // Se houver múltiplas extensões, verificar se alguma intermediária é perigosa
+  // Bloqueio de extensão executável oculta
   for (let i = 1; i < parts.length - 1; i++) {
     const hiddenExt = `.${parts[i]}`;
     if (DANGEROUS_EXTENSIONS.includes(hiddenExt as DangerousExtension)) {
@@ -206,7 +212,6 @@ export function validateMediaFile(
     }
   }
 
-  // Verificação direta contra executáveis e scripts maliciosos
   if (DANGEROUS_EXTENSIONS.includes(primaryExt as DangerousExtension)) {
     return {
       valid: false,
@@ -215,7 +220,6 @@ export function validateMediaFile(
     };
   }
 
-  // 4. Verificação de extensão e MIME aceitos
   const isAllowedExt = ALLOWED_MEDIA_EXTENSIONS.includes(primaryExt as AllowedMediaExtension);
   const isAllowedMime = file.type ? (ALLOWED_MEDIA_MIME_TYPES as readonly string[]).includes(file.type) : false;
 
@@ -227,7 +231,6 @@ export function validateMediaFile(
     };
   }
 
-  // 5. Determinação da categoria de mídia
   const isVideo =
     Boolean(file.type && file.type.startsWith('video/')) ||
     ['.mp4', '.mov', '.avi', '.mkv', '.webm', '.m4v', '.mpeg'].includes(primaryExt);
@@ -245,7 +248,6 @@ export function validateMediaFile(
   else if (isAudio) category = MediaType.AUDIO;
   else if (isImage) category = MediaType.IMAGEM;
 
-  // 6. Validação de tamanho conforme a categoria
   const limit = isVideo ? maxVideoBytes : maxBytes;
   if (file.size > limit) {
     const limitFormatted = isVideo

@@ -3,12 +3,13 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTenantConfig } from '@/lib/brand/tenant';
 import { prisma } from '@/lib/db';
-import { MediaType, PublishStatus } from '@/generated/prisma';
+import { MediaType, PublishStatus, OcrStatus } from '@/generated/prisma';
 import { getItem, getRelatedItems } from '@/lib/queries';
 import { Breadcrumbs, ItemCard, MediaBadge, SectionHeading } from '@/components/acervo';
 import { DownloadManager } from '@/components/acervo/download-manager';
 import { MediaViewer } from '@/components/acervo/media-viewer';
 import { ItemDetailLayout } from '@/components/acervo/item-detail-layout';
+import { MediaViewMode } from '@/components/book-reader/types';
 import { formatItemDate, formatLocation, toEmbedUrl, isImageMedia, getYoutubeThumbnail, detectVideoMimeType } from '@/lib/acervo';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
@@ -16,6 +17,11 @@ import { ContributionForm } from '@/components/public/contribution-form';
 
 interface ItemPageProps {
   readonly params: Promise<{ readonly slug: string }>;
+  readonly searchParams?: Promise<{
+    readonly fileId?: string;
+    readonly pagina?: string;
+    readonly q?: string;
+  }>;
 }
 
 export const dynamic = 'force-dynamic';
@@ -49,9 +55,12 @@ export async function generateMetadata({ params }: ItemPageProps): Promise<Metad
   };
 }
 
-export default async function ItemPage({ params }: ItemPageProps) {
+export default async function ItemPage({ params, searchParams }: ItemPageProps) {
   const config = await getTenantConfig();
   const { slug } = await params;
+  const { fileId, pagina } = (await searchParams) ?? {};
+  const parsedPage = pagina ? parseInt(pagina, 10) : undefined;
+  const initialPage = parsedPage && !isNaN(parsedPage) && parsedPage >= 1 ? parsedPage : undefined;
   const item = await getItem(slug);
   if (!item) notFound();
 
@@ -75,6 +84,7 @@ export default async function ItemPage({ params }: ItemPageProps) {
       checksum: null,
       position: -1,
       caption: null,
+      ocrStatus: OcrStatus.NAO_APLICAVEL,
       createdAt: item.createdAt,
     });
   }
@@ -104,7 +114,7 @@ export default async function ItemPage({ params }: ItemPageProps) {
 
       <ItemDetailLayout
         mediaType={item.type}
-        defaultMode={item.type === MediaType.LIVRO ? 'book' : 'standard'}
+        defaultMode={item.type === MediaType.LIVRO ? MediaViewMode.BOOK : MediaViewMode.STANDARD}
         mediaSlot={
           allFiles.length > 0 ? (
             <MediaViewer
@@ -112,6 +122,8 @@ export default async function ItemPage({ params }: ItemPageProps) {
               itemTitle={item.title}
               rights={item.rights}
               mediaType={item.type}
+              initialFileId={fileId}
+              initialPage={initialPage}
             />
           ) : (
             <p className="rounded-card border border-dashed border-line bg-raised px-gutter py-6 text-sm text-ink-muted">

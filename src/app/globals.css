@@ -1542,7 +1542,7 @@ html[data-high-contrast="true"] :focus-visible {
   }
 }
 
-/* ─── 3D Flipbook Realista (Estilo FJM) ───────────────────────── */
+/* ─── 3D Flipbook Realista — Livro Digital ─────────────────────── */
 .book-scene {
   perspective: 2500px;
   perspective-origin: 50% 50%;
@@ -1578,4 +1578,18 @@ html[data-high-contrast="true"] :focus-visible {
   100% {
     transform: rotateY(180deg);
   }
+}
+
+/* Realce profissional de busca e correspondência textual do OCR */
+.search-snippet b,
+.search-snippet strong,
+.search-highlight {
+  background-color: var(--color-accent-soft);
+  color: var(--color-ink);
+  font-weight: 700;
+  padding: 0.08rem 0.35rem;
+  border-radius: var(--t-radius-xs, 0.25rem);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  border-bottom: 2px solid var(--color-action);
 }

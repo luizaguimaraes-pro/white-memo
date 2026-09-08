@@ -1,7 +1,21 @@
 import type { SerializedAuditEntry } from './audit-log-viewer';
 import { resolveBrandColor } from '@/lib/brand/color-utils';
+import { AuditEntity } from '@/lib/constants';
 
-export type PeriodFilter = 'hoje' | '7dias' | '30dias' | 'tudo';
+export const PERIOD_FILTER = {
+  HOJE: 'hoje',
+  SETE_DIAS: '7dias',
+  TRINTA_DIAS: '30dias',
+  TUDO: 'tudo',
+} as const;
+
+export type PeriodFilter = (typeof PERIOD_FILTER)[keyof typeof PERIOD_FILTER];
+
+export const SYSTEM_SETTING_SUBKEYS = {
+  HOME_SECTIONS: 'home_sections',
+  HOME_IMAGES: 'home_images',
+  BRAND_CONFIG: 'brand_config',
+} as const;
 
 export interface AuditExportOptions {
   brandColor?: string;
@@ -9,10 +23,10 @@ export interface AuditExportOptions {
 }
 
 export const PERIOD_LABELS: Record<PeriodFilter, string> = {
-  hoje: 'Hoje',
-  '7dias': 'Últimos 7 dias',
-  '30dias': 'Últimos 30 dias',
-  tudo: 'Todo o Histórico',
+  [PERIOD_FILTER.HOJE]: 'Hoje',
+  [PERIOD_FILTER.SETE_DIAS]: 'Últimos 7 dias',
+  [PERIOD_FILTER.TRINTA_DIAS]: 'Últimos 30 dias',
+  [PERIOD_FILTER.TUDO]: 'Todo o Histórico',
 };
 
 const ACTION_LABELS: Record<string, string> = {
@@ -46,18 +60,18 @@ function getActionLabel(action: string): string {
 }
 
 function getEntityLabel(entity: string, entityId: string): string {
-  if (entity === 'SystemSetting') {
-    if (entityId === 'home_sections') return 'Home: Seções da Página';
-    if (entityId === 'home_images') return 'Home: Mídias & Imagens';
-    if (entityId === 'brand_config') return 'Configuração da Marca';
+  if (entity === AuditEntity.SystemSetting) {
+    if (entityId === SYSTEM_SETTING_SUBKEYS.HOME_SECTIONS) return 'Home: Seções da Página';
+    if (entityId === SYSTEM_SETTING_SUBKEYS.HOME_IMAGES) return 'Home: Mídias & Imagens';
+    if (entityId === SYSTEM_SETTING_SUBKEYS.BRAND_CONFIG) return 'Configuração da Marca';
     return `Configuração (${entityId})`;
   }
   const map: Record<string, string> = {
-    Item: 'Acervo (Item)',
-    Collection: 'Coleção',
-    Group: 'Grupo',
-    Person: 'Personalidade',
-    User: 'Usuário',
+    [AuditEntity.Item]: 'Acervo (Item)',
+    [AuditEntity.Collection]: 'Coleção',
+    [AuditEntity.Group]: 'Grupo',
+    [AuditEntity.Person]: 'Personalidade',
+    [AuditEntity.User]: 'Usuário',
   };
   const label = map[entity] ?? entity;
   return `${label} #${entityId.slice(0, 8)}`;
@@ -67,22 +81,22 @@ export function filterEntriesByPeriod(
   entries: SerializedAuditEntry[],
   period: PeriodFilter,
 ): SerializedAuditEntry[] {
-  if (period === 'tudo') return entries;
+  if (period === PERIOD_FILTER.TUDO) return entries;
 
   const now = new Date();
   const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
-  if (period === 'hoje') {
+  if (period === PERIOD_FILTER.HOJE) {
     return entries.filter((e) => new Date(e.createdAt) >= startOfDay);
   }
 
-  if (period === '7dias') {
+  if (period === PERIOD_FILTER.SETE_DIAS) {
     const sevenDaysAgo = new Date(startOfDay);
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
     return entries.filter((e) => new Date(e.createdAt) >= sevenDaysAgo);
   }
 
-  if (period === '30dias') {
+  if (period === PERIOD_FILTER.TRINTA_DIAS) {
     const thirtyDaysAgo = new Date(startOfDay);
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
     return entries.filter((e) => new Date(e.createdAt) >= thirtyDaysAgo);

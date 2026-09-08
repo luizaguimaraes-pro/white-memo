@@ -28,7 +28,9 @@ import {
   CollectionKind,
   DatePrecision,
   MediaType,
+  OcrStatus,
 } from '@/generated/prisma';
+import { enqueueOcrJob } from '@/lib/queue/ocr-queue';
 import {
   DATE_PERIOD_TYPE,
   type DatePeriodType,
@@ -67,9 +69,18 @@ function slugify(value: string): string {
     .slice(0, 90);
 }
 
+export const SLUG_ENTITY_TABLE = {
+  ITEM: 'item',
+  COLLECTION: 'collection',
+  GROUP: 'group',
+  PERSON: 'person',
+} as const;
+
+export type SlugEntityTable = (typeof SLUG_ENTITY_TABLE)[keyof typeof SLUG_ENTITY_TABLE];
+
 /** Garante slug único acrescentando sufixo numérico quando houver colisão. */
 async function uniqueSlug(
-  table: 'item' | 'collection' | 'group' | 'person',
+  table: SlugEntityTable,
   desired: string,
   currentId?: string,
 ): Promise<string> {
@@ -79,11 +90,11 @@ async function uniqueSlug(
 
   for (;;) {
     const found =
-      table === 'item'
+      table === SLUG_ENTITY_TABLE.ITEM
         ? await prisma.item.findUnique({ where: { slug: candidate }, select: { id: true } })
-        : table === 'collection'
+        : table === SLUG_ENTITY_TABLE.COLLECTION
           ? await prisma.collection.findUnique({ where: { slug: candidate }, select: { id: true } })
-          : table === 'person'
+          : table === SLUG_ENTITY_TABLE.PERSON
             ? await prisma.person.findUnique({ where: { slug: candidate }, select: { id: true } })
             : await prisma.group.findUnique({ where: { slug: candidate }, select: { id: true } });
 
@@ -344,7 +355,7 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
     : null;
 
   const id = text(form, 'id');
-  const slug = await uniqueSlug('item', slugify(text(form, 'slug') ?? title), id ?? undefined);
+  const slug = await uniqueSlug(SLUG_ENTITY_TABLE.ITEM, slugify(text(form, 'slug') ?? title), id ?? undefined);
 
   // Lido antes de montar `data`: a data da primeira publicação vem daqui.
   const before = id ? await prisma.item.findUnique({ where: { id } }) : null;
@@ -474,6 +485,16 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
       }),
     });
 
+    // Enfileira jobs de OCR para extração atômica de texto das mídias enviadas
+    for (const file of stored) {
+      const isDocOrImg = file.mimeType.includes('pdf') || file.mimeType.startsWith('image/');
+      if (isDocOrImg) {
+        enqueueOcrJob(file.fileId).catch((err) => {
+          logger.error({ err, fileId: file.fileId }, 'Falha ao enfileirar job de OCR');
+        });
+      }
+    }
+
     // Preserva a escolha do curador para LIVRO ou MULTIMIDIA (ex.: um livro é composto
     // por PDF/imagens; um acervo multimídia reúne formatos heterogêneos).
     // Caso contrário, avalia a composição geral: se houver formatos mistos, classifica como MULTIMIDIA.
@@ -596,6 +617,12 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
         },
       });
 
+      if (parsed.fileType.includes('pdf') || parsed.fileType.startsWith('image/')) {
+        enqueueOcrJob(fileId).catch((err) => {
+          logger.error({ err, fileId }, 'Falha ao enfileirar job de OCR');
+        });
+      }
+
       // Atualizar tipo apenas se curador não escolheu LIVRO ou MULTIMIDIA
       if (saved.type !== MediaType.LIVRO && saved.type !== MediaType.MULTIMIDIA) {
         const currentFiles = await prisma.mediaFile.findMany({
@@ -669,6 +696,7 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
             checksum: null,
             position: position++,
             caption: entry.caption?.trim() || null,
+            ocrStatus: OcrStatus.NAO_APLICAVEL,
           },
         });
 
@@ -1013,7 +1041,7 @@ export async function saveCollection(_state: FormState, form: FormData): Promise
   const cover = await resolveCover(form, before?.coverUrl ?? null, 'colecoes');
   if (cover.error) return { error: cover.error };
 
-  const slug = await uniqueSlug('collection', slugify(text(form, 'slug') ?? title), id ?? undefined);
+  const slug = await uniqueSlug(SLUG_ENTITY_TABLE.COLLECTION, slugify(text(form, 'slug') ?? title), id ?? undefined);
   const referenceRaw = text(form, 'referenceDate');
 
   // Só o que o formulário oferece. Um valor inventado no envio cairia no
@@ -1084,7 +1112,7 @@ export async function saveGroup(_state: FormState, form: FormData): Promise<Form
   const cover = await resolveCover(form, before?.coverUrl ?? null, 'grupos');
   if (cover.error) return { error: cover.error };
 
-  const slug = await uniqueSlug('group', slugify(text(form, 'slug') ?? name), id ?? undefined);
+  const slug = await uniqueSlug(SLUG_ENTITY_TABLE.GROUP, slugify(text(form, 'slug') ?? name), id ?? undefined);
 
   const data = {
     coverUrl: cover.url,
@@ -1174,7 +1202,7 @@ export async function savePerson(_state: FormState, form: FormData): Promise<For
   const cover = await resolveCover(form, before?.coverUrl ?? null, 'personalidades');
   if (cover.error) return { error: cover.error };
 
-  const slug = await uniqueSlug('person', slugify(text(form, 'slug') ?? name), id ?? undefined);
+  const slug = await uniqueSlug(SLUG_ENTITY_TABLE.PERSON, slugify(text(form, 'slug') ?? name), id ?? undefined);
   const birth = text(form, 'birthDate');
   const death = text(form, 'deathDate');
 

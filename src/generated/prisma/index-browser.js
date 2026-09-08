@@ -239,7 +239,33 @@ exports.Prisma.MediaFileScalarFieldEnum = {
   position: 'position',
   caption: 'caption',
   thumbnailUrl: 'thumbnailUrl',
+  ocrStatus: 'ocrStatus',
   createdAt: 'createdAt'
+};
+
+exports.Prisma.MediaPageScalarFieldEnum = {
+  id: 'id',
+  mediaFileId: 'mediaFileId',
+  itemId: 'itemId',
+  pageNumber: 'pageNumber',
+  extractedText: 'extractedText',
+  wordBoxes: 'wordBoxes',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.OcrJobScalarFieldEnum = {
+  id: 'id',
+  mediaFileId: 'mediaFileId',
+  status: 'status',
+  attempts: 'attempts',
+  maxAttempts: 'maxAttempts',
+  lockedAt: 'lockedAt',
+  lockedBy: 'lockedBy',
+  error: 'error',
+  runAt: 'runAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
 };
 
 exports.Prisma.TagScalarFieldEnum = {
@@ -370,6 +396,21 @@ exports.DatePrecision = exports.$Enums.DatePrecision = {
   PERIODO: 'PERIODO'
 };
 
+exports.OcrStatus = exports.$Enums.OcrStatus = {
+  NAO_APLICAVEL: 'NAO_APLICAVEL',
+  PENDENTE: 'PENDENTE',
+  PROCESSANDO: 'PROCESSANDO',
+  CONCLUIDO: 'CONCLUIDO',
+  FALHA: 'FALHA'
+};
+
+exports.JobStatus = exports.$Enums.JobStatus = {
+  PENDENTE: 'PENDENTE',
+  PROCESSANDO: 'PROCESSANDO',
+  CONCLUIDO: 'CONCLUIDO',
+  FALHA: 'FALHA'
+};
+
 exports.Role = exports.$Enums.Role = {
   ADMIN: 'ADMIN',
   CURADOR: 'CURADOR',
@@ -395,6 +436,8 @@ exports.Prisma.ModelName = {
   PersonOnItem: 'PersonOnItem',
   Event: 'Event',
   MediaFile: 'MediaFile',
+  MediaPage: 'MediaPage',
+  OcrJob: 'OcrJob',
   Tag: 'Tag',
   TagOnItem: 'TagOnItem',
   User: 'User',

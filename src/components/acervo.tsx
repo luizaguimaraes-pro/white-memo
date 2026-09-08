@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { MediaType } from '@/generated/prisma';
 import { coverFor } from '@/lib/placeholder';
 import { MediaBadge, MEDIA_TOKEN } from './acervo/media-badge';
+import { HiOutlineDocumentText, HiArrowTopRightOnSquare } from 'react-icons/hi2';
+import { parseMediaFraming } from '@/lib/media/framing';
 
 export { MediaBadge, MEDIA_TOKEN };
 
@@ -51,19 +53,18 @@ export function SectionHeading({
   );
 }
 
-import { parseMediaFraming } from '@/lib/media/framing';
-
 interface CardMedia {
   readonly coverUrl?: string | null;
   readonly title: string;
   readonly type?: MediaType;
+  readonly aspect?: string;
 }
 
-async function Cover({ coverUrl, title, type = MediaType.IMAGEM }: CardMedia) {
+async function Cover({ coverUrl, title, type = MediaType.IMAGEM, aspect = 'aspect-[4/3]' }: CardMedia) {
   const { cleanUrl, style: framingStyle } = parseMediaFraming(coverUrl);
   const src = await coverFor(cleanUrl || coverUrl, title, type);
   return (
-    <div className="relative aspect-[4/3] overflow-hidden bg-sunken">
+    <div className={`relative ${aspect} overflow-hidden bg-sunken`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={src}
@@ -124,6 +125,19 @@ export function CollectionCard({
   );
 }
 
+export interface ItemCardProps {
+  readonly slug: string;
+  readonly title: string;
+  readonly description?: string | null;
+  readonly type: MediaType;
+  readonly dateLabel?: string | null;
+  readonly coverUrl?: string | null;
+  readonly collectionTitle?: string | null;
+  readonly layout?: 'grid' | 'list';
+  readonly pageMatches?: ReadonlyArray<{ readonly mediaFileId: string; readonly pageNumber: number; readonly snippet: string }>;
+  readonly searchQuery?: string;
+}
+
 export function ItemCard({
   slug,
   title,
@@ -131,36 +145,92 @@ export function ItemCard({
   type,
   dateLabel,
   coverUrl,
+  collectionTitle,
   layout = 'grid',
-}: {
-  slug: string;
-  title: string;
-  description?: string | null;
-  type: MediaType;
-  dateLabel?: string | null;
-  coverUrl?: string | null;
-  layout?: 'grid' | 'list';
-}) {
+  pageMatches,
+  searchQuery,
+}: ItemCardProps) {
+  const itemHref = `/item/${slug}${searchQuery ? `?q=${encodeURIComponent(searchQuery)}` : ''}`;
+
   if (layout === 'list') {
     return (
       <article
         style={MOTION}
-        className="group relative flex gap-4 rounded-sm border-b border-line-subtle px-2 py-row transition-colors hover:bg-surface-2-hover"
+        className="group relative flex flex-col sm:flex-row gap-5 rounded-3xl bg-raised border border-line-subtle p-4 sm:p-5 shadow-sm transition-all duration-300 ease-out hover:shadow-md hover:border-line"
       >
-        <div className="hidden w-28 shrink-0 overflow-hidden rounded-sm sm:block">
-          <Cover coverUrl={coverUrl} title={title} type={type} />
+        <div className="w-full sm:w-40 md:w-48 shrink-0 overflow-hidden rounded-2xl bg-sunken border border-line-subtle relative aspect-[3/4] shadow-xs">
+          <Link href={itemHref} className="block size-full" tabIndex={-1}>
+            <Cover coverUrl={coverUrl} title={title} type={type} aspect="aspect-[3/4]" />
+          </Link>
         </div>
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5 py-1">
-          <div className="flex flex-wrap items-center gap-3">
-            <MediaBadge type={type} />
-            {dateLabel && <span className="text-xs font-medium text-ink-muted">{dateLabel}</span>}
+
+        <div className="flex min-w-0 flex-1 flex-col justify-between gap-3">
+          <div>
+            <div className="flex flex-wrap items-center gap-2.5 mb-2">
+              <MediaBadge type={type} />
+              {dateLabel && <span className="text-xs font-semibold text-ink-muted">{dateLabel}</span>}
+              {collectionTitle && (
+                <span className="text-xs font-medium text-ink-muted/80 before:content-['•'] before:mr-2">
+                  {collectionTitle}
+                </span>
+              )}
+            </div>
+
+            <h3 className="text-lg sm:text-xl font-bold leading-snug tracking-tight text-ink transition-colors group-hover:text-link break-words">
+              <Link href={itemHref}>
+                {title}
+              </Link>
+            </h3>
+
+            {description && (
+              <p className="mt-2 line-clamp-2 text-sm text-ink-muted leading-relaxed break-words">
+                {description}
+              </p>
+            )}
           </div>
-          <h3 className="leading-snug font-semibold break-words">
-            <Link href={`/item/${slug}`} className="after:absolute after:inset-0">
-              {title}
-            </Link>
-          </h3>
-          {description && <p className="line-clamp-2 text-sm text-ink-muted break-words">{description}</p>}
+
+          {pageMatches && pageMatches.length > 0 && (
+            <div className="mt-2 pt-3 border-t border-line-subtle/60 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-action">
+                  <HiOutlineDocumentText className="size-4 shrink-0" />
+                  <span>
+                    {pageMatches.length} {pageMatches.length === 1 ? 'citação no texto original' : 'citações encontradas no texto'}
+                  </span>
+                </span>
+                <span className="text-[11px] text-ink-muted hidden sm:inline">
+                  Clique na citação para abrir no leitor
+                </span>
+              </div>
+
+              <div className="grid gap-2 sm:grid-cols-2">
+                {pageMatches.slice(0, 4).map((match, idx) => {
+                  const pageHref = `/item/${slug}?fileId=${match.mediaFileId}&pagina=${match.pageNumber}${searchQuery ? `&q=${encodeURIComponent(searchQuery)}` : ''}`;
+                  return (
+                    <Link
+                      key={idx}
+                      href={pageHref}
+                      className="group/snip flex flex-col justify-between rounded-xl bg-surface-2/60 hover:bg-surface-2 hover:border-action/40 border border-line-subtle p-3 transition-all cursor-pointer"
+                    >
+                      <div
+                        className="search-snippet line-clamp-2 text-xs leading-relaxed text-ink-2 mb-2"
+                        dangerouslySetInnerHTML={{ __html: match.snippet }}
+                      />
+                      <div className="flex items-center justify-between text-[11px] pt-1.5 border-t border-line-subtle/40">
+                        <span className="inline-flex items-center gap-1 font-bold text-action">
+                          Pág. {match.pageNumber}
+                          <HiArrowTopRightOnSquare className="size-3 opacity-60 group-hover/snip:opacity-100" />
+                        </span>
+                        <span className="text-ink-muted text-[10px] group-hover/snip:text-action transition-colors">
+                          Abrir página →
+                        </span>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       </article>
     );
@@ -171,22 +241,78 @@ export function ItemCard({
       style={MOTION}
       className="group relative flex h-full flex-col overflow-hidden rounded-3xl bg-raised shadow-sm ring-1 ring-black/5 transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-lg hover:ring-black/10"
     >
-      <Cover coverUrl={coverUrl} title={title} type={type} />
+      <div className="relative">
+        <Cover coverUrl={coverUrl} title={title} type={type} />
+        {pageMatches && pageMatches.length > 0 && (
+          <span className="absolute top-3 right-3 z-10 inline-flex items-center gap-1 rounded-full bg-raised/95 backdrop-blur-xs px-2.5 py-1 text-[11px] font-bold text-action shadow-xs border border-line-subtle">
+            <HiOutlineDocumentText className="size-3.5" />
+            {pageMatches.length} {pageMatches.length === 1 ? 'citação' : 'citações'}
+          </span>
+        )}
+      </div>
+
       <div className="flex flex-1 flex-col gap-2.5 p-gutter">
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <MediaBadge type={type} />
-          {dateLabel && <span className="text-xs font-medium text-ink-muted">{dateLabel}</span>}
+          {dateLabel && <span className="text-xs font-semibold text-ink-muted">{dateLabel}</span>}
+          {collectionTitle && (
+            <span className="text-xs font-medium text-ink-muted/80 truncate max-w-[140px]">
+              • {collectionTitle}
+            </span>
+          )}
         </div>
-        <h3 className="leading-snug font-semibold transition-colors group-hover:text-link break-words">
-          <Link href={`/item/${slug}`} className="after:absolute after:inset-0">
+
+        <h3 className="leading-snug font-bold transition-colors group-hover:text-link break-words">
+          <Link href={itemHref} className={pageMatches && pageMatches.length > 0 ? '' : 'after:absolute after:inset-0'}>
             {title}
           </Link>
         </h3>
-        {description && <p className="line-clamp-2 text-sm text-ink-muted break-words">{description}</p>}
+
+        {description && <p className="line-clamp-2 text-sm text-ink-muted leading-relaxed break-words">{description}</p>}
+
+        {pageMatches && pageMatches.length > 0 && (
+          <div className="mt-auto pt-3 border-t border-line-subtle/50 space-y-2">
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="font-semibold text-action flex items-center gap-1">
+                <HiOutlineDocumentText className="size-3.5" />
+                Trechos no original
+              </span>
+              <span className="text-[10px] text-ink-muted">Pular para pág.</span>
+            </div>
+
+            <div className="space-y-1.5">
+              {pageMatches.slice(0, 2).map((match, idx) => {
+                const pageHref = `/item/${slug}?fileId=${match.mediaFileId}&pagina=${match.pageNumber}${searchQuery ? `&q=${encodeURIComponent(searchQuery)}` : ''}`;
+                return (
+                  <Link
+                    key={idx}
+                    href={pageHref}
+                    className="group/snip block rounded-xl bg-surface-2/60 hover:bg-surface-2 hover:border-action/30 border border-line-subtle p-2.5 transition-all relative z-10"
+                  >
+                    <div className="flex items-center justify-between gap-1 mb-1">
+                      <span className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-bold bg-raised text-action border border-line-subtle group-hover/snip:border-action/40">
+                        Pág. {match.pageNumber}
+                        <HiArrowTopRightOnSquare className="size-2.5 opacity-60" />
+                      </span>
+                      <span className="text-[10px] text-ink-muted opacity-0 group-hover/snip:opacity-100 transition-opacity">
+                        Ir à página
+                      </span>
+                    </div>
+                    <div
+                      className="search-snippet line-clamp-2 text-xs leading-relaxed text-ink-2"
+                      dangerouslySetInnerHTML={{ __html: match.snippet }}
+                    />
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
     </article>
   );
 }
+
 
 export function Breadcrumbs({ trail }: { trail: Array<{ label: string; href?: string }> }) {
   return (

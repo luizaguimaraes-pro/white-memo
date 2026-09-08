@@ -1,12 +1,8 @@
-/**
- * Resolução do vocabulário da instituição.
- *
- * O contrato (`VocabularyConfig`) tem tudo opcional para que um cliente novo
- * não precise declarar cinco termos só para subir. Aqui o parcial vira
- * completo, e o resto do sistema só conhece o tipo resolvido — nenhuma tela
- * precisa escrever `?? 'Coleção'`.
- */
-import type { Term, VocabularyConfig } from '@/lib/brand/contract';
+import {
+  type Term,
+  type VocabularyConfig,
+  GRAMMATICAL_GENDER,
+} from '@/lib/brand/contract';
 
 export interface Vocabulary {
   group: Term;
@@ -16,20 +12,16 @@ export interface Vocabulary {
   archive: Term;
 }
 
-/**
- * Padrão do produto.
- *
- * É o vocabulário de fundação e centro de memória, que é o comprador mais
- * comum. Arquivo público e museu sobrescrevem — ver `config/clients/`.
- */
+/** Vocabulário padrão do sistema para centros de memória e fundações. */
 export const DEFAULT_VOCABULARY: Vocabulary = {
-  group: { one: 'Grupo', many: 'Grupos', gender: 'm' },
-  collection: { one: 'Coleção', many: 'Coleções', gender: 'f' },
-  item: { one: 'Item', many: 'Itens', gender: 'm' },
-  person: { one: 'Personalidade', many: 'Personalidades', gender: 'f' },
-  archive: { one: 'Acervo', many: 'Acervos', gender: 'm' },
+  group: { one: 'Grupo', many: 'Grupos', gender: GRAMMATICAL_GENDER.MASCULINE },
+  collection: { one: 'Coleção', many: 'Coleções', gender: GRAMMATICAL_GENDER.FEMININE },
+  item: { one: 'Item', many: 'Itens', gender: GRAMMATICAL_GENDER.MASCULINE },
+  person: { one: 'Personalidade', many: 'Personalidades', gender: GRAMMATICAL_GENDER.FEMININE },
+  archive: { one: 'Acervo', many: 'Acervos', gender: GRAMMATICAL_GENDER.MASCULINE },
 };
 
+/** Mescla o vocabulário configurado pelo cliente com o padrão do sistema. */
 export function resolveVocabulary(configured?: VocabularyConfig): Vocabulary {
   return {
     group: configured?.group ?? DEFAULT_VOCABULARY.group,
@@ -40,57 +32,40 @@ export function resolveVocabulary(configured?: VocabularyConfig): Vocabulary {
   };
 }
 
-/* ── Concordância ─────────────────────────────────────────────────────── */
-
-/**
- * Fecha um particípio no gênero do termo.
- *
- *     agree(v.collection, 'salv')  → 'Coleção salva'
- *     agree(v.group, 'salv')       → 'Grupo salvo'
- *     agree(v.collection, 'excluíd') → 'Coleção excluída'
- *
- * Recebe o radical, e não a palavra pronta, porque o ponto é justamente não
- * existir uma forma fixa: a mesma mensagem tem de sair certa para "Fundo" e
- * para "Série".
- */
+/** Concorda o particípio de acordo com o gênero gramatical do termo. */
 export function agree(term: Term, participleStem: string): string {
-  return `${term.one} ${participleStem}${term.gender === 'f' ? 'a' : 'o'}`;
+  return `${term.one} ${participleStem}${term.gender === GRAMMATICAL_GENDER.FEMININE ? 'a' : 'o'}`;
 }
 
-/** Artigo definido do termo: "a coleção", "o fundo". */
+/** Retorna o artigo definido singular ("a" ou "o") do termo. */
 export function article(term: Term): 'a' | 'o' {
-  return term.gender === 'f' ? 'a' : 'o';
+  return term.gender === GRAMMATICAL_GENDER.FEMININE ? 'a' : 'o';
 }
 
-/** "a coleção" / "o fundo" — para frases de confirmação. */
+/** Retorna a expressão com artigo ("a coleção" / "o fundo"), opcionalmente com o nome entre aspas. */
 export function withArticle(term: Term, name?: string): string {
   const noun = `${article(term)} ${term.one.toLowerCase()}`;
   return name ? `${noun} "${name}"` : noun;
 }
 
-/** Rótulo de botão de criação: "Nova coleção", "Novo fundo". */
+/** Rótulo para botões de criação ("Nova coleção" / "Novo grupo"). */
 export function newLabel(term: Term): string {
-  return `${term.gender === 'f' ? 'Nova' : 'Novo'} ${term.one.toLowerCase()}`;
+  return `${term.gender === GRAMMATICAL_GENDER.FEMININE ? 'Nova' : 'Novo'} ${term.one.toLowerCase()}`;
 }
 
-/**
- * Estado vazio de listagem, concordado.
- *
- *     noneLabel(v.collection, 'cadastrad') → 'Nenhuma coleção cadastrada'
- *     noneLabel(v.group, 'cadastrad')      → 'Nenhum fundo cadastrado'
- */
+/** Rótulo para estados vazios com concordância gramatical ("Nenhum item cadastrado"). */
 export function noneLabel(term: Term, participleStem: string): string {
-  const feminine = term.gender === 'f';
+  const feminine = term.gender === GRAMMATICAL_GENDER.FEMININE;
   const suffix = feminine ? 'a' : 'o';
   return `Nenhum${feminine ? 'a' : ''} ${term.one.toLowerCase()} ${participleStem}${suffix}`;
 }
 
-/** Contração de `de` + artigo: "do acervo", "da coleção digital". */
+/** Contração prepositiva de + artigo ("do acervo" / "da coleção"). */
 export function of(term: Term): string {
   return `d${article(term)} ${term.one.toLowerCase()}`;
 }
 
-/** "Itens do acervo", "Obras da coleção digital". */
+/** Rótulo composto de acervo ("Itens do acervo"). */
 export function itemsOfArchive(vocabulary: Vocabulary): string {
   return `${vocabulary.item.many} ${of(vocabulary.archive)}`;
 }

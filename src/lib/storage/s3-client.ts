@@ -39,6 +39,18 @@ export function getBucketName(): string {
 }
 
 /**
+ * Retorna o tempo de expiração (TTL) em segundos para Pre-signed URLs de upload (default: 600s / 10min).
+ * Configurável dinamicamente via STORAGE_PRESIGNED_TTL_SECONDS no .env.
+ */
+export function getPresignedUrlTtl(): number {
+  const custom = Number(process.env.STORAGE_PRESIGNED_TTL_SECONDS);
+  if (!isNaN(custom) && custom >= 60 && custom <= 3600) {
+    return custom;
+  }
+  return 600;
+}
+
+/**
  * Live-binding do nome do bucket ativo para compatibilidade legada.
  */
 export let BUCKET_NAME = env.S3_BUCKET_NAME;

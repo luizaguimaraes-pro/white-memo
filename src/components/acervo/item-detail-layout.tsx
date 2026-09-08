@@ -3,13 +3,14 @@
 import React, { useState, useCallback } from 'react';
 import { MediaType } from '@/generated/prisma';
 import { cn } from '@/lib/utils';
+import { MediaViewMode } from '@/components/book-reader/types';
 
 interface ItemDetailLayoutProps {
   readonly mediaSlot: React.ReactNode;
   readonly infoSlot: React.ReactNode;
-  readonly defaultMode?: 'standard' | 'book';
+  readonly defaultMode?: MediaViewMode | 'standard' | 'book';
   readonly mediaType?: MediaType;
-  readonly onViewModeChange?: (mode: 'standard' | 'book') => void;
+  readonly onViewModeChange?: (mode: MediaViewMode) => void;
 }
 
 /**
@@ -26,30 +27,32 @@ interface ItemDetailLayoutProps {
 export function ItemDetailLayout({
   mediaSlot,
   infoSlot,
-  defaultMode = 'standard',
+  defaultMode = MediaViewMode.STANDARD,
   mediaType,
   onViewModeChange,
 }: ItemDetailLayoutProps): React.JSX.Element {
   const isBookType = mediaType === MediaType.LIVRO;
-  const [viewMode, setViewMode] = useState<'standard' | 'book'>(
-    isBookType ? 'book' : defaultMode
-  );
+  const [viewMode, setViewMode] = useState<MediaViewMode>(() => {
+    if (isBookType) return MediaViewMode.BOOK;
+    if (defaultMode === MediaViewMode.BOOK) return MediaViewMode.BOOK;
+    return MediaViewMode.STANDARD;
+  });
 
   const handleViewModeChange = useCallback(
-    (mode: 'standard' | 'book') => {
+    (mode: MediaViewMode) => {
       setViewMode(mode);
       onViewModeChange?.(mode);
     },
     [onViewModeChange],
   );
 
-  const isBookMode = isBookType || viewMode === 'book';
+  const isBookMode = isBookType || viewMode === MediaViewMode.BOOK;
 
   const mediaSlotWithProps = React.isValidElement(mediaSlot)
     ? React.cloneElement(
         mediaSlot as React.ReactElement<{
-          viewMode?: 'standard' | 'book';
-          onViewModeChange?: (mode: 'standard' | 'book') => void;
+          viewMode?: MediaViewMode | 'standard' | 'book';
+          onViewModeChange?: (mode: MediaViewMode) => void;
         }>,
         {
           viewMode,

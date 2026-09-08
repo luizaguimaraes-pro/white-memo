@@ -6,7 +6,11 @@ import { requireRole, CAN_MANAGE_USERS, audit, hashPassword } from '@/lib/auth';
 import { AuditAction, AuditEntity } from '@/lib/constants';
 import { logger } from '@/lib/logger';
 import { generateSecureToken, hashToken } from '@/lib/security/tokens';
-import { createUserSchema, updateUserSchema } from '@/lib/schemas/user';
+import {
+  createUserSchema,
+  updateUserSchema,
+  INITIAL_PASSWORD_MODE,
+} from '@/lib/schemas/user';
 import {
   sendAccountConfirmationEmail,
   sendPasswordResetEmail,
@@ -115,7 +119,7 @@ export async function createUserAction(
     let emailVerificationTokenHash: string | null = null;
     let emailVerificationExpiresAt: Date | null = null;
 
-    if (initialPasswordMode === 'PASSWORD' && password) {
+    if (initialPasswordMode === INITIAL_PASSWORD_MODE.PASSWORD && password) {
       passwordHash = await hashPassword(password);
     } else {
       // Cria senha aleatória inacessível de alta entropia até que o usuário defina a sua

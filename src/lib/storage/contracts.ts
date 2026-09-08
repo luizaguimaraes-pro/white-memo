@@ -32,7 +32,18 @@ export enum StorageFolder {
   MARCA = 'marca',
   HOME = 'home',
   GERAL = 'geral',
+  TMP = 'tmp',
 }
+
+export const STORAGE_SUBCATEGORY = {
+  CAPA: 'capa',
+  ALBUM: 'album',
+  LOGOS: 'logos',
+  GERAL: 'geral',
+  PATROCINADORES: 'patrocinadores',
+} as const;
+
+export type StorageSubcategory = (typeof STORAGE_SUBCATEGORY)[keyof typeof STORAGE_SUBCATEGORY];
 
 export type StorageFolderInput = StorageFolder | `${StorageFolder}` | string;
 

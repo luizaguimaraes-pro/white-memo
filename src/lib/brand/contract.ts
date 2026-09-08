@@ -7,10 +7,23 @@
  * de uma cor literal está errado — deve consumir token semântico.
  */
 
+export const BORDER_WEIGHT = {
+  HAIRLINE: 'hairline',
+  DEFINED: 'defined',
+} as const;
+
+export type BorderWeight = (typeof BORDER_WEIGHT)[keyof typeof BORDER_WEIGHT];
+
+export const GRAMMATICAL_GENDER = {
+  FEMININE: 'f',
+  MASCULINE: 'm',
+} as const;
+
+export type GrammaticalGender = (typeof GRAMMATICAL_GENDER)[keyof typeof GRAMMATICAL_GENDER];
+
 export type RadiusStyle = 'sharp' | 'soft' | 'round';
 export type Density = 'comfortable' | 'compact';
 export type Elevation = 'flat' | 'layered';
-export type BorderWeight = 'hairline' | 'defined';
 export type TypeScale = 'compact' | 'default' | 'editorial';
 export type MotionIntensity = 'none' | 'subtle' | 'expressive';
 
@@ -113,7 +126,7 @@ export interface Term {
   one: string;
   /** Plural. Não é derivado: "Fundo"→"Fundos", mas "Papel"→"Papéis". */
   many: string;
-  gender: 'f' | 'm';
+  gender: GrammaticalGender;
 }
 
 /**

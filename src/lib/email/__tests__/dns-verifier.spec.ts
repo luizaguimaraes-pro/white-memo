@@ -16,7 +16,11 @@ import {
   checkDomainDnsHealth,
   getHostingGuides,
 } from '../dns-verifier';
-import type { DnsRecordStatus } from '../types';
+import {
+  type DnsRecordStatus,
+  DNS_RECORD_TYPE,
+  DNS_RECORD_STATUS,
+} from '../types';
 
 describe('DNS & Domain Deliverability Engine (NSA-level Defense)', () => {
   beforeEach(() => {
@@ -74,14 +78,14 @@ describe('DNS & Domain Deliverability Engine (NSA-level Defense)', () => {
       expect(result.isHealthy).toBe(true);
       expect(result.records).toHaveLength(3);
 
-      const spf = result.records.find((r: DnsRecordStatus) => r.recordType === 'SPF');
-      expect(spf?.status).toBe('VERIFIED');
+      const spf = result.records.find((r: DnsRecordStatus) => r.recordType === DNS_RECORD_TYPE.SPF);
+      expect(spf?.status).toBe(DNS_RECORD_STATUS.VERIFIED);
 
-      const dmarc = result.records.find((r: DnsRecordStatus) => r.recordType === 'DMARC');
-      expect(dmarc?.status).toBe('VERIFIED');
+      const dmarc = result.records.find((r: DnsRecordStatus) => r.recordType === DNS_RECORD_TYPE.DMARC);
+      expect(dmarc?.status).toBe(DNS_RECORD_STATUS.VERIFIED);
 
-      const mx = result.records.find((r: DnsRecordStatus) => r.recordType === 'MX');
-      expect(mx?.status).toBe('VERIFIED');
+      const mx = result.records.find((r: DnsRecordStatus) => r.recordType === DNS_RECORD_TYPE.MX);
+      expect(mx?.status).toBe(DNS_RECORD_STATUS.VERIFIED);
     });
 
     it('deve sinalizar ausência de SPF e DMARC e fornecer registros recomendados para copiar', async () => {
@@ -94,12 +98,12 @@ describe('DNS & Domain Deliverability Engine (NSA-level Defense)', () => {
       expect(result.score).toBe(0);
       expect(result.isHealthy).toBe(false);
 
-      const spf = result.records.find((r: DnsRecordStatus) => r.recordType === 'SPF');
-      expect(spf?.status).toBe('MISSING');
+      const spf = result.records.find((r: DnsRecordStatus) => r.recordType === DNS_RECORD_TYPE.SPF);
+      expect(spf?.status).toBe(DNS_RECORD_STATUS.MISSING);
       expect(spf?.recommendedValue).toContain('v=spf1');
 
-      const dmarc = result.records.find((r: DnsRecordStatus) => r.recordType === 'DMARC');
-      expect(dmarc?.status).toBe('MISSING');
+      const dmarc = result.records.find((r: DnsRecordStatus) => r.recordType === DNS_RECORD_TYPE.DMARC);
+      expect(dmarc?.status).toBe(DNS_RECORD_STATUS.MISSING);
       expect(dmarc?.recommendedValue).toContain('v=DMARC1');
     });
   });
@@ -117,8 +121,8 @@ describe('DNS & Domain Deliverability Engine (NSA-level Defense)', () => {
       });
 
       const result = await checkDomainDnsHealth('instituicao.gov.br');
-      const spf = result.records.find((r: DnsRecordStatus) => r.recordType === 'SPF');
-      expect(spf?.status).toBe('WARNING');
+      const spf = result.records.find((r: DnsRecordStatus) => r.recordType === DNS_RECORD_TYPE.SPF);
+      expect(spf?.status).toBe(DNS_RECORD_STATUS.WARNING);
       expect(spf?.title).toContain('Múltiplos Registros SPF');
       expect(spf?.description).toContain('RFC 7208');
     });
@@ -130,10 +134,10 @@ describe('DNS & Domain Deliverability Engine (NSA-level Defense)', () => {
       mockResolveTxt.mockResolvedValue([]);
 
       const result = await checkDomainDnsHealth('empresa.com.br');
-      const spf = result.records.find((r: DnsRecordStatus) => r.recordType === 'SPF');
+      const spf = result.records.find((r: DnsRecordStatus) => r.recordType === DNS_RECORD_TYPE.SPF);
       expect(spf?.recommendedValue).toContain('include:_spf.google.com');
 
-      const mx = result.records.find((r: DnsRecordStatus) => r.recordType === 'MX');
+      const mx = result.records.find((r: DnsRecordStatus) => r.recordType === DNS_RECORD_TYPE.MX);
       expect(mx?.description).toContain('Google Workspace');
     });
 

@@ -2,7 +2,7 @@
 
 import { UploadPartCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import { s3Client, BUCKET_NAME } from '@/lib/storage/s3-client';
+import { s3Client, BUCKET_NAME, getPresignedUrlTtl } from '@/lib/storage/s3-client';
 import { getCurrentUser, can, CAN_EDIT } from '@/lib/auth';
 import { logger } from '@/lib/logger';
 import {
@@ -46,7 +46,7 @@ export async function generatePartUrls(
           PartNumber: partNumber,
         });
 
-        urls[partNumber] = await getSignedUrl(s3Client, command, { expiresIn: 600 });
+        urls[partNumber] = await getSignedUrl(s3Client, command, { expiresIn: getPresignedUrlTtl() });
       })
     );
 

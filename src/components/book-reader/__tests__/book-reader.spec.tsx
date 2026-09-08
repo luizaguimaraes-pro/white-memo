@@ -388,6 +388,33 @@ describe('BookReader', () => {
 
     vi.useRealTimers();
   });
+
+  it('clampa initialPage além do total de páginas sem travar ou exibir badge inválido (ex: 204 em livro de 3 páginas)', () => {
+    const { unmount } = render(
+      <BookReader
+        title="Livro com Página Além do Limite"
+        initialPages={mockPages}
+        initialPage={204}
+      />
+    );
+
+    // O documento tem apenas 3 páginas. Não deve exibir "204 - 3 / 3" nem travar em loading
+    expect(screen.queryByText(/204/i)).toBeNull();
+    // No modo double padrão, deve exibir o miolo com as páginas 2 e 3 (2-3 / 3)
+    expect(screen.getByText('2-3 / 3')).toBeDefined();
+    unmount();
+
+    // No modo single, deve exibir a página 3 individualmente (3 / 3)
+    render(
+      <BookReader
+        title="Livro com Página Além do Limite"
+        initialPages={mockPages}
+        initialPage={204}
+        defaultLayoutMode="single"
+      />
+    );
+    expect(screen.getByText('3 / 3')).toBeDefined();
+  });
 });
 
 // Constante deve bater com o TURN_MS do componente

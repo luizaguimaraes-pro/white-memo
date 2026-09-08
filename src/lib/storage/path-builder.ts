@@ -1,5 +1,11 @@
 import { randomBytes } from 'node:crypto';
-import { StorageFolder, MediaVariant, type StorageFolderInput } from './contracts';
+import {
+  StorageFolder,
+  MediaVariant,
+  STORAGE_SUBCATEGORY,
+  type StorageSubcategory,
+  type StorageFolderInput,
+} from './contracts';
 
 let idCounter = 0;
 
@@ -40,7 +46,7 @@ export interface StoragePathOptions {
   originalName?: string;
   variant?: MediaVariant;
   slug?: string;
-  subCategory?: string;
+  subCategory?: StorageSubcategory | string;
   date?: Date;
   ext?: string;
 }
@@ -72,7 +78,7 @@ export function buildStorageKey(
     case StorageFolder.ACERVOS:
     case 'acervos': {
       const isDocCover =
-        options.subCategory === 'capa' ||
+        options.subCategory === STORAGE_SUBCATEGORY.CAPA ||
         variant === MediaVariant.DOC_COVER ||
         variant === MediaVariant.DOC_COVER_THUMBNAIL;
 
@@ -113,7 +119,7 @@ export function buildStorageKey(
     case StorageFolder.PERSONALIDADES:
     case 'personalidades': {
       const slug = options.slug ? options.slug.replace(/[^a-z0-9-]/g, '') : 'geral';
-      if (options.subCategory === 'album') {
+      if (options.subCategory === STORAGE_SUBCATEGORY.ALBUM) {
         if (variant === MediaVariant.DISPLAY) {
           return `personalidades/${slug}/album/${fileId}/webp/${fileId}.webp`;
         }
@@ -127,19 +133,19 @@ export function buildStorageKey(
 
     case StorageFolder.MARCA:
     case 'marca': {
-      const sub = options.subCategory || 'logos';
+      const sub = options.subCategory || STORAGE_SUBCATEGORY.LOGOS;
       return `marca/${sub}/${cleanName}`;
     }
 
     case StorageFolder.HOME:
     case 'home': {
-      const sub = options.subCategory || 'geral';
+      const sub = options.subCategory || STORAGE_SUBCATEGORY.GERAL;
       const base = cleanName.replace(/\.[^.]+$/, '');
       if (variant === MediaVariant.DISPLAY) {
         return `home/${sub}/webp/${base}.webp`;
       }
       if (variant === MediaVariant.THUMBNAIL) {
-        if (sub === 'patrocinadores') {
+        if (sub === STORAGE_SUBCATEGORY.PATROCINADORES) {
           return `home/${sub}/webp/${base}.webp`;
         }
         return `home/${sub}/thumbs/${base}.webp`;
@@ -147,6 +153,7 @@ export function buildStorageKey(
       return `home/${sub}/${cleanName}`;
     }
 
+    case StorageFolder.TMP:
     case 'tmp': {
       return `tmp/${fileId}/${cleanName}`;
     }
@@ -155,4 +162,17 @@ export function buildStorageKey(
       return `${folder}/${fileId}/${cleanName}`;
     }
   }
+}
+
+/**
+ * Normaliza URLs salvas no banco para a respectiva chave de objeto no S3.
+ */
+export function normalizeUrlToKey(url?: string | null): string | null {
+  if (!url) return null;
+  const clean = url.split(/[?#]/)[0];
+  const match = clean.match(/^\/api\/media\/(.+)$/);
+  if (match) return match[1];
+  if (clean.startsWith('/uploads/')) return clean.replace('/uploads/', '');
+  if (clean.startsWith('uploads/')) return clean.replace('uploads/', '');
+  return clean.replace(/^\//, '');
 }

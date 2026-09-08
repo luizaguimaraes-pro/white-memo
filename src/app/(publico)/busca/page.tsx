@@ -6,8 +6,9 @@ import { searchItems, countByType, type SearchOptions } from '@/lib/queries';
 import { SearchBar } from '@/components/search-bar';
 import { EmptyState, ItemCard, Pagination } from '@/components/acervo';
 import { formatItemDate } from '@/lib/acervo';
-
 import { getTenantConfig } from '@/lib/brand/tenant';
+import { cn } from '@/lib/utils';
+import { HiOutlineSquares2X2, HiOutlineListBullet } from 'react-icons/hi2';
 
 export const metadata: Metadata = { title: 'Busca no acervo' };
 
@@ -31,6 +32,7 @@ interface SearchPageProps {
     readonly tipo?: string;
     readonly ordem?: string;
     readonly pagina?: string;
+    readonly visualizacao?: 'grade' | 'lista';
   }>;
 }
 
@@ -41,7 +43,8 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   const type = TYPES.find((entry) => entry.value === params.tipo)?.value ?? null;
   const sort = SORTS.find((entry) => entry.value === params.ordem)?.value ?? 'relevancia';
   const page = Math.max(1, Number(params.pagina) || 1);
-  const perPage = 24;
+  const viewMode = params.visualizacao === 'lista' ? 'lista' : 'grade';
+  const perPage = viewMode === 'lista' ? 16 : 24;
 
   const [{ results, total }, counts] = await Promise.all([
     searchItems({ query, type, sort, page, perPage }),
@@ -51,9 +54,21 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   const pages = Math.ceil(total / perPage);
   const buildHref = (next: Record<string, string | null>) => {
     const search = new URLSearchParams();
-    const merged = { q: query, tipo: type, ordem: sort, pagina: String(page), ...next };
+    const merged = {
+      q: query,
+      tipo: type,
+      ordem: sort,
+      pagina: String(page),
+      visualizacao: viewMode !== 'grade' ? viewMode : null,
+      ...next,
+    };
     for (const [key, value] of Object.entries(merged)) {
-      if (value && !(key === 'ordem' && value === 'relevancia') && !(key === 'pagina' && value === '1')) {
+      if (
+        value &&
+        !(key === 'ordem' && value === 'relevancia') &&
+        !(key === 'pagina' && value === '1') &&
+        !(key === 'visualizacao' && value === 'grade')
+      ) {
         search.set(key, value);
       }
     }
@@ -61,10 +76,17 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
     return queryString ? `/busca?${queryString}` : '/busca';
   };
 
+  const hasPageMatchesInResults = results.some((r) => r.pageMatches && r.pageMatches.length > 0);
+
   return (
     <div className="container-memo py-12">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-3xl font-bold tracking-tight">Busca no acervo</h1>
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight text-ink">Busca no acervo</h1>
+          <p className="mt-1 text-sm text-ink-muted">
+            Pesquisa integrada em títulos, metadados e no texto original de documentos e livros digitalizados.
+          </p>
+        </div>
         {config.features.semanticSearch && (
           <span className="inline-flex items-center gap-1.5 rounded-pill bg-action/10 px-3 py-1 text-xs font-semibold text-action border border-action/20">
             <span className="relative flex size-2">
@@ -114,11 +136,51 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
         </div>
       </div>
 
-      <p className="mt-6 text-sm text-ink-muted">
-        {total === 0
-          ? 'Nenhum resultado'
-          : `${total} ${total === 1 ? 'resultado' : 'resultados'}${query ? ` para “${query}”` : ''}`}
-      </p>
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p className="text-base font-semibold text-ink">
+            {total === 0
+              ? 'Nenhum resultado'
+              : `${total} ${total === 1 ? 'item encontrado' : 'itens encontrados'}${query ? ` para “${query}”` : ''}`}
+          </p>
+          {query && hasPageMatchesInResults && (
+            <p className="text-xs text-ink-muted mt-0.5">
+              Trechos encontrados no texto integral das páginas estão destacados abaixo.
+            </p>
+          )}
+        </div>
+
+        {total > 0 && (
+          <div className="flex items-center gap-1 rounded-xl bg-surface-2/80 p-1 border border-line-subtle shadow-2xs">
+            <Link
+              href={buildHref({ visualizacao: 'grade' })}
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all',
+                viewMode === 'grade'
+                  ? 'bg-raised text-ink shadow-xs border border-line-subtle/60'
+                  : 'text-ink-muted hover:text-ink'
+              )}
+              title="Visualização em Grade de Cartões"
+            >
+              <HiOutlineSquares2X2 className="size-4" />
+              <span>Grade</span>
+            </Link>
+            <Link
+              href={buildHref({ visualizacao: 'lista' })}
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all',
+                viewMode === 'lista'
+                  ? 'bg-raised text-ink shadow-xs border border-line-subtle/60'
+                  : 'text-ink-muted hover:text-ink'
+              )}
+              title="Visualização em Lista Documental com Citações"
+            >
+              <HiOutlineListBullet className="size-4" />
+              <span>Lista Documental</span>
+            </Link>
+          </div>
+        )}
+      </div>
 
       <div className="mt-6">
         {results.length === 0 ? (
@@ -126,8 +188,8 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
             title="Nada encontrado"
             description="Tente outros termos, remova filtros ou navegue pelas coleções. A busca ignora acentos e tolera erros de digitação."
           />
-        ) : (
-          <div className="grid gap-gutter sm:grid-cols-2 lg:grid-cols-4">
+        ) : viewMode === 'lista' ? (
+          <div className="flex flex-col gap-4">
             {results.map((item) => (
               <ItemCard
                 key={item.id}
@@ -137,6 +199,28 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                 type={item.type}
                 dateLabel={formatItemDate(item.datePrecision, item.dateStart, item.dateEnd)}
                 coverUrl={item.coverUrl}
+                collectionTitle={item.collectionTitle}
+                layout="list"
+                pageMatches={item.pageMatches}
+                searchQuery={query}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {results.map((item) => (
+              <ItemCard
+                key={item.id}
+                slug={item.slug}
+                title={item.title}
+                description={item.description}
+                type={item.type}
+                dateLabel={formatItemDate(item.datePrecision, item.dateStart, item.dateEnd)}
+                coverUrl={item.coverUrl}
+                collectionTitle={item.collectionTitle}
+                layout="grid"
+                pageMatches={item.pageMatches}
+                searchQuery={query}
               />
             ))}
           </div>
@@ -159,9 +243,9 @@ function FilterChip({
   active,
   children,
 }: {
-  href: string;
-  active: boolean;
-  children: React.ReactNode;
+  readonly href: string;
+  readonly active: boolean;
+  readonly children: React.ReactNode;
 }) {
   return (
     <Link

@@ -91,7 +91,7 @@ export function exportDashboardData(
   const currentDateStr = new Date().toLocaleDateString('pt-BR');
   const headerColor = resolveBrandColor(options?.brandColor);
 
-  if (format === 'csv') {
+  if (format === REPORT_FORMAT.CSV) {
     const headers = [
       'ID',
       'Título',
@@ -130,7 +130,7 @@ export function exportDashboardData(
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-  } else if (format === 'xlsx') {
+  } else if (format === REPORT_FORMAT.XLSX) {
     const sanitizeXml = (str: string) =>
       str
         .replace(/&/g, '&amp;')

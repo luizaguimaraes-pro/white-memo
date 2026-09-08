@@ -28,6 +28,7 @@ import { DocumentReader } from '@/components/book-reader/document-reader';
 import { PDFToImages, type PDFPage } from '@/components/book-reader/pdf-to-images';
 import { VideoPlayer } from '@/components/ui/video-player';
 import { MediaType } from '@/generated/prisma';
+import { MediaViewMode } from '@/components/book-reader/types';
 
 export interface MediaFileItem {
   readonly id: string;
@@ -44,8 +45,10 @@ export interface MediaViewerProps {
   readonly itemTitle: string;
   readonly mediaType?: MediaType;
   readonly rights?: string | null;
-  readonly viewMode?: 'standard' | 'book';
-  readonly onViewModeChange?: (mode: 'standard' | 'book') => void;
+  readonly viewMode?: MediaViewMode;
+  readonly onViewModeChange?: (mode: MediaViewMode) => void;
+  readonly initialFileId?: string | null;
+  readonly initialPage?: number | null;
 }
 
 interface CarouselThumbnailProps {
@@ -130,6 +133,8 @@ export function MediaViewer({
   mediaType,
   viewMode: propViewMode,
   onViewModeChange,
+  initialFileId,
+  initialPage,
 }: MediaViewerProps): React.JSX.Element {
   const isBookType = mediaType === MediaType.LIVRO;
 
@@ -142,6 +147,10 @@ export function MediaViewer({
   }, [files]);
 
   const [currentIndex, setCurrentIndex] = useState(() => {
+    if (initialFileId) {
+      const idx = files.findIndex((f) => f.id === initialFileId);
+      if (idx >= 0) return idx;
+    }
     if (mediaType === MediaType.VIDEO && firstVideoIndex >= 0) {
       return firstVideoIndex;
     }
@@ -216,9 +225,11 @@ export function MediaViewer({
     }
   }, []);
 
-  const [internalViewMode, setInternalViewMode] = useState<'standard' | 'book'>(
-    propViewMode ?? (isBookType ? 'book' : 'standard')
-  );
+  const [internalViewMode, setInternalViewMode] = useState<MediaViewMode>(() => {
+    if (propViewMode === MediaViewMode.BOOK) return MediaViewMode.BOOK;
+    if (propViewMode === MediaViewMode.STANDARD) return MediaViewMode.STANDARD;
+    return isBookType ? MediaViewMode.BOOK : MediaViewMode.STANDARD;
+  });
 
   // Detecção de responsividade para Modo Livro (Flipbook):
   // - Mobile (< 768px): Exibido como PDF normal (DocumentReader).
@@ -251,28 +262,32 @@ export function MediaViewer({
   // Se o dispositivo for mobile (< 768px), recua para Modo Padrão (PDF normal)
   // Se for livro e o dispositivo suporta (tablet ou desktop), fixa em Modo Livro (exibido apenas como livro)
   useEffect(() => {
-    if (!isBookDeviceSupported && internalViewMode === 'book') {
-      setInternalViewMode('standard');
-      onViewModeChange?.('standard');
-    } else if (isBookDeviceSupported && isBookType && internalViewMode !== 'book') {
-      setInternalViewMode('book');
-      onViewModeChange?.('book');
+    if (!isBookDeviceSupported && internalViewMode === MediaViewMode.BOOK) {
+      setInternalViewMode(MediaViewMode.STANDARD);
+      onViewModeChange?.(MediaViewMode.STANDARD);
+    } else if (isBookDeviceSupported && isBookType && internalViewMode !== MediaViewMode.BOOK) {
+      setInternalViewMode(MediaViewMode.BOOK);
+      onViewModeChange?.(MediaViewMode.BOOK);
     }
   }, [isBookDeviceSupported, internalViewMode, isBookType, onViewModeChange]);
 
   // Se o item for explicitamente do tipo LIVRO e o dispositivo suportar modo livro, notifica o parent
   useEffect(() => {
     if (isBookType && isBookDeviceSupported) {
-      onViewModeChange?.('book');
+      onViewModeChange?.(MediaViewMode.BOOK);
     }
   }, [isBookType, isBookDeviceSupported, onViewModeChange]);
 
-  const viewMode = isBookType
-    ? (isBookDeviceSupported ? 'book' : 'standard')
-    : (propViewMode ?? internalViewMode);
+  const viewMode: MediaViewMode = isBookType
+    ? (isBookDeviceSupported ? MediaViewMode.BOOK : MediaViewMode.STANDARD)
+    : (propViewMode === MediaViewMode.BOOK
+        ? MediaViewMode.BOOK
+        : propViewMode === MediaViewMode.STANDARD
+          ? MediaViewMode.STANDARD
+          : internalViewMode);
 
   // Notifica o parent sobre mudanças de modo para ajustar layout
-  const handleSetViewMode = useCallback((mode: 'standard' | 'book') => {
+  const handleSetViewMode = useCallback((mode: MediaViewMode) => {
     setInternalViewMode(mode);
     onViewModeChange?.(mode);
   }, [onViewModeChange]);
@@ -340,6 +355,15 @@ export function MediaViewer({
     setPdfTotalExpected(total);
   }, []);
 
+  const safeInitialPage = useMemo(() => {
+    if (!initialPage) return undefined;
+    const p = Math.max(1, initialPage);
+    if (pdfTotalExpected > 0) {
+      return Math.min(p, pdfTotalExpected);
+    }
+    return p;
+  }, [initialPage, pdfTotalExpected]);
+
   const handlePdfPagesReady = useCallback((pages: PDFPage[], done: boolean) => {
     setPdfPages(pages);
     if (done) {
@@ -379,7 +403,7 @@ export function MediaViewer({
   // Navegação via setas do teclado (Esquerda / Direita) e Esc para fechar o fullscreen
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
-      if (viewMode === 'book' || isVideo) return;
+      if (viewMode === MediaViewMode.BOOK || isVideo) return;
       if (e.key === 'ArrowRight') {
         next();
       } else if (e.key === 'ArrowLeft') {
@@ -413,9 +437,9 @@ export function MediaViewer({
             <div className="hidden md:inline-flex rounded-pill border border-line bg-sunken p-1.5 shadow-xs">
               <button
                 type="button"
-                onClick={() => handleSetViewMode('standard')}
+                onClick={() => handleSetViewMode(MediaViewMode.STANDARD)}
                 className={`flex items-center gap-2 rounded-pill px-4 py-1.5 text-xs sm:text-sm font-semibold transition-all ${
-                  viewMode === 'standard'
+                  viewMode === MediaViewMode.STANDARD
                     ? 'bg-page text-ink shadow-xs border border-line/60'
                     : 'text-ink-muted hover:text-ink'
                 }`}
@@ -425,9 +449,9 @@ export function MediaViewer({
               </button>
               <button
                 type="button"
-                onClick={() => handleSetViewMode('book')}
+                onClick={() => handleSetViewMode(MediaViewMode.BOOK)}
                 className={`flex items-center gap-2 rounded-pill px-4 py-1.5 text-xs sm:text-sm font-semibold transition-all ${
-                  viewMode === 'book'
+                  viewMode === MediaViewMode.BOOK
                     ? 'bg-action text-on-action shadow-xs'
                     : 'text-ink-muted hover:text-ink'
                 }`}
@@ -454,7 +478,7 @@ export function MediaViewer({
       )}
 
       {/* Conversor compartilhado de alta performance para PDF — exclusivo do Modo Livro */}
-      {activePdfUrl && canShowBookMode && viewMode === 'book' && !isPdfDone && (
+      {activePdfUrl && canShowBookMode && viewMode === MediaViewMode.BOOK && !isPdfDone && (
         <div
           className={
             pdfPages.length === 0
@@ -466,6 +490,7 @@ export function MediaViewer({
           <PDFToImages
             key={activePdfUrl}
             url={activePdfUrl}
+            priorityPage={safeInitialPage}
             onTotalPages={handlePdfTotalPages}
             onPagesReady={handlePdfPagesReady}
           />
@@ -513,7 +538,7 @@ export function MediaViewer({
             </figcaption>
           )}
         </figure>
-      ) : viewMode === 'book' && canShowBookMode ? (
+      ) : viewMode === MediaViewMode.BOOK && canShowBookMode ? (
         pdfPages.length === 0 && activePdfUrl ? null : (
           <BookReader
             key={activePdfUrl || 'images'}
@@ -522,6 +547,7 @@ export function MediaViewer({
             title={activeFileTitle}
             mediaType={mediaType}
             downloadUrl={activePdfUrl || cleanUrl}
+            initialPage={safeInitialPage}
           />
         )
       ) : activePdfUrl ? (
@@ -533,6 +559,7 @@ export function MediaViewer({
           title={activeFileTitle}
           downloadUrl={activePdfUrl}
           pdfUrl={activePdfUrl}
+          initialPage={safeInitialPage || 1}
         />
       ) : (
         <figure className="group relative overflow-hidden rounded-card border border-line-subtle bg-sunken">

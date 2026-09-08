@@ -3,10 +3,15 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 
+export enum PaginationViewMode {
+  GRID = 'grid',
+  LIST = 'list',
+}
+
 export interface UseUrlPaginationOptions {
   readonly defaultPage?: number;
   readonly defaultPageSize?: number | 'all';
-  readonly defaultViewMode?: 'grid' | 'list';
+  readonly defaultViewMode?: PaginationViewMode | 'grid' | 'list';
   readonly pageSizeOptions?: readonly (number | 'all')[];
   /**
    * Prefixo opcional para os parâmetros de query na URL.
@@ -20,11 +25,11 @@ export interface UseUrlPaginationOptions {
 export interface UseUrlPaginationReturn {
   readonly page: number;
   readonly pageSize: number | 'all';
-  readonly viewMode: 'grid' | 'list';
+  readonly viewMode: PaginationViewMode;
   readonly search: string;
   readonly setPage: (page: number) => void;
   readonly setPageSize: (size: number | 'all') => void;
-  readonly setViewMode: (mode: 'grid' | 'list') => void;
+  readonly setViewMode: (mode: PaginationViewMode | 'grid' | 'list') => void;
   readonly setSearch: (query: string) => void;
   readonly resetFilters: () => void;
 }
@@ -84,7 +89,7 @@ function useSafeNavigation() {
 export function useUrlPagination({
   defaultPage = 1,
   defaultPageSize = 12,
-  defaultViewMode = 'grid',
+  defaultViewMode = PaginationViewMode.GRID,
   pageSizeOptions = [12, 24, 48, 'all'],
   paramPrefix = '',
   totalItems,
@@ -124,12 +129,16 @@ export function useUrlPagination({
 
   // Parser seguro para o modo de exibição
   const parseMode = useCallback(
-    (raw: string | null | undefined): 'grid' | 'list' => {
-      if (!raw) return defaultViewMode;
+    (raw: string | null | undefined): PaginationViewMode => {
+      const fallback =
+        defaultViewMode === PaginationViewMode.LIST
+          ? PaginationViewMode.LIST
+          : PaginationViewMode.GRID;
+      if (!raw) return fallback;
       const normalized = raw.toLowerCase();
-      if (normalized === 'list' || normalized === 'lista') return 'list';
-      if (normalized === 'grid' || normalized === 'grade') return 'grid';
-      return defaultViewMode;
+      if (normalized === 'list' || normalized === 'lista') return PaginationViewMode.LIST;
+      if (normalized === 'grid' || normalized === 'grade') return PaginationViewMode.GRID;
+      return fallback;
     },
     [defaultViewMode]
   );
@@ -166,7 +175,7 @@ export function useUrlPagination({
   // Estados locais reativos
   const [page, setPageState] = useState<number>(initialPage);
   const [pageSize, setPageSizeState] = useState<number | 'all'>(initialSize);
-  const [viewMode, setViewModeState] = useState<'grid' | 'list'>(initialMode);
+  const [viewMode, setViewModeState] = useState<PaginationViewMode>(initialMode);
   const [search, setSearchState] = useState<string>(initialSearch);
 
   // Rastreia a última query de URL conhecida para evitar sobrescritas durante atualizações locais
@@ -180,7 +189,7 @@ export function useUrlPagination({
     (updates: {
       readonly page?: number;
       readonly pageSize?: number | 'all';
-      readonly viewMode?: 'grid' | 'list';
+      readonly viewMode?: PaginationViewMode | 'grid' | 'list';
       readonly search?: string;
     }) => {
       if (typeof window === 'undefined') return;
@@ -211,8 +220,16 @@ export function useUrlPagination({
 
       // 3. Modo de Visualização
       const targetMode = updates.viewMode !== undefined ? updates.viewMode : viewMode;
-      if (targetMode !== defaultViewMode) {
-        currentParams.set(modeKey, targetMode === 'list' ? 'lista' : 'grade');
+      const normalizedTarget =
+        targetMode === PaginationViewMode.LIST
+          ? PaginationViewMode.LIST
+          : PaginationViewMode.GRID;
+      const normalizedDefault =
+        defaultViewMode === PaginationViewMode.LIST
+          ? PaginationViewMode.LIST
+          : PaginationViewMode.GRID;
+      if (normalizedTarget !== normalizedDefault) {
+        currentParams.set(modeKey, normalizedTarget === PaginationViewMode.LIST ? 'lista' : 'grade');
       } else {
         currentParams.delete(modeKey);
         currentParams.delete('view');
@@ -280,9 +297,13 @@ export function useUrlPagination({
   );
 
   const setViewMode = useCallback(
-    (newMode: 'grid' | 'list') => {
-      setViewModeState(newMode);
-      updateUrl({ viewMode: newMode });
+    (newMode: PaginationViewMode | 'grid' | 'list') => {
+      const mode =
+        newMode === PaginationViewMode.LIST
+          ? PaginationViewMode.LIST
+          : PaginationViewMode.GRID;
+      setViewModeState(mode);
+      updateUrl({ viewMode: mode });
     },
     [updateUrl]
   );
@@ -304,14 +325,18 @@ export function useUrlPagination({
   );
 
   const resetFilters = useCallback(() => {
+    const fallbackMode =
+      defaultViewMode === PaginationViewMode.LIST
+        ? PaginationViewMode.LIST
+        : PaginationViewMode.GRID;
     setPageState(defaultPage);
     setPageSizeState(defaultPageSize);
-    setViewModeState(defaultViewMode);
+    setViewModeState(fallbackMode);
     setSearchState('');
     updateUrl({
       page: defaultPage,
       pageSize: defaultPageSize,
-      viewMode: defaultViewMode,
+      viewMode: fallbackMode,
       search: '',
     });
   }, [defaultPage, defaultPageSize, defaultViewMode, updateUrl]);

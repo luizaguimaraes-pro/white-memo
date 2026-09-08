@@ -2,7 +2,7 @@
 
 import { PutObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import { s3Client, BUCKET_NAME } from '@/lib/storage/s3-client';
+import { s3Client, BUCKET_NAME, getPresignedUrlTtl } from '@/lib/storage/s3-client';
 import { generateStorageId } from '@/lib/storage/path-builder';
 import { getCurrentUser, can, CAN_EDIT } from '@/lib/auth';
 import { logger } from '@/lib/logger';
@@ -48,8 +48,8 @@ export async function generateUploadUrl(
   });
 
   try {
-    // 5. Assinar a URL (Expira em 10 minutos)
-    const presignedUrl = await getSignedUrl(s3Client, command, { expiresIn: 600 });
+    // 5. Assinar a URL (Expira conforme política de segurança STORAGE_PRESIGNED_TTL_SECONDS)
+    const presignedUrl = await getSignedUrl(s3Client, command, { expiresIn: getPresignedUrlTtl() });
 
     return {
       success: true,

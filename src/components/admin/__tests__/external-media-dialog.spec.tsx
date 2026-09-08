@@ -108,4 +108,40 @@ describe('ExternalMediaDialog Component', () => {
     fireEvent.click(closeBtn);
     expect(mockOnClose).toHaveBeenCalled();
   });
+
+  it('não renderiza tag <form> internamente para evitar erro de hidratação por aninhamento no HTML', () => {
+    render(
+      <ExternalMediaDialog
+        isOpen={true}
+        onClose={mockOnClose}
+        onSave={mockOnSave}
+      />
+    );
+
+    expect(screen.getByRole('dialog').querySelector('form')).toBeNull();
+  });
+
+  it('permite submeter ao pressionar Enter dentro de um campo de input', () => {
+    render(
+      <ExternalMediaDialog
+        isOpen={true}
+        onClose={mockOnClose}
+        onSave={mockOnSave}
+      />
+    );
+
+    const urlInput = screen.getByPlaceholderText(/informe a url do vídeo ou transmissão/i);
+    fireEvent.change(urlInput, { target: { value: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' } });
+    fireEvent.keyDown(urlInput, { key: 'Enter', code: 'Enter' });
+
+    expect(mockOnSave).toHaveBeenCalledWith({
+      id: undefined,
+      url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      caption: null,
+      thumbnailUrl: 'https://img.youtube.com/vi/dQw4w9WgXcQ/hqdefault.jpg',
+      mimeType: 'video/youtube',
+    });
+    expect(toast.success).toHaveBeenCalled();
+    expect(mockOnClose).toHaveBeenCalled();
+  });
 });

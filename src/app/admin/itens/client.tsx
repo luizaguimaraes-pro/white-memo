@@ -37,6 +37,7 @@ import {
   withArticle,
   type Vocabulary,
 } from '@/lib/brand/vocabulary';
+import { GRAMMATICAL_GENDER } from '@/lib/brand/contract';
 import {
   Select,
   SelectContent,
@@ -242,8 +243,8 @@ export function ItemsClient({
           <p className="mt-1 text-sm text-ink-muted">
             {total}{' '}
             {total === 1
-              ? `${vocabulary.item.one.toLowerCase()} registrad${vocabulary.item.gender === 'f' ? 'a' : 'o'} no acervo`
-              : `${vocabulary.item.many.toLowerCase()} registrad${vocabulary.item.gender === 'f' ? 'as' : 'os'} no acervo`}
+              ? `${vocabulary.item.one.toLowerCase()} registrad${vocabulary.item.gender === GRAMMATICAL_GENDER.FEMININE ? 'a' : 'o'} no acervo`
+              : `${vocabulary.item.many.toLowerCase()} registrad${vocabulary.item.gender === GRAMMATICAL_GENDER.FEMININE ? 'as' : 'os'} no acervo`}
           </p>
         </div>
 
@@ -536,12 +537,12 @@ export function ItemsClient({
             <LuLayers size={24} />
           </div>
           <p className="font-semibold text-ink">
-            {`Nenhum${vocabulary.item.gender === 'f' ? 'a' : ''} ${vocabulary.item.one.toLowerCase()} encontrad${vocabulary.item.gender === 'f' ? 'a' : 'o'}`}
+            {`Nenhum${vocabulary.item.gender === GRAMMATICAL_GENDER.FEMININE ? 'a' : ''} ${vocabulary.item.one.toLowerCase()} encontrad${vocabulary.item.gender === GRAMMATICAL_GENDER.FEMININE ? 'a' : 'o'}`}
           </p>
           <p className="mt-1 text-xs text-ink-muted max-w-md">
             {hasActiveFilters
               ? 'Tente remover ou ajustar os filtros aplicados para localizar os registros desejados.'
-              : `Nenhum${vocabulary.item.gender === 'f' ? 'a' : ''} ${vocabulary.item.one.toLowerCase()} cadastrad${vocabulary.item.gender === 'f' ? 'a' : 'o'} no momento. Clique no botão acima para adicionar.`}
+              : `Nenhum${vocabulary.item.gender === GRAMMATICAL_GENDER.FEMININE ? 'a' : ''} ${vocabulary.item.one.toLowerCase()} cadastrad${vocabulary.item.gender === GRAMMATICAL_GENDER.FEMININE ? 'a' : 'o'} no momento. Clique no botão acima para adicionar.`}
           </p>
           {hasActiveFilters && (
             <button

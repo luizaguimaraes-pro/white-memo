@@ -14,8 +14,9 @@ import type { PDFPage } from './pdf-to-images';
 import { cn } from '@/lib/utils';
 import { BookReaderToolbar } from './book-reader-toolbar';
 import { playPaperSound } from './sound';
-import { LuX as X } from 'react-icons/lu';
+import { LuX as X, LuFileText as FileText } from 'react-icons/lu';
 import { MediaType } from '@/generated/prisma';
+import { BookLayoutMode, LeafDirection, GridDensity, PageSide } from './types';
 
 const PDFToImages = dynamic(
   () => import('./pdf-to-images').then((m) => ({ default: m.PDFToImages })),
@@ -23,7 +24,7 @@ const PDFToImages = dynamic(
 );
 
 // ─────────────────────────────────────────────────────────────────────────────
-// BookPage — formato normalizado (idêntico ao FJM)
+// BookPage — formato normalizado de página editorial
 // ─────────────────────────────────────────────────────────────────────────────
 interface BookPage {
   readonly id: string;
@@ -36,7 +37,7 @@ interface LeafState {
   readonly id: number;
   readonly frontSrc?: string;
   readonly backSrc?: string;
-  readonly direction: 'forward' | 'backward';
+  readonly direction: LeafDirection;
   readonly targetSpread: number;
   readonly isCoverTransition?: boolean;
 }
@@ -47,9 +48,10 @@ export interface BookReaderProps {
   readonly title?: string;
   readonly className?: string;
   readonly defaultZoom?: number;
-  readonly defaultLayoutMode?: 'single' | 'double';
+  readonly defaultLayoutMode?: BookLayoutMode;
   readonly mediaType?: MediaType;
   readonly downloadUrl?: string | null;
+  readonly initialPage?: number;
   readonly onPageChange?: (page: number) => void;
   readonly onClose?: () => void;
 }
@@ -60,27 +62,80 @@ const MAX_ZOOM = 1.6;
 const ZOOM_STEP = 0.15;
 
 // ─────────────────────────────────────────────────────────────────────────────
-// PageImg — React.memo com comparação por src (idêntico ao FJM)
+// PageSkeleton — placeholder editorial elegante com tokens semânticos anti-flicker
+// ─────────────────────────────────────────────────────────────────────────────
+interface PageSkeletonProps {
+  readonly pageNumber?: number;
+  readonly side?: PageSide;
+}
+
+function PageSkeleton({ pageNumber, side }: PageSkeletonProps): React.JSX.Element {
+  return (
+    <div
+      className={cn(
+        'relative flex h-full w-full select-none flex-col items-center justify-center p-8 bg-surface-raised overflow-hidden',
+        side === PageSide.LEFT && 'border-r border-line-subtle/40',
+        side === PageSide.RIGHT && 'border-l border-line-subtle/40',
+      )}
+    >
+      {/* Shimmer pulse effect */}
+      <div className="absolute inset-0 bg-gradient-to-r from-transparent via-line-subtle/15 to-transparent animate-pulse" />
+
+      {/* Simulated page header */}
+      <div className="absolute top-6 flex w-full justify-between px-8 text-2xs font-mono text-ink-muted/40">
+        <span className="h-2 w-16 rounded-xs bg-line-subtle/30" />
+        <span className="h-2 w-8 rounded-xs bg-line-subtle/30" />
+      </div>
+
+      {/* Central loading indicator */}
+      <div className="relative z-10 flex flex-col items-center gap-3">
+        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-line-subtle/25 text-action animate-pulse">
+          <FileText size={22} className="opacity-80" />
+        </div>
+        {pageNumber && (
+          <span className="rounded-pill bg-line-subtle/40 px-2.5 py-0.5 font-mono text-xs font-semibold text-ink-muted">
+            Pág. {pageNumber}
+          </span>
+        )}
+        <span className="text-2xs font-medium text-ink-muted/70">Carregando visualização…</span>
+      </div>
+
+      {/* Simulated content text lines */}
+      <div className="absolute bottom-8 flex w-full flex-col gap-2.5 px-10 opacity-30">
+        <div className="h-2 w-full rounded-xs bg-line-subtle/40" />
+        <div className="h-2 w-5/6 rounded-xs bg-line-subtle/40" />
+        <div className="h-2 w-4/6 rounded-xs bg-line-subtle/40" />
+      </div>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PageImg — React.memo com comparação por src e suporte a fallback de skeleton
 // ─────────────────────────────────────────────────────────────────────────────
 interface PageImgProps {
   readonly page: BookPage | null;
   readonly isMobile?: boolean;
   readonly isFullscreen?: boolean;
-  readonly side?: 'left' | 'right';
+  readonly side?: PageSide | 'left' | 'right';
+  readonly expectedPageNumber?: number;
 }
 
 const PageImg = React.memo(
-  function PageImg({ page, isMobile, isFullscreen, side }: PageImgProps): React.JSX.Element | null {
-    if (!page) return null;
+  function PageImg({ page, isMobile, isFullscreen, side, expectedPageNumber }: PageImgProps): React.JSX.Element | null {
+    if (!page) {
+      if (!expectedPageNumber) return null;
+      return <PageSkeleton pageNumber={expectedPageNumber} side={side} />;
+    }
     return (
       <img
         src={page.src}
-        alt={page.alt ?? ''}
+        alt={page.alt ?? (expectedPageNumber ? `Página ${expectedPageNumber}` : '')}
         className={cn(
           'h-full w-full',
           isFullscreen && isMobile ? 'object-contain' : 'object-cover',
-          side === 'left' && 'object-right',
-          side === 'right' && 'object-left',
+          side === PageSide.LEFT && 'object-right',
+          side === PageSide.RIGHT && 'object-left',
         )}
         style={{
           imageRendering: 'high-quality' as React.CSSProperties['imageRendering'],
@@ -94,14 +149,15 @@ const PageImg = React.memo(
     prev.page?.src === next.page?.src &&
     prev.isMobile === next.isMobile &&
     prev.isFullscreen === next.isFullscreen &&
-    prev.side === next.side,
+    prev.side === next.side &&
+    prev.expectedPageNumber === next.expectedPageNumber,
 );
 
 // ─────────────────────────────────────────────────────────────────────────────
-// AnimatedLeaf — card 3D com rotação Web Animations API (idêntico ao FJM)
+// AnimatedLeaf — card 3D com rotação Web Animations API
 // ─────────────────────────────────────────────────────────────────────────────
 interface AnimatedLeafProps {
-  readonly direction: 'forward' | 'backward';
+  readonly direction: LeafDirection | 'forward' | 'backward';
   readonly frontSrc?: string;
   readonly backSrc?: string;
   readonly durationMs?: number;
@@ -116,7 +172,7 @@ function AnimatedLeaf({
   isCoverTransition = false,
 }: AnimatedLeafProps): React.JSX.Element {
   const ref = useRef<HTMLDivElement>(null);
-  const isForward = direction === 'forward';
+  const isForward = direction === LeafDirection.FORWARD;
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -236,10 +292,12 @@ function AnimatedLeaf({
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// PageGrid — sobreposição de miniaturas (idêntico ao FJM)
+// PageGrid — sobreposição de miniaturas do acervo
 // ─────────────────────────────────────────────────────────────────────────────
 interface PageGridProps {
-  readonly pages: BookPage[];
+  readonly pages: readonly BookPage[];
+  readonly totalExpected?: number;
+  readonly pageMap: Map<number, BookPage>;
   readonly currentPage: number;
   readonly onSelect: (idx: number) => void;
   readonly onClose: () => void;
@@ -247,13 +305,17 @@ interface PageGridProps {
 
 function PageGrid({
   pages,
+  totalExpected,
+  pageMap,
   currentPage,
   onSelect,
   onClose,
 }: PageGridProps): React.JSX.Element {
-  const [gridDensity, setGridDensity] = useState<'sm' | 'md' | 'lg'>('md');
+  const [gridDensity, setGridDensity] = useState<GridDensity>(GridDensity.MEDIUM);
   const [jumpPage, setJumpPage] = useState('');
   const activeRef = useRef<HTMLButtonElement>(null);
+
+  const totalCount = Math.max(totalExpected || 0, pages.length);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -265,7 +327,7 @@ function PageGrid({
   const handleJump = (e: React.FormEvent): void => {
     e.preventDefault();
     const pageNum = parseInt(jumpPage, 10);
-    if (!isNaN(pageNum) && pageNum >= 1 && pageNum <= pages.length) {
+    if (!isNaN(pageNum) && pageNum >= 1 && pageNum <= totalCount) {
       onSelect(pageNum - 1);
       onClose();
     }
@@ -277,17 +339,17 @@ function PageGrid({
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line-subtle/30 px-5 py-3">
         <div className="flex items-center gap-3">
           <span className="text-sm font-semibold text-on-inverse/90">
-            Todas as páginas — {pages.length} no total
+            Todas as páginas — {totalCount} no total
           </span>
 
           {/* Salto Rápido de Página */}
-          {pages.length > 8 && (
+          {totalCount > 8 && (
             <form onSubmit={handleJump} className="hidden sm:flex items-center gap-1.5 ml-2">
               <span className="text-2xs text-on-inverse/60 font-medium">Ir para:</span>
               <input
                 type="number"
                 min={1}
-                max={pages.length}
+                max={totalCount}
                 value={jumpPage}
                 onChange={(e) => setJumpPage(e.target.value)}
                 placeholder={`${currentPage + 1}`}
@@ -308,10 +370,10 @@ function PageGrid({
           <div className="flex items-center gap-0.5 rounded-lg border border-line-subtle/30 bg-raised/10 p-0.5" role="group" aria-label="Tamanho das miniaturas">
             <button
               type="button"
-              onClick={() => setGridDensity('sm')}
+              onClick={() => setGridDensity(GridDensity.COMPACT)}
               className={cn(
                 'rounded-md px-2.5 py-1 text-xs font-medium transition-all',
-                gridDensity === 'sm'
+                gridDensity === GridDensity.COMPACT
                   ? 'bg-action text-on-action shadow-xs'
                   : 'text-on-inverse/70 hover:text-on-inverse hover:bg-raised/10',
               )}
@@ -321,10 +383,10 @@ function PageGrid({
             </button>
             <button
               type="button"
-              onClick={() => setGridDensity('md')}
+              onClick={() => setGridDensity(GridDensity.MEDIUM)}
               className={cn(
                 'rounded-md px-2.5 py-1 text-xs font-medium transition-all',
-                gridDensity === 'md'
+                gridDensity === GridDensity.MEDIUM
                   ? 'bg-action text-on-action shadow-xs'
                   : 'text-on-inverse/70 hover:text-on-inverse hover:bg-raised/10',
               )}
@@ -334,10 +396,10 @@ function PageGrid({
             </button>
             <button
               type="button"
-              onClick={() => setGridDensity('lg')}
+              onClick={() => setGridDensity(GridDensity.LARGE)}
               className={cn(
                 'rounded-md px-2.5 py-1 text-xs font-medium transition-all',
-                gridDensity === 'lg'
+                gridDensity === GridDensity.LARGE
                   ? 'bg-action text-on-action shadow-xs'
                   : 'text-on-inverse/70 hover:text-on-inverse hover:bg-raised/10',
               )}
@@ -364,20 +426,24 @@ function PageGrid({
         <div
           className={cn(
             'grid gap-3 sm:gap-4',
-            gridDensity === 'sm' && 'grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10',
-            gridDensity === 'md' && 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8',
-            gridDensity === 'lg' && 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4',
+            gridDensity === GridDensity.COMPACT && 'grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10',
+            gridDensity === GridDensity.MEDIUM && 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8',
+            gridDensity === GridDensity.LARGE && 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4',
           )}
         >
-          {pages.map((page, idx) => {
+          {Array.from({ length: totalCount }, (_, idx) => {
+            const pageNum = idx + 1;
+            const page = pageMap.get(pageNum);
             const isCurrent = idx === currentPage;
-            const imgSrc = gridDensity === 'lg'
-              ? (page.src || page.thumbSrc)
-              : (page.thumbSrc || page.src);
+            const imgSrc = page
+              ? gridDensity === GridDensity.LARGE
+                ? (page.src || page.thumbSrc)
+                : (page.thumbSrc || page.src)
+              : null;
 
             return (
               <button
-                key={page.id}
+                key={`grid-page-${pageNum}`}
                 ref={isCurrent ? activeRef : null}
                 type="button"
                 onClick={() => {
@@ -390,20 +456,27 @@ function PageGrid({
                     ? 'border-action ring-2 ring-action/60 shadow-lg'
                     : 'border-line-subtle/30 hover:border-action/80',
                 )}
-                title={`Ir para página ${idx + 1}`}
+                title={`Ir para página ${pageNum}`}
               >
                 <div className="relative w-full aspect-[1/1.414] overflow-hidden bg-white flex items-center justify-center">
-                  <img
-                    src={imgSrc}
-                    alt={page.alt ?? `Página ${idx + 1}`}
-                    className="h-full w-full object-contain pointer-events-none select-none transition-transform duration-200 group-hover:scale-[1.01]"
-                    style={{
-                      imageRendering: 'high-quality' as React.CSSProperties['imageRendering'],
-                      WebkitFontSmoothing: 'antialiased',
-                    }}
-                    loading="lazy"
-                    draggable={false}
-                  />
+                  {imgSrc ? (
+                    <img
+                      src={imgSrc}
+                      alt={page?.alt ?? `Página ${pageNum}`}
+                      className="h-full w-full object-contain pointer-events-none select-none transition-transform duration-200 group-hover:scale-[1.01]"
+                      style={{
+                        imageRendering: 'high-quality' as React.CSSProperties['imageRendering'],
+                        WebkitFontSmoothing: 'antialiased',
+                      }}
+                      loading="lazy"
+                      draggable={false}
+                    />
+                  ) : (
+                    <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 p-3 text-ink-muted bg-surface-raised animate-pulse">
+                      <FileText size={18} className="opacity-60 text-action" />
+                      <span className="text-[9px] font-mono font-medium opacity-70">Processando…</span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Page number badge */}
@@ -415,7 +488,7 @@ function PageGrid({
                       : 'bg-black/75 text-white group-hover:bg-action group-hover:text-on-action',
                   )}
                 >
-                  {idx + 1}
+                  {pageNum}
                 </div>
               </button>
             );
@@ -427,7 +500,7 @@ function PageGrid({
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// BookReader principal (lógica idêntica ao FJM, adaptada para props white-memo)
+// BookReader principal com suporte a spread duplo e animações 3D
 // ─────────────────────────────────────────────────────────────────────────────
 export function BookReader({
   pdfUrl,
@@ -438,6 +511,7 @@ export function BookReader({
   defaultLayoutMode,
   mediaType,
   downloadUrl,
+  initialPage,
   onPageChange,
   onClose,
 }: BookReaderProps): React.JSX.Element {
@@ -474,15 +548,86 @@ export function BookReader({
     setExpectedTotal((prev) => Math.max(prev, initialPages.length));
   }, [initialPages]);
 
-  const [currentSpread, setCurrentSpread] = useState(0);
+  // Mapa indexado por número de página para lookup O(1) e suporte a páginas esparsas/prioritárias
+  const pageMap = useMemo(() => {
+    const map = new Map<number, BookPage>();
+    for (const p of pages) {
+      const match = p.id.match(/\d+$/);
+      if (match) {
+        map.set(parseInt(match[0], 10), p);
+      }
+    }
+    return map;
+  }, [pages]);
+
   const [isMobile, setIsMobile] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isGridOpen, setIsGridOpen] = useState(false);
 
-  const [userLayoutChoice, setUserLayoutChoice] = useState<'single' | 'double'>(() => {
-    if (defaultLayoutMode) return defaultLayoutMode;
-    return 'double';
+  const [userLayoutChoice, setUserLayoutChoice] = useState<BookLayoutMode>(() => {
+    if (defaultLayoutMode === BookLayoutMode.SINGLE) {
+      return BookLayoutMode.SINGLE;
+    }
+    return BookLayoutMode.DOUBLE;
   });
+
+  // Total real (esperado do PDF) vs carregado até agora
+  const knownTotal = expectedTotal > 0 ? expectedTotal : pages.length;
+
+  // ── Spreads (Capa, Miolo e Contracapa) ─────────────────────────────────
+  const useSingleMode = isMobile || userLayoutChoice === BookLayoutMode.SINGLE;
+
+  const totalSpreads = useSingleMode
+    ? Math.max(knownTotal, 1)
+    : knownTotal <= 1
+      ? 1
+      : Math.ceil(knownTotal / 2) + 1;
+
+  const targetSpread = useMemo(() => {
+    if (!initialPage || initialPage <= 1) return 0;
+    const safePage = knownTotal > 0 ? Math.min(initialPage, knownTotal) : initialPage;
+    if (safePage <= 1) return 0;
+    if (defaultLayoutMode === BookLayoutMode.SINGLE) {
+      const spread = safePage - 1;
+      return totalSpreads > 0 ? Math.min(spread, totalSpreads - 1) : spread;
+    }
+    const spread = Math.floor(safePage / 2);
+    return totalSpreads > 0 ? Math.min(spread, totalSpreads - 1) : spread;
+  }, [initialPage, knownTotal, defaultLayoutMode, totalSpreads]);
+
+  // Abre diretamente no targetSpread quando initialPage é fornecido (sem flash na capa)
+  const [currentSpread, setCurrentSpread] = useState(() => {
+    if (initialPage && initialPage > 1) {
+      if (defaultLayoutMode === BookLayoutMode.SINGLE) return initialPage - 1;
+      return Math.floor(initialPage / 2);
+    }
+    return 0;
+  });
+
+  const hasNavigatedToInitialRef = useRef(false);
+  useEffect(() => {
+    if (!initialPage || initialPage <= 1 || hasNavigatedToInitialRef.current) return;
+    hasNavigatedToInitialRef.current = true;
+    setCurrentSpread(targetSpread);
+  }, [initialPage, targetSpread]);
+
+  // Garante que currentSpread nunca aponte para um spread inexistente (ex: initialPage > total de páginas)
+  useEffect(() => {
+    if (totalSpreads > 0 && currentSpread >= totalSpreads) {
+      setCurrentSpread(Math.max(0, totalSpreads - 1));
+    }
+  }, [totalSpreads, currentSpread]);
+
+  // Se initialPage foi solicitado além do total de páginas reais (ex: pág 204 num livro de 45 págs),
+  // ajusta para o spread da última página do documento
+  useEffect(() => {
+    if (knownTotal > 0 && initialPage && initialPage > knownTotal) {
+      const lastSpread = useSingleMode
+        ? knownTotal - 1
+        : Math.floor(knownTotal / 2);
+      setCurrentSpread(Math.min(lastSpread, Math.max(0, totalSpreads - 1)));
+    }
+  }, [knownTotal, initialPage, useSingleMode, totalSpreads]);
 
   // Zoom
   const [zoom, setZoom] = useState(defaultZoom);
@@ -502,7 +647,7 @@ export function BookReader({
     };
   }, []);
 
-  // ── Responsive (idêntico ao FJM) ───────────────────────────────────
+  // ── Layout Responsivo ──────────────────────────────────────────────
   useEffect(() => {
     const check = (): void => {
       const mobile = window.innerWidth < 1024;
@@ -539,80 +684,83 @@ export function BookReader({
     [],
   );
 
-  // ── Spreads (Capa, Miolo e Contracapa) ─────────────────────────────────
-  const useSingleMode = isMobile || userLayoutChoice === 'single';
-
-  const totalSpreads = useSingleMode
-    ? pages.length
-    : pages.length <= 1
-      ? 1
-      : Math.ceil(pages.length / 2) + 1;
-
   const getSpread = useCallback(
     (
       idx: number,
     ): {
       left: BookPage | null;
       right: BookPage | null;
+      leftPageNum?: number;
+      rightPageNum?: number;
       isCover: boolean;
       isBackCover: boolean;
     } => {
       if (useSingleMode) {
+        const pageNum = Math.min(idx + 1, knownTotal || idx + 1);
         return {
           left: null,
-          right: pages[idx] ?? null,
+          right: pageMap.get(pageNum) ?? null,
+          rightPageNum: pageNum,
           isCover: false,
           isBackCover: false,
         };
       }
-      if (pages.length <= 1) {
+      if (knownTotal <= 1) {
         return {
           left: null,
-          right: pages[0] ?? null,
+          right: pageMap.get(1) ?? null,
+          rightPageNum: 1,
           isCover: true,
           isBackCover: false,
         };
       }
 
+      const safeIdx = Math.min(idx, totalSpreads - 1);
       const lastSpreadIdx = totalSpreads - 1;
 
-      // Capa frontal (livro fechado à esquerda)
-      if (idx === 0) {
+      // Capa frontal (livro fechado à esquerda, capa à direita)
+      if (safeIdx === 0) {
         return {
           left: null,
-          right: pages[0] ?? null,
+          right: pageMap.get(1) ?? null,
+          rightPageNum: 1,
           isCover: true,
           isBackCover: false,
         };
       }
 
-      // Contracapa final (livro fechado à direita)
-      if (idx === lastSpreadIdx) {
-        const lastPage = pages[pages.length - 1] ?? null;
-        const backCoverPage = pages.length % 2 === 0 ? lastPage : null;
+      // Contracapa final (livro fechado à direita, contracapa à esquerda)
+      if (safeIdx === lastSpreadIdx) {
+        const backCoverNum = knownTotal % 2 === 0 ? knownTotal : undefined;
         return {
-          left: backCoverPage,
+          left: backCoverNum ? (pageMap.get(backCoverNum) ?? null) : null,
           right: null,
+          leftPageNum: backCoverNum,
           isCover: false,
           isBackCover: true,
         };
       }
 
       // Miolo interno (páginas duplas normais)
-      const base = 1 + (idx - 1) * 2;
+      // Spread 1: Left=2, Right=3. Spread 18: Left=36, Right=37.
+      const leftPageNum = safeIdx * 2;
+      const rightPageNum = leftPageNum + 1;
+
       return {
-        left: pages[base] ?? null,
-        right: pages[base + 1] ?? null,
+        left: pageMap.get(leftPageNum) ?? null,
+        right: rightPageNum <= knownTotal ? (pageMap.get(rightPageNum) ?? null) : null,
+        leftPageNum: leftPageNum <= knownTotal ? leftPageNum : undefined,
+        rightPageNum: rightPageNum <= knownTotal ? rightPageNum : undefined,
         isCover: false,
         isBackCover: false,
       };
     },
-    [pages, useSingleMode, totalSpreads],
+    [pageMap, useSingleMode, knownTotal, totalSpreads],
   );
 
-  // ── Navigation (idêntica ao FJM com suporte a Capa e Contracapa) ────
+  // ── Navegação Editorial (suporte a Capa e Contracapa) ──────────────
   const goTo = useCallback(
-    (target: number, dir: 'forward' | 'backward') => {
+    (target: number, dir: LeafDirection) => {
       if (
         leafVisible ||
         target < 0 ||
@@ -624,8 +772,8 @@ export function BookReader({
       const from = getSpread(currentSpread);
       const to = getSpread(target);
 
-      const frontSrc = dir === 'forward' ? from.right?.src : from.left?.src;
-      const backSrc = dir === 'forward' ? to.left?.src : to.right?.src;
+      const frontSrc = dir === LeafDirection.FORWARD ? from.right?.src : from.left?.src;
+      const backSrc = dir === LeafDirection.FORWARD ? to.left?.src : to.right?.src;
 
       const isCoverTransition =
         from.isCover || to.isCover || from.isBackCover || to.isBackCover;
@@ -669,11 +817,11 @@ export function BookReader({
   );
 
   const goNext = useCallback(
-    () => goTo(currentSpread + 1, 'forward'),
+    () => goTo(currentSpread + 1, LeafDirection.FORWARD),
     [currentSpread, goTo],
   );
   const goPrev = useCallback(
-    () => goTo(currentSpread - 1, 'backward'),
+    () => goTo(currentSpread - 1, LeafDirection.BACKWARD),
     [currentSpread, goTo],
   );
 
@@ -687,7 +835,7 @@ export function BookReader({
           : pageIdx >= pages.length - 1 && pages.length % 2 === 0
             ? totalSpreads - 1
             : Math.floor((pageIdx - 1) / 2) + 1;
-      const dir = target > currentSpread ? 'forward' : 'backward';
+      const dir = target > currentSpread ? LeafDirection.FORWARD : LeafDirection.BACKWARD;
       if (Math.abs(target - currentSpread) > 2) {
         setCurrentSpread(target);
       } else if (target !== currentSpread) {
@@ -699,11 +847,13 @@ export function BookReader({
 
   // ── Toggle Layout Mode ────────────────────────────────────────────────
   const toggleLayoutMode = useCallback(() => {
-    setUserLayoutChoice((prev) => (prev === 'single' ? 'double' : 'single'));
+    setUserLayoutChoice((prev) =>
+      prev === BookLayoutMode.SINGLE ? BookLayoutMode.DOUBLE : BookLayoutMode.SINGLE,
+    );
     setCurrentSpread(0);
   }, []);
 
-  // ── Zoom (idêntico ao FJM) ──────────────────────────────────────────
+  // ── Controle de Zoom ───────────────────────────────────────────────
   const zoomIn = useCallback(
     () => setZoom((z) => Math.min(MAX_ZOOM, +(z + ZOOM_STEP).toFixed(2))),
     [],
@@ -736,7 +886,7 @@ export function BookReader({
     [zoom],
   );
 
-  // ── Keyboard (idêntico ao FJM + extras) ──────────────────────────────
+  // ── Navegação via Teclado ──────────────────────────────────────────
   useEffect(() => {
     const fn = (e: KeyboardEvent): void => {
       if (isGridOpen) {
@@ -758,7 +908,7 @@ export function BookReader({
     return () => window.removeEventListener('keydown', fn);
   }, [goNext, goPrev, zoomIn, zoomOut, resetZoom, isGridOpen, isFullscreen, onClose]);
 
-  // ── Body lock (idêntico ao FJM) ──────────────────────────────────────
+  // ── Bloqueio de Rolagem de Fundo ───────────────────────────────────
   useEffect(() => {
     document.body.style.overflow = isFullscreen ? 'hidden' : '';
     return () => {
@@ -766,32 +916,38 @@ export function BookReader({
     };
   }, [isFullscreen]);
 
-  // ── Layout helpers (idênticos ao FJM) ────────────────────────────────
+  // ── Helpers de Layout ──────────────────────────────────────────────
   const spread = getSpread(currentSpread);
 
   // Lógica de "underlying page" para que a "próxima aba" já esteja por baixo da folha
   let layoutLeft = spread.left;
   let layoutRight = spread.right;
+  let layoutLeftNum = spread.leftPageNum;
+  let layoutRightNum = spread.rightPageNum;
 
   if (leafVisible && leaf) {
     const targetSpreadObj = getSpread(leaf.targetSpread);
-    if (leaf.direction === 'forward') {
+    if (leaf.direction === LeafDirection.FORWARD) {
       layoutRight = targetSpreadObj.right; // Próxima página já aparece!
+      layoutRightNum = targetSpreadObj.rightPageNum;
       layoutLeft = spread.left;
+      layoutLeftNum = spread.leftPageNum;
     } else {
       layoutLeft = targetSpreadObj.left; // Página anterior já aparece!
+      layoutLeftNum = targetSpreadObj.leftPageNum;
       layoutRight = spread.right;
+      layoutRightNum = spread.rightPageNum;
     }
   }
 
   const bookH = isFullscreen ? 'calc(100vh - 80px)' : 'min(85vh, 850px)';
-  const isForward = leaf?.direction === 'forward';
+  const isForward = leaf?.direction === LeafDirection.FORWARD;
 
   // Transições sincronizadas de Capa e Contracapa
-  const isCoverForward = !useSingleMode && currentSpread === 0 && leafVisible && leaf?.direction === 'forward';
-  const isCoverBackward = !useSingleMode && leafVisible && leaf?.targetSpread === 0 && leaf?.direction === 'backward';
-  const isBackCoverForward = !useSingleMode && leafVisible && leaf?.targetSpread === totalSpreads - 1 && leaf?.direction === 'forward';
-  const isBackCoverBackward = !useSingleMode && currentSpread === totalSpreads - 1 && leafVisible && leaf?.direction === 'backward';
+  const isCoverForward = !useSingleMode && currentSpread === 0 && leafVisible && leaf?.direction === LeafDirection.FORWARD;
+  const isCoverBackward = !useSingleMode && leafVisible && leaf?.targetSpread === 0 && leaf?.direction === LeafDirection.BACKWARD;
+  const isBackCoverForward = !useSingleMode && leafVisible && leaf?.targetSpread === totalSpreads - 1 && leaf?.direction === LeafDirection.FORWARD;
+  const isBackCoverBackward = !useSingleMode && currentSpread === totalSpreads - 1 && leafVisible && leaf?.direction === LeafDirection.BACKWARD;
 
   let bookTranslate = 'translateX(0%)';
   if (!useSingleMode) {
@@ -814,23 +970,28 @@ export function BookReader({
     }
   }
 
-  // Total real (esperado) vs carregado até agora
-  const knownTotal = expectedTotal > 0 ? expectedTotal : pages.length;
   const loadedCount = pages.length;
 
   // ── Page label (Issuu-style) ──
   const pageLabel = useMemo(() => {
     if (knownTotal === 0) return '0 / 0';
-    if (useSingleMode) return `${currentSpread + 1} / ${knownTotal}`;
+    if (useSingleMode) {
+      const safeCurrent = Math.min(currentSpread + 1, knownTotal);
+      return `${safeCurrent} / ${knownTotal}`;
+    }
     if (currentSpread === 0) return `1 / ${knownTotal}`;
-    if (spread.isBackCover) return `${knownTotal} / ${knownTotal}`;
-    const leftPage = 1 + (currentSpread - 1) * 2 + 1;
+    if (spread.isBackCover || currentSpread >= totalSpreads - 1) {
+      return `${knownTotal} / ${knownTotal}`;
+    }
+    const leftPage = currentSpread * 2;
     const rightPage = Math.min(leftPage + 1, knownTotal);
-    if (leftPage === rightPage) return `${leftPage} / ${knownTotal}`;
+    if (leftPage >= knownTotal) {
+      return `${knownTotal} / ${knownTotal}`;
+    }
     return `${leftPage}-${rightPage} / ${knownTotal}`;
-  }, [currentSpread, knownTotal, useSingleMode, spread.isBackCover]);
+  }, [currentSpread, knownTotal, useSingleMode, spread.isBackCover, totalSpreads]);
 
-  // ── Render (estrutura idêntica ao FJM) ────────────────────────────────
+  // ── Renderização Editorial ──────────────────────────────────────────
   return (
     <div
       className={cn(
@@ -881,7 +1042,7 @@ export function BookReader({
           <p className="text-sm text-ink-muted">Nenhuma página encontrada</p>
         )}
 
-        {/* MOBILE / SINGLE — paginação single-page (idêntico ao FJM) */}
+        {/* MOBILE / SINGLE — paginação página única */}
         {pages.length > 0 && useSingleMode && (
           <div
             className="relative flex h-full w-full items-center justify-center"
@@ -894,7 +1055,7 @@ export function BookReader({
             />
 
             {/* Página principal */}
-            {pages[currentSpread] && (
+            {(pageMap.get(currentSpread + 1) || pages[currentSpread] || knownTotal > 0) && (
               <div
                 onDoubleClick={handleDoubleClick}
                 className={cn(
@@ -916,9 +1077,10 @@ export function BookReader({
                 }}
               >
                 <PageImg
-                  page={pages[currentSpread]}
+                  page={pageMap.get(currentSpread + 1) ?? pages[currentSpread] ?? null}
                   isMobile={isMobile}
                   isFullscreen={isFullscreen}
+                  expectedPageNumber={currentSpread + 1}
                 />
                 {/* Título sobreposto */}
                 <div className="absolute right-0 bottom-0 left-0 bg-gradient-to-t from-black/60 via-black/30 to-transparent px-4 pt-10 pb-4">
@@ -960,7 +1122,7 @@ export function BookReader({
           </div>
         )}
 
-        {/* DESKTOP — spread duplo com animação 3D (idêntico ao FJM) */}
+        {/* DESKTOP — spread duplo com animação 3D */}
         {pages.length > 0 && !useSingleMode && (
           <div
             className="book-no-select relative flex items-center justify-center"
@@ -1010,7 +1172,8 @@ export function BookReader({
                     page={layoutLeft}
                     isMobile={isMobile}
                     isFullscreen={isFullscreen}
-                    side={spread.isCover || isCoverForward || isCoverBackward ? undefined : 'left'}
+                    side={spread.isCover || isCoverForward || isCoverBackward ? undefined : PageSide.LEFT}
+                    expectedPageNumber={layoutLeftNum}
                   />
                 </div>
 
@@ -1035,11 +1198,12 @@ export function BookReader({
                     page={layoutRight}
                     isMobile={isMobile}
                     isFullscreen={isFullscreen}
-                    side={spread.isBackCover || isBackCoverForward || isBackCoverBackward ? undefined : 'right'}
+                    side={spread.isBackCover || isBackCoverForward || isBackCoverBackward ? undefined : PageSide.RIGHT}
+                    expectedPageNumber={layoutRightNum}
                   />
                 </div>
 
-                {/* ── TURNING LEAF (idêntico ao FJM) ── */}
+                {/* ── TURNING LEAF — Folha em Transição 3D ── */}
                 {leafVisible && leaf && (
                   <div
                     style={{
@@ -1096,17 +1260,19 @@ export function BookReader({
         )}
 
         {/* ── PAGE GRID OVERLAY ── */}
-        {isGridOpen && pages.length > 0 && (
+        {isGridOpen && (
           <PageGrid
             pages={pages}
+            totalExpected={knownTotal}
+            pageMap={pageMap}
             currentPage={
               useSingleMode
-                ? currentSpread
+                ? Math.min(currentSpread, Math.max(0, knownTotal - 1))
                 : currentSpread === 0
                   ? 0
-                  : spread.isBackCover
-                    ? knownTotal - 1
-                    : 1 + (currentSpread - 1) * 2
+                  : spread.isBackCover || currentSpread >= totalSpreads - 1
+                    ? Math.max(0, knownTotal - 1)
+                    : Math.min(Math.max(0, currentSpread * 2 - 1), Math.max(0, knownTotal - 1))
             }
             onSelect={handleSeek}
             onClose={() => setIsGridOpen(false)}
@@ -1119,12 +1285,12 @@ export function BookReader({
         <BookReaderToolbar
           currentPage={
             useSingleMode
-              ? currentSpread
+              ? Math.min(currentSpread, Math.max(0, knownTotal - 1))
               : currentSpread === 0
                 ? 0
-                : spread.isBackCover
-                  ? knownTotal - 1
-                  : 1 + (currentSpread - 1) * 2
+                : spread.isBackCover || currentSpread >= totalSpreads - 1
+                  ? Math.max(0, knownTotal - 1)
+                  : Math.min(Math.max(0, currentSpread * 2 - 1), Math.max(0, knownTotal - 1))
           }
           totalPages={knownTotal}
           loadedPages={loadedCount}

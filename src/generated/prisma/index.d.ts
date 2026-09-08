@@ -80,6 +80,16 @@ export type Event = $Result.DefaultSelection<Prisma.$EventPayload>
  */
 export type MediaFile = $Result.DefaultSelection<Prisma.$MediaFilePayload>
 /**
+ * Model MediaPage
+ * Página individual de um documento ou face de uma imagem histórica.
+ */
+export type MediaPage = $Result.DefaultSelection<Prisma.$MediaPagePayload>
+/**
+ * Model OcrJob
+ * Fila transacional no PostgreSQL para processamento assíncrono de OCR.
+ */
+export type OcrJob = $Result.DefaultSelection<Prisma.$OcrJobPayload>
+/**
  * Model Tag
  * 
  */
@@ -180,6 +190,27 @@ export const ContributionStatus: {
 
 export type ContributionStatus = (typeof ContributionStatus)[keyof typeof ContributionStatus]
 
+
+export const OcrStatus: {
+  NAO_APLICAVEL: 'NAO_APLICAVEL',
+  PENDENTE: 'PENDENTE',
+  PROCESSANDO: 'PROCESSANDO',
+  CONCLUIDO: 'CONCLUIDO',
+  FALHA: 'FALHA'
+};
+
+export type OcrStatus = (typeof OcrStatus)[keyof typeof OcrStatus]
+
+
+export const JobStatus: {
+  PENDENTE: 'PENDENTE',
+  PROCESSANDO: 'PROCESSANDO',
+  CONCLUIDO: 'CONCLUIDO',
+  FALHA: 'FALHA'
+};
+
+export type JobStatus = (typeof JobStatus)[keyof typeof JobStatus]
+
 }
 
 export type MediaType = $Enums.MediaType
@@ -205,6 +236,14 @@ export const Role: typeof $Enums.Role
 export type ContributionStatus = $Enums.ContributionStatus
 
 export const ContributionStatus: typeof $Enums.ContributionStatus
+
+export type OcrStatus = $Enums.OcrStatus
+
+export const OcrStatus: typeof $Enums.OcrStatus
+
+export type JobStatus = $Enums.JobStatus
+
+export const JobStatus: typeof $Enums.JobStatus
 
 /**
  * ##  Prisma Client ʲˢ
@@ -426,6 +465,26 @@ export class PrismaClient<
     * ```
     */
   get mediaFile(): Prisma.MediaFileDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.mediaPage`: Exposes CRUD operations for the **MediaPage** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more MediaPages
+    * const mediaPages = await prisma.mediaPage.findMany()
+    * ```
+    */
+  get mediaPage(): Prisma.MediaPageDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.ocrJob`: Exposes CRUD operations for the **OcrJob** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more OcrJobs
+    * const ocrJobs = await prisma.ocrJob.findMany()
+    * ```
+    */
+  get ocrJob(): Prisma.OcrJobDelegate<ExtArgs, ClientOptions>;
 
   /**
    * `prisma.tag`: Exposes CRUD operations for the **Tag** model.
@@ -953,6 +1012,8 @@ export namespace Prisma {
     PersonOnItem: 'PersonOnItem',
     Event: 'Event',
     MediaFile: 'MediaFile',
+    MediaPage: 'MediaPage',
+    OcrJob: 'OcrJob',
     Tag: 'Tag',
     TagOnItem: 'TagOnItem',
     User: 'User',
@@ -975,7 +1036,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "group" | "collection" | "collectionOnPerson" | "item" | "collectionOnItem" | "person" | "personAlbumImage" | "personOnItem" | "event" | "mediaFile" | "tag" | "tagOnItem" | "user" | "auditLog" | "systemSetting" | "contribution" | "searchLog"
+      modelProps: "group" | "collection" | "collectionOnPerson" | "item" | "collectionOnItem" | "person" | "personAlbumImage" | "personOnItem" | "event" | "mediaFile" | "mediaPage" | "ocrJob" | "tag" | "tagOnItem" | "user" | "auditLog" | "systemSetting" | "contribution" | "searchLog"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -1719,6 +1780,154 @@ export namespace Prisma {
           }
         }
       }
+      MediaPage: {
+        payload: Prisma.$MediaPagePayload<ExtArgs>
+        fields: Prisma.MediaPageFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.MediaPageFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MediaPagePayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.MediaPageFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MediaPagePayload>
+          }
+          findFirst: {
+            args: Prisma.MediaPageFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MediaPagePayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.MediaPageFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MediaPagePayload>
+          }
+          findMany: {
+            args: Prisma.MediaPageFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MediaPagePayload>[]
+          }
+          create: {
+            args: Prisma.MediaPageCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MediaPagePayload>
+          }
+          createMany: {
+            args: Prisma.MediaPageCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.MediaPageCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MediaPagePayload>[]
+          }
+          delete: {
+            args: Prisma.MediaPageDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MediaPagePayload>
+          }
+          update: {
+            args: Prisma.MediaPageUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MediaPagePayload>
+          }
+          deleteMany: {
+            args: Prisma.MediaPageDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.MediaPageUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.MediaPageUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MediaPagePayload>[]
+          }
+          upsert: {
+            args: Prisma.MediaPageUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MediaPagePayload>
+          }
+          aggregate: {
+            args: Prisma.MediaPageAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateMediaPage>
+          }
+          groupBy: {
+            args: Prisma.MediaPageGroupByArgs<ExtArgs>
+            result: $Utils.Optional<MediaPageGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.MediaPageCountArgs<ExtArgs>
+            result: $Utils.Optional<MediaPageCountAggregateOutputType> | number
+          }
+        }
+      }
+      OcrJob: {
+        payload: Prisma.$OcrJobPayload<ExtArgs>
+        fields: Prisma.OcrJobFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.OcrJobFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OcrJobPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.OcrJobFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OcrJobPayload>
+          }
+          findFirst: {
+            args: Prisma.OcrJobFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OcrJobPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.OcrJobFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OcrJobPayload>
+          }
+          findMany: {
+            args: Prisma.OcrJobFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OcrJobPayload>[]
+          }
+          create: {
+            args: Prisma.OcrJobCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OcrJobPayload>
+          }
+          createMany: {
+            args: Prisma.OcrJobCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.OcrJobCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OcrJobPayload>[]
+          }
+          delete: {
+            args: Prisma.OcrJobDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OcrJobPayload>
+          }
+          update: {
+            args: Prisma.OcrJobUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OcrJobPayload>
+          }
+          deleteMany: {
+            args: Prisma.OcrJobDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.OcrJobUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.OcrJobUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OcrJobPayload>[]
+          }
+          upsert: {
+            args: Prisma.OcrJobUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OcrJobPayload>
+          }
+          aggregate: {
+            args: Prisma.OcrJobAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateOcrJob>
+          }
+          groupBy: {
+            args: Prisma.OcrJobGroupByArgs<ExtArgs>
+            result: $Utils.Optional<OcrJobGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.OcrJobCountArgs<ExtArgs>
+            result: $Utils.Optional<OcrJobCountAggregateOutputType> | number
+          }
+        }
+      }
       Tag: {
         payload: Prisma.$TagPayload<ExtArgs>
         fields: Prisma.TagFieldRefs
@@ -2370,6 +2579,8 @@ export namespace Prisma {
     personOnItem?: PersonOnItemOmit
     event?: EventOmit
     mediaFile?: MediaFileOmit
+    mediaPage?: MediaPageOmit
+    ocrJob?: OcrJobOmit
     tag?: TagOmit
     tagOnItem?: TagOnItemOmit
     user?: UserOmit
@@ -2531,6 +2742,7 @@ export namespace Prisma {
     collections: number
     people: number
     files: number
+    pages: number
     tags: number
     contributions: number
   }
@@ -2539,6 +2751,7 @@ export namespace Prisma {
     collections?: boolean | ItemCountOutputTypeCountCollectionsArgs
     people?: boolean | ItemCountOutputTypeCountPeopleArgs
     files?: boolean | ItemCountOutputTypeCountFilesArgs
+    pages?: boolean | ItemCountOutputTypeCountPagesArgs
     tags?: boolean | ItemCountOutputTypeCountTagsArgs
     contributions?: boolean | ItemCountOutputTypeCountContributionsArgs
   }
@@ -2573,6 +2786,13 @@ export namespace Prisma {
    */
   export type ItemCountOutputTypeCountFilesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: MediaFileWhereInput
+  }
+
+  /**
+   * ItemCountOutputType without action
+   */
+  export type ItemCountOutputTypeCountPagesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: MediaPageWhereInput
   }
 
   /**
@@ -2667,6 +2887,46 @@ export namespace Prisma {
    */
   export type EventCountOutputTypeCountItemsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: ItemWhereInput
+  }
+
+
+  /**
+   * Count Type MediaFileCountOutputType
+   */
+
+  export type MediaFileCountOutputType = {
+    pages: number
+    ocrJobs: number
+  }
+
+  export type MediaFileCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    pages?: boolean | MediaFileCountOutputTypeCountPagesArgs
+    ocrJobs?: boolean | MediaFileCountOutputTypeCountOcrJobsArgs
+  }
+
+  // Custom InputTypes
+  /**
+   * MediaFileCountOutputType without action
+   */
+  export type MediaFileCountOutputTypeDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MediaFileCountOutputType
+     */
+    select?: MediaFileCountOutputTypeSelect<ExtArgs> | null
+  }
+
+  /**
+   * MediaFileCountOutputType without action
+   */
+  export type MediaFileCountOutputTypeCountPagesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: MediaPageWhereInput
+  }
+
+  /**
+   * MediaFileCountOutputType without action
+   */
+  export type MediaFileCountOutputTypeCountOcrJobsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: OcrJobWhereInput
   }
 
 
@@ -6591,6 +6851,7 @@ export namespace Prisma {
     collections?: boolean | Item$collectionsArgs<ExtArgs>
     people?: boolean | Item$peopleArgs<ExtArgs>
     files?: boolean | Item$filesArgs<ExtArgs>
+    pages?: boolean | Item$pagesArgs<ExtArgs>
     tags?: boolean | Item$tagsArgs<ExtArgs>
     contributions?: boolean | Item$contributionsArgs<ExtArgs>
     _count?: boolean | ItemCountOutputTypeDefaultArgs<ExtArgs>
@@ -6673,6 +6934,7 @@ export namespace Prisma {
     collections?: boolean | Item$collectionsArgs<ExtArgs>
     people?: boolean | Item$peopleArgs<ExtArgs>
     files?: boolean | Item$filesArgs<ExtArgs>
+    pages?: boolean | Item$pagesArgs<ExtArgs>
     tags?: boolean | Item$tagsArgs<ExtArgs>
     contributions?: boolean | Item$contributionsArgs<ExtArgs>
     _count?: boolean | ItemCountOutputTypeDefaultArgs<ExtArgs>
@@ -6691,6 +6953,7 @@ export namespace Prisma {
       collections: Prisma.$CollectionOnItemPayload<ExtArgs>[]
       people: Prisma.$PersonOnItemPayload<ExtArgs>[]
       files: Prisma.$MediaFilePayload<ExtArgs>[]
+      pages: Prisma.$MediaPagePayload<ExtArgs>[]
       tags: Prisma.$TagOnItemPayload<ExtArgs>[]
       contributions: Prisma.$ContributionPayload<ExtArgs>[]
     }
@@ -7148,6 +7411,7 @@ export namespace Prisma {
     collections<T extends Item$collectionsArgs<ExtArgs> = {}>(args?: Subset<T, Item$collectionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CollectionOnItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     people<T extends Item$peopleArgs<ExtArgs> = {}>(args?: Subset<T, Item$peopleArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PersonOnItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     files<T extends Item$filesArgs<ExtArgs> = {}>(args?: Subset<T, Item$filesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MediaFilePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    pages<T extends Item$pagesArgs<ExtArgs> = {}>(args?: Subset<T, Item$pagesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MediaPagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     tags<T extends Item$tagsArgs<ExtArgs> = {}>(args?: Subset<T, Item$tagsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$TagOnItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     contributions<T extends Item$contributionsArgs<ExtArgs> = {}>(args?: Subset<T, Item$contributionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ContributionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
@@ -7688,6 +7952,30 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: MediaFileScalarFieldEnum | MediaFileScalarFieldEnum[]
+  }
+
+  /**
+   * Item.pages
+   */
+  export type Item$pagesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MediaPage
+     */
+    select?: MediaPageSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MediaPage
+     */
+    omit?: MediaPageOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MediaPageInclude<ExtArgs> | null
+    where?: MediaPageWhereInput
+    orderBy?: MediaPageOrderByWithRelationInput | MediaPageOrderByWithRelationInput[]
+    cursor?: MediaPageWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: MediaPageScalarFieldEnum | MediaPageScalarFieldEnum[]
   }
 
   /**
@@ -13381,6 +13669,7 @@ export namespace Prisma {
     position: number | null
     caption: string | null
     thumbnailUrl: string | null
+    ocrStatus: $Enums.OcrStatus | null
     createdAt: Date | null
   }
 
@@ -13396,6 +13685,7 @@ export namespace Prisma {
     position: number | null
     caption: string | null
     thumbnailUrl: string | null
+    ocrStatus: $Enums.OcrStatus | null
     createdAt: Date | null
   }
 
@@ -13411,6 +13701,7 @@ export namespace Prisma {
     position: number
     caption: number
     thumbnailUrl: number
+    ocrStatus: number
     createdAt: number
     _all: number
   }
@@ -13438,6 +13729,7 @@ export namespace Prisma {
     position?: true
     caption?: true
     thumbnailUrl?: true
+    ocrStatus?: true
     createdAt?: true
   }
 
@@ -13453,6 +13745,7 @@ export namespace Prisma {
     position?: true
     caption?: true
     thumbnailUrl?: true
+    ocrStatus?: true
     createdAt?: true
   }
 
@@ -13468,6 +13761,7 @@ export namespace Prisma {
     position?: true
     caption?: true
     thumbnailUrl?: true
+    ocrStatus?: true
     createdAt?: true
     _all?: true
   }
@@ -13570,6 +13864,7 @@ export namespace Prisma {
     position: number
     caption: string | null
     thumbnailUrl: string | null
+    ocrStatus: $Enums.OcrStatus
     createdAt: Date
     _count: MediaFileCountAggregateOutputType | null
     _avg: MediaFileAvgAggregateOutputType | null
@@ -13604,8 +13899,12 @@ export namespace Prisma {
     position?: boolean
     caption?: boolean
     thumbnailUrl?: boolean
+    ocrStatus?: boolean
     createdAt?: boolean
     item?: boolean | ItemDefaultArgs<ExtArgs>
+    pages?: boolean | MediaFile$pagesArgs<ExtArgs>
+    ocrJobs?: boolean | MediaFile$ocrJobsArgs<ExtArgs>
+    _count?: boolean | MediaFileCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["mediaFile"]>
 
   export type MediaFileSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
@@ -13620,6 +13919,7 @@ export namespace Prisma {
     position?: boolean
     caption?: boolean
     thumbnailUrl?: boolean
+    ocrStatus?: boolean
     createdAt?: boolean
     item?: boolean | ItemDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["mediaFile"]>
@@ -13636,6 +13936,7 @@ export namespace Prisma {
     position?: boolean
     caption?: boolean
     thumbnailUrl?: boolean
+    ocrStatus?: boolean
     createdAt?: boolean
     item?: boolean | ItemDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["mediaFile"]>
@@ -13652,12 +13953,16 @@ export namespace Prisma {
     position?: boolean
     caption?: boolean
     thumbnailUrl?: boolean
+    ocrStatus?: boolean
     createdAt?: boolean
   }
 
-  export type MediaFileOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "itemId" | "url" | "fileName" | "originalName" | "mimeType" | "sizeBytes" | "checksum" | "position" | "caption" | "thumbnailUrl" | "createdAt", ExtArgs["result"]["mediaFile"]>
+  export type MediaFileOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "itemId" | "url" | "fileName" | "originalName" | "mimeType" | "sizeBytes" | "checksum" | "position" | "caption" | "thumbnailUrl" | "ocrStatus" | "createdAt", ExtArgs["result"]["mediaFile"]>
   export type MediaFileInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     item?: boolean | ItemDefaultArgs<ExtArgs>
+    pages?: boolean | MediaFile$pagesArgs<ExtArgs>
+    ocrJobs?: boolean | MediaFile$ocrJobsArgs<ExtArgs>
+    _count?: boolean | MediaFileCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type MediaFileIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     item?: boolean | ItemDefaultArgs<ExtArgs>
@@ -13670,6 +13975,8 @@ export namespace Prisma {
     name: "MediaFile"
     objects: {
       item: Prisma.$ItemPayload<ExtArgs>
+      pages: Prisma.$MediaPagePayload<ExtArgs>[]
+      ocrJobs: Prisma.$OcrJobPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -13689,6 +13996,10 @@ export namespace Prisma {
        * Miniatura da peça.
        */
       thumbnailUrl: string | null
+      /**
+       * Status do processamento de OCR e extração textual atômica
+       */
+      ocrStatus: $Enums.OcrStatus
       createdAt: Date
     }, ExtArgs["result"]["mediaFile"]>
     composites: {}
@@ -14085,6 +14396,8 @@ export namespace Prisma {
   export interface Prisma__MediaFileClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     item<T extends ItemDefaultArgs<ExtArgs> = {}>(args?: Subset<T, ItemDefaultArgs<ExtArgs>>): Prisma__ItemClient<$Result.GetResult<Prisma.$ItemPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    pages<T extends MediaFile$pagesArgs<ExtArgs> = {}>(args?: Subset<T, MediaFile$pagesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MediaPagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    ocrJobs<T extends MediaFile$ocrJobsArgs<ExtArgs> = {}>(args?: Subset<T, MediaFile$ocrJobsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$OcrJobPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -14125,6 +14438,7 @@ export namespace Prisma {
     readonly position: FieldRef<"MediaFile", 'Int'>
     readonly caption: FieldRef<"MediaFile", 'String'>
     readonly thumbnailUrl: FieldRef<"MediaFile", 'String'>
+    readonly ocrStatus: FieldRef<"MediaFile", 'OcrStatus'>
     readonly createdAt: FieldRef<"MediaFile", 'DateTime'>
   }
     
@@ -14527,6 +14841,54 @@ export namespace Prisma {
   }
 
   /**
+   * MediaFile.pages
+   */
+  export type MediaFile$pagesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MediaPage
+     */
+    select?: MediaPageSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MediaPage
+     */
+    omit?: MediaPageOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MediaPageInclude<ExtArgs> | null
+    where?: MediaPageWhereInput
+    orderBy?: MediaPageOrderByWithRelationInput | MediaPageOrderByWithRelationInput[]
+    cursor?: MediaPageWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: MediaPageScalarFieldEnum | MediaPageScalarFieldEnum[]
+  }
+
+  /**
+   * MediaFile.ocrJobs
+   */
+  export type MediaFile$ocrJobsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OcrJob
+     */
+    select?: OcrJobSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OcrJob
+     */
+    omit?: OcrJobOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OcrJobInclude<ExtArgs> | null
+    where?: OcrJobWhereInput
+    orderBy?: OcrJobOrderByWithRelationInput | OcrJobOrderByWithRelationInput[]
+    cursor?: OcrJobWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: OcrJobScalarFieldEnum | OcrJobScalarFieldEnum[]
+  }
+
+  /**
    * MediaFile without action
    */
   export type MediaFileDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -14542,6 +14904,2334 @@ export namespace Prisma {
      * Choose, which related nodes to fetch as well
      */
     include?: MediaFileInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model MediaPage
+   */
+
+  export type AggregateMediaPage = {
+    _count: MediaPageCountAggregateOutputType | null
+    _avg: MediaPageAvgAggregateOutputType | null
+    _sum: MediaPageSumAggregateOutputType | null
+    _min: MediaPageMinAggregateOutputType | null
+    _max: MediaPageMaxAggregateOutputType | null
+  }
+
+  export type MediaPageAvgAggregateOutputType = {
+    pageNumber: number | null
+  }
+
+  export type MediaPageSumAggregateOutputType = {
+    pageNumber: number | null
+  }
+
+  export type MediaPageMinAggregateOutputType = {
+    id: string | null
+    mediaFileId: string | null
+    itemId: string | null
+    pageNumber: number | null
+    extractedText: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type MediaPageMaxAggregateOutputType = {
+    id: string | null
+    mediaFileId: string | null
+    itemId: string | null
+    pageNumber: number | null
+    extractedText: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type MediaPageCountAggregateOutputType = {
+    id: number
+    mediaFileId: number
+    itemId: number
+    pageNumber: number
+    extractedText: number
+    wordBoxes: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type MediaPageAvgAggregateInputType = {
+    pageNumber?: true
+  }
+
+  export type MediaPageSumAggregateInputType = {
+    pageNumber?: true
+  }
+
+  export type MediaPageMinAggregateInputType = {
+    id?: true
+    mediaFileId?: true
+    itemId?: true
+    pageNumber?: true
+    extractedText?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type MediaPageMaxAggregateInputType = {
+    id?: true
+    mediaFileId?: true
+    itemId?: true
+    pageNumber?: true
+    extractedText?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type MediaPageCountAggregateInputType = {
+    id?: true
+    mediaFileId?: true
+    itemId?: true
+    pageNumber?: true
+    extractedText?: true
+    wordBoxes?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type MediaPageAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which MediaPage to aggregate.
+     */
+    where?: MediaPageWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of MediaPages to fetch.
+     */
+    orderBy?: MediaPageOrderByWithRelationInput | MediaPageOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: MediaPageWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` MediaPages from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` MediaPages.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned MediaPages
+    **/
+    _count?: true | MediaPageCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: MediaPageAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: MediaPageSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: MediaPageMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: MediaPageMaxAggregateInputType
+  }
+
+  export type GetMediaPageAggregateType<T extends MediaPageAggregateArgs> = {
+        [P in keyof T & keyof AggregateMediaPage]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateMediaPage[P]>
+      : GetScalarType<T[P], AggregateMediaPage[P]>
+  }
+
+
+
+
+  export type MediaPageGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: MediaPageWhereInput
+    orderBy?: MediaPageOrderByWithAggregationInput | MediaPageOrderByWithAggregationInput[]
+    by: MediaPageScalarFieldEnum[] | MediaPageScalarFieldEnum
+    having?: MediaPageScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: MediaPageCountAggregateInputType | true
+    _avg?: MediaPageAvgAggregateInputType
+    _sum?: MediaPageSumAggregateInputType
+    _min?: MediaPageMinAggregateInputType
+    _max?: MediaPageMaxAggregateInputType
+  }
+
+  export type MediaPageGroupByOutputType = {
+    id: string
+    mediaFileId: string
+    itemId: string
+    pageNumber: number
+    extractedText: string | null
+    wordBoxes: JsonValue | null
+    createdAt: Date
+    updatedAt: Date
+    _count: MediaPageCountAggregateOutputType | null
+    _avg: MediaPageAvgAggregateOutputType | null
+    _sum: MediaPageSumAggregateOutputType | null
+    _min: MediaPageMinAggregateOutputType | null
+    _max: MediaPageMaxAggregateOutputType | null
+  }
+
+  type GetMediaPageGroupByPayload<T extends MediaPageGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<MediaPageGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof MediaPageGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], MediaPageGroupByOutputType[P]>
+            : GetScalarType<T[P], MediaPageGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type MediaPageSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    mediaFileId?: boolean
+    itemId?: boolean
+    pageNumber?: boolean
+    extractedText?: boolean
+    wordBoxes?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    mediaFile?: boolean | MediaFileDefaultArgs<ExtArgs>
+    item?: boolean | ItemDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["mediaPage"]>
+
+  export type MediaPageSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    mediaFileId?: boolean
+    itemId?: boolean
+    pageNumber?: boolean
+    extractedText?: boolean
+    wordBoxes?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    mediaFile?: boolean | MediaFileDefaultArgs<ExtArgs>
+    item?: boolean | ItemDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["mediaPage"]>
+
+  export type MediaPageSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    mediaFileId?: boolean
+    itemId?: boolean
+    pageNumber?: boolean
+    extractedText?: boolean
+    wordBoxes?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    mediaFile?: boolean | MediaFileDefaultArgs<ExtArgs>
+    item?: boolean | ItemDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["mediaPage"]>
+
+  export type MediaPageSelectScalar = {
+    id?: boolean
+    mediaFileId?: boolean
+    itemId?: boolean
+    pageNumber?: boolean
+    extractedText?: boolean
+    wordBoxes?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type MediaPageOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "mediaFileId" | "itemId" | "pageNumber" | "extractedText" | "wordBoxes" | "createdAt" | "updatedAt", ExtArgs["result"]["mediaPage"]>
+  export type MediaPageInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    mediaFile?: boolean | MediaFileDefaultArgs<ExtArgs>
+    item?: boolean | ItemDefaultArgs<ExtArgs>
+  }
+  export type MediaPageIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    mediaFile?: boolean | MediaFileDefaultArgs<ExtArgs>
+    item?: boolean | ItemDefaultArgs<ExtArgs>
+  }
+  export type MediaPageIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    mediaFile?: boolean | MediaFileDefaultArgs<ExtArgs>
+    item?: boolean | ItemDefaultArgs<ExtArgs>
+  }
+
+  export type $MediaPagePayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "MediaPage"
+    objects: {
+      mediaFile: Prisma.$MediaFilePayload<ExtArgs>
+      item: Prisma.$ItemPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      mediaFileId: string
+      itemId: string
+      /**
+       * Número sequencial da página (1-indexed)
+       */
+      pageNumber: number
+      /**
+       * Texto integral extraído da página
+       */
+      extractedText: string | null
+      /**
+       * Coordenadas das palavras extraídas para marca-texto visual no leitor
+       */
+      wordBoxes: Prisma.JsonValue | null
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["mediaPage"]>
+    composites: {}
+  }
+
+  type MediaPageGetPayload<S extends boolean | null | undefined | MediaPageDefaultArgs> = $Result.GetResult<Prisma.$MediaPagePayload, S>
+
+  type MediaPageCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<MediaPageFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: MediaPageCountAggregateInputType | true
+    }
+
+  export interface MediaPageDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['MediaPage'], meta: { name: 'MediaPage' } }
+    /**
+     * Find zero or one MediaPage that matches the filter.
+     * @param {MediaPageFindUniqueArgs} args - Arguments to find a MediaPage
+     * @example
+     * // Get one MediaPage
+     * const mediaPage = await prisma.mediaPage.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends MediaPageFindUniqueArgs>(args: SelectSubset<T, MediaPageFindUniqueArgs<ExtArgs>>): Prisma__MediaPageClient<$Result.GetResult<Prisma.$MediaPagePayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one MediaPage that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {MediaPageFindUniqueOrThrowArgs} args - Arguments to find a MediaPage
+     * @example
+     * // Get one MediaPage
+     * const mediaPage = await prisma.mediaPage.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends MediaPageFindUniqueOrThrowArgs>(args: SelectSubset<T, MediaPageFindUniqueOrThrowArgs<ExtArgs>>): Prisma__MediaPageClient<$Result.GetResult<Prisma.$MediaPagePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first MediaPage that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {MediaPageFindFirstArgs} args - Arguments to find a MediaPage
+     * @example
+     * // Get one MediaPage
+     * const mediaPage = await prisma.mediaPage.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends MediaPageFindFirstArgs>(args?: SelectSubset<T, MediaPageFindFirstArgs<ExtArgs>>): Prisma__MediaPageClient<$Result.GetResult<Prisma.$MediaPagePayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first MediaPage that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {MediaPageFindFirstOrThrowArgs} args - Arguments to find a MediaPage
+     * @example
+     * // Get one MediaPage
+     * const mediaPage = await prisma.mediaPage.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends MediaPageFindFirstOrThrowArgs>(args?: SelectSubset<T, MediaPageFindFirstOrThrowArgs<ExtArgs>>): Prisma__MediaPageClient<$Result.GetResult<Prisma.$MediaPagePayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more MediaPages that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {MediaPageFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all MediaPages
+     * const mediaPages = await prisma.mediaPage.findMany()
+     * 
+     * // Get first 10 MediaPages
+     * const mediaPages = await prisma.mediaPage.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const mediaPageWithIdOnly = await prisma.mediaPage.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends MediaPageFindManyArgs>(args?: SelectSubset<T, MediaPageFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MediaPagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a MediaPage.
+     * @param {MediaPageCreateArgs} args - Arguments to create a MediaPage.
+     * @example
+     * // Create one MediaPage
+     * const MediaPage = await prisma.mediaPage.create({
+     *   data: {
+     *     // ... data to create a MediaPage
+     *   }
+     * })
+     * 
+     */
+    create<T extends MediaPageCreateArgs>(args: SelectSubset<T, MediaPageCreateArgs<ExtArgs>>): Prisma__MediaPageClient<$Result.GetResult<Prisma.$MediaPagePayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many MediaPages.
+     * @param {MediaPageCreateManyArgs} args - Arguments to create many MediaPages.
+     * @example
+     * // Create many MediaPages
+     * const mediaPage = await prisma.mediaPage.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends MediaPageCreateManyArgs>(args?: SelectSubset<T, MediaPageCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many MediaPages and returns the data saved in the database.
+     * @param {MediaPageCreateManyAndReturnArgs} args - Arguments to create many MediaPages.
+     * @example
+     * // Create many MediaPages
+     * const mediaPage = await prisma.mediaPage.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many MediaPages and only return the `id`
+     * const mediaPageWithIdOnly = await prisma.mediaPage.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends MediaPageCreateManyAndReturnArgs>(args?: SelectSubset<T, MediaPageCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MediaPagePayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a MediaPage.
+     * @param {MediaPageDeleteArgs} args - Arguments to delete one MediaPage.
+     * @example
+     * // Delete one MediaPage
+     * const MediaPage = await prisma.mediaPage.delete({
+     *   where: {
+     *     // ... filter to delete one MediaPage
+     *   }
+     * })
+     * 
+     */
+    delete<T extends MediaPageDeleteArgs>(args: SelectSubset<T, MediaPageDeleteArgs<ExtArgs>>): Prisma__MediaPageClient<$Result.GetResult<Prisma.$MediaPagePayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one MediaPage.
+     * @param {MediaPageUpdateArgs} args - Arguments to update one MediaPage.
+     * @example
+     * // Update one MediaPage
+     * const mediaPage = await prisma.mediaPage.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends MediaPageUpdateArgs>(args: SelectSubset<T, MediaPageUpdateArgs<ExtArgs>>): Prisma__MediaPageClient<$Result.GetResult<Prisma.$MediaPagePayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more MediaPages.
+     * @param {MediaPageDeleteManyArgs} args - Arguments to filter MediaPages to delete.
+     * @example
+     * // Delete a few MediaPages
+     * const { count } = await prisma.mediaPage.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends MediaPageDeleteManyArgs>(args?: SelectSubset<T, MediaPageDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more MediaPages.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {MediaPageUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many MediaPages
+     * const mediaPage = await prisma.mediaPage.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends MediaPageUpdateManyArgs>(args: SelectSubset<T, MediaPageUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more MediaPages and returns the data updated in the database.
+     * @param {MediaPageUpdateManyAndReturnArgs} args - Arguments to update many MediaPages.
+     * @example
+     * // Update many MediaPages
+     * const mediaPage = await prisma.mediaPage.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more MediaPages and only return the `id`
+     * const mediaPageWithIdOnly = await prisma.mediaPage.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends MediaPageUpdateManyAndReturnArgs>(args: SelectSubset<T, MediaPageUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MediaPagePayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one MediaPage.
+     * @param {MediaPageUpsertArgs} args - Arguments to update or create a MediaPage.
+     * @example
+     * // Update or create a MediaPage
+     * const mediaPage = await prisma.mediaPage.upsert({
+     *   create: {
+     *     // ... data to create a MediaPage
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the MediaPage we want to update
+     *   }
+     * })
+     */
+    upsert<T extends MediaPageUpsertArgs>(args: SelectSubset<T, MediaPageUpsertArgs<ExtArgs>>): Prisma__MediaPageClient<$Result.GetResult<Prisma.$MediaPagePayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of MediaPages.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {MediaPageCountArgs} args - Arguments to filter MediaPages to count.
+     * @example
+     * // Count the number of MediaPages
+     * const count = await prisma.mediaPage.count({
+     *   where: {
+     *     // ... the filter for the MediaPages we want to count
+     *   }
+     * })
+    **/
+    count<T extends MediaPageCountArgs>(
+      args?: Subset<T, MediaPageCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], MediaPageCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a MediaPage.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {MediaPageAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends MediaPageAggregateArgs>(args: Subset<T, MediaPageAggregateArgs>): Prisma.PrismaPromise<GetMediaPageAggregateType<T>>
+
+    /**
+     * Group by MediaPage.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {MediaPageGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends MediaPageGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: MediaPageGroupByArgs['orderBy'] }
+        : { orderBy?: MediaPageGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, MediaPageGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetMediaPageGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the MediaPage model
+   */
+  readonly fields: MediaPageFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for MediaPage.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__MediaPageClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    mediaFile<T extends MediaFileDefaultArgs<ExtArgs> = {}>(args?: Subset<T, MediaFileDefaultArgs<ExtArgs>>): Prisma__MediaFileClient<$Result.GetResult<Prisma.$MediaFilePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    item<T extends ItemDefaultArgs<ExtArgs> = {}>(args?: Subset<T, ItemDefaultArgs<ExtArgs>>): Prisma__ItemClient<$Result.GetResult<Prisma.$ItemPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the MediaPage model
+   */
+  interface MediaPageFieldRefs {
+    readonly id: FieldRef<"MediaPage", 'String'>
+    readonly mediaFileId: FieldRef<"MediaPage", 'String'>
+    readonly itemId: FieldRef<"MediaPage", 'String'>
+    readonly pageNumber: FieldRef<"MediaPage", 'Int'>
+    readonly extractedText: FieldRef<"MediaPage", 'String'>
+    readonly wordBoxes: FieldRef<"MediaPage", 'Json'>
+    readonly createdAt: FieldRef<"MediaPage", 'DateTime'>
+    readonly updatedAt: FieldRef<"MediaPage", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * MediaPage findUnique
+   */
+  export type MediaPageFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MediaPage
+     */
+    select?: MediaPageSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MediaPage
+     */
+    omit?: MediaPageOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MediaPageInclude<ExtArgs> | null
+    /**
+     * Filter, which MediaPage to fetch.
+     */
+    where: MediaPageWhereUniqueInput
+  }
+
+  /**
+   * MediaPage findUniqueOrThrow
+   */
+  export type MediaPageFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MediaPage
+     */
+    select?: MediaPageSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MediaPage
+     */
+    omit?: MediaPageOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MediaPageInclude<ExtArgs> | null
+    /**
+     * Filter, which MediaPage to fetch.
+     */
+    where: MediaPageWhereUniqueInput
+  }
+
+  /**
+   * MediaPage findFirst
+   */
+  export type MediaPageFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MediaPage
+     */
+    select?: MediaPageSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MediaPage
+     */
+    omit?: MediaPageOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MediaPageInclude<ExtArgs> | null
+    /**
+     * Filter, which MediaPage to fetch.
+     */
+    where?: MediaPageWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of MediaPages to fetch.
+     */
+    orderBy?: MediaPageOrderByWithRelationInput | MediaPageOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for MediaPages.
+     */
+    cursor?: MediaPageWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` MediaPages from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` MediaPages.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of MediaPages.
+     */
+    distinct?: MediaPageScalarFieldEnum | MediaPageScalarFieldEnum[]
+  }
+
+  /**
+   * MediaPage findFirstOrThrow
+   */
+  export type MediaPageFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MediaPage
+     */
+    select?: MediaPageSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MediaPage
+     */
+    omit?: MediaPageOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MediaPageInclude<ExtArgs> | null
+    /**
+     * Filter, which MediaPage to fetch.
+     */
+    where?: MediaPageWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of MediaPages to fetch.
+     */
+    orderBy?: MediaPageOrderByWithRelationInput | MediaPageOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for MediaPages.
+     */
+    cursor?: MediaPageWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` MediaPages from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` MediaPages.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of MediaPages.
+     */
+    distinct?: MediaPageScalarFieldEnum | MediaPageScalarFieldEnum[]
+  }
+
+  /**
+   * MediaPage findMany
+   */
+  export type MediaPageFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MediaPage
+     */
+    select?: MediaPageSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MediaPage
+     */
+    omit?: MediaPageOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MediaPageInclude<ExtArgs> | null
+    /**
+     * Filter, which MediaPages to fetch.
+     */
+    where?: MediaPageWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of MediaPages to fetch.
+     */
+    orderBy?: MediaPageOrderByWithRelationInput | MediaPageOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing MediaPages.
+     */
+    cursor?: MediaPageWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` MediaPages from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` MediaPages.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of MediaPages.
+     */
+    distinct?: MediaPageScalarFieldEnum | MediaPageScalarFieldEnum[]
+  }
+
+  /**
+   * MediaPage create
+   */
+  export type MediaPageCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MediaPage
+     */
+    select?: MediaPageSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MediaPage
+     */
+    omit?: MediaPageOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MediaPageInclude<ExtArgs> | null
+    /**
+     * The data needed to create a MediaPage.
+     */
+    data: XOR<MediaPageCreateInput, MediaPageUncheckedCreateInput>
+  }
+
+  /**
+   * MediaPage createMany
+   */
+  export type MediaPageCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many MediaPages.
+     */
+    data: MediaPageCreateManyInput | MediaPageCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * MediaPage createManyAndReturn
+   */
+  export type MediaPageCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MediaPage
+     */
+    select?: MediaPageSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the MediaPage
+     */
+    omit?: MediaPageOmit<ExtArgs> | null
+    /**
+     * The data used to create many MediaPages.
+     */
+    data: MediaPageCreateManyInput | MediaPageCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MediaPageIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * MediaPage update
+   */
+  export type MediaPageUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MediaPage
+     */
+    select?: MediaPageSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MediaPage
+     */
+    omit?: MediaPageOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MediaPageInclude<ExtArgs> | null
+    /**
+     * The data needed to update a MediaPage.
+     */
+    data: XOR<MediaPageUpdateInput, MediaPageUncheckedUpdateInput>
+    /**
+     * Choose, which MediaPage to update.
+     */
+    where: MediaPageWhereUniqueInput
+  }
+
+  /**
+   * MediaPage updateMany
+   */
+  export type MediaPageUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update MediaPages.
+     */
+    data: XOR<MediaPageUpdateManyMutationInput, MediaPageUncheckedUpdateManyInput>
+    /**
+     * Filter which MediaPages to update
+     */
+    where?: MediaPageWhereInput
+    /**
+     * Limit how many MediaPages to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * MediaPage updateManyAndReturn
+   */
+  export type MediaPageUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MediaPage
+     */
+    select?: MediaPageSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the MediaPage
+     */
+    omit?: MediaPageOmit<ExtArgs> | null
+    /**
+     * The data used to update MediaPages.
+     */
+    data: XOR<MediaPageUpdateManyMutationInput, MediaPageUncheckedUpdateManyInput>
+    /**
+     * Filter which MediaPages to update
+     */
+    where?: MediaPageWhereInput
+    /**
+     * Limit how many MediaPages to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MediaPageIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * MediaPage upsert
+   */
+  export type MediaPageUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MediaPage
+     */
+    select?: MediaPageSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MediaPage
+     */
+    omit?: MediaPageOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MediaPageInclude<ExtArgs> | null
+    /**
+     * The filter to search for the MediaPage to update in case it exists.
+     */
+    where: MediaPageWhereUniqueInput
+    /**
+     * In case the MediaPage found by the `where` argument doesn't exist, create a new MediaPage with this data.
+     */
+    create: XOR<MediaPageCreateInput, MediaPageUncheckedCreateInput>
+    /**
+     * In case the MediaPage was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<MediaPageUpdateInput, MediaPageUncheckedUpdateInput>
+  }
+
+  /**
+   * MediaPage delete
+   */
+  export type MediaPageDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MediaPage
+     */
+    select?: MediaPageSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MediaPage
+     */
+    omit?: MediaPageOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MediaPageInclude<ExtArgs> | null
+    /**
+     * Filter which MediaPage to delete.
+     */
+    where: MediaPageWhereUniqueInput
+  }
+
+  /**
+   * MediaPage deleteMany
+   */
+  export type MediaPageDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which MediaPages to delete
+     */
+    where?: MediaPageWhereInput
+    /**
+     * Limit how many MediaPages to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * MediaPage without action
+   */
+  export type MediaPageDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MediaPage
+     */
+    select?: MediaPageSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MediaPage
+     */
+    omit?: MediaPageOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MediaPageInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model OcrJob
+   */
+
+  export type AggregateOcrJob = {
+    _count: OcrJobCountAggregateOutputType | null
+    _avg: OcrJobAvgAggregateOutputType | null
+    _sum: OcrJobSumAggregateOutputType | null
+    _min: OcrJobMinAggregateOutputType | null
+    _max: OcrJobMaxAggregateOutputType | null
+  }
+
+  export type OcrJobAvgAggregateOutputType = {
+    attempts: number | null
+    maxAttempts: number | null
+  }
+
+  export type OcrJobSumAggregateOutputType = {
+    attempts: number | null
+    maxAttempts: number | null
+  }
+
+  export type OcrJobMinAggregateOutputType = {
+    id: string | null
+    mediaFileId: string | null
+    status: $Enums.JobStatus | null
+    attempts: number | null
+    maxAttempts: number | null
+    lockedAt: Date | null
+    lockedBy: string | null
+    error: string | null
+    runAt: Date | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type OcrJobMaxAggregateOutputType = {
+    id: string | null
+    mediaFileId: string | null
+    status: $Enums.JobStatus | null
+    attempts: number | null
+    maxAttempts: number | null
+    lockedAt: Date | null
+    lockedBy: string | null
+    error: string | null
+    runAt: Date | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type OcrJobCountAggregateOutputType = {
+    id: number
+    mediaFileId: number
+    status: number
+    attempts: number
+    maxAttempts: number
+    lockedAt: number
+    lockedBy: number
+    error: number
+    runAt: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type OcrJobAvgAggregateInputType = {
+    attempts?: true
+    maxAttempts?: true
+  }
+
+  export type OcrJobSumAggregateInputType = {
+    attempts?: true
+    maxAttempts?: true
+  }
+
+  export type OcrJobMinAggregateInputType = {
+    id?: true
+    mediaFileId?: true
+    status?: true
+    attempts?: true
+    maxAttempts?: true
+    lockedAt?: true
+    lockedBy?: true
+    error?: true
+    runAt?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type OcrJobMaxAggregateInputType = {
+    id?: true
+    mediaFileId?: true
+    status?: true
+    attempts?: true
+    maxAttempts?: true
+    lockedAt?: true
+    lockedBy?: true
+    error?: true
+    runAt?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type OcrJobCountAggregateInputType = {
+    id?: true
+    mediaFileId?: true
+    status?: true
+    attempts?: true
+    maxAttempts?: true
+    lockedAt?: true
+    lockedBy?: true
+    error?: true
+    runAt?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type OcrJobAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which OcrJob to aggregate.
+     */
+    where?: OcrJobWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of OcrJobs to fetch.
+     */
+    orderBy?: OcrJobOrderByWithRelationInput | OcrJobOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: OcrJobWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` OcrJobs from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` OcrJobs.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned OcrJobs
+    **/
+    _count?: true | OcrJobCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: OcrJobAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: OcrJobSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: OcrJobMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: OcrJobMaxAggregateInputType
+  }
+
+  export type GetOcrJobAggregateType<T extends OcrJobAggregateArgs> = {
+        [P in keyof T & keyof AggregateOcrJob]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateOcrJob[P]>
+      : GetScalarType<T[P], AggregateOcrJob[P]>
+  }
+
+
+
+
+  export type OcrJobGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: OcrJobWhereInput
+    orderBy?: OcrJobOrderByWithAggregationInput | OcrJobOrderByWithAggregationInput[]
+    by: OcrJobScalarFieldEnum[] | OcrJobScalarFieldEnum
+    having?: OcrJobScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: OcrJobCountAggregateInputType | true
+    _avg?: OcrJobAvgAggregateInputType
+    _sum?: OcrJobSumAggregateInputType
+    _min?: OcrJobMinAggregateInputType
+    _max?: OcrJobMaxAggregateInputType
+  }
+
+  export type OcrJobGroupByOutputType = {
+    id: string
+    mediaFileId: string
+    status: $Enums.JobStatus
+    attempts: number
+    maxAttempts: number
+    lockedAt: Date | null
+    lockedBy: string | null
+    error: string | null
+    runAt: Date
+    createdAt: Date
+    updatedAt: Date
+    _count: OcrJobCountAggregateOutputType | null
+    _avg: OcrJobAvgAggregateOutputType | null
+    _sum: OcrJobSumAggregateOutputType | null
+    _min: OcrJobMinAggregateOutputType | null
+    _max: OcrJobMaxAggregateOutputType | null
+  }
+
+  type GetOcrJobGroupByPayload<T extends OcrJobGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<OcrJobGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof OcrJobGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], OcrJobGroupByOutputType[P]>
+            : GetScalarType<T[P], OcrJobGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type OcrJobSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    mediaFileId?: boolean
+    status?: boolean
+    attempts?: boolean
+    maxAttempts?: boolean
+    lockedAt?: boolean
+    lockedBy?: boolean
+    error?: boolean
+    runAt?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    mediaFile?: boolean | MediaFileDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["ocrJob"]>
+
+  export type OcrJobSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    mediaFileId?: boolean
+    status?: boolean
+    attempts?: boolean
+    maxAttempts?: boolean
+    lockedAt?: boolean
+    lockedBy?: boolean
+    error?: boolean
+    runAt?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    mediaFile?: boolean | MediaFileDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["ocrJob"]>
+
+  export type OcrJobSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    mediaFileId?: boolean
+    status?: boolean
+    attempts?: boolean
+    maxAttempts?: boolean
+    lockedAt?: boolean
+    lockedBy?: boolean
+    error?: boolean
+    runAt?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    mediaFile?: boolean | MediaFileDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["ocrJob"]>
+
+  export type OcrJobSelectScalar = {
+    id?: boolean
+    mediaFileId?: boolean
+    status?: boolean
+    attempts?: boolean
+    maxAttempts?: boolean
+    lockedAt?: boolean
+    lockedBy?: boolean
+    error?: boolean
+    runAt?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type OcrJobOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "mediaFileId" | "status" | "attempts" | "maxAttempts" | "lockedAt" | "lockedBy" | "error" | "runAt" | "createdAt" | "updatedAt", ExtArgs["result"]["ocrJob"]>
+  export type OcrJobInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    mediaFile?: boolean | MediaFileDefaultArgs<ExtArgs>
+  }
+  export type OcrJobIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    mediaFile?: boolean | MediaFileDefaultArgs<ExtArgs>
+  }
+  export type OcrJobIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    mediaFile?: boolean | MediaFileDefaultArgs<ExtArgs>
+  }
+
+  export type $OcrJobPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "OcrJob"
+    objects: {
+      mediaFile: Prisma.$MediaFilePayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      mediaFileId: string
+      status: $Enums.JobStatus
+      attempts: number
+      maxAttempts: number
+      lockedAt: Date | null
+      lockedBy: string | null
+      error: string | null
+      runAt: Date
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["ocrJob"]>
+    composites: {}
+  }
+
+  type OcrJobGetPayload<S extends boolean | null | undefined | OcrJobDefaultArgs> = $Result.GetResult<Prisma.$OcrJobPayload, S>
+
+  type OcrJobCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<OcrJobFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: OcrJobCountAggregateInputType | true
+    }
+
+  export interface OcrJobDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['OcrJob'], meta: { name: 'OcrJob' } }
+    /**
+     * Find zero or one OcrJob that matches the filter.
+     * @param {OcrJobFindUniqueArgs} args - Arguments to find a OcrJob
+     * @example
+     * // Get one OcrJob
+     * const ocrJob = await prisma.ocrJob.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends OcrJobFindUniqueArgs>(args: SelectSubset<T, OcrJobFindUniqueArgs<ExtArgs>>): Prisma__OcrJobClient<$Result.GetResult<Prisma.$OcrJobPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one OcrJob that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {OcrJobFindUniqueOrThrowArgs} args - Arguments to find a OcrJob
+     * @example
+     * // Get one OcrJob
+     * const ocrJob = await prisma.ocrJob.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends OcrJobFindUniqueOrThrowArgs>(args: SelectSubset<T, OcrJobFindUniqueOrThrowArgs<ExtArgs>>): Prisma__OcrJobClient<$Result.GetResult<Prisma.$OcrJobPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first OcrJob that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {OcrJobFindFirstArgs} args - Arguments to find a OcrJob
+     * @example
+     * // Get one OcrJob
+     * const ocrJob = await prisma.ocrJob.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends OcrJobFindFirstArgs>(args?: SelectSubset<T, OcrJobFindFirstArgs<ExtArgs>>): Prisma__OcrJobClient<$Result.GetResult<Prisma.$OcrJobPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first OcrJob that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {OcrJobFindFirstOrThrowArgs} args - Arguments to find a OcrJob
+     * @example
+     * // Get one OcrJob
+     * const ocrJob = await prisma.ocrJob.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends OcrJobFindFirstOrThrowArgs>(args?: SelectSubset<T, OcrJobFindFirstOrThrowArgs<ExtArgs>>): Prisma__OcrJobClient<$Result.GetResult<Prisma.$OcrJobPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more OcrJobs that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {OcrJobFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all OcrJobs
+     * const ocrJobs = await prisma.ocrJob.findMany()
+     * 
+     * // Get first 10 OcrJobs
+     * const ocrJobs = await prisma.ocrJob.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const ocrJobWithIdOnly = await prisma.ocrJob.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends OcrJobFindManyArgs>(args?: SelectSubset<T, OcrJobFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$OcrJobPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a OcrJob.
+     * @param {OcrJobCreateArgs} args - Arguments to create a OcrJob.
+     * @example
+     * // Create one OcrJob
+     * const OcrJob = await prisma.ocrJob.create({
+     *   data: {
+     *     // ... data to create a OcrJob
+     *   }
+     * })
+     * 
+     */
+    create<T extends OcrJobCreateArgs>(args: SelectSubset<T, OcrJobCreateArgs<ExtArgs>>): Prisma__OcrJobClient<$Result.GetResult<Prisma.$OcrJobPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many OcrJobs.
+     * @param {OcrJobCreateManyArgs} args - Arguments to create many OcrJobs.
+     * @example
+     * // Create many OcrJobs
+     * const ocrJob = await prisma.ocrJob.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends OcrJobCreateManyArgs>(args?: SelectSubset<T, OcrJobCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many OcrJobs and returns the data saved in the database.
+     * @param {OcrJobCreateManyAndReturnArgs} args - Arguments to create many OcrJobs.
+     * @example
+     * // Create many OcrJobs
+     * const ocrJob = await prisma.ocrJob.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many OcrJobs and only return the `id`
+     * const ocrJobWithIdOnly = await prisma.ocrJob.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends OcrJobCreateManyAndReturnArgs>(args?: SelectSubset<T, OcrJobCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$OcrJobPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a OcrJob.
+     * @param {OcrJobDeleteArgs} args - Arguments to delete one OcrJob.
+     * @example
+     * // Delete one OcrJob
+     * const OcrJob = await prisma.ocrJob.delete({
+     *   where: {
+     *     // ... filter to delete one OcrJob
+     *   }
+     * })
+     * 
+     */
+    delete<T extends OcrJobDeleteArgs>(args: SelectSubset<T, OcrJobDeleteArgs<ExtArgs>>): Prisma__OcrJobClient<$Result.GetResult<Prisma.$OcrJobPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one OcrJob.
+     * @param {OcrJobUpdateArgs} args - Arguments to update one OcrJob.
+     * @example
+     * // Update one OcrJob
+     * const ocrJob = await prisma.ocrJob.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends OcrJobUpdateArgs>(args: SelectSubset<T, OcrJobUpdateArgs<ExtArgs>>): Prisma__OcrJobClient<$Result.GetResult<Prisma.$OcrJobPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more OcrJobs.
+     * @param {OcrJobDeleteManyArgs} args - Arguments to filter OcrJobs to delete.
+     * @example
+     * // Delete a few OcrJobs
+     * const { count } = await prisma.ocrJob.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends OcrJobDeleteManyArgs>(args?: SelectSubset<T, OcrJobDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more OcrJobs.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {OcrJobUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many OcrJobs
+     * const ocrJob = await prisma.ocrJob.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends OcrJobUpdateManyArgs>(args: SelectSubset<T, OcrJobUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more OcrJobs and returns the data updated in the database.
+     * @param {OcrJobUpdateManyAndReturnArgs} args - Arguments to update many OcrJobs.
+     * @example
+     * // Update many OcrJobs
+     * const ocrJob = await prisma.ocrJob.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more OcrJobs and only return the `id`
+     * const ocrJobWithIdOnly = await prisma.ocrJob.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends OcrJobUpdateManyAndReturnArgs>(args: SelectSubset<T, OcrJobUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$OcrJobPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one OcrJob.
+     * @param {OcrJobUpsertArgs} args - Arguments to update or create a OcrJob.
+     * @example
+     * // Update or create a OcrJob
+     * const ocrJob = await prisma.ocrJob.upsert({
+     *   create: {
+     *     // ... data to create a OcrJob
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the OcrJob we want to update
+     *   }
+     * })
+     */
+    upsert<T extends OcrJobUpsertArgs>(args: SelectSubset<T, OcrJobUpsertArgs<ExtArgs>>): Prisma__OcrJobClient<$Result.GetResult<Prisma.$OcrJobPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of OcrJobs.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {OcrJobCountArgs} args - Arguments to filter OcrJobs to count.
+     * @example
+     * // Count the number of OcrJobs
+     * const count = await prisma.ocrJob.count({
+     *   where: {
+     *     // ... the filter for the OcrJobs we want to count
+     *   }
+     * })
+    **/
+    count<T extends OcrJobCountArgs>(
+      args?: Subset<T, OcrJobCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], OcrJobCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a OcrJob.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {OcrJobAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends OcrJobAggregateArgs>(args: Subset<T, OcrJobAggregateArgs>): Prisma.PrismaPromise<GetOcrJobAggregateType<T>>
+
+    /**
+     * Group by OcrJob.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {OcrJobGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends OcrJobGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: OcrJobGroupByArgs['orderBy'] }
+        : { orderBy?: OcrJobGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, OcrJobGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetOcrJobGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the OcrJob model
+   */
+  readonly fields: OcrJobFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for OcrJob.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__OcrJobClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    mediaFile<T extends MediaFileDefaultArgs<ExtArgs> = {}>(args?: Subset<T, MediaFileDefaultArgs<ExtArgs>>): Prisma__MediaFileClient<$Result.GetResult<Prisma.$MediaFilePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the OcrJob model
+   */
+  interface OcrJobFieldRefs {
+    readonly id: FieldRef<"OcrJob", 'String'>
+    readonly mediaFileId: FieldRef<"OcrJob", 'String'>
+    readonly status: FieldRef<"OcrJob", 'JobStatus'>
+    readonly attempts: FieldRef<"OcrJob", 'Int'>
+    readonly maxAttempts: FieldRef<"OcrJob", 'Int'>
+    readonly lockedAt: FieldRef<"OcrJob", 'DateTime'>
+    readonly lockedBy: FieldRef<"OcrJob", 'String'>
+    readonly error: FieldRef<"OcrJob", 'String'>
+    readonly runAt: FieldRef<"OcrJob", 'DateTime'>
+    readonly createdAt: FieldRef<"OcrJob", 'DateTime'>
+    readonly updatedAt: FieldRef<"OcrJob", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * OcrJob findUnique
+   */
+  export type OcrJobFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OcrJob
+     */
+    select?: OcrJobSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OcrJob
+     */
+    omit?: OcrJobOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OcrJobInclude<ExtArgs> | null
+    /**
+     * Filter, which OcrJob to fetch.
+     */
+    where: OcrJobWhereUniqueInput
+  }
+
+  /**
+   * OcrJob findUniqueOrThrow
+   */
+  export type OcrJobFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OcrJob
+     */
+    select?: OcrJobSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OcrJob
+     */
+    omit?: OcrJobOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OcrJobInclude<ExtArgs> | null
+    /**
+     * Filter, which OcrJob to fetch.
+     */
+    where: OcrJobWhereUniqueInput
+  }
+
+  /**
+   * OcrJob findFirst
+   */
+  export type OcrJobFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OcrJob
+     */
+    select?: OcrJobSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OcrJob
+     */
+    omit?: OcrJobOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OcrJobInclude<ExtArgs> | null
+    /**
+     * Filter, which OcrJob to fetch.
+     */
+    where?: OcrJobWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of OcrJobs to fetch.
+     */
+    orderBy?: OcrJobOrderByWithRelationInput | OcrJobOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for OcrJobs.
+     */
+    cursor?: OcrJobWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` OcrJobs from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` OcrJobs.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of OcrJobs.
+     */
+    distinct?: OcrJobScalarFieldEnum | OcrJobScalarFieldEnum[]
+  }
+
+  /**
+   * OcrJob findFirstOrThrow
+   */
+  export type OcrJobFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OcrJob
+     */
+    select?: OcrJobSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OcrJob
+     */
+    omit?: OcrJobOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OcrJobInclude<ExtArgs> | null
+    /**
+     * Filter, which OcrJob to fetch.
+     */
+    where?: OcrJobWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of OcrJobs to fetch.
+     */
+    orderBy?: OcrJobOrderByWithRelationInput | OcrJobOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for OcrJobs.
+     */
+    cursor?: OcrJobWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` OcrJobs from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` OcrJobs.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of OcrJobs.
+     */
+    distinct?: OcrJobScalarFieldEnum | OcrJobScalarFieldEnum[]
+  }
+
+  /**
+   * OcrJob findMany
+   */
+  export type OcrJobFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OcrJob
+     */
+    select?: OcrJobSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OcrJob
+     */
+    omit?: OcrJobOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OcrJobInclude<ExtArgs> | null
+    /**
+     * Filter, which OcrJobs to fetch.
+     */
+    where?: OcrJobWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of OcrJobs to fetch.
+     */
+    orderBy?: OcrJobOrderByWithRelationInput | OcrJobOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing OcrJobs.
+     */
+    cursor?: OcrJobWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` OcrJobs from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` OcrJobs.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of OcrJobs.
+     */
+    distinct?: OcrJobScalarFieldEnum | OcrJobScalarFieldEnum[]
+  }
+
+  /**
+   * OcrJob create
+   */
+  export type OcrJobCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OcrJob
+     */
+    select?: OcrJobSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OcrJob
+     */
+    omit?: OcrJobOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OcrJobInclude<ExtArgs> | null
+    /**
+     * The data needed to create a OcrJob.
+     */
+    data: XOR<OcrJobCreateInput, OcrJobUncheckedCreateInput>
+  }
+
+  /**
+   * OcrJob createMany
+   */
+  export type OcrJobCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many OcrJobs.
+     */
+    data: OcrJobCreateManyInput | OcrJobCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * OcrJob createManyAndReturn
+   */
+  export type OcrJobCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OcrJob
+     */
+    select?: OcrJobSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the OcrJob
+     */
+    omit?: OcrJobOmit<ExtArgs> | null
+    /**
+     * The data used to create many OcrJobs.
+     */
+    data: OcrJobCreateManyInput | OcrJobCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OcrJobIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * OcrJob update
+   */
+  export type OcrJobUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OcrJob
+     */
+    select?: OcrJobSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OcrJob
+     */
+    omit?: OcrJobOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OcrJobInclude<ExtArgs> | null
+    /**
+     * The data needed to update a OcrJob.
+     */
+    data: XOR<OcrJobUpdateInput, OcrJobUncheckedUpdateInput>
+    /**
+     * Choose, which OcrJob to update.
+     */
+    where: OcrJobWhereUniqueInput
+  }
+
+  /**
+   * OcrJob updateMany
+   */
+  export type OcrJobUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update OcrJobs.
+     */
+    data: XOR<OcrJobUpdateManyMutationInput, OcrJobUncheckedUpdateManyInput>
+    /**
+     * Filter which OcrJobs to update
+     */
+    where?: OcrJobWhereInput
+    /**
+     * Limit how many OcrJobs to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * OcrJob updateManyAndReturn
+   */
+  export type OcrJobUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OcrJob
+     */
+    select?: OcrJobSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the OcrJob
+     */
+    omit?: OcrJobOmit<ExtArgs> | null
+    /**
+     * The data used to update OcrJobs.
+     */
+    data: XOR<OcrJobUpdateManyMutationInput, OcrJobUncheckedUpdateManyInput>
+    /**
+     * Filter which OcrJobs to update
+     */
+    where?: OcrJobWhereInput
+    /**
+     * Limit how many OcrJobs to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OcrJobIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * OcrJob upsert
+   */
+  export type OcrJobUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OcrJob
+     */
+    select?: OcrJobSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OcrJob
+     */
+    omit?: OcrJobOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OcrJobInclude<ExtArgs> | null
+    /**
+     * The filter to search for the OcrJob to update in case it exists.
+     */
+    where: OcrJobWhereUniqueInput
+    /**
+     * In case the OcrJob found by the `where` argument doesn't exist, create a new OcrJob with this data.
+     */
+    create: XOR<OcrJobCreateInput, OcrJobUncheckedCreateInput>
+    /**
+     * In case the OcrJob was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<OcrJobUpdateInput, OcrJobUncheckedUpdateInput>
+  }
+
+  /**
+   * OcrJob delete
+   */
+  export type OcrJobDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OcrJob
+     */
+    select?: OcrJobSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OcrJob
+     */
+    omit?: OcrJobOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OcrJobInclude<ExtArgs> | null
+    /**
+     * Filter which OcrJob to delete.
+     */
+    where: OcrJobWhereUniqueInput
+  }
+
+  /**
+   * OcrJob deleteMany
+   */
+  export type OcrJobDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which OcrJobs to delete
+     */
+    where?: OcrJobWhereInput
+    /**
+     * Limit how many OcrJobs to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * OcrJob without action
+   */
+  export type OcrJobDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OcrJob
+     */
+    select?: OcrJobSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OcrJob
+     */
+    omit?: OcrJobOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OcrJobInclude<ExtArgs> | null
   }
 
 
@@ -22352,10 +25042,42 @@ export namespace Prisma {
     position: 'position',
     caption: 'caption',
     thumbnailUrl: 'thumbnailUrl',
+    ocrStatus: 'ocrStatus',
     createdAt: 'createdAt'
   };
 
   export type MediaFileScalarFieldEnum = (typeof MediaFileScalarFieldEnum)[keyof typeof MediaFileScalarFieldEnum]
+
+
+  export const MediaPageScalarFieldEnum: {
+    id: 'id',
+    mediaFileId: 'mediaFileId',
+    itemId: 'itemId',
+    pageNumber: 'pageNumber',
+    extractedText: 'extractedText',
+    wordBoxes: 'wordBoxes',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type MediaPageScalarFieldEnum = (typeof MediaPageScalarFieldEnum)[keyof typeof MediaPageScalarFieldEnum]
+
+
+  export const OcrJobScalarFieldEnum: {
+    id: 'id',
+    mediaFileId: 'mediaFileId',
+    status: 'status',
+    attempts: 'attempts',
+    maxAttempts: 'maxAttempts',
+    lockedAt: 'lockedAt',
+    lockedBy: 'lockedBy',
+    error: 'error',
+    runAt: 'runAt',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type OcrJobScalarFieldEnum = (typeof OcrJobScalarFieldEnum)[keyof typeof OcrJobScalarFieldEnum]
 
 
   export const TagScalarFieldEnum: {
@@ -22608,16 +25330,16 @@ export namespace Prisma {
 
 
   /**
-   * Reference to a field of type 'Role'
+   * Reference to a field of type 'OcrStatus'
    */
-  export type EnumRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Role'>
+  export type EnumOcrStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'OcrStatus'>
     
 
 
   /**
-   * Reference to a field of type 'Role[]'
+   * Reference to a field of type 'OcrStatus[]'
    */
-  export type ListEnumRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Role[]'>
+  export type ListEnumOcrStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'OcrStatus[]'>
     
 
 
@@ -22632,6 +25354,34 @@ export namespace Prisma {
    * Reference to a field of type 'QueryMode'
    */
   export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>
+    
+
+
+  /**
+   * Reference to a field of type 'JobStatus'
+   */
+  export type EnumJobStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'JobStatus'>
+    
+
+
+  /**
+   * Reference to a field of type 'JobStatus[]'
+   */
+  export type ListEnumJobStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'JobStatus[]'>
+    
+
+
+  /**
+   * Reference to a field of type 'Role'
+   */
+  export type EnumRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Role'>
+    
+
+
+  /**
+   * Reference to a field of type 'Role[]'
+   */
+  export type ListEnumRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Role[]'>
     
 
 
@@ -22933,6 +25683,7 @@ export namespace Prisma {
     collections?: CollectionOnItemListRelationFilter
     people?: PersonOnItemListRelationFilter
     files?: MediaFileListRelationFilter
+    pages?: MediaPageListRelationFilter
     tags?: TagOnItemListRelationFilter
     contributions?: ContributionListRelationFilter
   }
@@ -22962,6 +25713,7 @@ export namespace Prisma {
     collections?: CollectionOnItemOrderByRelationAggregateInput
     people?: PersonOnItemOrderByRelationAggregateInput
     files?: MediaFileOrderByRelationAggregateInput
+    pages?: MediaPageOrderByRelationAggregateInput
     tags?: TagOnItemOrderByRelationAggregateInput
     contributions?: ContributionOrderByRelationAggregateInput
   }
@@ -22994,6 +25746,7 @@ export namespace Prisma {
     collections?: CollectionOnItemListRelationFilter
     people?: PersonOnItemListRelationFilter
     files?: MediaFileListRelationFilter
+    pages?: MediaPageListRelationFilter
     tags?: TagOnItemListRelationFilter
     contributions?: ContributionListRelationFilter
   }, "id" | "slug">
@@ -23400,8 +26153,11 @@ export namespace Prisma {
     position?: IntFilter<"MediaFile"> | number
     caption?: StringNullableFilter<"MediaFile"> | string | null
     thumbnailUrl?: StringNullableFilter<"MediaFile"> | string | null
+    ocrStatus?: EnumOcrStatusFilter<"MediaFile"> | $Enums.OcrStatus
     createdAt?: DateTimeFilter<"MediaFile"> | Date | string
     item?: XOR<ItemScalarRelationFilter, ItemWhereInput>
+    pages?: MediaPageListRelationFilter
+    ocrJobs?: OcrJobListRelationFilter
   }
 
   export type MediaFileOrderByWithRelationInput = {
@@ -23416,8 +26172,11 @@ export namespace Prisma {
     position?: SortOrder
     caption?: SortOrderInput | SortOrder
     thumbnailUrl?: SortOrderInput | SortOrder
+    ocrStatus?: SortOrder
     createdAt?: SortOrder
     item?: ItemOrderByWithRelationInput
+    pages?: MediaPageOrderByRelationAggregateInput
+    ocrJobs?: OcrJobOrderByRelationAggregateInput
   }
 
   export type MediaFileWhereUniqueInput = Prisma.AtLeast<{
@@ -23435,8 +26194,11 @@ export namespace Prisma {
     position?: IntFilter<"MediaFile"> | number
     caption?: StringNullableFilter<"MediaFile"> | string | null
     thumbnailUrl?: StringNullableFilter<"MediaFile"> | string | null
+    ocrStatus?: EnumOcrStatusFilter<"MediaFile"> | $Enums.OcrStatus
     createdAt?: DateTimeFilter<"MediaFile"> | Date | string
     item?: XOR<ItemScalarRelationFilter, ItemWhereInput>
+    pages?: MediaPageListRelationFilter
+    ocrJobs?: OcrJobListRelationFilter
   }, "id">
 
   export type MediaFileOrderByWithAggregationInput = {
@@ -23451,6 +26213,7 @@ export namespace Prisma {
     position?: SortOrder
     caption?: SortOrderInput | SortOrder
     thumbnailUrl?: SortOrderInput | SortOrder
+    ocrStatus?: SortOrder
     createdAt?: SortOrder
     _count?: MediaFileCountOrderByAggregateInput
     _avg?: MediaFileAvgOrderByAggregateInput
@@ -23474,7 +26237,171 @@ export namespace Prisma {
     position?: IntWithAggregatesFilter<"MediaFile"> | number
     caption?: StringNullableWithAggregatesFilter<"MediaFile"> | string | null
     thumbnailUrl?: StringNullableWithAggregatesFilter<"MediaFile"> | string | null
+    ocrStatus?: EnumOcrStatusWithAggregatesFilter<"MediaFile"> | $Enums.OcrStatus
     createdAt?: DateTimeWithAggregatesFilter<"MediaFile"> | Date | string
+  }
+
+  export type MediaPageWhereInput = {
+    AND?: MediaPageWhereInput | MediaPageWhereInput[]
+    OR?: MediaPageWhereInput[]
+    NOT?: MediaPageWhereInput | MediaPageWhereInput[]
+    id?: StringFilter<"MediaPage"> | string
+    mediaFileId?: StringFilter<"MediaPage"> | string
+    itemId?: StringFilter<"MediaPage"> | string
+    pageNumber?: IntFilter<"MediaPage"> | number
+    extractedText?: StringNullableFilter<"MediaPage"> | string | null
+    wordBoxes?: JsonNullableFilter<"MediaPage">
+    createdAt?: DateTimeFilter<"MediaPage"> | Date | string
+    updatedAt?: DateTimeFilter<"MediaPage"> | Date | string
+    mediaFile?: XOR<MediaFileScalarRelationFilter, MediaFileWhereInput>
+    item?: XOR<ItemScalarRelationFilter, ItemWhereInput>
+  }
+
+  export type MediaPageOrderByWithRelationInput = {
+    id?: SortOrder
+    mediaFileId?: SortOrder
+    itemId?: SortOrder
+    pageNumber?: SortOrder
+    extractedText?: SortOrderInput | SortOrder
+    wordBoxes?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    mediaFile?: MediaFileOrderByWithRelationInput
+    item?: ItemOrderByWithRelationInput
+  }
+
+  export type MediaPageWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    mediaFileId_pageNumber?: MediaPageMediaFileIdPageNumberCompoundUniqueInput
+    AND?: MediaPageWhereInput | MediaPageWhereInput[]
+    OR?: MediaPageWhereInput[]
+    NOT?: MediaPageWhereInput | MediaPageWhereInput[]
+    mediaFileId?: StringFilter<"MediaPage"> | string
+    itemId?: StringFilter<"MediaPage"> | string
+    pageNumber?: IntFilter<"MediaPage"> | number
+    extractedText?: StringNullableFilter<"MediaPage"> | string | null
+    wordBoxes?: JsonNullableFilter<"MediaPage">
+    createdAt?: DateTimeFilter<"MediaPage"> | Date | string
+    updatedAt?: DateTimeFilter<"MediaPage"> | Date | string
+    mediaFile?: XOR<MediaFileScalarRelationFilter, MediaFileWhereInput>
+    item?: XOR<ItemScalarRelationFilter, ItemWhereInput>
+  }, "id" | "mediaFileId_pageNumber">
+
+  export type MediaPageOrderByWithAggregationInput = {
+    id?: SortOrder
+    mediaFileId?: SortOrder
+    itemId?: SortOrder
+    pageNumber?: SortOrder
+    extractedText?: SortOrderInput | SortOrder
+    wordBoxes?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: MediaPageCountOrderByAggregateInput
+    _avg?: MediaPageAvgOrderByAggregateInput
+    _max?: MediaPageMaxOrderByAggregateInput
+    _min?: MediaPageMinOrderByAggregateInput
+    _sum?: MediaPageSumOrderByAggregateInput
+  }
+
+  export type MediaPageScalarWhereWithAggregatesInput = {
+    AND?: MediaPageScalarWhereWithAggregatesInput | MediaPageScalarWhereWithAggregatesInput[]
+    OR?: MediaPageScalarWhereWithAggregatesInput[]
+    NOT?: MediaPageScalarWhereWithAggregatesInput | MediaPageScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"MediaPage"> | string
+    mediaFileId?: StringWithAggregatesFilter<"MediaPage"> | string
+    itemId?: StringWithAggregatesFilter<"MediaPage"> | string
+    pageNumber?: IntWithAggregatesFilter<"MediaPage"> | number
+    extractedText?: StringNullableWithAggregatesFilter<"MediaPage"> | string | null
+    wordBoxes?: JsonNullableWithAggregatesFilter<"MediaPage">
+    createdAt?: DateTimeWithAggregatesFilter<"MediaPage"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"MediaPage"> | Date | string
+  }
+
+  export type OcrJobWhereInput = {
+    AND?: OcrJobWhereInput | OcrJobWhereInput[]
+    OR?: OcrJobWhereInput[]
+    NOT?: OcrJobWhereInput | OcrJobWhereInput[]
+    id?: StringFilter<"OcrJob"> | string
+    mediaFileId?: StringFilter<"OcrJob"> | string
+    status?: EnumJobStatusFilter<"OcrJob"> | $Enums.JobStatus
+    attempts?: IntFilter<"OcrJob"> | number
+    maxAttempts?: IntFilter<"OcrJob"> | number
+    lockedAt?: DateTimeNullableFilter<"OcrJob"> | Date | string | null
+    lockedBy?: StringNullableFilter<"OcrJob"> | string | null
+    error?: StringNullableFilter<"OcrJob"> | string | null
+    runAt?: DateTimeFilter<"OcrJob"> | Date | string
+    createdAt?: DateTimeFilter<"OcrJob"> | Date | string
+    updatedAt?: DateTimeFilter<"OcrJob"> | Date | string
+    mediaFile?: XOR<MediaFileScalarRelationFilter, MediaFileWhereInput>
+  }
+
+  export type OcrJobOrderByWithRelationInput = {
+    id?: SortOrder
+    mediaFileId?: SortOrder
+    status?: SortOrder
+    attempts?: SortOrder
+    maxAttempts?: SortOrder
+    lockedAt?: SortOrderInput | SortOrder
+    lockedBy?: SortOrderInput | SortOrder
+    error?: SortOrderInput | SortOrder
+    runAt?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    mediaFile?: MediaFileOrderByWithRelationInput
+  }
+
+  export type OcrJobWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: OcrJobWhereInput | OcrJobWhereInput[]
+    OR?: OcrJobWhereInput[]
+    NOT?: OcrJobWhereInput | OcrJobWhereInput[]
+    mediaFileId?: StringFilter<"OcrJob"> | string
+    status?: EnumJobStatusFilter<"OcrJob"> | $Enums.JobStatus
+    attempts?: IntFilter<"OcrJob"> | number
+    maxAttempts?: IntFilter<"OcrJob"> | number
+    lockedAt?: DateTimeNullableFilter<"OcrJob"> | Date | string | null
+    lockedBy?: StringNullableFilter<"OcrJob"> | string | null
+    error?: StringNullableFilter<"OcrJob"> | string | null
+    runAt?: DateTimeFilter<"OcrJob"> | Date | string
+    createdAt?: DateTimeFilter<"OcrJob"> | Date | string
+    updatedAt?: DateTimeFilter<"OcrJob"> | Date | string
+    mediaFile?: XOR<MediaFileScalarRelationFilter, MediaFileWhereInput>
+  }, "id">
+
+  export type OcrJobOrderByWithAggregationInput = {
+    id?: SortOrder
+    mediaFileId?: SortOrder
+    status?: SortOrder
+    attempts?: SortOrder
+    maxAttempts?: SortOrder
+    lockedAt?: SortOrderInput | SortOrder
+    lockedBy?: SortOrderInput | SortOrder
+    error?: SortOrderInput | SortOrder
+    runAt?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: OcrJobCountOrderByAggregateInput
+    _avg?: OcrJobAvgOrderByAggregateInput
+    _max?: OcrJobMaxOrderByAggregateInput
+    _min?: OcrJobMinOrderByAggregateInput
+    _sum?: OcrJobSumOrderByAggregateInput
+  }
+
+  export type OcrJobScalarWhereWithAggregatesInput = {
+    AND?: OcrJobScalarWhereWithAggregatesInput | OcrJobScalarWhereWithAggregatesInput[]
+    OR?: OcrJobScalarWhereWithAggregatesInput[]
+    NOT?: OcrJobScalarWhereWithAggregatesInput | OcrJobScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"OcrJob"> | string
+    mediaFileId?: StringWithAggregatesFilter<"OcrJob"> | string
+    status?: EnumJobStatusWithAggregatesFilter<"OcrJob"> | $Enums.JobStatus
+    attempts?: IntWithAggregatesFilter<"OcrJob"> | number
+    maxAttempts?: IntWithAggregatesFilter<"OcrJob"> | number
+    lockedAt?: DateTimeNullableWithAggregatesFilter<"OcrJob"> | Date | string | null
+    lockedBy?: StringNullableWithAggregatesFilter<"OcrJob"> | string | null
+    error?: StringNullableWithAggregatesFilter<"OcrJob"> | string | null
+    runAt?: DateTimeWithAggregatesFilter<"OcrJob"> | Date | string
+    createdAt?: DateTimeWithAggregatesFilter<"OcrJob"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"OcrJob"> | Date | string
   }
 
   export type TagWhereInput = {
@@ -24224,6 +27151,7 @@ export namespace Prisma {
     collections?: CollectionOnItemCreateNestedManyWithoutItemInput
     people?: PersonOnItemCreateNestedManyWithoutItemInput
     files?: MediaFileCreateNestedManyWithoutItemInput
+    pages?: MediaPageCreateNestedManyWithoutItemInput
     tags?: TagOnItemCreateNestedManyWithoutItemInput
     contributions?: ContributionCreateNestedManyWithoutItemInput
   }
@@ -24252,6 +27180,7 @@ export namespace Prisma {
     collections?: CollectionOnItemUncheckedCreateNestedManyWithoutItemInput
     people?: PersonOnItemUncheckedCreateNestedManyWithoutItemInput
     files?: MediaFileUncheckedCreateNestedManyWithoutItemInput
+    pages?: MediaPageUncheckedCreateNestedManyWithoutItemInput
     tags?: TagOnItemUncheckedCreateNestedManyWithoutItemInput
     contributions?: ContributionUncheckedCreateNestedManyWithoutItemInput
   }
@@ -24280,6 +27209,7 @@ export namespace Prisma {
     collections?: CollectionOnItemUpdateManyWithoutItemNestedInput
     people?: PersonOnItemUpdateManyWithoutItemNestedInput
     files?: MediaFileUpdateManyWithoutItemNestedInput
+    pages?: MediaPageUpdateManyWithoutItemNestedInput
     tags?: TagOnItemUpdateManyWithoutItemNestedInput
     contributions?: ContributionUpdateManyWithoutItemNestedInput
   }
@@ -24308,6 +27238,7 @@ export namespace Prisma {
     collections?: CollectionOnItemUncheckedUpdateManyWithoutItemNestedInput
     people?: PersonOnItemUncheckedUpdateManyWithoutItemNestedInput
     files?: MediaFileUncheckedUpdateManyWithoutItemNestedInput
+    pages?: MediaPageUncheckedUpdateManyWithoutItemNestedInput
     tags?: TagOnItemUncheckedUpdateManyWithoutItemNestedInput
     contributions?: ContributionUncheckedUpdateManyWithoutItemNestedInput
   }
@@ -24739,8 +27670,11 @@ export namespace Prisma {
     position?: number
     caption?: string | null
     thumbnailUrl?: string | null
+    ocrStatus?: $Enums.OcrStatus
     createdAt?: Date | string
     item: ItemCreateNestedOneWithoutFilesInput
+    pages?: MediaPageCreateNestedManyWithoutMediaFileInput
+    ocrJobs?: OcrJobCreateNestedManyWithoutMediaFileInput
   }
 
   export type MediaFileUncheckedCreateInput = {
@@ -24755,7 +27689,10 @@ export namespace Prisma {
     position?: number
     caption?: string | null
     thumbnailUrl?: string | null
+    ocrStatus?: $Enums.OcrStatus
     createdAt?: Date | string
+    pages?: MediaPageUncheckedCreateNestedManyWithoutMediaFileInput
+    ocrJobs?: OcrJobUncheckedCreateNestedManyWithoutMediaFileInput
   }
 
   export type MediaFileUpdateInput = {
@@ -24769,8 +27706,11 @@ export namespace Prisma {
     position?: IntFieldUpdateOperationsInput | number
     caption?: NullableStringFieldUpdateOperationsInput | string | null
     thumbnailUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    ocrStatus?: EnumOcrStatusFieldUpdateOperationsInput | $Enums.OcrStatus
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     item?: ItemUpdateOneRequiredWithoutFilesNestedInput
+    pages?: MediaPageUpdateManyWithoutMediaFileNestedInput
+    ocrJobs?: OcrJobUpdateManyWithoutMediaFileNestedInput
   }
 
   export type MediaFileUncheckedUpdateInput = {
@@ -24785,7 +27725,10 @@ export namespace Prisma {
     position?: IntFieldUpdateOperationsInput | number
     caption?: NullableStringFieldUpdateOperationsInput | string | null
     thumbnailUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    ocrStatus?: EnumOcrStatusFieldUpdateOperationsInput | $Enums.OcrStatus
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    pages?: MediaPageUncheckedUpdateManyWithoutMediaFileNestedInput
+    ocrJobs?: OcrJobUncheckedUpdateManyWithoutMediaFileNestedInput
   }
 
   export type MediaFileCreateManyInput = {
@@ -24800,6 +27743,7 @@ export namespace Prisma {
     position?: number
     caption?: string | null
     thumbnailUrl?: string | null
+    ocrStatus?: $Enums.OcrStatus
     createdAt?: Date | string
   }
 
@@ -24814,6 +27758,7 @@ export namespace Prisma {
     position?: IntFieldUpdateOperationsInput | number
     caption?: NullableStringFieldUpdateOperationsInput | string | null
     thumbnailUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    ocrStatus?: EnumOcrStatusFieldUpdateOperationsInput | $Enums.OcrStatus
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -24829,7 +27774,180 @@ export namespace Prisma {
     position?: IntFieldUpdateOperationsInput | number
     caption?: NullableStringFieldUpdateOperationsInput | string | null
     thumbnailUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    ocrStatus?: EnumOcrStatusFieldUpdateOperationsInput | $Enums.OcrStatus
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type MediaPageCreateInput = {
+    id?: string
+    pageNumber: number
+    extractedText?: string | null
+    wordBoxes?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    mediaFile: MediaFileCreateNestedOneWithoutPagesInput
+    item: ItemCreateNestedOneWithoutPagesInput
+  }
+
+  export type MediaPageUncheckedCreateInput = {
+    id?: string
+    mediaFileId: string
+    itemId: string
+    pageNumber: number
+    extractedText?: string | null
+    wordBoxes?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type MediaPageUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    pageNumber?: IntFieldUpdateOperationsInput | number
+    extractedText?: NullableStringFieldUpdateOperationsInput | string | null
+    wordBoxes?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    mediaFile?: MediaFileUpdateOneRequiredWithoutPagesNestedInput
+    item?: ItemUpdateOneRequiredWithoutPagesNestedInput
+  }
+
+  export type MediaPageUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    mediaFileId?: StringFieldUpdateOperationsInput | string
+    itemId?: StringFieldUpdateOperationsInput | string
+    pageNumber?: IntFieldUpdateOperationsInput | number
+    extractedText?: NullableStringFieldUpdateOperationsInput | string | null
+    wordBoxes?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type MediaPageCreateManyInput = {
+    id?: string
+    mediaFileId: string
+    itemId: string
+    pageNumber: number
+    extractedText?: string | null
+    wordBoxes?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type MediaPageUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    pageNumber?: IntFieldUpdateOperationsInput | number
+    extractedText?: NullableStringFieldUpdateOperationsInput | string | null
+    wordBoxes?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type MediaPageUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    mediaFileId?: StringFieldUpdateOperationsInput | string
+    itemId?: StringFieldUpdateOperationsInput | string
+    pageNumber?: IntFieldUpdateOperationsInput | number
+    extractedText?: NullableStringFieldUpdateOperationsInput | string | null
+    wordBoxes?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type OcrJobCreateInput = {
+    id?: string
+    status?: $Enums.JobStatus
+    attempts?: number
+    maxAttempts?: number
+    lockedAt?: Date | string | null
+    lockedBy?: string | null
+    error?: string | null
+    runAt?: Date | string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    mediaFile: MediaFileCreateNestedOneWithoutOcrJobsInput
+  }
+
+  export type OcrJobUncheckedCreateInput = {
+    id?: string
+    mediaFileId: string
+    status?: $Enums.JobStatus
+    attempts?: number
+    maxAttempts?: number
+    lockedAt?: Date | string | null
+    lockedBy?: string | null
+    error?: string | null
+    runAt?: Date | string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type OcrJobUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    status?: EnumJobStatusFieldUpdateOperationsInput | $Enums.JobStatus
+    attempts?: IntFieldUpdateOperationsInput | number
+    maxAttempts?: IntFieldUpdateOperationsInput | number
+    lockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lockedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    error?: NullableStringFieldUpdateOperationsInput | string | null
+    runAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    mediaFile?: MediaFileUpdateOneRequiredWithoutOcrJobsNestedInput
+  }
+
+  export type OcrJobUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    mediaFileId?: StringFieldUpdateOperationsInput | string
+    status?: EnumJobStatusFieldUpdateOperationsInput | $Enums.JobStatus
+    attempts?: IntFieldUpdateOperationsInput | number
+    maxAttempts?: IntFieldUpdateOperationsInput | number
+    lockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lockedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    error?: NullableStringFieldUpdateOperationsInput | string | null
+    runAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type OcrJobCreateManyInput = {
+    id?: string
+    mediaFileId: string
+    status?: $Enums.JobStatus
+    attempts?: number
+    maxAttempts?: number
+    lockedAt?: Date | string | null
+    lockedBy?: string | null
+    error?: string | null
+    runAt?: Date | string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type OcrJobUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    status?: EnumJobStatusFieldUpdateOperationsInput | $Enums.JobStatus
+    attempts?: IntFieldUpdateOperationsInput | number
+    maxAttempts?: IntFieldUpdateOperationsInput | number
+    lockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lockedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    error?: NullableStringFieldUpdateOperationsInput | string | null
+    runAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type OcrJobUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    mediaFileId?: StringFieldUpdateOperationsInput | string
+    status?: EnumJobStatusFieldUpdateOperationsInput | $Enums.JobStatus
+    attempts?: IntFieldUpdateOperationsInput | number
+    maxAttempts?: IntFieldUpdateOperationsInput | number
+    lockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lockedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    error?: NullableStringFieldUpdateOperationsInput | string | null
+    runAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type TagCreateInput = {
@@ -25730,6 +28848,12 @@ export namespace Prisma {
     none?: MediaFileWhereInput
   }
 
+  export type MediaPageListRelationFilter = {
+    every?: MediaPageWhereInput
+    some?: MediaPageWhereInput
+    none?: MediaPageWhereInput
+  }
+
   export type TagOnItemListRelationFilter = {
     every?: TagOnItemWhereInput
     some?: TagOnItemWhereInput
@@ -25747,6 +28871,10 @@ export namespace Prisma {
   }
 
   export type MediaFileOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type MediaPageOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -26079,6 +29207,23 @@ export namespace Prisma {
     createdAt?: SortOrder
   }
 
+  export type EnumOcrStatusFilter<$PrismaModel = never> = {
+    equals?: $Enums.OcrStatus | EnumOcrStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.OcrStatus[] | ListEnumOcrStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.OcrStatus[] | ListEnumOcrStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumOcrStatusFilter<$PrismaModel> | $Enums.OcrStatus
+  }
+
+  export type OcrJobListRelationFilter = {
+    every?: OcrJobWhereInput
+    some?: OcrJobWhereInput
+    none?: OcrJobWhereInput
+  }
+
+  export type OcrJobOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
   export type MediaFileCountOrderByAggregateInput = {
     id?: SortOrder
     itemId?: SortOrder
@@ -26091,6 +29236,7 @@ export namespace Prisma {
     position?: SortOrder
     caption?: SortOrder
     thumbnailUrl?: SortOrder
+    ocrStatus?: SortOrder
     createdAt?: SortOrder
   }
 
@@ -26111,6 +29257,7 @@ export namespace Prisma {
     position?: SortOrder
     caption?: SortOrder
     thumbnailUrl?: SortOrder
+    ocrStatus?: SortOrder
     createdAt?: SortOrder
   }
 
@@ -26126,12 +29273,190 @@ export namespace Prisma {
     position?: SortOrder
     caption?: SortOrder
     thumbnailUrl?: SortOrder
+    ocrStatus?: SortOrder
     createdAt?: SortOrder
   }
 
   export type MediaFileSumOrderByAggregateInput = {
     sizeBytes?: SortOrder
     position?: SortOrder
+  }
+
+  export type EnumOcrStatusWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.OcrStatus | EnumOcrStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.OcrStatus[] | ListEnumOcrStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.OcrStatus[] | ListEnumOcrStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumOcrStatusWithAggregatesFilter<$PrismaModel> | $Enums.OcrStatus
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumOcrStatusFilter<$PrismaModel>
+    _max?: NestedEnumOcrStatusFilter<$PrismaModel>
+  }
+  export type JsonNullableFilter<$PrismaModel = never> =
+    | PatchUndefined<
+        Either<Required<JsonNullableFilterBase<$PrismaModel>>, Exclude<keyof Required<JsonNullableFilterBase<$PrismaModel>>, 'path'>>,
+        Required<JsonNullableFilterBase<$PrismaModel>>
+      >
+    | OptionalFlat<Omit<Required<JsonNullableFilterBase<$PrismaModel>>, 'path'>>
+
+  export type JsonNullableFilterBase<$PrismaModel = never> = {
+    equals?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+    path?: string[]
+    mode?: QueryMode | EnumQueryModeFieldRefInput<$PrismaModel>
+    string_contains?: string | StringFieldRefInput<$PrismaModel>
+    string_starts_with?: string | StringFieldRefInput<$PrismaModel>
+    string_ends_with?: string | StringFieldRefInput<$PrismaModel>
+    array_starts_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_ends_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_contains?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    lt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    lte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+  }
+
+  export type MediaFileScalarRelationFilter = {
+    is?: MediaFileWhereInput
+    isNot?: MediaFileWhereInput
+  }
+
+  export type MediaPageMediaFileIdPageNumberCompoundUniqueInput = {
+    mediaFileId: string
+    pageNumber: number
+  }
+
+  export type MediaPageCountOrderByAggregateInput = {
+    id?: SortOrder
+    mediaFileId?: SortOrder
+    itemId?: SortOrder
+    pageNumber?: SortOrder
+    extractedText?: SortOrder
+    wordBoxes?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type MediaPageAvgOrderByAggregateInput = {
+    pageNumber?: SortOrder
+  }
+
+  export type MediaPageMaxOrderByAggregateInput = {
+    id?: SortOrder
+    mediaFileId?: SortOrder
+    itemId?: SortOrder
+    pageNumber?: SortOrder
+    extractedText?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type MediaPageMinOrderByAggregateInput = {
+    id?: SortOrder
+    mediaFileId?: SortOrder
+    itemId?: SortOrder
+    pageNumber?: SortOrder
+    extractedText?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type MediaPageSumOrderByAggregateInput = {
+    pageNumber?: SortOrder
+  }
+  export type JsonNullableWithAggregatesFilter<$PrismaModel = never> =
+    | PatchUndefined<
+        Either<Required<JsonNullableWithAggregatesFilterBase<$PrismaModel>>, Exclude<keyof Required<JsonNullableWithAggregatesFilterBase<$PrismaModel>>, 'path'>>,
+        Required<JsonNullableWithAggregatesFilterBase<$PrismaModel>>
+      >
+    | OptionalFlat<Omit<Required<JsonNullableWithAggregatesFilterBase<$PrismaModel>>, 'path'>>
+
+  export type JsonNullableWithAggregatesFilterBase<$PrismaModel = never> = {
+    equals?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+    path?: string[]
+    mode?: QueryMode | EnumQueryModeFieldRefInput<$PrismaModel>
+    string_contains?: string | StringFieldRefInput<$PrismaModel>
+    string_starts_with?: string | StringFieldRefInput<$PrismaModel>
+    string_ends_with?: string | StringFieldRefInput<$PrismaModel>
+    array_starts_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_ends_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_contains?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    lt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    lte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedJsonNullableFilter<$PrismaModel>
+    _max?: NestedJsonNullableFilter<$PrismaModel>
+  }
+
+  export type EnumJobStatusFilter<$PrismaModel = never> = {
+    equals?: $Enums.JobStatus | EnumJobStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.JobStatus[] | ListEnumJobStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.JobStatus[] | ListEnumJobStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumJobStatusFilter<$PrismaModel> | $Enums.JobStatus
+  }
+
+  export type OcrJobCountOrderByAggregateInput = {
+    id?: SortOrder
+    mediaFileId?: SortOrder
+    status?: SortOrder
+    attempts?: SortOrder
+    maxAttempts?: SortOrder
+    lockedAt?: SortOrder
+    lockedBy?: SortOrder
+    error?: SortOrder
+    runAt?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type OcrJobAvgOrderByAggregateInput = {
+    attempts?: SortOrder
+    maxAttempts?: SortOrder
+  }
+
+  export type OcrJobMaxOrderByAggregateInput = {
+    id?: SortOrder
+    mediaFileId?: SortOrder
+    status?: SortOrder
+    attempts?: SortOrder
+    maxAttempts?: SortOrder
+    lockedAt?: SortOrder
+    lockedBy?: SortOrder
+    error?: SortOrder
+    runAt?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type OcrJobMinOrderByAggregateInput = {
+    id?: SortOrder
+    mediaFileId?: SortOrder
+    status?: SortOrder
+    attempts?: SortOrder
+    maxAttempts?: SortOrder
+    lockedAt?: SortOrder
+    lockedBy?: SortOrder
+    error?: SortOrder
+    runAt?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type OcrJobSumOrderByAggregateInput = {
+    attempts?: SortOrder
+    maxAttempts?: SortOrder
+  }
+
+  export type EnumJobStatusWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.JobStatus | EnumJobStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.JobStatus[] | ListEnumJobStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.JobStatus[] | ListEnumJobStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumJobStatusWithAggregatesFilter<$PrismaModel> | $Enums.JobStatus
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumJobStatusFilter<$PrismaModel>
+    _max?: NestedEnumJobStatusFilter<$PrismaModel>
   }
 
   export type TagCountOrderByAggregateInput = {
@@ -26283,29 +29608,6 @@ export namespace Prisma {
     _min?: NestedEnumRoleFilter<$PrismaModel>
     _max?: NestedEnumRoleFilter<$PrismaModel>
   }
-  export type JsonNullableFilter<$PrismaModel = never> =
-    | PatchUndefined<
-        Either<Required<JsonNullableFilterBase<$PrismaModel>>, Exclude<keyof Required<JsonNullableFilterBase<$PrismaModel>>, 'path'>>,
-        Required<JsonNullableFilterBase<$PrismaModel>>
-      >
-    | OptionalFlat<Omit<Required<JsonNullableFilterBase<$PrismaModel>>, 'path'>>
-
-  export type JsonNullableFilterBase<$PrismaModel = never> = {
-    equals?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
-    path?: string[]
-    mode?: QueryMode | EnumQueryModeFieldRefInput<$PrismaModel>
-    string_contains?: string | StringFieldRefInput<$PrismaModel>
-    string_starts_with?: string | StringFieldRefInput<$PrismaModel>
-    string_ends_with?: string | StringFieldRefInput<$PrismaModel>
-    array_starts_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
-    array_ends_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
-    array_contains?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
-    lt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
-    lte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
-    gt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
-    gte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
-    not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
-  }
 
   export type UserNullableScalarRelationFilter = {
     is?: UserWhereInput | null
@@ -26339,32 +29641,6 @@ export namespace Prisma {
     entity?: SortOrder
     entityId?: SortOrder
     createdAt?: SortOrder
-  }
-  export type JsonNullableWithAggregatesFilter<$PrismaModel = never> =
-    | PatchUndefined<
-        Either<Required<JsonNullableWithAggregatesFilterBase<$PrismaModel>>, Exclude<keyof Required<JsonNullableWithAggregatesFilterBase<$PrismaModel>>, 'path'>>,
-        Required<JsonNullableWithAggregatesFilterBase<$PrismaModel>>
-      >
-    | OptionalFlat<Omit<Required<JsonNullableWithAggregatesFilterBase<$PrismaModel>>, 'path'>>
-
-  export type JsonNullableWithAggregatesFilterBase<$PrismaModel = never> = {
-    equals?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
-    path?: string[]
-    mode?: QueryMode | EnumQueryModeFieldRefInput<$PrismaModel>
-    string_contains?: string | StringFieldRefInput<$PrismaModel>
-    string_starts_with?: string | StringFieldRefInput<$PrismaModel>
-    string_ends_with?: string | StringFieldRefInput<$PrismaModel>
-    array_starts_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
-    array_ends_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
-    array_contains?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
-    lt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
-    lte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
-    gt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
-    gte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
-    not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
-    _count?: NestedIntNullableFilter<$PrismaModel>
-    _min?: NestedJsonNullableFilter<$PrismaModel>
-    _max?: NestedJsonNullableFilter<$PrismaModel>
   }
   export type JsonFilter<$PrismaModel = never> =
     | PatchUndefined<
@@ -26741,6 +30017,13 @@ export namespace Prisma {
     connect?: MediaFileWhereUniqueInput | MediaFileWhereUniqueInput[]
   }
 
+  export type MediaPageCreateNestedManyWithoutItemInput = {
+    create?: XOR<MediaPageCreateWithoutItemInput, MediaPageUncheckedCreateWithoutItemInput> | MediaPageCreateWithoutItemInput[] | MediaPageUncheckedCreateWithoutItemInput[]
+    connectOrCreate?: MediaPageCreateOrConnectWithoutItemInput | MediaPageCreateOrConnectWithoutItemInput[]
+    createMany?: MediaPageCreateManyItemInputEnvelope
+    connect?: MediaPageWhereUniqueInput | MediaPageWhereUniqueInput[]
+  }
+
   export type TagOnItemCreateNestedManyWithoutItemInput = {
     create?: XOR<TagOnItemCreateWithoutItemInput, TagOnItemUncheckedCreateWithoutItemInput> | TagOnItemCreateWithoutItemInput[] | TagOnItemUncheckedCreateWithoutItemInput[]
     connectOrCreate?: TagOnItemCreateOrConnectWithoutItemInput | TagOnItemCreateOrConnectWithoutItemInput[]
@@ -26774,6 +30057,13 @@ export namespace Prisma {
     connectOrCreate?: MediaFileCreateOrConnectWithoutItemInput | MediaFileCreateOrConnectWithoutItemInput[]
     createMany?: MediaFileCreateManyItemInputEnvelope
     connect?: MediaFileWhereUniqueInput | MediaFileWhereUniqueInput[]
+  }
+
+  export type MediaPageUncheckedCreateNestedManyWithoutItemInput = {
+    create?: XOR<MediaPageCreateWithoutItemInput, MediaPageUncheckedCreateWithoutItemInput> | MediaPageCreateWithoutItemInput[] | MediaPageUncheckedCreateWithoutItemInput[]
+    connectOrCreate?: MediaPageCreateOrConnectWithoutItemInput | MediaPageCreateOrConnectWithoutItemInput[]
+    createMany?: MediaPageCreateManyItemInputEnvelope
+    connect?: MediaPageWhereUniqueInput | MediaPageWhereUniqueInput[]
   }
 
   export type TagOnItemUncheckedCreateNestedManyWithoutItemInput = {
@@ -26850,6 +30140,20 @@ export namespace Prisma {
     deleteMany?: MediaFileScalarWhereInput | MediaFileScalarWhereInput[]
   }
 
+  export type MediaPageUpdateManyWithoutItemNestedInput = {
+    create?: XOR<MediaPageCreateWithoutItemInput, MediaPageUncheckedCreateWithoutItemInput> | MediaPageCreateWithoutItemInput[] | MediaPageUncheckedCreateWithoutItemInput[]
+    connectOrCreate?: MediaPageCreateOrConnectWithoutItemInput | MediaPageCreateOrConnectWithoutItemInput[]
+    upsert?: MediaPageUpsertWithWhereUniqueWithoutItemInput | MediaPageUpsertWithWhereUniqueWithoutItemInput[]
+    createMany?: MediaPageCreateManyItemInputEnvelope
+    set?: MediaPageWhereUniqueInput | MediaPageWhereUniqueInput[]
+    disconnect?: MediaPageWhereUniqueInput | MediaPageWhereUniqueInput[]
+    delete?: MediaPageWhereUniqueInput | MediaPageWhereUniqueInput[]
+    connect?: MediaPageWhereUniqueInput | MediaPageWhereUniqueInput[]
+    update?: MediaPageUpdateWithWhereUniqueWithoutItemInput | MediaPageUpdateWithWhereUniqueWithoutItemInput[]
+    updateMany?: MediaPageUpdateManyWithWhereWithoutItemInput | MediaPageUpdateManyWithWhereWithoutItemInput[]
+    deleteMany?: MediaPageScalarWhereInput | MediaPageScalarWhereInput[]
+  }
+
   export type TagOnItemUpdateManyWithoutItemNestedInput = {
     create?: XOR<TagOnItemCreateWithoutItemInput, TagOnItemUncheckedCreateWithoutItemInput> | TagOnItemCreateWithoutItemInput[] | TagOnItemUncheckedCreateWithoutItemInput[]
     connectOrCreate?: TagOnItemCreateOrConnectWithoutItemInput | TagOnItemCreateOrConnectWithoutItemInput[]
@@ -26918,6 +30222,20 @@ export namespace Prisma {
     update?: MediaFileUpdateWithWhereUniqueWithoutItemInput | MediaFileUpdateWithWhereUniqueWithoutItemInput[]
     updateMany?: MediaFileUpdateManyWithWhereWithoutItemInput | MediaFileUpdateManyWithWhereWithoutItemInput[]
     deleteMany?: MediaFileScalarWhereInput | MediaFileScalarWhereInput[]
+  }
+
+  export type MediaPageUncheckedUpdateManyWithoutItemNestedInput = {
+    create?: XOR<MediaPageCreateWithoutItemInput, MediaPageUncheckedCreateWithoutItemInput> | MediaPageCreateWithoutItemInput[] | MediaPageUncheckedCreateWithoutItemInput[]
+    connectOrCreate?: MediaPageCreateOrConnectWithoutItemInput | MediaPageCreateOrConnectWithoutItemInput[]
+    upsert?: MediaPageUpsertWithWhereUniqueWithoutItemInput | MediaPageUpsertWithWhereUniqueWithoutItemInput[]
+    createMany?: MediaPageCreateManyItemInputEnvelope
+    set?: MediaPageWhereUniqueInput | MediaPageWhereUniqueInput[]
+    disconnect?: MediaPageWhereUniqueInput | MediaPageWhereUniqueInput[]
+    delete?: MediaPageWhereUniqueInput | MediaPageWhereUniqueInput[]
+    connect?: MediaPageWhereUniqueInput | MediaPageWhereUniqueInput[]
+    update?: MediaPageUpdateWithWhereUniqueWithoutItemInput | MediaPageUpdateWithWhereUniqueWithoutItemInput[]
+    updateMany?: MediaPageUpdateManyWithWhereWithoutItemInput | MediaPageUpdateManyWithWhereWithoutItemInput[]
+    deleteMany?: MediaPageScalarWhereInput | MediaPageScalarWhereInput[]
   }
 
   export type TagOnItemUncheckedUpdateManyWithoutItemNestedInput = {
@@ -27200,12 +30518,146 @@ export namespace Prisma {
     connect?: ItemWhereUniqueInput
   }
 
+  export type MediaPageCreateNestedManyWithoutMediaFileInput = {
+    create?: XOR<MediaPageCreateWithoutMediaFileInput, MediaPageUncheckedCreateWithoutMediaFileInput> | MediaPageCreateWithoutMediaFileInput[] | MediaPageUncheckedCreateWithoutMediaFileInput[]
+    connectOrCreate?: MediaPageCreateOrConnectWithoutMediaFileInput | MediaPageCreateOrConnectWithoutMediaFileInput[]
+    createMany?: MediaPageCreateManyMediaFileInputEnvelope
+    connect?: MediaPageWhereUniqueInput | MediaPageWhereUniqueInput[]
+  }
+
+  export type OcrJobCreateNestedManyWithoutMediaFileInput = {
+    create?: XOR<OcrJobCreateWithoutMediaFileInput, OcrJobUncheckedCreateWithoutMediaFileInput> | OcrJobCreateWithoutMediaFileInput[] | OcrJobUncheckedCreateWithoutMediaFileInput[]
+    connectOrCreate?: OcrJobCreateOrConnectWithoutMediaFileInput | OcrJobCreateOrConnectWithoutMediaFileInput[]
+    createMany?: OcrJobCreateManyMediaFileInputEnvelope
+    connect?: OcrJobWhereUniqueInput | OcrJobWhereUniqueInput[]
+  }
+
+  export type MediaPageUncheckedCreateNestedManyWithoutMediaFileInput = {
+    create?: XOR<MediaPageCreateWithoutMediaFileInput, MediaPageUncheckedCreateWithoutMediaFileInput> | MediaPageCreateWithoutMediaFileInput[] | MediaPageUncheckedCreateWithoutMediaFileInput[]
+    connectOrCreate?: MediaPageCreateOrConnectWithoutMediaFileInput | MediaPageCreateOrConnectWithoutMediaFileInput[]
+    createMany?: MediaPageCreateManyMediaFileInputEnvelope
+    connect?: MediaPageWhereUniqueInput | MediaPageWhereUniqueInput[]
+  }
+
+  export type OcrJobUncheckedCreateNestedManyWithoutMediaFileInput = {
+    create?: XOR<OcrJobCreateWithoutMediaFileInput, OcrJobUncheckedCreateWithoutMediaFileInput> | OcrJobCreateWithoutMediaFileInput[] | OcrJobUncheckedCreateWithoutMediaFileInput[]
+    connectOrCreate?: OcrJobCreateOrConnectWithoutMediaFileInput | OcrJobCreateOrConnectWithoutMediaFileInput[]
+    createMany?: OcrJobCreateManyMediaFileInputEnvelope
+    connect?: OcrJobWhereUniqueInput | OcrJobWhereUniqueInput[]
+  }
+
+  export type EnumOcrStatusFieldUpdateOperationsInput = {
+    set?: $Enums.OcrStatus
+  }
+
   export type ItemUpdateOneRequiredWithoutFilesNestedInput = {
     create?: XOR<ItemCreateWithoutFilesInput, ItemUncheckedCreateWithoutFilesInput>
     connectOrCreate?: ItemCreateOrConnectWithoutFilesInput
     upsert?: ItemUpsertWithoutFilesInput
     connect?: ItemWhereUniqueInput
     update?: XOR<XOR<ItemUpdateToOneWithWhereWithoutFilesInput, ItemUpdateWithoutFilesInput>, ItemUncheckedUpdateWithoutFilesInput>
+  }
+
+  export type MediaPageUpdateManyWithoutMediaFileNestedInput = {
+    create?: XOR<MediaPageCreateWithoutMediaFileInput, MediaPageUncheckedCreateWithoutMediaFileInput> | MediaPageCreateWithoutMediaFileInput[] | MediaPageUncheckedCreateWithoutMediaFileInput[]
+    connectOrCreate?: MediaPageCreateOrConnectWithoutMediaFileInput | MediaPageCreateOrConnectWithoutMediaFileInput[]
+    upsert?: MediaPageUpsertWithWhereUniqueWithoutMediaFileInput | MediaPageUpsertWithWhereUniqueWithoutMediaFileInput[]
+    createMany?: MediaPageCreateManyMediaFileInputEnvelope
+    set?: MediaPageWhereUniqueInput | MediaPageWhereUniqueInput[]
+    disconnect?: MediaPageWhereUniqueInput | MediaPageWhereUniqueInput[]
+    delete?: MediaPageWhereUniqueInput | MediaPageWhereUniqueInput[]
+    connect?: MediaPageWhereUniqueInput | MediaPageWhereUniqueInput[]
+    update?: MediaPageUpdateWithWhereUniqueWithoutMediaFileInput | MediaPageUpdateWithWhereUniqueWithoutMediaFileInput[]
+    updateMany?: MediaPageUpdateManyWithWhereWithoutMediaFileInput | MediaPageUpdateManyWithWhereWithoutMediaFileInput[]
+    deleteMany?: MediaPageScalarWhereInput | MediaPageScalarWhereInput[]
+  }
+
+  export type OcrJobUpdateManyWithoutMediaFileNestedInput = {
+    create?: XOR<OcrJobCreateWithoutMediaFileInput, OcrJobUncheckedCreateWithoutMediaFileInput> | OcrJobCreateWithoutMediaFileInput[] | OcrJobUncheckedCreateWithoutMediaFileInput[]
+    connectOrCreate?: OcrJobCreateOrConnectWithoutMediaFileInput | OcrJobCreateOrConnectWithoutMediaFileInput[]
+    upsert?: OcrJobUpsertWithWhereUniqueWithoutMediaFileInput | OcrJobUpsertWithWhereUniqueWithoutMediaFileInput[]
+    createMany?: OcrJobCreateManyMediaFileInputEnvelope
+    set?: OcrJobWhereUniqueInput | OcrJobWhereUniqueInput[]
+    disconnect?: OcrJobWhereUniqueInput | OcrJobWhereUniqueInput[]
+    delete?: OcrJobWhereUniqueInput | OcrJobWhereUniqueInput[]
+    connect?: OcrJobWhereUniqueInput | OcrJobWhereUniqueInput[]
+    update?: OcrJobUpdateWithWhereUniqueWithoutMediaFileInput | OcrJobUpdateWithWhereUniqueWithoutMediaFileInput[]
+    updateMany?: OcrJobUpdateManyWithWhereWithoutMediaFileInput | OcrJobUpdateManyWithWhereWithoutMediaFileInput[]
+    deleteMany?: OcrJobScalarWhereInput | OcrJobScalarWhereInput[]
+  }
+
+  export type MediaPageUncheckedUpdateManyWithoutMediaFileNestedInput = {
+    create?: XOR<MediaPageCreateWithoutMediaFileInput, MediaPageUncheckedCreateWithoutMediaFileInput> | MediaPageCreateWithoutMediaFileInput[] | MediaPageUncheckedCreateWithoutMediaFileInput[]
+    connectOrCreate?: MediaPageCreateOrConnectWithoutMediaFileInput | MediaPageCreateOrConnectWithoutMediaFileInput[]
+    upsert?: MediaPageUpsertWithWhereUniqueWithoutMediaFileInput | MediaPageUpsertWithWhereUniqueWithoutMediaFileInput[]
+    createMany?: MediaPageCreateManyMediaFileInputEnvelope
+    set?: MediaPageWhereUniqueInput | MediaPageWhereUniqueInput[]
+    disconnect?: MediaPageWhereUniqueInput | MediaPageWhereUniqueInput[]
+    delete?: MediaPageWhereUniqueInput | MediaPageWhereUniqueInput[]
+    connect?: MediaPageWhereUniqueInput | MediaPageWhereUniqueInput[]
+    update?: MediaPageUpdateWithWhereUniqueWithoutMediaFileInput | MediaPageUpdateWithWhereUniqueWithoutMediaFileInput[]
+    updateMany?: MediaPageUpdateManyWithWhereWithoutMediaFileInput | MediaPageUpdateManyWithWhereWithoutMediaFileInput[]
+    deleteMany?: MediaPageScalarWhereInput | MediaPageScalarWhereInput[]
+  }
+
+  export type OcrJobUncheckedUpdateManyWithoutMediaFileNestedInput = {
+    create?: XOR<OcrJobCreateWithoutMediaFileInput, OcrJobUncheckedCreateWithoutMediaFileInput> | OcrJobCreateWithoutMediaFileInput[] | OcrJobUncheckedCreateWithoutMediaFileInput[]
+    connectOrCreate?: OcrJobCreateOrConnectWithoutMediaFileInput | OcrJobCreateOrConnectWithoutMediaFileInput[]
+    upsert?: OcrJobUpsertWithWhereUniqueWithoutMediaFileInput | OcrJobUpsertWithWhereUniqueWithoutMediaFileInput[]
+    createMany?: OcrJobCreateManyMediaFileInputEnvelope
+    set?: OcrJobWhereUniqueInput | OcrJobWhereUniqueInput[]
+    disconnect?: OcrJobWhereUniqueInput | OcrJobWhereUniqueInput[]
+    delete?: OcrJobWhereUniqueInput | OcrJobWhereUniqueInput[]
+    connect?: OcrJobWhereUniqueInput | OcrJobWhereUniqueInput[]
+    update?: OcrJobUpdateWithWhereUniqueWithoutMediaFileInput | OcrJobUpdateWithWhereUniqueWithoutMediaFileInput[]
+    updateMany?: OcrJobUpdateManyWithWhereWithoutMediaFileInput | OcrJobUpdateManyWithWhereWithoutMediaFileInput[]
+    deleteMany?: OcrJobScalarWhereInput | OcrJobScalarWhereInput[]
+  }
+
+  export type MediaFileCreateNestedOneWithoutPagesInput = {
+    create?: XOR<MediaFileCreateWithoutPagesInput, MediaFileUncheckedCreateWithoutPagesInput>
+    connectOrCreate?: MediaFileCreateOrConnectWithoutPagesInput
+    connect?: MediaFileWhereUniqueInput
+  }
+
+  export type ItemCreateNestedOneWithoutPagesInput = {
+    create?: XOR<ItemCreateWithoutPagesInput, ItemUncheckedCreateWithoutPagesInput>
+    connectOrCreate?: ItemCreateOrConnectWithoutPagesInput
+    connect?: ItemWhereUniqueInput
+  }
+
+  export type MediaFileUpdateOneRequiredWithoutPagesNestedInput = {
+    create?: XOR<MediaFileCreateWithoutPagesInput, MediaFileUncheckedCreateWithoutPagesInput>
+    connectOrCreate?: MediaFileCreateOrConnectWithoutPagesInput
+    upsert?: MediaFileUpsertWithoutPagesInput
+    connect?: MediaFileWhereUniqueInput
+    update?: XOR<XOR<MediaFileUpdateToOneWithWhereWithoutPagesInput, MediaFileUpdateWithoutPagesInput>, MediaFileUncheckedUpdateWithoutPagesInput>
+  }
+
+  export type ItemUpdateOneRequiredWithoutPagesNestedInput = {
+    create?: XOR<ItemCreateWithoutPagesInput, ItemUncheckedCreateWithoutPagesInput>
+    connectOrCreate?: ItemCreateOrConnectWithoutPagesInput
+    upsert?: ItemUpsertWithoutPagesInput
+    connect?: ItemWhereUniqueInput
+    update?: XOR<XOR<ItemUpdateToOneWithWhereWithoutPagesInput, ItemUpdateWithoutPagesInput>, ItemUncheckedUpdateWithoutPagesInput>
+  }
+
+  export type MediaFileCreateNestedOneWithoutOcrJobsInput = {
+    create?: XOR<MediaFileCreateWithoutOcrJobsInput, MediaFileUncheckedCreateWithoutOcrJobsInput>
+    connectOrCreate?: MediaFileCreateOrConnectWithoutOcrJobsInput
+    connect?: MediaFileWhereUniqueInput
+  }
+
+  export type EnumJobStatusFieldUpdateOperationsInput = {
+    set?: $Enums.JobStatus
+  }
+
+  export type MediaFileUpdateOneRequiredWithoutOcrJobsNestedInput = {
+    create?: XOR<MediaFileCreateWithoutOcrJobsInput, MediaFileUncheckedCreateWithoutOcrJobsInput>
+    connectOrCreate?: MediaFileCreateOrConnectWithoutOcrJobsInput
+    upsert?: MediaFileUpsertWithoutOcrJobsInput
+    connect?: MediaFileWhereUniqueInput
+    update?: XOR<XOR<MediaFileUpdateToOneWithWhereWithoutOcrJobsInput, MediaFileUpdateWithoutOcrJobsInput>, MediaFileUncheckedUpdateWithoutOcrJobsInput>
   }
 
   export type TagOnItemCreateNestedManyWithoutTagInput = {
@@ -27687,21 +31139,21 @@ export namespace Prisma {
     not?: NestedFloatNullableFilter<$PrismaModel> | number | null
   }
 
-  export type NestedEnumRoleFilter<$PrismaModel = never> = {
-    equals?: $Enums.Role | EnumRoleFieldRefInput<$PrismaModel>
-    in?: $Enums.Role[] | ListEnumRoleFieldRefInput<$PrismaModel>
-    notIn?: $Enums.Role[] | ListEnumRoleFieldRefInput<$PrismaModel>
-    not?: NestedEnumRoleFilter<$PrismaModel> | $Enums.Role
+  export type NestedEnumOcrStatusFilter<$PrismaModel = never> = {
+    equals?: $Enums.OcrStatus | EnumOcrStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.OcrStatus[] | ListEnumOcrStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.OcrStatus[] | ListEnumOcrStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumOcrStatusFilter<$PrismaModel> | $Enums.OcrStatus
   }
 
-  export type NestedEnumRoleWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: $Enums.Role | EnumRoleFieldRefInput<$PrismaModel>
-    in?: $Enums.Role[] | ListEnumRoleFieldRefInput<$PrismaModel>
-    notIn?: $Enums.Role[] | ListEnumRoleFieldRefInput<$PrismaModel>
-    not?: NestedEnumRoleWithAggregatesFilter<$PrismaModel> | $Enums.Role
+  export type NestedEnumOcrStatusWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.OcrStatus | EnumOcrStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.OcrStatus[] | ListEnumOcrStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.OcrStatus[] | ListEnumOcrStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumOcrStatusWithAggregatesFilter<$PrismaModel> | $Enums.OcrStatus
     _count?: NestedIntFilter<$PrismaModel>
-    _min?: NestedEnumRoleFilter<$PrismaModel>
-    _max?: NestedEnumRoleFilter<$PrismaModel>
+    _min?: NestedEnumOcrStatusFilter<$PrismaModel>
+    _max?: NestedEnumOcrStatusFilter<$PrismaModel>
   }
   export type NestedJsonNullableFilter<$PrismaModel = never> =
     | PatchUndefined<
@@ -27725,6 +31177,40 @@ export namespace Prisma {
     gt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
     gte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
     not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+  }
+
+  export type NestedEnumJobStatusFilter<$PrismaModel = never> = {
+    equals?: $Enums.JobStatus | EnumJobStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.JobStatus[] | ListEnumJobStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.JobStatus[] | ListEnumJobStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumJobStatusFilter<$PrismaModel> | $Enums.JobStatus
+  }
+
+  export type NestedEnumJobStatusWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.JobStatus | EnumJobStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.JobStatus[] | ListEnumJobStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.JobStatus[] | ListEnumJobStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumJobStatusWithAggregatesFilter<$PrismaModel> | $Enums.JobStatus
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumJobStatusFilter<$PrismaModel>
+    _max?: NestedEnumJobStatusFilter<$PrismaModel>
+  }
+
+  export type NestedEnumRoleFilter<$PrismaModel = never> = {
+    equals?: $Enums.Role | EnumRoleFieldRefInput<$PrismaModel>
+    in?: $Enums.Role[] | ListEnumRoleFieldRefInput<$PrismaModel>
+    notIn?: $Enums.Role[] | ListEnumRoleFieldRefInput<$PrismaModel>
+    not?: NestedEnumRoleFilter<$PrismaModel> | $Enums.Role
+  }
+
+  export type NestedEnumRoleWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.Role | EnumRoleFieldRefInput<$PrismaModel>
+    in?: $Enums.Role[] | ListEnumRoleFieldRefInput<$PrismaModel>
+    notIn?: $Enums.Role[] | ListEnumRoleFieldRefInput<$PrismaModel>
+    not?: NestedEnumRoleWithAggregatesFilter<$PrismaModel> | $Enums.Role
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumRoleFilter<$PrismaModel>
+    _max?: NestedEnumRoleFilter<$PrismaModel>
   }
   export type NestedJsonFilter<$PrismaModel = never> =
     | PatchUndefined<
@@ -28255,7 +31741,10 @@ export namespace Prisma {
     position?: number
     caption?: string | null
     thumbnailUrl?: string | null
+    ocrStatus?: $Enums.OcrStatus
     createdAt?: Date | string
+    pages?: MediaPageCreateNestedManyWithoutMediaFileInput
+    ocrJobs?: OcrJobCreateNestedManyWithoutMediaFileInput
   }
 
   export type MediaFileUncheckedCreateWithoutItemInput = {
@@ -28269,7 +31758,10 @@ export namespace Prisma {
     position?: number
     caption?: string | null
     thumbnailUrl?: string | null
+    ocrStatus?: $Enums.OcrStatus
     createdAt?: Date | string
+    pages?: MediaPageUncheckedCreateNestedManyWithoutMediaFileInput
+    ocrJobs?: OcrJobUncheckedCreateNestedManyWithoutMediaFileInput
   }
 
   export type MediaFileCreateOrConnectWithoutItemInput = {
@@ -28279,6 +31771,36 @@ export namespace Prisma {
 
   export type MediaFileCreateManyItemInputEnvelope = {
     data: MediaFileCreateManyItemInput | MediaFileCreateManyItemInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type MediaPageCreateWithoutItemInput = {
+    id?: string
+    pageNumber: number
+    extractedText?: string | null
+    wordBoxes?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    mediaFile: MediaFileCreateNestedOneWithoutPagesInput
+  }
+
+  export type MediaPageUncheckedCreateWithoutItemInput = {
+    id?: string
+    mediaFileId: string
+    pageNumber: number
+    extractedText?: string | null
+    wordBoxes?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type MediaPageCreateOrConnectWithoutItemInput = {
+    where: MediaPageWhereUniqueInput
+    create: XOR<MediaPageCreateWithoutItemInput, MediaPageUncheckedCreateWithoutItemInput>
+  }
+
+  export type MediaPageCreateManyItemInputEnvelope = {
+    data: MediaPageCreateManyItemInput | MediaPageCreateManyItemInput[]
     skipDuplicates?: boolean
   }
 
@@ -28428,7 +31950,38 @@ export namespace Prisma {
     position?: IntFilter<"MediaFile"> | number
     caption?: StringNullableFilter<"MediaFile"> | string | null
     thumbnailUrl?: StringNullableFilter<"MediaFile"> | string | null
+    ocrStatus?: EnumOcrStatusFilter<"MediaFile"> | $Enums.OcrStatus
     createdAt?: DateTimeFilter<"MediaFile"> | Date | string
+  }
+
+  export type MediaPageUpsertWithWhereUniqueWithoutItemInput = {
+    where: MediaPageWhereUniqueInput
+    update: XOR<MediaPageUpdateWithoutItemInput, MediaPageUncheckedUpdateWithoutItemInput>
+    create: XOR<MediaPageCreateWithoutItemInput, MediaPageUncheckedCreateWithoutItemInput>
+  }
+
+  export type MediaPageUpdateWithWhereUniqueWithoutItemInput = {
+    where: MediaPageWhereUniqueInput
+    data: XOR<MediaPageUpdateWithoutItemInput, MediaPageUncheckedUpdateWithoutItemInput>
+  }
+
+  export type MediaPageUpdateManyWithWhereWithoutItemInput = {
+    where: MediaPageScalarWhereInput
+    data: XOR<MediaPageUpdateManyMutationInput, MediaPageUncheckedUpdateManyWithoutItemInput>
+  }
+
+  export type MediaPageScalarWhereInput = {
+    AND?: MediaPageScalarWhereInput | MediaPageScalarWhereInput[]
+    OR?: MediaPageScalarWhereInput[]
+    NOT?: MediaPageScalarWhereInput | MediaPageScalarWhereInput[]
+    id?: StringFilter<"MediaPage"> | string
+    mediaFileId?: StringFilter<"MediaPage"> | string
+    itemId?: StringFilter<"MediaPage"> | string
+    pageNumber?: IntFilter<"MediaPage"> | number
+    extractedText?: StringNullableFilter<"MediaPage"> | string | null
+    wordBoxes?: JsonNullableFilter<"MediaPage">
+    createdAt?: DateTimeFilter<"MediaPage"> | Date | string
+    updatedAt?: DateTimeFilter<"MediaPage"> | Date | string
   }
 
   export type TagOnItemUpsertWithWhereUniqueWithoutItemInput = {
@@ -28509,6 +32062,7 @@ export namespace Prisma {
     event?: EventCreateNestedOneWithoutItemsInput
     people?: PersonOnItemCreateNestedManyWithoutItemInput
     files?: MediaFileCreateNestedManyWithoutItemInput
+    pages?: MediaPageCreateNestedManyWithoutItemInput
     tags?: TagOnItemCreateNestedManyWithoutItemInput
     contributions?: ContributionCreateNestedManyWithoutItemInput
   }
@@ -28536,6 +32090,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     people?: PersonOnItemUncheckedCreateNestedManyWithoutItemInput
     files?: MediaFileUncheckedCreateNestedManyWithoutItemInput
+    pages?: MediaPageUncheckedCreateNestedManyWithoutItemInput
     tags?: TagOnItemUncheckedCreateNestedManyWithoutItemInput
     contributions?: ContributionUncheckedCreateNestedManyWithoutItemInput
   }
@@ -28622,6 +32177,7 @@ export namespace Prisma {
     event?: EventUpdateOneWithoutItemsNestedInput
     people?: PersonOnItemUpdateManyWithoutItemNestedInput
     files?: MediaFileUpdateManyWithoutItemNestedInput
+    pages?: MediaPageUpdateManyWithoutItemNestedInput
     tags?: TagOnItemUpdateManyWithoutItemNestedInput
     contributions?: ContributionUpdateManyWithoutItemNestedInput
   }
@@ -28649,6 +32205,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     people?: PersonOnItemUncheckedUpdateManyWithoutItemNestedInput
     files?: MediaFileUncheckedUpdateManyWithoutItemNestedInput
+    pages?: MediaPageUncheckedUpdateManyWithoutItemNestedInput
     tags?: TagOnItemUncheckedUpdateManyWithoutItemNestedInput
     contributions?: ContributionUncheckedUpdateManyWithoutItemNestedInput
   }
@@ -28950,6 +32507,7 @@ export namespace Prisma {
     event?: EventCreateNestedOneWithoutItemsInput
     collections?: CollectionOnItemCreateNestedManyWithoutItemInput
     files?: MediaFileCreateNestedManyWithoutItemInput
+    pages?: MediaPageCreateNestedManyWithoutItemInput
     tags?: TagOnItemCreateNestedManyWithoutItemInput
     contributions?: ContributionCreateNestedManyWithoutItemInput
   }
@@ -28977,6 +32535,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     collections?: CollectionOnItemUncheckedCreateNestedManyWithoutItemInput
     files?: MediaFileUncheckedCreateNestedManyWithoutItemInput
+    pages?: MediaPageUncheckedCreateNestedManyWithoutItemInput
     tags?: TagOnItemUncheckedCreateNestedManyWithoutItemInput
     contributions?: ContributionUncheckedCreateNestedManyWithoutItemInput
   }
@@ -29061,6 +32620,7 @@ export namespace Prisma {
     event?: EventUpdateOneWithoutItemsNestedInput
     collections?: CollectionOnItemUpdateManyWithoutItemNestedInput
     files?: MediaFileUpdateManyWithoutItemNestedInput
+    pages?: MediaPageUpdateManyWithoutItemNestedInput
     tags?: TagOnItemUpdateManyWithoutItemNestedInput
     contributions?: ContributionUpdateManyWithoutItemNestedInput
   }
@@ -29088,6 +32648,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     collections?: CollectionOnItemUncheckedUpdateManyWithoutItemNestedInput
     files?: MediaFileUncheckedUpdateManyWithoutItemNestedInput
+    pages?: MediaPageUncheckedUpdateManyWithoutItemNestedInput
     tags?: TagOnItemUncheckedUpdateManyWithoutItemNestedInput
     contributions?: ContributionUncheckedUpdateManyWithoutItemNestedInput
   }
@@ -29162,6 +32723,7 @@ export namespace Prisma {
     collections?: CollectionOnItemCreateNestedManyWithoutItemInput
     people?: PersonOnItemCreateNestedManyWithoutItemInput
     files?: MediaFileCreateNestedManyWithoutItemInput
+    pages?: MediaPageCreateNestedManyWithoutItemInput
     tags?: TagOnItemCreateNestedManyWithoutItemInput
     contributions?: ContributionCreateNestedManyWithoutItemInput
   }
@@ -29189,6 +32751,7 @@ export namespace Prisma {
     collections?: CollectionOnItemUncheckedCreateNestedManyWithoutItemInput
     people?: PersonOnItemUncheckedCreateNestedManyWithoutItemInput
     files?: MediaFileUncheckedCreateNestedManyWithoutItemInput
+    pages?: MediaPageUncheckedCreateNestedManyWithoutItemInput
     tags?: TagOnItemUncheckedCreateNestedManyWithoutItemInput
     contributions?: ContributionUncheckedCreateNestedManyWithoutItemInput
   }
@@ -29268,6 +32831,7 @@ export namespace Prisma {
     event?: EventCreateNestedOneWithoutItemsInput
     collections?: CollectionOnItemCreateNestedManyWithoutItemInput
     people?: PersonOnItemCreateNestedManyWithoutItemInput
+    pages?: MediaPageCreateNestedManyWithoutItemInput
     tags?: TagOnItemCreateNestedManyWithoutItemInput
     contributions?: ContributionCreateNestedManyWithoutItemInput
   }
@@ -29295,6 +32859,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     collections?: CollectionOnItemUncheckedCreateNestedManyWithoutItemInput
     people?: PersonOnItemUncheckedCreateNestedManyWithoutItemInput
+    pages?: MediaPageUncheckedCreateNestedManyWithoutItemInput
     tags?: TagOnItemUncheckedCreateNestedManyWithoutItemInput
     contributions?: ContributionUncheckedCreateNestedManyWithoutItemInput
   }
@@ -29302,6 +32867,72 @@ export namespace Prisma {
   export type ItemCreateOrConnectWithoutFilesInput = {
     where: ItemWhereUniqueInput
     create: XOR<ItemCreateWithoutFilesInput, ItemUncheckedCreateWithoutFilesInput>
+  }
+
+  export type MediaPageCreateWithoutMediaFileInput = {
+    id?: string
+    pageNumber: number
+    extractedText?: string | null
+    wordBoxes?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    item: ItemCreateNestedOneWithoutPagesInput
+  }
+
+  export type MediaPageUncheckedCreateWithoutMediaFileInput = {
+    id?: string
+    itemId: string
+    pageNumber: number
+    extractedText?: string | null
+    wordBoxes?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type MediaPageCreateOrConnectWithoutMediaFileInput = {
+    where: MediaPageWhereUniqueInput
+    create: XOR<MediaPageCreateWithoutMediaFileInput, MediaPageUncheckedCreateWithoutMediaFileInput>
+  }
+
+  export type MediaPageCreateManyMediaFileInputEnvelope = {
+    data: MediaPageCreateManyMediaFileInput | MediaPageCreateManyMediaFileInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type OcrJobCreateWithoutMediaFileInput = {
+    id?: string
+    status?: $Enums.JobStatus
+    attempts?: number
+    maxAttempts?: number
+    lockedAt?: Date | string | null
+    lockedBy?: string | null
+    error?: string | null
+    runAt?: Date | string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type OcrJobUncheckedCreateWithoutMediaFileInput = {
+    id?: string
+    status?: $Enums.JobStatus
+    attempts?: number
+    maxAttempts?: number
+    lockedAt?: Date | string | null
+    lockedBy?: string | null
+    error?: string | null
+    runAt?: Date | string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type OcrJobCreateOrConnectWithoutMediaFileInput = {
+    where: OcrJobWhereUniqueInput
+    create: XOR<OcrJobCreateWithoutMediaFileInput, OcrJobUncheckedCreateWithoutMediaFileInput>
+  }
+
+  export type OcrJobCreateManyMediaFileInputEnvelope = {
+    data: OcrJobCreateManyMediaFileInput | OcrJobCreateManyMediaFileInput[]
+    skipDuplicates?: boolean
   }
 
   export type ItemUpsertWithoutFilesInput = {
@@ -29338,6 +32969,7 @@ export namespace Prisma {
     event?: EventUpdateOneWithoutItemsNestedInput
     collections?: CollectionOnItemUpdateManyWithoutItemNestedInput
     people?: PersonOnItemUpdateManyWithoutItemNestedInput
+    pages?: MediaPageUpdateManyWithoutItemNestedInput
     tags?: TagOnItemUpdateManyWithoutItemNestedInput
     contributions?: ContributionUpdateManyWithoutItemNestedInput
   }
@@ -29365,8 +32997,354 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     collections?: CollectionOnItemUncheckedUpdateManyWithoutItemNestedInput
     people?: PersonOnItemUncheckedUpdateManyWithoutItemNestedInput
+    pages?: MediaPageUncheckedUpdateManyWithoutItemNestedInput
     tags?: TagOnItemUncheckedUpdateManyWithoutItemNestedInput
     contributions?: ContributionUncheckedUpdateManyWithoutItemNestedInput
+  }
+
+  export type MediaPageUpsertWithWhereUniqueWithoutMediaFileInput = {
+    where: MediaPageWhereUniqueInput
+    update: XOR<MediaPageUpdateWithoutMediaFileInput, MediaPageUncheckedUpdateWithoutMediaFileInput>
+    create: XOR<MediaPageCreateWithoutMediaFileInput, MediaPageUncheckedCreateWithoutMediaFileInput>
+  }
+
+  export type MediaPageUpdateWithWhereUniqueWithoutMediaFileInput = {
+    where: MediaPageWhereUniqueInput
+    data: XOR<MediaPageUpdateWithoutMediaFileInput, MediaPageUncheckedUpdateWithoutMediaFileInput>
+  }
+
+  export type MediaPageUpdateManyWithWhereWithoutMediaFileInput = {
+    where: MediaPageScalarWhereInput
+    data: XOR<MediaPageUpdateManyMutationInput, MediaPageUncheckedUpdateManyWithoutMediaFileInput>
+  }
+
+  export type OcrJobUpsertWithWhereUniqueWithoutMediaFileInput = {
+    where: OcrJobWhereUniqueInput
+    update: XOR<OcrJobUpdateWithoutMediaFileInput, OcrJobUncheckedUpdateWithoutMediaFileInput>
+    create: XOR<OcrJobCreateWithoutMediaFileInput, OcrJobUncheckedCreateWithoutMediaFileInput>
+  }
+
+  export type OcrJobUpdateWithWhereUniqueWithoutMediaFileInput = {
+    where: OcrJobWhereUniqueInput
+    data: XOR<OcrJobUpdateWithoutMediaFileInput, OcrJobUncheckedUpdateWithoutMediaFileInput>
+  }
+
+  export type OcrJobUpdateManyWithWhereWithoutMediaFileInput = {
+    where: OcrJobScalarWhereInput
+    data: XOR<OcrJobUpdateManyMutationInput, OcrJobUncheckedUpdateManyWithoutMediaFileInput>
+  }
+
+  export type OcrJobScalarWhereInput = {
+    AND?: OcrJobScalarWhereInput | OcrJobScalarWhereInput[]
+    OR?: OcrJobScalarWhereInput[]
+    NOT?: OcrJobScalarWhereInput | OcrJobScalarWhereInput[]
+    id?: StringFilter<"OcrJob"> | string
+    mediaFileId?: StringFilter<"OcrJob"> | string
+    status?: EnumJobStatusFilter<"OcrJob"> | $Enums.JobStatus
+    attempts?: IntFilter<"OcrJob"> | number
+    maxAttempts?: IntFilter<"OcrJob"> | number
+    lockedAt?: DateTimeNullableFilter<"OcrJob"> | Date | string | null
+    lockedBy?: StringNullableFilter<"OcrJob"> | string | null
+    error?: StringNullableFilter<"OcrJob"> | string | null
+    runAt?: DateTimeFilter<"OcrJob"> | Date | string
+    createdAt?: DateTimeFilter<"OcrJob"> | Date | string
+    updatedAt?: DateTimeFilter<"OcrJob"> | Date | string
+  }
+
+  export type MediaFileCreateWithoutPagesInput = {
+    id?: string
+    url: string
+    fileName: string
+    originalName?: string | null
+    mimeType: string
+    sizeBytes?: number | null
+    checksum?: string | null
+    position?: number
+    caption?: string | null
+    thumbnailUrl?: string | null
+    ocrStatus?: $Enums.OcrStatus
+    createdAt?: Date | string
+    item: ItemCreateNestedOneWithoutFilesInput
+    ocrJobs?: OcrJobCreateNestedManyWithoutMediaFileInput
+  }
+
+  export type MediaFileUncheckedCreateWithoutPagesInput = {
+    id?: string
+    itemId: string
+    url: string
+    fileName: string
+    originalName?: string | null
+    mimeType: string
+    sizeBytes?: number | null
+    checksum?: string | null
+    position?: number
+    caption?: string | null
+    thumbnailUrl?: string | null
+    ocrStatus?: $Enums.OcrStatus
+    createdAt?: Date | string
+    ocrJobs?: OcrJobUncheckedCreateNestedManyWithoutMediaFileInput
+  }
+
+  export type MediaFileCreateOrConnectWithoutPagesInput = {
+    where: MediaFileWhereUniqueInput
+    create: XOR<MediaFileCreateWithoutPagesInput, MediaFileUncheckedCreateWithoutPagesInput>
+  }
+
+  export type ItemCreateWithoutPagesInput = {
+    id?: string
+    slug: string
+    title: string
+    description?: string | null
+    type?: $Enums.MediaType
+    embedUrl?: string | null
+    datePrecision?: $Enums.DatePrecision | null
+    dateStart?: Date | string | null
+    dateEnd?: Date | string | null
+    rights?: string | null
+    locationState?: string | null
+    locationCity?: string | null
+    status?: $Enums.PublishStatus
+    publishedAt?: Date | string | null
+    peopleText?: string | null
+    searchText?: string | null
+    viewCount?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    event?: EventCreateNestedOneWithoutItemsInput
+    collections?: CollectionOnItemCreateNestedManyWithoutItemInput
+    people?: PersonOnItemCreateNestedManyWithoutItemInput
+    files?: MediaFileCreateNestedManyWithoutItemInput
+    tags?: TagOnItemCreateNestedManyWithoutItemInput
+    contributions?: ContributionCreateNestedManyWithoutItemInput
+  }
+
+  export type ItemUncheckedCreateWithoutPagesInput = {
+    id?: string
+    slug: string
+    title: string
+    description?: string | null
+    type?: $Enums.MediaType
+    embedUrl?: string | null
+    datePrecision?: $Enums.DatePrecision | null
+    dateStart?: Date | string | null
+    dateEnd?: Date | string | null
+    rights?: string | null
+    locationState?: string | null
+    locationCity?: string | null
+    status?: $Enums.PublishStatus
+    publishedAt?: Date | string | null
+    eventId?: string | null
+    peopleText?: string | null
+    searchText?: string | null
+    viewCount?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    collections?: CollectionOnItemUncheckedCreateNestedManyWithoutItemInput
+    people?: PersonOnItemUncheckedCreateNestedManyWithoutItemInput
+    files?: MediaFileUncheckedCreateNestedManyWithoutItemInput
+    tags?: TagOnItemUncheckedCreateNestedManyWithoutItemInput
+    contributions?: ContributionUncheckedCreateNestedManyWithoutItemInput
+  }
+
+  export type ItemCreateOrConnectWithoutPagesInput = {
+    where: ItemWhereUniqueInput
+    create: XOR<ItemCreateWithoutPagesInput, ItemUncheckedCreateWithoutPagesInput>
+  }
+
+  export type MediaFileUpsertWithoutPagesInput = {
+    update: XOR<MediaFileUpdateWithoutPagesInput, MediaFileUncheckedUpdateWithoutPagesInput>
+    create: XOR<MediaFileCreateWithoutPagesInput, MediaFileUncheckedCreateWithoutPagesInput>
+    where?: MediaFileWhereInput
+  }
+
+  export type MediaFileUpdateToOneWithWhereWithoutPagesInput = {
+    where?: MediaFileWhereInput
+    data: XOR<MediaFileUpdateWithoutPagesInput, MediaFileUncheckedUpdateWithoutPagesInput>
+  }
+
+  export type MediaFileUpdateWithoutPagesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    url?: StringFieldUpdateOperationsInput | string
+    fileName?: StringFieldUpdateOperationsInput | string
+    originalName?: NullableStringFieldUpdateOperationsInput | string | null
+    mimeType?: StringFieldUpdateOperationsInput | string
+    sizeBytes?: NullableIntFieldUpdateOperationsInput | number | null
+    checksum?: NullableStringFieldUpdateOperationsInput | string | null
+    position?: IntFieldUpdateOperationsInput | number
+    caption?: NullableStringFieldUpdateOperationsInput | string | null
+    thumbnailUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    ocrStatus?: EnumOcrStatusFieldUpdateOperationsInput | $Enums.OcrStatus
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    item?: ItemUpdateOneRequiredWithoutFilesNestedInput
+    ocrJobs?: OcrJobUpdateManyWithoutMediaFileNestedInput
+  }
+
+  export type MediaFileUncheckedUpdateWithoutPagesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    itemId?: StringFieldUpdateOperationsInput | string
+    url?: StringFieldUpdateOperationsInput | string
+    fileName?: StringFieldUpdateOperationsInput | string
+    originalName?: NullableStringFieldUpdateOperationsInput | string | null
+    mimeType?: StringFieldUpdateOperationsInput | string
+    sizeBytes?: NullableIntFieldUpdateOperationsInput | number | null
+    checksum?: NullableStringFieldUpdateOperationsInput | string | null
+    position?: IntFieldUpdateOperationsInput | number
+    caption?: NullableStringFieldUpdateOperationsInput | string | null
+    thumbnailUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    ocrStatus?: EnumOcrStatusFieldUpdateOperationsInput | $Enums.OcrStatus
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    ocrJobs?: OcrJobUncheckedUpdateManyWithoutMediaFileNestedInput
+  }
+
+  export type ItemUpsertWithoutPagesInput = {
+    update: XOR<ItemUpdateWithoutPagesInput, ItemUncheckedUpdateWithoutPagesInput>
+    create: XOR<ItemCreateWithoutPagesInput, ItemUncheckedCreateWithoutPagesInput>
+    where?: ItemWhereInput
+  }
+
+  export type ItemUpdateToOneWithWhereWithoutPagesInput = {
+    where?: ItemWhereInput
+    data: XOR<ItemUpdateWithoutPagesInput, ItemUncheckedUpdateWithoutPagesInput>
+  }
+
+  export type ItemUpdateWithoutPagesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    slug?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    type?: EnumMediaTypeFieldUpdateOperationsInput | $Enums.MediaType
+    embedUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    datePrecision?: NullableEnumDatePrecisionFieldUpdateOperationsInput | $Enums.DatePrecision | null
+    dateStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    dateEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    rights?: NullableStringFieldUpdateOperationsInput | string | null
+    locationState?: NullableStringFieldUpdateOperationsInput | string | null
+    locationCity?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
+    publishedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    peopleText?: NullableStringFieldUpdateOperationsInput | string | null
+    searchText?: NullableStringFieldUpdateOperationsInput | string | null
+    viewCount?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    event?: EventUpdateOneWithoutItemsNestedInput
+    collections?: CollectionOnItemUpdateManyWithoutItemNestedInput
+    people?: PersonOnItemUpdateManyWithoutItemNestedInput
+    files?: MediaFileUpdateManyWithoutItemNestedInput
+    tags?: TagOnItemUpdateManyWithoutItemNestedInput
+    contributions?: ContributionUpdateManyWithoutItemNestedInput
+  }
+
+  export type ItemUncheckedUpdateWithoutPagesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    slug?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    type?: EnumMediaTypeFieldUpdateOperationsInput | $Enums.MediaType
+    embedUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    datePrecision?: NullableEnumDatePrecisionFieldUpdateOperationsInput | $Enums.DatePrecision | null
+    dateStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    dateEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    rights?: NullableStringFieldUpdateOperationsInput | string | null
+    locationState?: NullableStringFieldUpdateOperationsInput | string | null
+    locationCity?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
+    publishedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    eventId?: NullableStringFieldUpdateOperationsInput | string | null
+    peopleText?: NullableStringFieldUpdateOperationsInput | string | null
+    searchText?: NullableStringFieldUpdateOperationsInput | string | null
+    viewCount?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    collections?: CollectionOnItemUncheckedUpdateManyWithoutItemNestedInput
+    people?: PersonOnItemUncheckedUpdateManyWithoutItemNestedInput
+    files?: MediaFileUncheckedUpdateManyWithoutItemNestedInput
+    tags?: TagOnItemUncheckedUpdateManyWithoutItemNestedInput
+    contributions?: ContributionUncheckedUpdateManyWithoutItemNestedInput
+  }
+
+  export type MediaFileCreateWithoutOcrJobsInput = {
+    id?: string
+    url: string
+    fileName: string
+    originalName?: string | null
+    mimeType: string
+    sizeBytes?: number | null
+    checksum?: string | null
+    position?: number
+    caption?: string | null
+    thumbnailUrl?: string | null
+    ocrStatus?: $Enums.OcrStatus
+    createdAt?: Date | string
+    item: ItemCreateNestedOneWithoutFilesInput
+    pages?: MediaPageCreateNestedManyWithoutMediaFileInput
+  }
+
+  export type MediaFileUncheckedCreateWithoutOcrJobsInput = {
+    id?: string
+    itemId: string
+    url: string
+    fileName: string
+    originalName?: string | null
+    mimeType: string
+    sizeBytes?: number | null
+    checksum?: string | null
+    position?: number
+    caption?: string | null
+    thumbnailUrl?: string | null
+    ocrStatus?: $Enums.OcrStatus
+    createdAt?: Date | string
+    pages?: MediaPageUncheckedCreateNestedManyWithoutMediaFileInput
+  }
+
+  export type MediaFileCreateOrConnectWithoutOcrJobsInput = {
+    where: MediaFileWhereUniqueInput
+    create: XOR<MediaFileCreateWithoutOcrJobsInput, MediaFileUncheckedCreateWithoutOcrJobsInput>
+  }
+
+  export type MediaFileUpsertWithoutOcrJobsInput = {
+    update: XOR<MediaFileUpdateWithoutOcrJobsInput, MediaFileUncheckedUpdateWithoutOcrJobsInput>
+    create: XOR<MediaFileCreateWithoutOcrJobsInput, MediaFileUncheckedCreateWithoutOcrJobsInput>
+    where?: MediaFileWhereInput
+  }
+
+  export type MediaFileUpdateToOneWithWhereWithoutOcrJobsInput = {
+    where?: MediaFileWhereInput
+    data: XOR<MediaFileUpdateWithoutOcrJobsInput, MediaFileUncheckedUpdateWithoutOcrJobsInput>
+  }
+
+  export type MediaFileUpdateWithoutOcrJobsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    url?: StringFieldUpdateOperationsInput | string
+    fileName?: StringFieldUpdateOperationsInput | string
+    originalName?: NullableStringFieldUpdateOperationsInput | string | null
+    mimeType?: StringFieldUpdateOperationsInput | string
+    sizeBytes?: NullableIntFieldUpdateOperationsInput | number | null
+    checksum?: NullableStringFieldUpdateOperationsInput | string | null
+    position?: IntFieldUpdateOperationsInput | number
+    caption?: NullableStringFieldUpdateOperationsInput | string | null
+    thumbnailUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    ocrStatus?: EnumOcrStatusFieldUpdateOperationsInput | $Enums.OcrStatus
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    item?: ItemUpdateOneRequiredWithoutFilesNestedInput
+    pages?: MediaPageUpdateManyWithoutMediaFileNestedInput
+  }
+
+  export type MediaFileUncheckedUpdateWithoutOcrJobsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    itemId?: StringFieldUpdateOperationsInput | string
+    url?: StringFieldUpdateOperationsInput | string
+    fileName?: StringFieldUpdateOperationsInput | string
+    originalName?: NullableStringFieldUpdateOperationsInput | string | null
+    mimeType?: StringFieldUpdateOperationsInput | string
+    sizeBytes?: NullableIntFieldUpdateOperationsInput | number | null
+    checksum?: NullableStringFieldUpdateOperationsInput | string | null
+    position?: IntFieldUpdateOperationsInput | number
+    caption?: NullableStringFieldUpdateOperationsInput | string | null
+    thumbnailUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    ocrStatus?: EnumOcrStatusFieldUpdateOperationsInput | $Enums.OcrStatus
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    pages?: MediaPageUncheckedUpdateManyWithoutMediaFileNestedInput
   }
 
   export type TagOnItemCreateWithoutTagInput = {
@@ -29427,6 +33405,7 @@ export namespace Prisma {
     collections?: CollectionOnItemCreateNestedManyWithoutItemInput
     people?: PersonOnItemCreateNestedManyWithoutItemInput
     files?: MediaFileCreateNestedManyWithoutItemInput
+    pages?: MediaPageCreateNestedManyWithoutItemInput
     contributions?: ContributionCreateNestedManyWithoutItemInput
   }
 
@@ -29454,6 +33433,7 @@ export namespace Prisma {
     collections?: CollectionOnItemUncheckedCreateNestedManyWithoutItemInput
     people?: PersonOnItemUncheckedCreateNestedManyWithoutItemInput
     files?: MediaFileUncheckedCreateNestedManyWithoutItemInput
+    pages?: MediaPageUncheckedCreateNestedManyWithoutItemInput
     contributions?: ContributionUncheckedCreateNestedManyWithoutItemInput
   }
 
@@ -29514,6 +33494,7 @@ export namespace Prisma {
     collections?: CollectionOnItemUpdateManyWithoutItemNestedInput
     people?: PersonOnItemUpdateManyWithoutItemNestedInput
     files?: MediaFileUpdateManyWithoutItemNestedInput
+    pages?: MediaPageUpdateManyWithoutItemNestedInput
     contributions?: ContributionUpdateManyWithoutItemNestedInput
   }
 
@@ -29541,6 +33522,7 @@ export namespace Prisma {
     collections?: CollectionOnItemUncheckedUpdateManyWithoutItemNestedInput
     people?: PersonOnItemUncheckedUpdateManyWithoutItemNestedInput
     files?: MediaFileUncheckedUpdateManyWithoutItemNestedInput
+    pages?: MediaPageUncheckedUpdateManyWithoutItemNestedInput
     contributions?: ContributionUncheckedUpdateManyWithoutItemNestedInput
   }
 
@@ -29815,6 +33797,7 @@ export namespace Prisma {
     collections?: CollectionOnItemCreateNestedManyWithoutItemInput
     people?: PersonOnItemCreateNestedManyWithoutItemInput
     files?: MediaFileCreateNestedManyWithoutItemInput
+    pages?: MediaPageCreateNestedManyWithoutItemInput
     tags?: TagOnItemCreateNestedManyWithoutItemInput
   }
 
@@ -29842,6 +33825,7 @@ export namespace Prisma {
     collections?: CollectionOnItemUncheckedCreateNestedManyWithoutItemInput
     people?: PersonOnItemUncheckedCreateNestedManyWithoutItemInput
     files?: MediaFileUncheckedCreateNestedManyWithoutItemInput
+    pages?: MediaPageUncheckedCreateNestedManyWithoutItemInput
     tags?: TagOnItemUncheckedCreateNestedManyWithoutItemInput
   }
 
@@ -29940,6 +33924,7 @@ export namespace Prisma {
     collections?: CollectionOnItemUpdateManyWithoutItemNestedInput
     people?: PersonOnItemUpdateManyWithoutItemNestedInput
     files?: MediaFileUpdateManyWithoutItemNestedInput
+    pages?: MediaPageUpdateManyWithoutItemNestedInput
     tags?: TagOnItemUpdateManyWithoutItemNestedInput
   }
 
@@ -29967,6 +33952,7 @@ export namespace Prisma {
     collections?: CollectionOnItemUncheckedUpdateManyWithoutItemNestedInput
     people?: PersonOnItemUncheckedUpdateManyWithoutItemNestedInput
     files?: MediaFileUncheckedUpdateManyWithoutItemNestedInput
+    pages?: MediaPageUncheckedUpdateManyWithoutItemNestedInput
     tags?: TagOnItemUncheckedUpdateManyWithoutItemNestedInput
   }
 
@@ -30159,7 +34145,18 @@ export namespace Prisma {
     position?: number
     caption?: string | null
     thumbnailUrl?: string | null
+    ocrStatus?: $Enums.OcrStatus
     createdAt?: Date | string
+  }
+
+  export type MediaPageCreateManyItemInput = {
+    id?: string
+    mediaFileId: string
+    pageNumber: number
+    extractedText?: string | null
+    wordBoxes?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
   }
 
   export type TagOnItemCreateManyItemInput = {
@@ -30215,7 +34212,10 @@ export namespace Prisma {
     position?: IntFieldUpdateOperationsInput | number
     caption?: NullableStringFieldUpdateOperationsInput | string | null
     thumbnailUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    ocrStatus?: EnumOcrStatusFieldUpdateOperationsInput | $Enums.OcrStatus
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    pages?: MediaPageUpdateManyWithoutMediaFileNestedInput
+    ocrJobs?: OcrJobUpdateManyWithoutMediaFileNestedInput
   }
 
   export type MediaFileUncheckedUpdateWithoutItemInput = {
@@ -30229,7 +34229,10 @@ export namespace Prisma {
     position?: IntFieldUpdateOperationsInput | number
     caption?: NullableStringFieldUpdateOperationsInput | string | null
     thumbnailUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    ocrStatus?: EnumOcrStatusFieldUpdateOperationsInput | $Enums.OcrStatus
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    pages?: MediaPageUncheckedUpdateManyWithoutMediaFileNestedInput
+    ocrJobs?: OcrJobUncheckedUpdateManyWithoutMediaFileNestedInput
   }
 
   export type MediaFileUncheckedUpdateManyWithoutItemInput = {
@@ -30243,7 +34246,38 @@ export namespace Prisma {
     position?: IntFieldUpdateOperationsInput | number
     caption?: NullableStringFieldUpdateOperationsInput | string | null
     thumbnailUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    ocrStatus?: EnumOcrStatusFieldUpdateOperationsInput | $Enums.OcrStatus
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type MediaPageUpdateWithoutItemInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    pageNumber?: IntFieldUpdateOperationsInput | number
+    extractedText?: NullableStringFieldUpdateOperationsInput | string | null
+    wordBoxes?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    mediaFile?: MediaFileUpdateOneRequiredWithoutPagesNestedInput
+  }
+
+  export type MediaPageUncheckedUpdateWithoutItemInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    mediaFileId?: StringFieldUpdateOperationsInput | string
+    pageNumber?: IntFieldUpdateOperationsInput | number
+    extractedText?: NullableStringFieldUpdateOperationsInput | string | null
+    wordBoxes?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type MediaPageUncheckedUpdateManyWithoutItemInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    mediaFileId?: StringFieldUpdateOperationsInput | string
+    pageNumber?: IntFieldUpdateOperationsInput | number
+    extractedText?: NullableStringFieldUpdateOperationsInput | string | null
+    wordBoxes?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type TagOnItemUpdateWithoutItemInput = {
@@ -30420,6 +34454,7 @@ export namespace Prisma {
     collections?: CollectionOnItemUpdateManyWithoutItemNestedInput
     people?: PersonOnItemUpdateManyWithoutItemNestedInput
     files?: MediaFileUpdateManyWithoutItemNestedInput
+    pages?: MediaPageUpdateManyWithoutItemNestedInput
     tags?: TagOnItemUpdateManyWithoutItemNestedInput
     contributions?: ContributionUpdateManyWithoutItemNestedInput
   }
@@ -30447,6 +34482,7 @@ export namespace Prisma {
     collections?: CollectionOnItemUncheckedUpdateManyWithoutItemNestedInput
     people?: PersonOnItemUncheckedUpdateManyWithoutItemNestedInput
     files?: MediaFileUncheckedUpdateManyWithoutItemNestedInput
+    pages?: MediaPageUncheckedUpdateManyWithoutItemNestedInput
     tags?: TagOnItemUncheckedUpdateManyWithoutItemNestedInput
     contributions?: ContributionUncheckedUpdateManyWithoutItemNestedInput
   }
@@ -30469,6 +34505,98 @@ export namespace Prisma {
     peopleText?: NullableStringFieldUpdateOperationsInput | string | null
     searchText?: NullableStringFieldUpdateOperationsInput | string | null
     viewCount?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type MediaPageCreateManyMediaFileInput = {
+    id?: string
+    itemId: string
+    pageNumber: number
+    extractedText?: string | null
+    wordBoxes?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type OcrJobCreateManyMediaFileInput = {
+    id?: string
+    status?: $Enums.JobStatus
+    attempts?: number
+    maxAttempts?: number
+    lockedAt?: Date | string | null
+    lockedBy?: string | null
+    error?: string | null
+    runAt?: Date | string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type MediaPageUpdateWithoutMediaFileInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    pageNumber?: IntFieldUpdateOperationsInput | number
+    extractedText?: NullableStringFieldUpdateOperationsInput | string | null
+    wordBoxes?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    item?: ItemUpdateOneRequiredWithoutPagesNestedInput
+  }
+
+  export type MediaPageUncheckedUpdateWithoutMediaFileInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    itemId?: StringFieldUpdateOperationsInput | string
+    pageNumber?: IntFieldUpdateOperationsInput | number
+    extractedText?: NullableStringFieldUpdateOperationsInput | string | null
+    wordBoxes?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type MediaPageUncheckedUpdateManyWithoutMediaFileInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    itemId?: StringFieldUpdateOperationsInput | string
+    pageNumber?: IntFieldUpdateOperationsInput | number
+    extractedText?: NullableStringFieldUpdateOperationsInput | string | null
+    wordBoxes?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type OcrJobUpdateWithoutMediaFileInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    status?: EnumJobStatusFieldUpdateOperationsInput | $Enums.JobStatus
+    attempts?: IntFieldUpdateOperationsInput | number
+    maxAttempts?: IntFieldUpdateOperationsInput | number
+    lockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lockedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    error?: NullableStringFieldUpdateOperationsInput | string | null
+    runAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type OcrJobUncheckedUpdateWithoutMediaFileInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    status?: EnumJobStatusFieldUpdateOperationsInput | $Enums.JobStatus
+    attempts?: IntFieldUpdateOperationsInput | number
+    maxAttempts?: IntFieldUpdateOperationsInput | number
+    lockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lockedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    error?: NullableStringFieldUpdateOperationsInput | string | null
+    runAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type OcrJobUncheckedUpdateManyWithoutMediaFileInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    status?: EnumJobStatusFieldUpdateOperationsInput | $Enums.JobStatus
+    attempts?: IntFieldUpdateOperationsInput | number
+    maxAttempts?: IntFieldUpdateOperationsInput | number
+    lockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lockedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    error?: NullableStringFieldUpdateOperationsInput | string | null
+    runAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }

@@ -4,7 +4,10 @@ import { getSystemSetting } from '@/lib/system-settings';
 import { EMAIL_CONFIG_KEY } from '@/lib/constants';
 import { getTenantConfig } from '@/lib/brand/tenant';
 import { decryptSecret } from '@/lib/security/encryption';
-import type { StoredEmailConfig } from '@/lib/schemas/email-config';
+import {
+  EMAIL_SECURITY_MODE,
+  type StoredEmailConfig,
+} from '@/lib/schemas/email-config';
 
 interface SendPasswordResetParams {
   to: string;
@@ -75,7 +78,7 @@ export async function getActiveEmailConfig(): Promise<StoredEmailConfig | null> 
       enabled: process.env.SMTP_ENABLED !== 'false',
       host: process.env.SMTP_HOST.trim(),
       port: Number(process.env.SMTP_PORT || 587),
-      security: (process.env.SMTP_SECURITY as StoredEmailConfig['security']) || 'TLS',
+      security: (process.env.SMTP_SECURITY as StoredEmailConfig['security']) || EMAIL_SECURITY_MODE.TLS,
       authRequired: Boolean(process.env.SMTP_USER && process.env.SMTP_USER.trim().length > 0),
       user: process.env.SMTP_USER?.trim() || '',
       encryptedPass: undefined, // Senhas em ENV são lidas diretamente quando aplicável via SMTP_PASS
@@ -94,7 +97,7 @@ export async function getActiveEmailConfig(): Promise<StoredEmailConfig | null> 
  * Cria a instância do transporter do nodemailer com base na configuração e credenciais decifradas.
  */
 export function createMailTransporter(config: StoredEmailConfig) {
-  const isSecure = config.security === 'SSL';
+  const isSecure = config.security === EMAIL_SECURITY_MODE.SSL;
   
   let auth: { user: string; pass: string } | undefined;
   if (config.authRequired && config.user) {

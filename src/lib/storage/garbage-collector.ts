@@ -20,18 +20,8 @@ export interface StorageCleanupOptions extends BaseStorageCleanupOptions {
   readonly s3Override?: S3Client;
 }
 
-/**
- * Normaliza URLs salvas no banco para a respectiva chave de objeto no S3.
- */
-export function normalizeUrlToKey(url?: string | null): string | null {
-  if (!url) return null;
-  const clean = url.split(/[?#]/)[0];
-  const match = clean.match(/^\/api\/media\/(.+)$/);
-  if (match) return match[1];
-  if (clean.startsWith('/uploads/')) return clean.replace('/uploads/', '');
-  if (clean.startsWith('uploads/')) return clean.replace('uploads/', '');
-  return clean.replace(/^\//, '');
-}
+import { normalizeUrlToKey } from './path-builder';
+export { normalizeUrlToKey };
 
 /**
  * Mapeia todas as chaves de arquivos de mídia ativamente referenciadas no banco de dados.
@@ -125,17 +115,12 @@ function getClient(options?: StorageCleanupOptions): { s3: S3Client; bucketName:
   return { s3, bucketName };
 }
 
-/**
- * Executa a higienização inteligente do armazenamento:
- * - Localiza e expurga mídias temporárias expiradas (uploads/tmp/ > 24h)
- * - Identifica arquivos órfãos sem referência no PostgreSQL
- * - Deleta de forma transacional e calcula os bytes liberados
- */
+/** Limpa arquivos temporários expirados e órfãos no storage. */
 export async function runStorageCleanup(
   options: StorageCleanupOptions = {}
 ): Promise<StorageCleanupResult> {
   const { s3, bucketName } = getClient(options);
-  const maxAgeHours = options.maxAgeHoursTmp ?? 24;
+  const maxAgeHours = options.maxAgeHoursTmp ?? Number(process.env.TMP_UPLOAD_CLEANUP_HOURS || 24);
   const now = Date.now();
   const maxAgeMs = maxAgeHours * 60 * 60 * 1000;
 
@@ -168,13 +153,11 @@ export async function runStorageCleanup(
 
         const size = obj.Size ?? 0;
 
-        // 1. Arquivos de marca/layout sempre protegidos
         if (isProtectedStorageKey(key)) {
           preservedCount++;
           continue;
         }
 
-        // 2. Arquivos na pasta temporária (uploads/tmp/)
         if (key.startsWith('uploads/tmp/') || key.startsWith('tmp/')) {
           const lastModified = obj.LastModified ? new Date(obj.LastModified).getTime() : now;
           if (now - lastModified > maxAgeMs) {
@@ -185,7 +168,6 @@ export async function runStorageCleanup(
           continue;
         }
 
-        // 3. Arquivos de acervo referenciados no banco
         if (activeKeys.has(key)) {
           preservedCount++;
           continue;
@@ -215,7 +197,7 @@ export async function runStorageCleanup(
           );
           deletedCount += batch.length;
           freedBytes += batch.reduce((sum, b) => sum + b.size, 0);
-        } catch (batchErr) {
+        } catch {
           // Fallback para deleção individual caso o lote falhe
           for (const item of batch) {
             try {

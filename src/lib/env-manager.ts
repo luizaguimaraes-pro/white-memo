@@ -3,11 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { logger } from '@/lib/logger';
 
-/**
- * Whitelist rigorosa de variáveis de ambiente gerenciáveis pela interface administrativa.
- * Chaves sensíveis como DATABASE_URL e AUTH_SECRET são protegidas contra alteração acidental
- * para prevenir parada imediata do cluster de sessões ou quebra do pool do PostgreSQL.
- */
+/** Chaves de ambiente gerenciáveis pelo painel administrativo. */
 export const ALLOWED_ENV_KEYS = new Set([
   'APP_URL',
   'NEXT_PUBLIC_SITE_URL',
@@ -19,6 +15,27 @@ export const ALLOWED_ENV_KEYS = new Set([
   'S3_SECRET_KEY',
   'S3_BUCKET_NAME',
   'MEMORIA_CLIENT',
+  'ENCRYPTION_KEY',
+  'AUDIT_GENESIS_HASH',
+  'AUTH_SESSION_TTL_SECONDS',
+  'AUTH_MAX_FAILED_ATTEMPTS',
+  'AUTH_LOCKOUT_DURATION_MINUTES',
+  'STORAGE_PRESIGNED_TTL_SECONDS',
+  'MAX_UPLOAD_SIZE_MB',
+  'MAX_VIDEO_UPLOAD_SIZE_GB',
+  'TMP_UPLOAD_CLEANUP_HOURS',
+  'RATE_LIMIT_ENABLED',
+  'RATE_LIMIT_MAX_REQUESTS',
+  'RATE_LIMIT_WINDOW_SECONDS',
+  'AUTH_SESSION_BIND_USER_AGENT',
+  'OCR_ENABLED',
+  'OCR_MAX_CONCURRENCY',
+  'OCR_TIMEOUT_SECONDS',
+  'AUTH_PASSWORD_MIN_LENGTH',
+  'MAINTENANCE_MODE',
+  'READ_ONLY_MODE',
+  'SECURITY_ALERT_WEBHOOK_URL',
+  'CORS_ALLOWED_ORIGINS',
   'SMTP_ENABLED',
   'SMTP_HOST',
   'SMTP_PORT',
@@ -31,23 +48,18 @@ export const ALLOWED_ENV_KEYS = new Set([
   'SMTP_IGNORE_TLS_ERRORS',
 ]);
 
-/**
- * Retorna o caminho absoluto do arquivo .env da instalação.
- */
+/** Caminho absoluto do arquivo .env. */
 export function getEnvFilePath(): string {
   return path.resolve(process.cwd(), '.env');
 }
 
-/**
- * Verifica se o arquivo .env existe e possui permissão de escrita no sistema de arquivos.
- */
+/** Verifica se o .env ou o diretório pai possui permissão de escrita. */
 export async function isEnvDiskWritable(targetPath = getEnvFilePath()): Promise<boolean> {
   try {
     await fs.access(targetPath, fs.constants.W_OK);
     return true;
   } catch {
     try {
-      // Se o arquivo não existir ainda, testa se o diretório pai permite escrita
       const parentDir = path.dirname(targetPath);
       await fs.access(parentDir, fs.constants.W_OK);
       return true;
@@ -57,16 +69,13 @@ export async function isEnvDiskWritable(targetPath = getEnvFilePath()): Promise<
   }
 }
 
-/**
- * Sanitiza valores contra injeção de quebras de linha (anti-CRLF / anti-Shell Injection).
- */
+/** Sanitiza valor contra injeção CRLF. */
 function sanitizeEnvValue(raw: unknown): string {
   if (raw === undefined || raw === null) return '';
   const str = String(raw);
   if (/[\r\n]/.test(str)) {
     throw new Error('Tentativa de injeção CRLF detectada. O valor da variável não pode conter quebras de linha.');
   }
-  // Escapa aspas duplas e barras invertidas para armazenamento seguro entre aspas
   return str.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
 }
 
@@ -78,10 +87,7 @@ export interface UpdateEnvResult {
   readonly error?: string;
 }
 
-/**
- * Atualiza o arquivo .env de forma atômica, preservando todos os comentários e estrutura existentes,
- * criando backup de segurança (.env.bak) e atualizando a memória de execução do Node (process.env).
- */
+/** Atualiza o .env de forma atômica com backup (.env.bak) e hot-reload em process.env. */
 export async function updateEnvFile(
   updates: Record<string, string | number | boolean | undefined>,
   targetPath = getEnvFilePath()
@@ -89,7 +95,6 @@ export async function updateEnvFile(
   const sanitizedUpdates: Record<string, string> = {};
   const updatedKeys: string[] = [];
 
-  // 1. Filtragem estrita com whitelist e sanitização
   for (const [key, value] of Object.entries(updates)) {
     if (!ALLOWED_ENV_KEYS.has(key)) {
       logger.warn({ key, context: 'updateEnvFile' }, 'Chave rejeitada por não pertencer à whitelist de variáveis gerenciáveis.');
@@ -123,7 +128,7 @@ export async function updateEnvFile(
     }
   }
 
-  // 2. Backup atômico do .env original
+  // Backup do .env
   let backupCreated = false;
   if (fileExisted) {
     try {
@@ -135,14 +140,14 @@ export async function updateEnvFile(
     }
   }
 
-  // 3. Atualização linha a linha preservando formatação e comentários
+  // Atualiza linhas existentes mantendo formato
   const lines = originalContent.length > 0 ? originalContent.split(/\r?\n/) : [];
   const processedKeys = new Set<string>();
 
   const newLines = lines.map((line) => {
     const trimmed = line.trim();
     if (trimmed.startsWith('#') || trimmed.length === 0) {
-      return line; // Preserva comentários e espaçamentos originais
+      return line;
     }
 
     const match = line.match(/^(\s*(?:export\s+)?)([A-Za-z0-9_]+)=(.*)$/);
@@ -160,7 +165,7 @@ export async function updateEnvFile(
     return line;
   });
 
-  // 4. Adiciona variáveis que não existiam previamente no arquivo
+  // Adiciona variáveis novas
   for (const key of updatedKeys) {
     if (!processedKeys.has(key)) {
       const val = sanitizedUpdates[key];
@@ -170,7 +175,6 @@ export async function updateEnvFile(
 
   const finalContent = newLines.join('\n') + (newLines[newLines.length - 1] === '' ? '' : '\n');
 
-  // 5. Escrita atômica no disco
   let diskWritten = false;
   try {
     await fs.writeFile(targetPath, finalContent, 'utf-8');
@@ -182,7 +186,7 @@ export async function updateEnvFile(
     );
   }
 
-  // 6. Atualização imediata em memória no processo Node.js (Hot Reload)
+  // Hot-reload no process.env
   for (const [key, val] of Object.entries(sanitizedUpdates)) {
     process.env[key] = val;
   }

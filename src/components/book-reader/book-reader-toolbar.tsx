@@ -2,18 +2,19 @@
 
 import React from 'react';
 import {
-  LuChevronLeft as ChevronLeft,
-  LuChevronRight as ChevronRight,
-  LuDownload as Download,
-  LuMaximize2 as Maximize2,
-  LuMinimize2 as Minimize2,
   LuBookOpen as BookOpen,
   LuFileText as FileText,
+  LuMaximize as Maximize,
+  LuMinimize as Minimize,
   LuZoomIn as ZoomIn,
   LuZoomOut as ZoomOut,
   LuLayoutGrid as LayoutGrid,
+  LuChevronLeft as ChevronLeft,
+  LuChevronRight as ChevronRight,
+  LuDownload as Download,
   LuShare2 as Share2,
 } from 'react-icons/lu';
+import { BookLayoutMode } from './types';
 
 export interface BookReaderToolbarProps {
   currentPage: number; // 0-based
@@ -24,7 +25,7 @@ export interface BookReaderToolbarProps {
   zoom: number;
   minZoom?: number;
   maxZoom?: number;
-  layoutMode?: 'single' | 'double';
+  layoutMode?: BookLayoutMode;
   onToggleLayoutMode?: () => void;
   onPrev: () => void;
   onNext: () => void;
@@ -50,7 +51,7 @@ export function BookReaderToolbar({
   zoom,
   minZoom = 0.5,
   maxZoom = 2.0,
-  layoutMode = 'single',
+  layoutMode = BookLayoutMode.SINGLE,
   onToggleLayoutMode,
   onPrev,
   onNext,
@@ -75,7 +76,7 @@ export function BookReaderToolbar({
     <div className="book-reader-toolbar flex w-full items-center gap-1.5 overflow-hidden border-t border-white/10 px-2 py-1.5 text-white shadow-lg sm:gap-3 sm:px-4 sm:py-2">
       {/* Book title — hidden on mobile */}
       <div className="hidden min-w-0 flex-1 items-center gap-2 lg:flex">
-        {layoutMode === 'single' ? (
+        {layoutMode === BookLayoutMode.SINGLE ? (
           <FileText
             size={18}
             className="shrink-0 text-white/70"
@@ -168,17 +169,17 @@ export function BookReaderToolbar({
             onClick={onToggleLayoutMode}
             className="flex h-8 items-center gap-1.5 rounded-full bg-white/10 px-2.5 text-white ring-1 ring-white/20 transition-all hover:bg-white hover:text-action sm:h-9 sm:px-3"
             title={
-              layoutMode === 'single'
+              layoutMode === BookLayoutMode.SINGLE
                 ? 'Mudar para Página Dupla (Modo Livro)'
                 : 'Mudar para Página Única (Ajustar ao Documento)'
             }
             aria-label={
-              layoutMode === 'single'
+              layoutMode === BookLayoutMode.SINGLE
                 ? 'Alternar para visualização de página dupla'
                 : 'Alternar para visualização de página única'
             }
           >
-            {layoutMode === 'single' ? (
+            {layoutMode === BookLayoutMode.SINGLE ? (
               <>
                 <BookOpen size={16} strokeWidth={2} />
                 <span className="hidden text-xs font-semibold md:inline">2 Págs</span>
@@ -296,9 +297,9 @@ export function BookReaderToolbar({
           }
         >
           {isFullscreen ? (
-            <Minimize2 size={18} strokeWidth={2} />
+            <Minimize size={18} strokeWidth={2} />
           ) : (
-            <Maximize2 size={18} strokeWidth={2} />
+            <Maximize size={18} strokeWidth={2} />
           )}
         </button>
       </div>

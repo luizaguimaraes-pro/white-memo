@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { useState, useEffect, useId, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock';
 import {
   HiOutlineVideoCamera,
@@ -44,6 +45,7 @@ export function ExternalMediaDialog({
   onSave,
   initialMedia,
 }: ExternalMediaDialogProps): React.JSX.Element | null {
+  const [mounted, setMounted] = useState(false);
   useBodyScrollLock(isOpen);
 
   const [url, setUrl] = useState('');
@@ -55,6 +57,10 @@ export function ExternalMediaDialog({
   const urlInputId = useId();
   const captionInputId = useId();
   const thumbInputId = useId();
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (isOpen) {
@@ -81,7 +87,7 @@ export function ExternalMediaDialog({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  if (!isOpen) return null;
+  if (!isOpen || !mounted) return null;
 
   const detected = detectVideoPlatform(url);
   const autoThumb = getYoutubeThumbnail(url);
@@ -89,8 +95,8 @@ export function ExternalMediaDialog({
   const embedUrl = toEmbedUrl(url);
   const isValidUrl = Boolean(detected && embedUrl);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = (e?: React.FormEvent | React.MouseEvent) => {
+    e?.preventDefault();
     if (!isValidUrl || !embedUrl) {
       toast.error('Informe um endereço de vídeo ou transmissão válido (YouTube, Vimeo, IPTVMax, etc.).');
       return;
@@ -110,7 +116,18 @@ export function ExternalMediaDialog({
     onClose();
   };
 
-  return (
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Enter') {
+      const target = e.target as HTMLElement;
+      if (target.tagName === 'INPUT') {
+        e.preventDefault();
+        e.stopPropagation();
+        handleSubmit();
+      }
+    }
+  };
+
+  const dialogContent = (
     <div
       role="dialog"
       aria-modal="true"
@@ -146,8 +163,8 @@ export function ExternalMediaDialog({
           </button>
         </div>
 
-        {/* Scrollable Form Body */}
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 space-y-5">
+        {/* Scrollable Body */}
+        <div onKeyDown={handleKeyDown} className="flex-1 overflow-y-auto p-6 space-y-5">
           {/* URL Input */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
@@ -296,7 +313,8 @@ export function ExternalMediaDialog({
               Cancelar
             </button>
             <button
-              type="submit"
+              type="button"
+              onClick={handleSubmit}
               disabled={!isValidUrl}
               className={cn(
                 'inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg transition-all shadow-sm cursor-pointer',
@@ -316,8 +334,10 @@ export function ExternalMediaDialog({
               )}
             </button>
           </div>
-        </form>
+        </div>
       </div>
     </div>
   );
+
+  return createPortal(dialogContent, document.body);
 }

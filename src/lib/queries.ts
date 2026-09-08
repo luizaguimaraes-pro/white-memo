@@ -363,6 +363,12 @@ export async function getRelatedItems(itemId: string, collectionIds: string[], l
   });
 }
 
+export interface PageMatchSnippet {
+  readonly mediaFileId: string;
+  readonly pageNumber: number;
+  readonly snippet: string;
+}
+
 export interface SearchResult {
   id: string;
   slug: string;
@@ -376,6 +382,7 @@ export interface SearchResult {
   collectionSlug: string | null;
   collectionTitle: string | null;
   rank: number;
+  pageMatches?: PageMatchSnippet[];
 }
 
 export interface SearchOptions {
@@ -387,18 +394,13 @@ export interface SearchOptions {
 }
 
 /**
- * Busca do acervo.
+ * Busca do acervo com suporte a metadados e texto atômico de páginas (OCR).
  *
- * Três estratégias somadas, porque nenhuma sozinha cobre um acervo histórico:
- *
- *  1. `portuguese`  — stemming correto para quem digita com acento. Só esta
- *     configuração unifica plural e singular ("Resoluções"/"Resolução").
- *  2. `pt_unaccent` — casamento para quem digita sem acento, que é a maioria.
- *  3. trigrama por palavra — recupera erro de digitação ("mangabera") e o
- *     resíduo de plural/singular digitado sem acento, que o stemmer não pega.
- *
- * O limiar de similaridade entra como SET LOCAL para que o operador `<%` use
- * o índice GIN em vez de varrer a tabela.
+ * Estratégia de busca combinada:
+ *  1. `portuguese`  — stemming correto para quem digita com acento.
+ *  2. `pt_unaccent` — casamento para quem digita sem acento.
+ *  3. trigrama por palavra — similaridade no título.
+ *  4. OCR atômico (MediaPage) — busca no corpo de documentos escaneados e PDFs com snippets.
  */
 export async function searchItems(options: SearchOptions) {
   const { query = '', type = null, sort = 'relevancia', page = 1, perPage = 24 } = options;
@@ -453,7 +455,6 @@ export async function searchItems(options: SearchOptions) {
     };
   }
 
-
   const ordering =
     sort === 'recentes'
       ? Prisma.sql`ORDER BY i."dateStart" DESC NULLS LAST`
@@ -472,10 +473,15 @@ export async function searchItems(options: SearchOptions) {
       COALESCE(f."thumbnailUrl", f."url") AS "coverUrl",
       c."slug"  AS "collectionSlug",
       c."title" AS "collectionTitle",
+      pm."pageMatches" AS "pageMatches",
       GREATEST(
-        ts_rank(i."searchVector", websearch_to_tsquery('portuguese', ${term})),
-        ts_rank(i."searchVector", websearch_to_tsquery('pt_unaccent', ${term})),
-        word_similarity(memo_unaccent(${term}), memo_unaccent(i."title")) * 0.5
+        ts_rank(i."searchVector", websearch_to_tsquery('portuguese', ${term})) * 1.5,
+        ts_rank(i."searchVector", websearch_to_tsquery('pt_unaccent', ${term})) * 1.5,
+        word_similarity(memo_unaccent(${term}), memo_unaccent(i."title")) * 0.5,
+        COALESCE((
+          SELECT MAX(ts_rank(mp."searchVector", websearch_to_tsquery('portuguese', ${term})))
+          FROM "MediaPage" mp WHERE mp."itemId" = i."id"
+        ), 0)
       ) AS rank
     FROM "Item" i
     LEFT JOIN LATERAL (
@@ -490,11 +496,48 @@ export async function searchItems(options: SearchOptions) {
       ORDER BY ci."position" ASC
       LIMIT 1
     ) c ON TRUE
+    LEFT JOIN LATERAL (
+      SELECT COALESCE(
+        json_agg(
+          json_build_object(
+            'mediaFileId', p."mediaFileId",
+            'pageNumber', p."pageNumber",
+            'snippet', ts_headline(
+              'portuguese',
+              p."extractedText",
+              websearch_to_tsquery('portuguese', ${term}),
+              'StartSel=<b>, StopSel=</b>, MaxWords=25, MinWords=10, ShortWord=3'
+            )
+          )
+        ),
+        '[]'::json
+      ) AS "pageMatches"
+      FROM (
+        SELECT p2."mediaFileId", p2."pageNumber", p2."extractedText"
+        FROM "MediaPage" p2
+        WHERE p2."itemId" = i."id"
+          AND p2."extractedText" IS NOT NULL
+          AND (
+            p2."searchVector" @@ websearch_to_tsquery('portuguese', ${term})
+            OR p2."searchVector" @@ websearch_to_tsquery('pt_unaccent', ${term})
+          )
+        ORDER BY ts_rank(p2."searchVector", websearch_to_tsquery('portuguese', ${term})) DESC
+        LIMIT 3
+      ) p
+    ) pm ON TRUE
     WHERE i."status" = 'PUBLICADO'
       AND (
         i."searchVector" @@ websearch_to_tsquery('portuguese', ${term})
         OR i."searchVector" @@ websearch_to_tsquery('pt_unaccent', ${term})
         OR memo_unaccent(${term}) <% memo_unaccent(i."title")
+        OR EXISTS (
+          SELECT 1 FROM "MediaPage" mp
+          WHERE mp."itemId" = i."id"
+            AND (
+              mp."searchVector" @@ websearch_to_tsquery('portuguese', ${term})
+              OR mp."searchVector" @@ websearch_to_tsquery('pt_unaccent', ${term})
+            )
+        )
       )
       ${typeFilter}
     ${ordering}
@@ -509,6 +552,14 @@ export async function searchItems(options: SearchOptions) {
         i."searchVector" @@ websearch_to_tsquery('portuguese', ${term})
         OR i."searchVector" @@ websearch_to_tsquery('pt_unaccent', ${term})
         OR memo_unaccent(${term}) <% memo_unaccent(i."title")
+        OR EXISTS (
+          SELECT 1 FROM "MediaPage" mp
+          WHERE mp."itemId" = i."id"
+            AND (
+              mp."searchVector" @@ websearch_to_tsquery('portuguese', ${term})
+              OR mp."searchVector" @@ websearch_to_tsquery('pt_unaccent', ${term})
+            )
+        )
       )
       ${typeFilter}
   `;

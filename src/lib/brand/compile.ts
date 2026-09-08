@@ -5,7 +5,12 @@
  * injetado no layout. Consequência prática: trocar a marca do cliente não
  * exige rebuild nem invalida o bundle JS — só muda o valor das variáveis.
  */
-import type { MemoriaConfig, FormConfig, TypographyConfig } from './contract';
+import {
+  type MemoriaConfig,
+  type FormConfig,
+  type TypographyConfig,
+  BORDER_WEIGHT,
+} from './contract';
 import {
   generateScale,
   generateNeutralScale,
@@ -155,7 +160,7 @@ export function compileTheme(config: MemoriaConfig): CompiledTheme {
   const shadow = SHADOW[form.elevation];
   const type = TYPE_SCALE[typography.scale];
   const speed = MOTION[motion];
-  const borderBase = form.borderWeight === 'hairline' ? '1px' : '1.5px';
+  const borderBase = form.borderWeight === BORDER_WEIGHT.HAIRLINE ? '1px' : '1.5px';
 
   const lines: string[] = [];
   const push = (name: string, value: string) => lines.push(`  ${name}: ${value};`);

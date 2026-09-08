@@ -1,22 +1,40 @@
 import "server-only";
-import { cookies } from "next/headers";
+import crypto from "node:crypto";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { SignJWT, jwtVerify } from "jose";
 import argon2, { type HashOptions } from "argon2";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db";
 import { Role, type User } from "@/generated/prisma";
+import {
+    dispatchSecurityAlert,
+    SECURITY_ALERT_TYPE,
+    SECURITY_SEVERITY,
+} from "@/lib/security/alerts";
 
 const COOKIE = "memo_session";
-const MAX_AGE_SECONDS = 60 * 60 * 8; // Jornada de trabalho. Curadoria não é sessão eterna.
 
-/**
- * Parâmetros de segurança Argon2id recomendados pelo OWASP / RFC 9106:
- * - Tipo: Argon2id (híbrido resistente a side-channel e ataques por GPU/ASIC)
- * - Memória: 64 MiB (65536 KiB)
- * - Iterações (tempo): 3
- * - Paralelismo: 1 thread
- */
+function computeClientFingerprint(userAgent: string): string {
+    return crypto.createHash("sha256").update(userAgent || "unknown-agent").digest("hex").slice(0, 16);
+}
+
+export function getSessionTtlSeconds(): number {
+    const custom = Number(process.env.AUTH_SESSION_TTL_SECONDS);
+    return !isNaN(custom) && custom >= 300 && custom <= 86400 ? custom : 60 * 60 * 8;
+}
+
+export function getMaxFailedAttempts(): number {
+    const custom = Number(process.env.AUTH_MAX_FAILED_ATTEMPTS);
+    return !isNaN(custom) && custom >= 3 && custom <= 20 ? custom : 5;
+}
+
+export function getLockoutDurationMinutes(): number {
+    const custom = Number(process.env.AUTH_LOCKOUT_DURATION_MINUTES);
+    return !isNaN(custom) && custom >= 1 && custom <= 1440 ? custom : 15;
+}
+
+/** Configuração Argon2id (OWASP / RFC 9106). */
 export const ARGON2_CONFIG: HashOptions & { raw?: false } = {
     type: argon2.argon2id,
     memoryCost: 65536,
@@ -37,7 +55,6 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
         if (hash.startsWith("$argon2")) {
             return await argon2.verify(hash, password);
         }
-        // Compatibilidade transparente com hashes legados bcrypt
         if (hash.startsWith("$2")) {
             return await bcrypt.compare(password, hash);
         }
@@ -57,17 +74,7 @@ function secret(): Uint8Array {
     return new TextEncoder().encode(value);
 }
 
-/* ── Permissões ───────────────────────────────────────────────────────── */
-
-/**
- * Preset padrão de permissões.
- *
- * O documento de arquitetura prevê papéis configuráveis por cliente; enquanto
- * isso não existe, este preset é o comportamento padrão — e é o que a maioria
- * das instituições opera. O ponto importante é que a verificação acontece num
- * lugar só, usado por página e por server action: bloquear na interface e
- * deixar a ação aberta é o erro clássico deste tipo de sistema.
- */
+/** Presets de papéis para autorização em páginas e Server Actions. */
 export const CAN_EDIT: readonly Role[] = [Role.ADMIN, Role.CURADOR, Role.COLABORADOR];
 export const CAN_PUBLISH: readonly Role[] = [Role.ADMIN, Role.CURADOR, Role.REVISOR];
 export const CAN_MANAGE_USERS: readonly Role[] = [Role.ADMIN];
@@ -78,13 +85,21 @@ export function can(user: Pick<User, "role"> | null, allowed: readonly Role[]): 
     return Boolean(user && allowed.includes(user.role));
 }
 
-/* ── Sessão ───────────────────────────────────────────────────────────── */
-
 export async function createSession(userId: string) {
-    const token = await new SignJWT({ sub: userId })
+    const maxAge = getSessionTtlSeconds();
+
+    let userAgent = "";
+    try {
+        userAgent = (await headers()).get("user-agent") || "";
+    } catch {
+        // Headers indisponíveis em tarefas assíncronas ou testes
+    }
+    const uaFingerprint = computeClientFingerprint(userAgent);
+
+    const token = await new SignJWT({ sub: userId, uaf: uaFingerprint })
         .setProtectedHeader({ alg: "HS256" })
         .setIssuedAt()
-        .setExpirationTime(`${MAX_AGE_SECONDS}s`)
+        .setExpirationTime(`${maxAge}s`)
         .sign(secret());
 
     (await cookies()).set(COOKIE, token, {
@@ -92,7 +107,7 @@ export async function createSession(userId: string) {
         sameSite: "lax",
         secure: process.env.NODE_ENV === "production",
         path: "/",
-        maxAge: MAX_AGE_SECONDS,
+        maxAge,
     });
 }
 
@@ -100,13 +115,7 @@ export async function destroySession() {
     (await cookies()).delete(COOKIE);
 }
 
-/**
- * Usuário da requisição atual.
- *
- * O papel é relido do banco a cada requisição em vez de sair do token: se um
- * administrador rebaixar ou desativar alguém, o efeito precisa ser imediato,
- * não daqui a oito horas quando o token expirar.
- */
+/** Retorna o usuário autenticado com validação de Session Binding e releitura de papel. */
 export async function getCurrentUser(): Promise<User | null> {
     const token = (await cookies()).get(COOKIE)?.value;
     if (!token) return null;
@@ -114,10 +123,29 @@ export async function getCurrentUser(): Promise<User | null> {
     try {
         const { payload } = await jwtVerify(token, secret());
         if (!payload.sub) return null;
+
+        const bindEnabled = process.env.AUTH_SESSION_BIND_USER_AGENT !== "false";
+        if (bindEnabled && typeof payload.uaf === "string") {
+            try {
+                const currentUa = (await headers()).get("user-agent") || "";
+                const currentFingerprint = computeClientFingerprint(currentUa);
+                if (payload.uaf !== currentFingerprint) {
+                    dispatchSecurityAlert({
+                        type: SECURITY_ALERT_TYPE.SESSION_HIJACK_ATTEMPT,
+                        severity: SECURITY_SEVERITY.HIGH,
+                        message: 'Detectada tentativa de sequestro de sessão (Session Binding mismatch).',
+                        userId: payload.sub,
+                    }).catch(() => {});
+                    return null;
+                }
+            } catch {
+                // Headers indisponíveis
+            }
+        }
+
         const user = await prisma.user.findUnique({ where: { id: payload.sub } });
         return user?.active ? user : null;
     } catch {
-        // Token expirado ou adulterado — trata como visitante.
         return null;
     }
 }
@@ -136,16 +164,11 @@ export async function requireRole(allowed: readonly Role[], destination = "/admi
     return user;
 }
 
-/* ── Credenciais ──────────────────────────────────────────────────────── */
-
 export type AuthResult =
     | { success: true; user: User }
     | { success: false; error: string; locked?: boolean; lockedUntil?: Date };
 
-/**
- * Autenticação avançada nível NSA com proteção contra ataques de força bruta,
- * temporização constante (timing attack protection) e lockout progressivo.
- */
+/** Autentica credenciais com mitigação de força bruta e timing attacks. */
 export async function authenticateWithBruteForceProtection(
     email: string,
     password: string,
@@ -154,7 +177,6 @@ export async function authenticateWithBruteForceProtection(
     const normalizedEmail = email.trim().toLowerCase();
     const user = await prisma.user.findUnique({ where: { email: normalizedEmail } });
 
-    // Timing-safe verification
     const hash = user?.passwordHash ?? DUMMY_HASH;
     const matches = await verifyPassword(password, hash);
 
@@ -186,8 +208,10 @@ export async function authenticateWithBruteForceProtection(
 
     if (!matches) {
         const newAttempts = (user.failedLoginAttempts ?? 0) + 1;
-        const shouldLock = newAttempts >= 5;
-        const lockExpiry = shouldLock ? new Date(Date.now() + 15 * 60 * 1000) : null;
+        const maxAttempts = getMaxFailedAttempts();
+        const lockoutMinutes = getLockoutDurationMinutes();
+        const shouldLock = newAttempts >= maxAttempts;
+        const lockExpiry = shouldLock ? new Date(Date.now() + lockoutMinutes * 60 * 1000) : null;
 
         await prisma.user
             .update({
@@ -208,9 +232,16 @@ export async function authenticateWithBruteForceProtection(
         }).catch(() => {});
 
         if (shouldLock) {
+            dispatchSecurityAlert({
+                type: SECURITY_ALERT_TYPE.BRUTE_FORCE_LOCKOUT,
+                severity: SECURITY_SEVERITY.WARNING,
+                message: `Conta de usuário ${user.email} bloqueada temporariamente por ${lockoutMinutes} minutos após ${newAttempts} tentativas incorretas.`,
+                userId: user.id,
+                ip,
+            }).catch(() => {});
             return {
                 success: false,
-                error: "Conta temporariamente bloqueada por 15 minutos após 5 tentativas incorretas.",
+                error: `Conta temporariamente bloqueada por ${lockoutMinutes} minutos após ${maxAttempts} tentativas incorretas.`,
                 locked: true,
                 lockedUntil: lockExpiry!,
             };
@@ -219,7 +250,6 @@ export async function authenticateWithBruteForceProtection(
         return { success: false, error: "E-mail ou senha incorretos." };
     }
 
-    // Sucesso: reseta tentativas e atualiza último acesso
     const updateData: Record<string, unknown> = {
         failedLoginAttempts: 0,
         lockedUntil: null,
@@ -236,7 +266,7 @@ export async function authenticateWithBruteForceProtection(
         try {
             updateData.passwordHash = await hashPassword(password);
         } catch {
-            // silencioso
+            // Silencioso se rehash falhar
         }
     }
 
@@ -258,12 +288,7 @@ export async function verifyCredentials(email: string, password: string): Promis
 import { AuditAction, AuditEntity } from "@/lib/constants";
 export { AuditAction, AuditEntity };
 
-/* ── Auditoria ────────────────────────────────────────────────────────── */
-
-/**
- * Registra uma alteração. Em instituição de memória isto é requisito
- * contratual: quem alterou qual metadado, quando, e qual era o valor anterior.
- */
+/** Registra evento no log de auditoria. */
 export async function audit(params: {
     userId: string | null;
     action: AuditAction | (string & {});

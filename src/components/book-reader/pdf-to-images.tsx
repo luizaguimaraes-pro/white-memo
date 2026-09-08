@@ -2,8 +2,9 @@
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { LuTriangleAlert as AlertTriangle, LuFileText as FileText } from 'react-icons/lu';
-import { getCachedDocument, saveCachedPage } from './document-cache';
+import { getCachedDocument, getCachedPageSpread, saveCachedPage } from './document-cache';
 import { getSharedPDFDocument } from './pdf-loader';
+import { PDFRenderStatus } from './types';
 
 export interface PDFPage {
   pageNumber: number;
@@ -16,6 +17,8 @@ export interface PDFPage {
 interface PDFToImagesProps {
   url: string;
   scale?: number;
+  /** Página solicitada pelo usuário (ex: citação de busca ou navegação direta) */
+  priorityPage?: number;
   /** Chamado progressivamente a cada página E ao final (allDone=true) */
   onPagesReady: (pages: PDFPage[], allDone: boolean) => void;
   /** Chamado IMEDIATAMENTE quando o total de páginas é conhecido (antes do streaming) */
@@ -25,11 +28,12 @@ interface PDFToImagesProps {
 
 export function PDFToImages({
   url,
+  priorityPage,
   onPagesReady,
   onTotalPages,
   onError,
 }: PDFToImagesProps): React.JSX.Element {
-  const [status, setStatus] = useState<'loading' | 'done' | 'error'>('loading');
+  const [status, setStatus] = useState<PDFRenderStatus>(PDFRenderStatus.LOADING);
   const [progress, setProgress] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [errorMsg, setErrorMsg] = useState('');
@@ -47,10 +51,19 @@ export function PDFToImages({
   }, [onPagesReady, onTotalPages, onError]);
 
   const renderPDF = useCallback(async () => {
-    setStatus('loading');
+    setStatus(PDFRenderStatus.LOADING);
     setProgress(0);
 
     const pages: PDFPage[] = [];
+
+    // Determina o spread prioritário com base na página alvo solicitada
+    const targetSpreadPages: number[] = [];
+    if (priorityPage && priorityPage > 1) {
+      const left = priorityPage % 2 === 0 ? priorityPage : priorityPage - 1;
+      targetSpreadPages.push(left, left + 1);
+    } else {
+      targetSpreadPages.push(1, 2);
+    }
 
     // ── 1. FAST PATH: Cache inteligente em dois níveis (L1 Memória + L2 IndexedDB) ────
     try {
@@ -60,7 +73,7 @@ export function PDFToImages({
         setTotalPages(cached.totalPages);
         onTotalPagesRef.current?.(cached.totalPages);
         setProgress(100);
-        setStatus('done');
+        setStatus(PDFRenderStatus.DONE);
         onPagesReadyRef.current?.(cached.pages, true);
         return;
       }
@@ -70,6 +83,13 @@ export function PDFToImages({
         onTotalPagesRef.current?.(cached.totalPages);
         setProgress(Math.round((cached.pages.length / cached.totalPages) * 100));
         onPagesReadyRef.current?.([...pages], false);
+      } else {
+        // Fast-path de página prioritária: tenta carregar o spread alvo especificamente do IndexedDB em 2ms
+        const spreadPages = await getCachedPageSpread(url, targetSpreadPages);
+        if (spreadPages.length > 0) {
+          pages.push(...spreadPages);
+          onPagesReadyRef.current?.([...pages], false);
+        }
       }
     } catch (cacheErr) {
       console.debug('[PDFToImages] Cache miss ou erro ao ler cache:', cacheErr);
@@ -83,6 +103,58 @@ export function PDFToImages({
       setTotalPages(numPages);
       onTotalPagesRef.current?.(numPages);
 
+      // Clampa a página prioritária para não ultrapassar o total real do documento (ex: pág 204 num livro de 45 págs)
+      const safePriorityPage = priorityPage ? Math.min(Math.max(1, priorityPage), numPages) : 1;
+      const actualSpreadPages: number[] = [];
+      if (safePriorityPage > 1) {
+        const left = safePriorityPage % 2 === 0 ? safePriorityPage : safePriorityPage - 1;
+        actualSpreadPages.push(left, Math.min(left + 1, numPages));
+      } else {
+        actualSpreadPages.push(1, Math.min(2, numPages));
+      }
+
+      // Conjunto de páginas já renderizadas ou recuperadas do cache
+      const renderedSet = new Set<number>(pages.map((p) => p.pageNumber));
+
+      // Monta fila de renderização prioritária:
+      // 1. Spread alvo solicitado (ex.: páginas 36 e 37, ou páginas 44 e 45 se 204 foi pedido)
+      // 2. Janela preditiva imediata
+      // 3. Capa (página 1)
+      // 4. Restante das páginas do documento
+      const validSpreadPages = actualSpreadPages.filter((p) => p >= 1 && p <= numPages);
+      const nextSpread = validSpreadPages.length > 0
+        ? [validSpreadPages[0] + 2, validSpreadPages[0] + 3]
+        : [];
+      const prevSpread = validSpreadPages.length > 0
+        ? [validSpreadPages[0] - 2, validSpreadPages[0] - 1]
+        : [];
+
+      const candidateQueue = [
+        ...validSpreadPages,
+        ...nextSpread,
+        ...prevSpread,
+        1,
+        ...Array.from({ length: numPages }, (_, i) => i + 1),
+      ];
+
+      const renderQueue: number[] = [];
+      const seen = new Set<number>();
+      for (const p of candidateQueue) {
+        if (p >= 1 && p <= numPages && !seen.has(p) && !renderedSet.has(p)) {
+          seen.add(p);
+          renderQueue.push(p);
+        }
+      }
+
+      // Se todas as páginas já estavam no cache, finaliza imediatamente
+      if (renderQueue.length === 0) {
+        pages.sort((a, b) => a.pageNumber - b.pageNumber);
+        setProgress(100);
+        setStatus(PDFRenderStatus.DONE);
+        onPagesReadyRef.current?.([...pages], true);
+        return;
+      }
+
       const canvas = document.createElement('canvas');
       const ctx = canvas.getContext('2d', { willReadFrequently: false })!;
 
@@ -90,11 +162,15 @@ export function PDFToImages({
       const thumbCanvas = document.createElement('canvas');
       const thumbCtx = thumbCanvas.getContext('2d')!;
 
-      const startPage = pages.length + 1;
-      for (let i = startPage; i <= numPages; i++) {
+      let processedCount = pages.length;
+      let targetSpreadDispatched = pages.some((p) =>
+        validSpreadPages.length > 0 ? validSpreadPages.includes(p.pageNumber) : p.pageNumber === 1,
+      );
+
+      for (const pageNum of renderQueue) {
         if (abortRef.current) break;
 
-        const page = await pdf.getPage(i);
+        const page = await pdf.getPage(pageNum);
         // ESTRATÉGIA DE RESOLUÇÃO DINÂMICA:
         // Mirar em 2000px na maior dimensão garante altíssima nitidez (Retina/4K)
         // sem estourar os limites de memória de canvas do Safari.
@@ -102,7 +178,6 @@ export function PDFToImages({
         const maxIntrinsic = Math.max(unscaledViewport.width, unscaledViewport.height);
         const TARGET_DIMENSION = 2000;
         let currentScale = TARGET_DIMENSION / maxIntrinsic;
-        // Limita a no máximo 3x para PDFs que já nasceram minúsculos
         currentScale = Math.min(currentScale, 3.0);
 
         const viewport = page.getViewport({ scale: currentScale });
@@ -113,28 +188,25 @@ export function PDFToImages({
 
         await page.render({ canvasContext: ctx, viewport }).promise;
 
-        // URL.createObjectURL(blob) usa ~60% menos memória que canvas.toDataURL()
-        // e não sofre do bug de "Controller is already closed" que afeta blobs inline
         const blob = await new Promise<Blob | null>((res) =>
-          canvas.toBlob(res, 'image/jpeg', 0.92)
+          canvas.toBlob(res, 'image/jpeg', 0.92),
         );
         if (!blob) throw new Error('Falha de memória ao processar frame.');
         const dataUrl = URL.createObjectURL(blob);
         objectUrlsRef.current.push(dataUrl);
 
-        // Criação otimizada de alta fidelidade da miniatura para o PageGrid e Drawer
+        // Criação otimizada da miniatura
         const TARGET_THUMB_WIDTH = 600;
         const thumbScale = Math.min(TARGET_THUMB_WIDTH / viewport.width, 1.0);
         thumbCanvas.width = Math.round(viewport.width * thumbScale);
         thumbCanvas.height = Math.round(viewport.height * thumbScale);
 
-        // Habilita interpolação bicúbica de alta qualidade para texto nítido
         thumbCtx.imageSmoothingEnabled = true;
         thumbCtx.imageSmoothingQuality = 'high';
         thumbCtx.drawImage(canvas, 0, 0, thumbCanvas.width, thumbCanvas.height);
 
         const blobThumb = await new Promise<Blob | null>((res) =>
-          thumbCanvas.toBlob(res, 'image/jpeg', 0.88)
+          thumbCanvas.toBlob(res, 'image/jpeg', 0.88),
         );
         let thumbUrl = dataUrl;
         if (blobThumb) {
@@ -143,38 +215,47 @@ export function PDFToImages({
         }
 
         pages.push({
-          pageNumber: i,
+          pageNumber: pageNum,
           dataUrl,
           thumbUrl,
           width: Math.round(viewport.width),
           height: Math.round(viewport.height),
         });
 
+        renderedSet.add(pageNum);
+        processedCount++;
+
         // Persiste a página de forma não-bloqueante no cache de 2 níveis (L1 + L2)
         void saveCachedPage(
           url,
           numPages,
           {
-            pageNumber: i,
+            pageNumber: pageNum,
             dataBlob: blob,
             thumbBlob: blobThumb || blob,
             width: Math.round(viewport.width),
             height: Math.round(viewport.height),
           },
-          i === numPages,
+          processedCount >= numPages,
         );
 
         // Limpeza do canvas de thumbnail para liberar pipeline do GC
         thumbCanvas.width = 0;
         thumbCanvas.height = 0;
 
-        setProgress(Math.round((i / numPages) * 100));
+        setProgress(Math.round((processedCount / numPages) * 100));
 
-        // Stream da primeira página imediatamente para o usuário iniciar a leitura sem espera,
-        // e atualiza em lotes subsequentes de 5 páginas para evitar 250+ re-renders da UI e engasgos visuais
-        if (i === 1) {
+        // Despacha imediatamente quando a página/spread prioritário estiver pronto
+        const hasNowSpread = validSpreadPages.length > 0
+          ? validSpreadPages.some((p) => p === pageNum)
+          : pageNum === 1;
+
+        if (!targetSpreadDispatched && hasNowSpread) {
+          targetSpreadDispatched = true;
+          pages.sort((a, b) => a.pageNumber - b.pageNumber);
           onPagesReadyRef.current?.([...pages], false);
-        } else if (i % 5 === 0 && i < numPages) {
+        } else if (processedCount % 5 === 0 && processedCount < numPages) {
+          pages.sort((a, b) => a.pageNumber - b.pageNumber);
           onPagesReadyRef.current?.([...pages], false);
         }
 
@@ -185,22 +266,24 @@ export function PDFToImages({
       }
 
       if (!abortRef.current) {
+        pages.sort((a, b) => a.pageNumber - b.pageNumber);
         onPagesReadyRef.current?.([...pages], true);
-        setStatus('done');
+        setStatus(PDFRenderStatus.DONE);
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Erro ao processar o documento PDF.';
       console.error('[BookReader/PDFToImages]', err);
 
       if (pages.length > 0) {
+        pages.sort((a, b) => a.pageNumber - b.pageNumber);
         onPagesReadyRef.current?.([...pages], true);
       }
 
       setErrorMsg(msg);
-      setStatus('error');
+      setStatus(PDFRenderStatus.ERROR);
       onErrorRef.current?.(msg);
     }
-  }, [url]);
+  }, [url, priorityPage]);
 
   useEffect(() => {
     abortRef.current = false;
@@ -217,7 +300,7 @@ export function PDFToImages({
     };
   }, [renderPDF]);
 
-  if (status === 'error') {
+  if (status === PDFRenderStatus.ERROR) {
     return (
       <div className="flex min-h-full w-full flex-col items-center justify-center gap-5 p-8 bg-sunken text-ink">
         <div className="flex h-16 w-16 items-center justify-center rounded-full bg-red-900/20 ring-2 ring-red-500/30 text-red-500">

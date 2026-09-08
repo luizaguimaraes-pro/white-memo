@@ -56,7 +56,7 @@ export async function testStorageConnectivity(
   if (!target.valid) {
     return {
       success: false,
-      status: 'INVALID_ENDPOINT',
+      status: STORAGE_CONNECTION_STATUS.INVALID_ENDPOINT,
       message: 'O ponto de conexão (endpoint) informado possui formato de URL inválido.',
       endpoint: s3Endpoint,
       bucketName: s3BucketName,
@@ -74,7 +74,7 @@ export async function testStorageConnectivity(
   if (!effectiveSecretKey) {
     return {
       success: false,
-      status: 'AUTH_FAILED',
+      status: STORAGE_CONNECTION_STATUS.AUTH_FAILED,
       message: 'Chave secreta de segurança (Secret Key) não fornecida nem encontrada no ambiente.',
       endpoint: s3Endpoint,
       bucketName: s3BucketName,
@@ -91,7 +91,7 @@ export async function testStorageConnectivity(
     if (tcpResult.code === 'ECONNREFUSED') {
       return {
         success: false,
-        status: 'PORT_CLOSED',
+        status: STORAGE_CONNECTION_STATUS.PORT_CLOSED,
         message: `A porta ${target.port} em '${target.host}' recusou a conexão (ECONNREFUSED). O serviço de armazenamento não está rodando nesta porta ou o endereço está incorreto.`,
         endpoint: s3Endpoint,
         bucketName: s3BucketName,
@@ -109,7 +109,7 @@ export async function testStorageConnectivity(
     if (tcpResult.code === 'ETIMEDOUT') {
       return {
         success: false,
-        status: 'NETWORK_TIMEOUT',
+        status: STORAGE_CONNECTION_STATUS.NETWORK_TIMEOUT,
         message: `Tempo limite esgotado ao tentar alcançar '${target.host}:${target.port}'. A porta pode estar bloqueada por firewall ou restrições de rede.`,
         endpoint: s3Endpoint,
         bucketName: s3BucketName,
@@ -122,7 +122,7 @@ export async function testStorageConnectivity(
 
     return {
       success: false,
-      status: 'ERROR',
+      status: STORAGE_CONNECTION_STATUS.ERROR,
       message: tcpResult.message,
       endpoint: s3Endpoint,
       bucketName: s3BucketName,
@@ -150,7 +150,7 @@ export async function testStorageConnectivity(
 
     return {
       success: true,
-      status: 'CONNECTED',
+      status: STORAGE_CONNECTION_STATUS.CONNECTED,
       message: `Conexão bem-sucedida! O bucket '${s3BucketName}' respondeu com sucesso (latência: ${latencyMs}ms). O repositório está pronto para uso.`,
       endpoint: s3Endpoint,
       bucketName: s3BucketName,
@@ -169,7 +169,7 @@ export async function testStorageConnectivity(
     if (statusCode === 404 || errName === 'NotFound' || errName === 'NoSuchBucket') {
       return {
         success: false,
-        status: 'BUCKET_NOT_FOUND',
+        status: STORAGE_CONNECTION_STATUS.BUCKET_NOT_FOUND,
         message: `O servidor S3 respondeu na porta ${target.port} e as credenciais são válidas, porém o bucket '${s3BucketName}' ainda não foi criado.`,
         endpoint: s3Endpoint,
         bucketName: s3BucketName,
@@ -190,7 +190,7 @@ export async function testStorageConnectivity(
     ) {
       return {
         success: false,
-        status: 'AUTH_FAILED',
+        status: STORAGE_CONNECTION_STATUS.AUTH_FAILED,
         message: `Acesso negado (403): O endpoint e a porta responderam, mas as credenciais (Access Key ou Secret Key) foram rejeitadas pelo provedor.`,
         endpoint: s3Endpoint,
         bucketName: s3BucketName,
@@ -201,7 +201,7 @@ export async function testStorageConnectivity(
       };
     }
 
-    // Serviço estranho ocupando a porta (retornou HTML ou corpo não-XML)
+    // Serviço incompatível com protocolo S3
     if (
       errMsg.includes('Non-XML') ||
       errMsg.includes('Unexpected token') ||
@@ -211,7 +211,7 @@ export async function testStorageConnectivity(
     ) {
       return {
         success: false,
-        status: 'NON_S3_SERVICE',
+        status: STORAGE_CONNECTION_STATUS.NON_S3_SERVICE,
         message: `A porta ${target.port} está aberta e respondendo, mas o serviço NÃO é compatível com o protocolo S3. Outro serviço (ex: Portainer, Nginx ou outra aplicação web) parece estar ocupando esta porta.`,
         endpoint: s3Endpoint,
         bucketName: s3BucketName,
@@ -225,7 +225,7 @@ export async function testStorageConnectivity(
 
     return {
       success: false,
-      status: 'ERROR',
+      status: STORAGE_CONNECTION_STATUS.ERROR,
       message: `Erro na comunicação com o S3: ${errMsg || 'Falha desconhecida.'}`,
       endpoint: s3Endpoint,
       bucketName: s3BucketName,

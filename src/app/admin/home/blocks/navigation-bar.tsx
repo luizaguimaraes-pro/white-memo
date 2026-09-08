@@ -58,9 +58,16 @@ function navCtx(): NavigationBarBlockContext | null {
   return _navCtx;
 }
 
+export const NAV_ITEM_TYPE = {
+  LINK: 'LINK',
+  DROPDOWN: 'DROPDOWN',
+} as const;
+
+export type NavItemType = (typeof NAV_ITEM_TYPE)[keyof typeof NAV_ITEM_TYPE];
+
 interface NavItemExtended extends NavItem {
   id?: string;
-  type?: 'LINK' | 'DROPDOWN';
+  type?: NavItemType;
   openInNewTab?: boolean;
 }
 
@@ -309,7 +316,7 @@ function SortableNavItemRow({
     zIndex: isDragging ? 50 : 1,
   };
 
-  const isDropdown = item.type === 'DROPDOWN';
+  const isDropdown = item.type === NAV_ITEM_TYPE.DROPDOWN;
 
   return (
     <div
@@ -372,11 +379,11 @@ function SortableNavItemRow({
                 Tipo
               </label>
               <Select
-                value={item.type || 'LINK'}
-                onValueChange={(val: 'LINK' | 'DROPDOWN') => {
+                value={item.type || NAV_ITEM_TYPE.LINK}
+                onValueChange={(val: NavItemType) => {
                   onUpdate({
                     type: val,
-                    children: val === 'DROPDOWN' ? item.children || [] : undefined,
+                    children: val === NAV_ITEM_TYPE.DROPDOWN ? item.children || [] : undefined,
                   });
                 }}
               >

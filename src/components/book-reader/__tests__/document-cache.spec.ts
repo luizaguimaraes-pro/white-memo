@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   getCachedDocument,
+  getCachedPageSpread,
   saveCachedPage,
   clearAllDocumentCache,
 } from '../document-cache';
@@ -116,5 +117,46 @@ describe('DocumentCache (L1 Memória + L2 IndexedDB)', () => {
     await clearAllDocumentCache();
 
     expect(await getCachedDocument(docUrl)).toBeNull();
+  });
+
+  it('recupera páginas específicas de forma esparsa via getCachedPageSpread', async () => {
+    const docUrl = 'https://exemplo.com/livro-grande.pdf';
+    const blob36 = new Blob(['p36'], { type: 'image/jpeg' });
+    const blob37 = new Blob(['p37'], { type: 'image/jpeg' });
+
+    await saveCachedPage(
+      docUrl,
+      50,
+      {
+        pageNumber: 36,
+        dataBlob: blob36,
+        thumbBlob: blob36,
+        width: 1000,
+        height: 1414,
+      },
+      false,
+    );
+
+    await saveCachedPage(
+      docUrl,
+      50,
+      {
+        pageNumber: 37,
+        dataBlob: blob37,
+        thumbBlob: blob37,
+        width: 1000,
+        height: 1414,
+      },
+      false,
+    );
+
+    const spread = await getCachedPageSpread(docUrl, [36, 37]);
+    expect(spread.length).toBe(2);
+    expect(spread[0].pageNumber).toBe(36);
+    expect(spread[1].pageNumber).toBe(37);
+
+    // Página inexistente não deve quebrar
+    const missingSpread = await getCachedPageSpread(docUrl, [99, 100]);
+    expect(missingSpread.length).toBe(0);
   });
 });

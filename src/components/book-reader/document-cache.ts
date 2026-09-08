@@ -138,9 +138,15 @@ function getDB(): Promise<IDBDatabase> {
  * Busca documento do cache (L1 em memória primeiro, depois L2 no IndexedDB).
  * Se existir no IndexedDB, reconstitui os ObjectURLs instantaneamente.
  */
+/**
+ * Busca documento do cache (L1 em memória primeiro, depois L2 no IndexedDB).
+ * Se existir no IndexedDB, reconstitui os ObjectURLs instantaneamente.
+ */
 export async function getCachedDocument(url: string): Promise<CachedDocumentResult | null> {
+  const cleanUrl = url.split('?')[0];
+
   // 1. Tenta L1 em memória (0ms)
-  const l1 = getL1(url);
+  const l1 = getL1(cleanUrl);
   if (l1 && l1.pages.length > 0) {
     return {
       pages: l1.pages,
@@ -156,7 +162,7 @@ export async function getCachedDocument(url: string): Promise<CachedDocumentResu
     // Consulta metadados
     const meta = await new Promise<StoredDocMetadata | undefined>((resolve, reject) => {
       const tx = db.transaction(STORE_DOCS, 'readonly');
-      const req = tx.objectStore(STORE_DOCS).get(url);
+      const req = tx.objectStore(STORE_DOCS).get(cleanUrl);
       req.onsuccess = () => resolve(req.result as StoredDocMetadata | undefined);
       req.onerror = () => reject(req.error);
     });
@@ -168,7 +174,7 @@ export async function getCachedDocument(url: string): Promise<CachedDocumentResu
       const tx = db.transaction(STORE_PAGES, 'readonly');
       const store = tx.objectStore(STORE_PAGES);
       const index = store.index('by_docUrl');
-      const req = index.getAll(IDBKeyRange.only(url));
+      const req = index.getAll(IDBKeyRange.only(cleanUrl));
       req.onsuccess = () => resolve((req.result as StoredPageRecord[]) || []);
       req.onerror = () => reject(req.error);
     });
@@ -194,7 +200,7 @@ export async function getCachedDocument(url: string): Promise<CachedDocumentResu
     };
 
     // Popula L1 para próximas requisições
-    setL1(url, {
+    setL1(cleanUrl, {
       pages,
       totalPages: meta.totalPages,
       isComplete: result.isComplete,
@@ -202,13 +208,104 @@ export async function getCachedDocument(url: string): Promise<CachedDocumentResu
     });
 
     // Atualiza lastAccessed no IndexedDB em background
-    void touchDoc(url);
+    void touchDoc(cleanUrl);
 
     return result;
   } catch {
     // Em caso de falha de I/O no IndexedDB, retorna nulo e permite renderização nativa
     return null;
   }
+}
+
+/**
+ * Fast-path de altíssima velocidade: busca páginas específicas (ex.: spread alvo [36, 37])
+ * diretamente do L1 (0ms) ou L2 (IndexedDB por chave primária em 2ms).
+ * Não necessita deserializar ou aguardar o restante do livro completo.
+ */
+export async function getCachedPageSpread(
+  url: string,
+  pageNumbers: number[],
+): Promise<CachedPage[]> {
+  const cleanUrl = url.split('?')[0];
+  const found: CachedPage[] = [];
+  const neededNumbers: number[] = [];
+
+  // 1. Tenta recuperar do L1 (0ms)
+  const l1 = getL1(cleanUrl);
+  if (l1) {
+    const l1Map = new Map(l1.pages.map((p) => [p.pageNumber, p]));
+    for (const num of pageNumbers) {
+      const p = l1Map.get(num);
+      if (p) {
+        found.push(p);
+      } else {
+        neededNumbers.push(num);
+      }
+    }
+    if (neededNumbers.length === 0) {
+      return found.sort((a, b) => a.pageNumber - b.pageNumber);
+    }
+  } else {
+    neededNumbers.push(...pageNumbers);
+  }
+
+  // 2. Consulta L2 no IndexedDB por chave primária O(1) para os números pendentes
+  try {
+    const db = await getDB();
+    const fetchedPages = await new Promise<CachedPage[]>((resolve) => {
+      const tx = db.transaction(STORE_PAGES, 'readonly');
+      const store = tx.objectStore(STORE_PAGES);
+      const results: CachedPage[] = [];
+      let pending = neededNumbers.length;
+
+      if (pending === 0) {
+        resolve(results);
+        return;
+      }
+
+      for (const num of neededNumbers) {
+        const id = `${cleanUrl}#${num}`;
+        const req = store.get(id);
+        req.onsuccess = () => {
+          const rec = req.result as StoredPageRecord | undefined;
+          if (rec) {
+            results.push({
+              pageNumber: rec.pageNumber,
+              dataUrl: URL.createObjectURL(rec.dataBlob),
+              thumbUrl: URL.createObjectURL(rec.thumbBlob || rec.dataBlob),
+              width: rec.width,
+              height: rec.height,
+            });
+          }
+          pending--;
+          if (pending === 0) resolve(results);
+        };
+        req.onerror = () => {
+          pending--;
+          if (pending === 0) resolve(results);
+        };
+      }
+    });
+
+    if (fetchedPages.length > 0) {
+      found.push(...fetchedPages);
+      // Atualiza L1 com as páginas recém-recuperadas
+      const currentL1 = getL1(cleanUrl);
+      if (currentL1) {
+        const existingPages = currentL1.pages.filter(
+          (p) => !fetchedPages.some((f) => f.pageNumber === p.pageNumber),
+        );
+        existingPages.push(...fetchedPages);
+        existingPages.sort((a, b) => a.pageNumber - b.pageNumber);
+        currentL1.pages = existingPages;
+        setL1(cleanUrl, currentL1);
+      }
+    }
+  } catch {
+    // Falha silenciosa de IndexedDB
+  }
+
+  return found.sort((a, b) => a.pageNumber - b.pageNumber);
 }
 
 /**
@@ -220,8 +317,10 @@ export async function saveCachedPage(
   page: CachedPageRaw,
   isComplete: boolean,
 ): Promise<void> {
-  // 1. Atualiza L1
-  const existingL1 = getL1(url);
+  const cleanUrl = url.split('?')[0];
+
+  // 1. Atualiza L1 instantaneamente (0ms)
+  const existingL1 = getL1(cleanUrl);
   const dataUrl = URL.createObjectURL(page.dataBlob);
   const thumbUrl = URL.createObjectURL(page.thumbBlob);
   const newCachedPage: CachedPage = {
@@ -238,9 +337,9 @@ export async function saveCachedPage(
     existingPages.sort((a, b) => a.pageNumber - b.pageNumber);
     existingL1.pages = existingPages;
     existingL1.isComplete = isComplete || existingPages.length >= totalPages;
-    setL1(url, existingL1);
+    setL1(cleanUrl, existingL1);
   } else {
-    setL1(url, {
+    setL1(cleanUrl, {
       pages: [newCachedPage],
       totalPages,
       isComplete,
@@ -251,10 +350,10 @@ export async function saveCachedPage(
   // 2. Persiste em L2 (IndexedDB)
   try {
     const db = await getDB();
-    const pageId = `${url}#${page.pageNumber}`;
+    const pageId = `${cleanUrl}#${page.pageNumber}`;
     const pageRecord: StoredPageRecord = {
       id: pageId,
-      docUrl: url,
+      docUrl: cleanUrl,
       pageNumber: page.pageNumber,
       dataBlob: page.dataBlob,
       thumbBlob: page.thumbBlob,
@@ -270,9 +369,9 @@ export async function saveCachedPage(
     pageStore.put(pageRecord);
 
     const docMeta: StoredDocMetadata = {
-      url,
+      url: cleanUrl,
       totalPages,
-      pageCount: (existingL1?.pages.length ?? 0) + 1,
+      pageCount: existingL1 ? existingL1.pages.length : 1,
       isComplete,
       lastAccessed: Date.now(),
     };

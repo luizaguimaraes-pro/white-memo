@@ -3,6 +3,7 @@ import type { HighlightCard } from '@/lib/brand/contract';
 import { Band, SectionHeader, GRID_COLUMNS } from '@/components/home/band';
 import { Carousel, Slide } from '@/components/home/carousel';
 import type { SectionComponent } from '@/components/home/types';
+import { parseMediaFraming } from '@/lib/media/framing';
 
 /**
  * Destaques de destino livre.
@@ -42,8 +43,6 @@ export const Highlights: SectionComponent<'highlights'> = ({ section }) => {
     </Band>
   );
 };
-
-import { parseMediaFraming } from '@/lib/media/framing';
 
 function Tile({ card, coverOnly }: { card: HighlightCard; coverOnly?: boolean }) {
   const { cleanUrl, style: framingStyle } = parseMediaFraming(card.image?.src);

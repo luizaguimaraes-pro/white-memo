@@ -1,25 +1,45 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { HiChevronLeft as ChevronLeft, HiChevronRight as ChevronRight } from 'react-icons/hi2';
 
+export interface CarouselProps {
+  readonly children: React.ReactNode;
+  readonly label: string;
+  readonly perView?: 2 | 3 | 4 | 5 | 6;
+}
+
+export interface SlideProps {
+  readonly perView?: 2 | 3 | 4 | 5 | 6;
+  readonly children: React.ReactNode;
+}
+
+interface ArrowProps {
+  readonly side: 'left' | 'right';
+  readonly disabled: boolean;
+  readonly onClick: () => void;
+  readonly label: string;
+}
+
+const SWIPE_THRESHOLD_PX = 45;
+
 /**
- * Carrossel horizontal contínuo e infinito do acervo.
+ * Carrossel horizontal contínuo e infinito do acervo com navegação por teclado e gestos touch.
  */
 export function Carousel({
   children,
   label,
   perView = 4,
-}: {
-  children: React.ReactNode;
-  label: string;
-  perView?: 2 | 3 | 4 | 5 | 6;
-}) {
+}: CarouselProps): React.JSX.Element {
   const containerRef = useRef<HTMLDivElement>(null);
   const [containerWidth, setContainerWidth] = useState(0);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [cardHeight, setCardHeight] = useState(360);
-  const measureRef = useRef<HTMLDivElement>(null);
+  const [cardHeight, setCardHeight] = useState(480);
+  const measureContainerRef = useRef<HTMLDivElement>(null);
+
+  // Rastreamento de gestos touch para dispositivos móveis
+  const touchStartXRef = useRef<number | null>(null);
+  const touchDeltaXRef = useRef<number>(0);
 
   const rawChildren = React.Children.toArray(children);
   const total = rawChildren.length;
@@ -27,19 +47,12 @@ export function Carousel({
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
-    const update = () => setContainerWidth(el.clientWidth);
+    const update = (): void => setContainerWidth(el.clientWidth);
     update();
     const ro = new ResizeObserver(update);
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-
-  useEffect(() => {
-    if (measureRef.current) {
-      const h = measureRef.current.offsetHeight;
-      if (h > 60 && h !== cardHeight) setCardHeight(h);
-    }
-  }, [containerWidth, children, cardHeight]);
 
   const numColumns =
     containerWidth === 0
@@ -54,8 +67,84 @@ export function Carousel({
   const cardWidth = containerWidth > 0 ? (containerWidth - (numColumns - 1) * gap) / numColumns : 280;
   const stride = cardWidth + gap;
 
-  const nextSlide = () => setCurrentIndex((prev) => prev + 1);
-  const prevSlide = () => setCurrentIndex((prev) => prev - 1);
+  const measureHeights = useCallback((): void => {
+    if (!measureContainerRef.current) return;
+    const items = measureContainerRef.current.children;
+    let max = 0;
+    for (let i = 0; i < items.length; i++) {
+      const el = items[i] as HTMLElement;
+      const h = el.offsetHeight || el.getBoundingClientRect().height;
+      if (h > max) max = h;
+    }
+    if (max > 60) {
+      setCardHeight((prev) => (Math.abs(prev - max) > 1 ? Math.ceil(max) : prev));
+    }
+  }, []);
+
+  useEffect(() => {
+    const el = measureContainerRef.current;
+    if (!el) return;
+
+    measureHeights();
+
+    const ro = new ResizeObserver(() => {
+      measureHeights();
+    });
+    ro.observe(el);
+    for (let i = 0; i < el.children.length; i++) {
+      ro.observe(el.children[i]);
+    }
+
+    const handleImgLoad = (): void => measureHeights();
+    const imgs = el.querySelectorAll('img');
+    imgs.forEach((img) => {
+      if (!img.complete) {
+        img.addEventListener('load', handleImgLoad);
+      }
+    });
+
+    return () => {
+      ro.disconnect();
+      imgs.forEach((img) => img.removeEventListener('load', handleImgLoad));
+    };
+  }, [containerWidth, rawChildren.length, measureHeights]);
+
+  const nextSlide = useCallback((): void => setCurrentIndex((prev) => prev + 1), []);
+  const prevSlide = useCallback((): void => setCurrentIndex((prev) => prev - 1), []);
+
+  const handleKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLDivElement>): void => {
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        prevSlide();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        nextSlide();
+      }
+    },
+    [nextSlide, prevSlide],
+  );
+
+  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>): void => {
+    touchStartXRef.current = e.touches[0].clientX;
+    touchDeltaXRef.current = 0;
+  };
+
+  const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>): void => {
+    if (touchStartXRef.current !== null) {
+      touchDeltaXRef.current = e.touches[0].clientX - touchStartXRef.current;
+    }
+  };
+
+  const handleTouchEnd = (): void => {
+    if (touchDeltaXRef.current < -SWIPE_THRESHOLD_PX) {
+      nextSlide();
+    } else if (touchDeltaXRef.current > SWIPE_THRESHOLD_PX) {
+      prevSlide();
+    }
+    touchStartXRef.current = null;
+    touchDeltaXRef.current = 0;
+  };
 
   if (total <= 1) {
     return (
@@ -80,29 +169,53 @@ export function Carousel({
   return (
     <div
       ref={containerRef}
-      className="group/carousel relative py-1"
+      className="group/carousel relative py-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-action/40 rounded-xl"
       role="region"
+      aria-roledescription="carrossel"
       aria-label={label}
+      tabIndex={0}
+      onKeyDown={handleKeyDown}
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
     >
-      <div className="w-full overflow-hidden rounded-2xl">
+      {/* Container invisível de medição natural unconstrained */}
+      <div
+        ref={measureContainerRef}
+        aria-hidden="true"
+        className="pointer-events-none invisible absolute left-0 top-0 -z-50 opacity-0 select-none overflow-hidden"
+        style={{ width: `${cardWidth}px` }}
+      >
+        {rawChildren.map((child, idx) => (
+          <div
+            key={`measure-${idx}`}
+            className="w-full"
+            style={{ width: `${cardWidth}px`, height: 'auto', marginBottom: '16px' }}
+          >
+            {child}
+          </div>
+        ))}
+      </div>
+
+      {/* Esteira com espaço para sombra inferior e headroom para hover */}
+      <div className="w-full overflow-hidden px-1 -mx-1">
         <div
           className="relative w-full"
           style={{
             transform: `translateX(-${currentIndex * stride}px)`,
             transition: 'transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1)',
-            height: `${cardHeight}px`,
+            height: `${cardHeight + 24}px`,
           }}
         >
           {visibleSlides.map(({ k, child, left }) => (
             <div
               key={k}
-              ref={k === currentIndex ? measureRef : undefined}
               style={{
                 position: 'absolute',
                 left: `${left}px`,
-                top: 0,
+                top: '8px',
                 width: `${cardWidth}px`,
-                height: '100%',
+                height: `${cardHeight}px`,
               }}
             >
               {child}
@@ -132,12 +245,7 @@ function Arrow({
   disabled,
   onClick,
   label,
-}: {
-  side: 'left' | 'right';
-  disabled: boolean;
-  onClick: () => void;
-  label: string;
-}) {
+}: ArrowProps): React.JSX.Element {
   return (
     <button
       type="button"
@@ -156,6 +264,6 @@ function Arrow({
 /**
  * Slide do carrossel.
  */
-export function Slide({ children }: { perView?: 2 | 3 | 4 | 5 | 6; children: React.ReactNode }) {
-  return <div className="w-full h-full">{children}</div>;
+export function Slide({ children }: SlideProps): React.JSX.Element {
+  return <div className="w-full h-full flex flex-col">{children}</div>;
 }

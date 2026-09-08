@@ -11,6 +11,7 @@ import {
   emailConfigSchema,
   testEmailSchema,
   verifyDomainSchema,
+  EMAIL_SECURITY_MODE,
   type SafeEmailConfig,
   type StoredEmailConfig,
 } from '@/lib/schemas/email-config';
@@ -104,7 +105,7 @@ export async function getEmailSettingsAction(): Promise<ActionResult<SafeEmailCo
       enabled: hasEnvConfig ? process.env.SMTP_ENABLED !== 'false' : false,
       host: process.env.SMTP_HOST?.trim() || '',
       port: process.env.SMTP_PORT ? Number(process.env.SMTP_PORT) : 587,
-      security: (process.env.SMTP_SECURITY as StoredEmailConfig['security']) || 'TLS',
+      security: (process.env.SMTP_SECURITY as StoredEmailConfig['security']) || EMAIL_SECURITY_MODE.TLS,
       authRequired: process.env.SMTP_USER ? true : true,
       user: process.env.SMTP_USER?.trim() || '',
       hasPassword: Boolean(process.env.SMTP_PASS && process.env.SMTP_PASS.trim().length > 0),

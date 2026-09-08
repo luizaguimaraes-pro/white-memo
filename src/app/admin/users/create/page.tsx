@@ -22,7 +22,11 @@ import {
 } from "react-icons/hi2";
 import { toast } from "sonner";
 import { ROLE_MAP } from "@/lib/constants";
-import { createUserSchema, type CreateUserInput } from "@/lib/schemas/user";
+import {
+  createUserSchema,
+  INITIAL_PASSWORD_MODE,
+  type CreateUserInput,
+} from "@/lib/schemas/user";
 import { Role } from "@/generated/prisma";
 import { Field, Select, Checkbox } from "@/components/admin/ui";
 import { createUserAction } from "@/app/admin/actions/users";
@@ -214,7 +218,7 @@ export default function CreateUserPage(): React.JSX.Element {
                   <label className="flex items-start gap-2.5 cursor-pointer rounded-lg border border-line p-3.5 bg-page flex-1 hover:border-action transition-colors">
                     <input
                       type="radio"
-                      value="INVITE"
+                      value={INITIAL_PASSWORD_MODE.INVITE}
                       {...register("initialPasswordMode")}
                       className="mt-0.5"
                     />
@@ -229,7 +233,7 @@ export default function CreateUserPage(): React.JSX.Element {
                   <label className="flex items-start gap-2.5 cursor-pointer rounded-lg border border-line p-3.5 bg-page flex-1 hover:border-action transition-colors">
                     <input
                       type="radio"
-                      value="PASSWORD"
+                      value={INITIAL_PASSWORD_MODE.PASSWORD}
                       {...register("initialPasswordMode")}
                       className="mt-0.5"
                     />
@@ -242,7 +246,7 @@ export default function CreateUserPage(): React.JSX.Element {
                   </label>
                 </div>
 
-                {mode === "PASSWORD" && (
+                {mode === INITIAL_PASSWORD_MODE.PASSWORD && (
                   <div className="pt-2">
                     <Field
                       id="password"
