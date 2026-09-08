@@ -1,4 +1,8 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import nodemailer from 'nodemailer';
+import { GetObjectCommand } from '@aws-sdk/client-s3';
+import { s3Client, BUCKET_NAME } from '@/lib/storage/s3-client';
 import { logger } from '@/lib/logger';
 import { getSystemSetting } from '@/lib/system-settings';
 import { EMAIL_CONFIG_KEY } from '@/lib/constants';
@@ -125,6 +129,178 @@ export function createMailTransporter(config: StoredEmailConfig) {
     greetingTimeout: 10000,
     socketTimeout: 15000,
   });
+}
+
+export interface EmailLogoAttachment {
+  filename: string;
+  content: Buffer;
+  cid: string;
+  contentType: string;
+}
+
+/**
+ * Normaliza e resolve os parâmetros de identidade e remetente do e-mail,
+ * priorizando a configuração oficial da instituição (tenant) e expurgando valores legados.
+ */
+export function resolveEmailIdentity({
+  config,
+  tenant,
+}: {
+  config: StoredEmailConfig | null;
+  tenant: {
+    institution: {
+      name?: string;
+      organization?: string;
+      legalName?: string;
+      url?: string;
+    };
+    brand?: {
+      primary?: string;
+      logo?: { header?: { src?: string; alt?: string } };
+    };
+  };
+}) {
+  const rawFromName = config?.fromName?.trim();
+  const isLegacyFromName = !rawFromName || rawFromName.toLowerCase() === 'white memo';
+
+  // O nome institucional oficial vem prioritariamente da marca configurada no tenant
+  const institutionName =
+    tenant.institution.name?.trim() && tenant.institution.name.trim().toLowerCase() !== 'white memo'
+      ? tenant.institution.name.trim()
+      : (!isLegacyFromName ? rawFromName! : 'Centro de Memória');
+
+  // Nome do remetente exibido nas caixas postais
+  const senderName = isLegacyFromName ? institutionName : rawFromName!;
+
+  // E-mail do remetente (substitui noreply@whitememo.local caso o deployer não tenha customizado)
+  const rawFromEmail = config?.fromEmail?.trim();
+  const isLegacyEmail = !rawFromEmail || rawFromEmail.includes('whitememo.local');
+  const fallbackDomain = tenant.institution.url
+    ? tenant.institution.url.replace(/^https?:\/\//, '').replace(/\/.*$/, '').replace(/^www\./, '')
+    : 'instituicao.gov.br';
+  const effectiveFromEmail = isLegacyEmail
+    ? (config?.user && config.user.includes('@') ? config.user : `noreply@${fallbackDomain}`)
+    : rawFromEmail!;
+
+  const fromFormatted = `"${senderName}" <${effectiveFromEmail}>`;
+  const organization = tenant.institution.organization?.trim() || tenant.institution.legalName?.trim();
+  const brandColor = tenant.brand?.primary || '#004E91';
+
+  return {
+    institutionName,
+    senderName,
+    fromEmail: effectiveFromEmail,
+    fromFormatted,
+    organization,
+    brandColor,
+  };
+}
+
+/**
+ * Resolve e carrega os bytes da logomarca do cliente para envio como anexo inline (CID).
+ * Isso garante que o logotipo seja exibido com perfeição em webmails como Gmail,
+ * Outlook e Apple Mail, inclusive durante execução em localhost ou redes fechadas.
+ */
+export async function resolveLogoAttachment(logoSrc?: string): Promise<EmailLogoAttachment | null> {
+  if (!logoSrc || typeof logoSrc !== 'string' || logoSrc.trim().length === 0) return null;
+  const cleanSrc = logoSrc.trim();
+
+  try {
+    // 1. Data URI em Base64
+    if (cleanSrc.startsWith('data:')) {
+      const match = cleanSrc.match(/^data:([^;]+);base64,(.+)$/);
+      if (match) {
+        return {
+          filename: 'logo.png',
+          content: Buffer.from(match[2], 'base64'),
+          cid: 'tenant-logo',
+          contentType: match[1],
+        };
+      }
+    }
+
+    // 2. Arquivo armazenado no MinIO / S3 via proxy (/api/media/...)
+    if (cleanSrc.includes('/api/media/')) {
+      const key = cleanSrc.replace(/^.*\/api\/media\//, '').split('?')[0];
+      const command = new GetObjectCommand({
+        Bucket: BUCKET_NAME,
+        Key: key,
+      });
+      const res = await s3Client.send(command);
+      if (res.Body) {
+        const bytes = await res.Body.transformToByteArray();
+        const ext = path.extname(key).toLowerCase();
+        const mimeTypes: Record<string, string> = {
+          '.png': 'image/png',
+          '.jpg': 'image/jpeg',
+          '.jpeg': 'image/jpeg',
+          '.svg': 'image/svg+xml',
+          '.webp': 'image/webp',
+          '.gif': 'image/gif',
+        };
+        return {
+          filename: path.basename(key) || 'logo.png',
+          content: Buffer.from(bytes),
+          cid: 'tenant-logo',
+          contentType: res.ContentType || mimeTypes[ext] || 'image/png',
+        };
+      }
+    }
+
+    // 3. Arquivo estático no diretório public/ local
+    const relativePath = cleanSrc.startsWith('/') ? cleanSrc.slice(1) : cleanSrc;
+    const publicPath = path.join(process.cwd(), 'public', relativePath.split('?')[0]);
+    if (fs.existsSync(publicPath)) {
+      const ext = path.extname(publicPath).toLowerCase();
+      const mimeTypes: Record<string, string> = {
+        '.png': 'image/png',
+        '.jpg': 'image/jpeg',
+        '.jpeg': 'image/jpeg',
+        '.svg': 'image/svg+xml',
+        '.webp': 'image/webp',
+        '.gif': 'image/gif',
+      };
+      return {
+        filename: path.basename(publicPath),
+        content: await fs.promises.readFile(publicPath),
+        cid: 'tenant-logo',
+        contentType: mimeTypes[ext] || 'image/png',
+      };
+    }
+
+    // 4. URL externa pública (https://...)
+    if (cleanSrc.startsWith('http://') || cleanSrc.startsWith('https://')) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 3000);
+      try {
+        const res = await fetch(cleanSrc, { signal: controller.signal });
+        if (res.ok) {
+          const arrayBuffer = await res.arrayBuffer();
+          const ext = path.extname(new URL(cleanSrc).pathname).toLowerCase();
+          const mimeTypes: Record<string, string> = {
+            '.png': 'image/png',
+            '.jpg': 'image/jpeg',
+            '.jpeg': 'image/jpeg',
+            '.svg': 'image/svg+xml',
+            '.webp': 'image/webp',
+            '.gif': 'image/gif',
+          };
+          return {
+            filename: path.basename(new URL(cleanSrc).pathname) || 'logo.png',
+            content: Buffer.from(arrayBuffer),
+            cid: 'tenant-logo',
+            contentType: res.headers.get('content-type') || mimeTypes[ext] || 'image/png',
+          };
+        }
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    }
+  } catch (error) {
+    logger.warn({ error, logoSrc: cleanSrc, context: 'resolveLogoAttachment' }, 'Não foi possível carregar anexo inline para a logomarca do e-mail.');
+  }
+
+  return null;
 }
 
 /**
@@ -330,12 +506,9 @@ export async function sendPasswordResetEmail({
   const tenant = await getTenantConfig();
   const baseUrl = resolveBaseUrl(config?.customAppUrl || tenant.institution.url);
   const absoluteUrl = buildAbsoluteUrl(resetUrl, baseUrl);
-  const institutionName = config?.fromName?.trim() || tenant.institution.name?.trim() || 'Centro de Memória';
-  const logoSrc = tenant.brand.logo?.header?.src;
-  const logoUrl = logoSrc ? buildAbsoluteUrl(logoSrc, baseUrl) : undefined;
-  const brandColor = tenant.brand.primary || '#004E91';
-  const organization = tenant.institution.organization?.trim() || tenant.institution.legalName?.trim();
-  const tenantUrl = tenant.institution.url?.trim() || baseUrl;
+  const identity = resolveEmailIdentity({ config, tenant });
+  const logoAttachment = await resolveLogoAttachment(tenant.brand?.logo?.header?.src);
+  const logoUrl = logoAttachment ? `cid:${logoAttachment.cid}` : undefined;
 
   if (!config || !config.enabled) {
     logger.info(
@@ -348,19 +521,18 @@ export async function sendPasswordResetEmail({
   try {
     const transporter = createMailTransporter(config);
 
-    const fromFormatted = `"${config.fromName}" <${config.fromEmail}>`;
-    const subject = `Recuperação de Senha — ${institutionName}`;
+    const subject = `Recuperação de Senha — ${identity.institutionName}`;
 
     const html = renderEmailTemplate({
-      institutionName,
-      organization,
+      institutionName: identity.institutionName,
+      organization: identity.organization,
       logoUrl,
-      tenantUrl,
-      brandColor,
+      tenantUrl: tenant.institution.url || baseUrl,
+      brandColor: identity.brandColor,
       title: 'Redefinição de Senha de Acesso',
       paragraphs: [
         `Olá, <strong>${name}</strong>!`,
-        `Recebemos uma solicitação para redefinir a senha da sua conta institucional no <strong>${institutionName}</strong>.`,
+        `Recebemos uma solicitação para redefinir a senha da sua conta institucional no <strong>${identity.institutionName}</strong>.`,
         'Clique no botão abaixo para criar sua nova senha de acesso.',
       ],
       buttonText: 'Redefinir Minha Senha',
@@ -372,7 +544,7 @@ export async function sendPasswordResetEmail({
     const text = `
 Olá, ${name}!
 
-Recebemos uma solicitação para redefinir a senha da sua conta institucional no ${institutionName}.
+Recebemos uma solicitação para redefinir a senha da sua conta institucional no ${identity.institutionName}.
 
 Para redefinir sua senha, acesse o link abaixo:
 ${absoluteUrl}
@@ -381,12 +553,13 @@ Este link expira em 1 hora. Se você não solicitou esta alteração, ignore est
     `.trim();
 
     await transporter.sendMail({
-      from: fromFormatted,
+      from: identity.fromFormatted,
       to,
       subject,
       text,
       html,
       replyTo: config.replyTo || undefined,
+      attachments: logoAttachment ? [logoAttachment] : undefined,
     });
 
     logger.info(
@@ -421,12 +594,9 @@ export async function sendAccountConfirmationEmail({
   const tenant = await getTenantConfig();
   const baseUrl = resolveBaseUrl(config?.customAppUrl || tenant.institution.url);
   const absoluteUrl = buildAbsoluteUrl(confirmUrl, baseUrl);
-  const institutionName = config?.fromName?.trim() || tenant.institution.name?.trim() || 'Centro de Memória';
-  const logoSrc = tenant.brand.logo?.header?.src;
-  const logoUrl = logoSrc ? buildAbsoluteUrl(logoSrc, baseUrl) : undefined;
-  const brandColor = tenant.brand.primary || '#004E91';
-  const organization = tenant.institution.organization?.trim() || tenant.institution.legalName?.trim();
-  const tenantUrl = tenant.institution.url?.trim() || baseUrl;
+  const identity = resolveEmailIdentity({ config, tenant });
+  const logoAttachment = await resolveLogoAttachment(tenant.brand?.logo?.header?.src);
+  const logoUrl = logoAttachment ? `cid:${logoAttachment.cid}` : undefined;
 
   if (!config || !config.enabled) {
     logger.info(
@@ -439,31 +609,30 @@ export async function sendAccountConfirmationEmail({
   try {
     const transporter = createMailTransporter(config);
 
-    const fromFormatted = `"${config.fromName}" <${config.fromEmail}>`;
     const subject = isInvite
-      ? `Convite para acesso — ${institutionName}`
-      : `Confirmação de conta — ${institutionName}`;
+      ? `Convite para acesso — ${identity.institutionName}`
+      : `Confirmação de conta — ${identity.institutionName}`;
 
     const title = isInvite ? 'Bem-vindo(a) à plataforma!' : 'Confirme seu endereço de e-mail';
 
     const paragraphs = isInvite
       ? [
           `Olá, <strong>${name}</strong>!`,
-          `Você foi convidado(a) para atuar no painel do <strong>${institutionName}</strong>.`,
+          `Você foi convidado(a) para atuar no painel do <strong>${identity.institutionName}</strong>.`,
           'Clique no botão abaixo para ativar a sua conta e definir a sua senha de acesso.',
         ]
       : [
           `Olá, <strong>${name}</strong>!`,
-          `Obrigado por registrar-se no <strong>${institutionName}</strong>.`,
+          `Obrigado por registrar-se no <strong>${identity.institutionName}</strong>.`,
           'Para garantir a segurança da sua conta, confirme seu endereço de e-mail clicando no botão abaixo.',
         ];
 
     const html = renderEmailTemplate({
-      institutionName,
-      organization,
+      institutionName: identity.institutionName,
+      organization: identity.organization,
       logoUrl,
-      tenantUrl,
-      brandColor,
+      tenantUrl: tenant.institution.url || baseUrl,
+      brandColor: identity.brandColor,
       title,
       paragraphs,
       buttonText: isInvite ? 'Ativar Minha Conta' : 'Confirmar E-mail',
@@ -477,8 +646,8 @@ Olá, ${name}!
 
 ${
   isInvite
-    ? `Você foi convidado(a) para atuar no painel do ${institutionName}.`
-    : `Obrigado por registrar-se no ${institutionName}.`
+    ? `Você foi convidado(a) para atuar no painel do ${identity.institutionName}.`
+    : `Obrigado por registrar-se no ${identity.institutionName}.`
 }
 
 Para ${isInvite ? 'ativar sua conta e criar sua senha' : 'confirmar seu endereço de e-mail'}, acesse o link abaixo:
@@ -488,12 +657,13 @@ Este link expira em 24 horas.
     `.trim();
 
     await transporter.sendMail({
-      from: fromFormatted,
+      from: identity.fromFormatted,
       to,
       subject,
       text,
       html,
       replyTo: config.replyTo || undefined,
+      attachments: logoAttachment ? [logoAttachment] : undefined,
     });
 
     logger.info(
@@ -535,12 +705,9 @@ export async function verifySmtpConnectionAndSendTest({
 
   const tenant = await getTenantConfig();
   const baseUrl = resolveBaseUrl(config.customAppUrl || tenant.institution.url);
-  const logoSrc = tenant.brand.logo?.header?.src;
-  const logoUrl = logoSrc ? buildAbsoluteUrl(logoSrc, baseUrl) : undefined;
-  const brandColor = tenant.brand.primary || '#004E91';
-  const institutionName = config.fromName?.trim() || tenant.institution.name?.trim() || 'Centro de Memória';
-  const organization = tenant.institution.organization?.trim() || tenant.institution.legalName?.trim();
-  const tenantUrl = tenant.institution.url?.trim() || baseUrl;
+  const identity = resolveEmailIdentity({ config, tenant });
+  const logoAttachment = await resolveLogoAttachment(tenant.brand?.logo?.header?.src);
+  const logoUrl = logoAttachment ? `cid:${logoAttachment.cid}` : undefined;
 
   try {
     const transporter = createMailTransporter(config);
@@ -550,21 +717,20 @@ export async function verifySmtpConnectionAndSendTest({
 
     // Passo 2: Disparo do e-mail de teste com telemetria diagnóstica
     const timestamp = new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
-    const fromFormatted = `"${config.fromName}" <${config.fromEmail}>`;
 
     const html = renderEmailTemplate({
-      institutionName,
-      organization,
+      institutionName: identity.institutionName,
+      organization: identity.organization,
       logoUrl,
-      tenantUrl,
-      brandColor,
+      tenantUrl: tenant.institution.url || baseUrl,
+      brandColor: identity.brandColor,
       badge: {
         text: 'Servidor SMTP Operacional',
         variant: 'success',
       },
       title: 'Conexão com o Servidor de E-mail Validada com Sucesso',
       paragraphs: [
-        `Este é um e-mail de diagnóstico técnico disparado a partir do painel administrativo do <strong>${institutionName}</strong>.`,
+        `Este é um e-mail de diagnóstico técnico disparado a partir do painel administrativo do <strong>${identity.institutionName}</strong>.`,
         'Se você recebeu esta mensagem, significa que as credenciais de autenticação, portas e certificados de segurança do seu servidor de e-mail estão <strong>corretamente configurados e operacionais</strong>.',
         'A plataforma está apta a realizar o envio pontual e seguro de convites para novos membros da equipe, instruções de segurança e comunicados institucionais.',
       ],
@@ -588,7 +754,7 @@ export async function verifySmtpConnectionAndSendTest({
             </tr>
             <tr>
               <td style="padding: 10px 16px; border-bottom: 1px solid #e2e8f0; font-weight: 600; color: #64748b;">Remetente Configurado:</td>
-              <td style="padding: 10px 16px; border-bottom: 1px solid #e2e8f0; color: #0f172a;">${config.fromName} &lt;${config.fromEmail}&gt;</td>
+              <td style="padding: 10px 16px; border-bottom: 1px solid #e2e8f0; color: #0f172a;">${identity.fromFormatted}</td>
             </tr>
             <tr>
               <td style="padding: 10px 16px; border-bottom: 1px solid #e2e8f0; font-weight: 600; color: #64748b;">Modo de Autenticação:</td>
@@ -607,7 +773,7 @@ export async function verifySmtpConnectionAndSendTest({
     });
 
     const text = `
-[${institutionName}] Confirmação de Conectividade do Servidor de E-mail
+[${identity.institutionName}] Confirmação de Conectividade do Servidor de E-mail
 
 O diagnóstico de conexão e autenticação com o servidor SMTP foi concluído com êxito.
 
@@ -615,7 +781,7 @@ Parâmetros Técnicos da Conexão:
 - Servidor Host: ${config.host}
 - Porta de Saída: ${config.port}
 - Camada de Segurança: ${config.security}
-- Remetente Configurado: "${config.fromName}" <${config.fromEmail}>
+- Remetente Configurado: ${identity.fromFormatted}
 - Modo de Autenticação: ${config.authRequired ? 'Autenticado' : 'Sem Autenticação'}
 - Data/Hora da Validação: ${timestamp} (Horário de Brasília)
 - Status: Conectado e operacional
@@ -624,11 +790,12 @@ Esta é uma mensagem automática emitida pelo sistema institucional para valida�
     `.trim();
 
     await transporter.sendMail({
-      from: fromFormatted,
+      from: identity.fromFormatted,
       to: recipientEmail,
-      subject: `[${institutionName}] Confirmação de Conectividade do Servidor de E-mail`,
+      subject: `[${identity.institutionName}] Confirmação de Conectividade do Servidor de E-mail`,
       text,
       html,
+      attachments: logoAttachment ? [logoAttachment] : undefined,
     });
 
     return {

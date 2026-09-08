@@ -75,6 +75,12 @@ export async function getEmailSettingsAction(): Promise<ActionResult<SafeEmailCo
     const tenant = await getTenantConfig();
 
     if (stored) {
+      const isLegacyName = !stored.fromName || stored.fromName.trim().toLowerCase() === 'white memo';
+      const isLegacyEmail = !stored.fromEmail || stored.fromEmail.includes('whitememo.local');
+      const fallbackDomain = tenant.institution.url
+        ? tenant.institution.url.replace(/^https?:\/\//, '').replace(/\/.*$/, '').replace(/^www\./, '')
+        : 'instituicao.gov.br';
+
       const safeConfig: SafeEmailConfig = {
         enabled: stored.enabled,
         host: stored.host,
@@ -84,8 +90,10 @@ export async function getEmailSettingsAction(): Promise<ActionResult<SafeEmailCo
         user: stored.user ?? '',
         hasPassword: Boolean(stored.encryptedPass || process.env.SMTP_PASS),
         ignoreTlsErrors: stored.ignoreTlsErrors ?? false,
-        fromName: stored.fromName || tenant.institution.name || 'Centro de Memória',
-        fromEmail: stored.fromEmail ?? '',
+        fromName: (isLegacyName ? tenant.institution.name : stored.fromName.trim()) || 'Centro de Memória',
+        fromEmail: isLegacyEmail
+          ? (stored.user && stored.user.includes('@') ? stored.user : `noreply@${fallbackDomain}`)
+          : stored.fromEmail ?? '',
         replyTo: stored.replyTo ?? '',
         customAppUrl: stored.customAppUrl ?? (process.env.APP_URL || process.env.NEXT_PUBLIC_SITE_URL || ''),
         updatedAt: stored.updatedAt,
@@ -184,6 +192,12 @@ export async function saveEmailSettingsAction(
       };
     }
 
+    const tenant = await getTenantConfig();
+    const cleanFromName =
+      fromName && fromName.trim().toLowerCase() !== 'white memo'
+        ? fromName.trim()
+        : (tenant.institution.name?.trim() || 'Centro de Memória');
+
     const nextRecord: StoredEmailConfig = {
       enabled,
       host,
@@ -193,7 +207,7 @@ export async function saveEmailSettingsAction(
       user: user || '',
       encryptedPass,
       ignoreTlsErrors: ignoreTlsErrors || false,
-      fromName,
+      fromName: cleanFromName,
       fromEmail,
       replyTo: replyTo || '',
       customAppUrl: customAppUrl || '',

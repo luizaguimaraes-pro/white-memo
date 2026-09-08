@@ -35,6 +35,8 @@ import {
   sendPasswordResetEmail,
   sendAccountConfirmationEmail,
   verifySmtpConnectionAndSendTest,
+  resolveEmailIdentity,
+  resolveLogoAttachment,
 } from '../dispatcher';
 
 describe('Email Dispatcher Subsystem', () => {
@@ -179,7 +181,7 @@ describe('Email Dispatcher Subsystem', () => {
       expect(verifyMock).toHaveBeenCalledTimes(1);
       expect(sendMailMock).toHaveBeenCalledTimes(1);
       const callArg = sendMailMock.mock.calls[0][0];
-      expect(callArg.subject).toBe('[Teste Admin] Confirmação de Conectividade do Servidor de E-mail');
+      expect(callArg.subject).toBe('[Arquivo Histórico Municipal] Confirmação de Conectividade do Servidor de E-mail');
       expect(callArg.html).not.toContain('software de prateleira');
       expect(callArg.html).not.toContain('White Memo');
       expect(callArg.html).toContain('Servidor SMTP Operacional');
@@ -267,6 +269,72 @@ describe('Email Dispatcher Subsystem', () => {
         process.env.SMTP_USER = originalUser;
         process.env.SMTP_FROM = originalFrom;
       }
+    });
+  });
+
+  describe('resolveEmailIdentity', () => {
+    it('deve expurgar o nome legado White Memo e priorizar o tenant configurado', () => {
+      const identity = resolveEmailIdentity({
+        config: {
+          fromName: 'White Memo',
+          fromEmail: 'noreply@whitememo.local',
+          user: 'contato@abipem.org.br',
+        } as any,
+        tenant: {
+          institution: {
+            name: 'ABIPEM - CENTRO DE MEMÓRIA',
+            url: 'https://www.abipem.org.br/',
+            organization: 'Associação Brasileira de Instituições de Previdência',
+          },
+          brand: {
+            primary: '#004E91',
+          },
+        },
+      });
+
+      expect(identity.institutionName).toBe('ABIPEM - CENTRO DE MEMÓRIA');
+      expect(identity.senderName).toBe('ABIPEM - CENTRO DE MEMÓRIA');
+      expect(identity.fromEmail).toBe('contato@abipem.org.br');
+      expect(identity.fromFormatted).toBe('"ABIPEM - CENTRO DE MEMÓRIA" <contato@abipem.org.br>');
+      expect(identity.brandColor).toBe('#004E91');
+    });
+
+    it('deve respeitar remetente customizado pelo cliente quando não for White Memo', () => {
+      const identity = resolveEmailIdentity({
+        config: {
+          fromName: 'Secretaria Geral',
+          fromEmail: 'secretaria@proempresa.com.br',
+        } as any,
+        tenant: {
+          institution: {
+            name: 'Pró Empresa',
+            url: 'https://proempresa.com.br',
+          },
+          brand: {
+            primary: '#10B981',
+          },
+        },
+      });
+
+      expect(identity.institutionName).toBe('Pró Empresa');
+      expect(identity.senderName).toBe('Secretaria Geral');
+      expect(identity.fromFormatted).toBe('"Secretaria Geral" <secretaria@proempresa.com.br>');
+    });
+  });
+
+  describe('resolveLogoAttachment', () => {
+    it('deve decodificar imagem em Base64 Data URI com sucesso', async () => {
+      const base64Data = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+      const result = await resolveLogoAttachment(base64Data);
+      expect(result).not.toBeNull();
+      expect(result?.cid).toBe('tenant-logo');
+      expect(result?.contentType).toBe('image/png');
+      expect(result?.content).toBeInstanceOf(Buffer);
+    });
+
+    it('deve retornar null para caminhos vazios ou indefinidos', async () => {
+      expect(await resolveLogoAttachment(undefined)).toBeNull();
+      expect(await resolveLogoAttachment('')).toBeNull();
     });
   });
 });
