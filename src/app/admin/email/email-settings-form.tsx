@@ -44,7 +44,7 @@ import {
   EmailTaskType,
   EmailTaskStatus,
   type SafeEmailTaskJob,
-} from '@/lib/queue/email-task-queue';
+} from '@/lib/queue/email-task-contracts';
 import { extractDomain } from '@/lib/utils/domain';
 import type { DomainHealthResult } from '@/lib/email/types';
 import { Field, Select, Checkbox } from '@/components/admin/ui';
