@@ -106,6 +106,33 @@ describe('EmailSettingsForm (React Hook Form + Zod + Validation Colors)', () => 
     });
   });
 
+  it('alterna o switch de envio automático e submete enabled: true via Controller', async () => {
+    mockSaveEmailSettingsAction.mockResolvedValue({
+      success: true,
+      data: { ...sampleEmailConfig, enabled: true },
+    });
+
+    render(<EmailSettingsForm initialConfig={{ ...sampleEmailConfig, enabled: false }} />);
+
+    const switchBtn = screen.getByRole('switch');
+    expect(switchBtn.getAttribute('aria-checked')).toBe('false');
+
+    fireEvent.click(switchBtn);
+
+    await waitFor(() => {
+      expect(switchBtn.getAttribute('aria-checked')).toBe('true');
+    });
+
+    const submitBtn = screen.getByRole('button', { name: /Salvar Configurações/i });
+    fireEvent.click(submitBtn);
+
+    await waitFor(() => {
+      expect(mockSaveEmailSettingsAction).toHaveBeenCalledWith(
+        expect.objectContaining({ enabled: true })
+      );
+    });
+  });
+
   it('exibe erros retornados pelo servidor mapeando fieldErrors do backend', async () => {
     mockSaveEmailSettingsAction.mockResolvedValue({
       success: false,

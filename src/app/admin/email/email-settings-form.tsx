@@ -461,23 +461,51 @@ export function EmailSettingsForm({
               </div>
             </div>
 
-            <label className="relative inline-flex cursor-pointer items-center">
-              <input
-                type="checkbox"
-                {...register('enabled')}
-                className="peer sr-only"
-              />
-              <div className="peer h-7 w-12 rounded-full bg-surface-2 border border-line after:absolute after:top-[4px] after:left-[4px] after:h-5 after:w-5 after:rounded-full after:bg-ink-muted after:transition-all after:content-[''] peer-checked:bg-action peer-checked:border-action peer-checked:after:translate-x-5 peer-checked:after:bg-on-action peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-action" />
-              <span className="ml-3 text-xs font-bold text-ink">
-                {isEnabled ? (
-                  <span className="inline-flex items-center gap-1.5 text-success-ink font-bold">
-                    <HiOutlineCheckCircle className="size-4" /> Ativado
+            <Controller
+              control={control}
+              name="enabled"
+              render={({ field }) => (
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    role="switch"
+                    id="email-enabled-switch"
+                    aria-checked={Boolean(field.value)}
+                    onClick={() => {
+                      const next = !field.value;
+                      field.onChange(next);
+                      if (next) {
+                        toast.info('Envio automático ativado', {
+                          description: 'Clique em "Salvar Configurações" no rodapé para persistir a alteração.',
+                        });
+                      }
+                    }}
+                    className={cn(
+                      'relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-action',
+                      field.value ? 'bg-action' : 'bg-surface-2 border border-line'
+                    )}
+                  >
+                    <span className="sr-only">Ativar envio automático de e-mails</span>
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'pointer-events-none inline-block h-6 w-6 transform rounded-full shadow-md transition duration-200 ease-in-out',
+                        field.value ? 'translate-x-5 bg-on-action' : 'translate-x-0 bg-ink-muted'
+                      )}
+                    />
+                  </button>
+                  <span className="text-xs font-bold text-ink select-none">
+                    {field.value ? (
+                      <span className="inline-flex items-center gap-1.5 text-success-ink font-bold">
+                        <HiOutlineCheckCircle className="size-4" /> Ativado
+                      </span>
+                    ) : (
+                      <span className="text-ink-muted">Desativado</span>
+                    )}
                   </span>
-                ) : (
-                  <span className="text-ink-muted">Desativado</span>
-                )}
-              </span>
-            </label>
+                </div>
+              )}
+            />
           </div>
 
           {!isEnabled && (
