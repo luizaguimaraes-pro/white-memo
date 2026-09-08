@@ -6,7 +6,7 @@ import { Logo } from "@/components/logo";
 import { ForgotPasswordForm } from "./forgot-password-form";
 
 export const metadata: Metadata = {
-  title: "Recuperação de Acesso · White Memo",
+  title: "Recuperação de Acesso",
   description: "Solicitação segura de redefinição de credenciais de acesso institucional.",
 };
 
@@ -60,7 +60,7 @@ export default async function ForgotPasswordPage() {
 
             <div className="inline-flex items-center gap-1.5 rounded-full border border-line-subtle bg-surface-2/80 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-ink-muted shadow-2xs">
               <HiKey className="h-3.5 w-3.5 text-action" aria-hidden="true" />
-              <span>Segurança &bull; Recuperação de Acesso</span>
+              <span>Recuperação de Acesso</span>
             </div>
 
             <h1 className="mt-3 text-2xl font-bold tracking-tight text-ink sm:text-3xl font-display">

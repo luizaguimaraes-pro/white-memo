@@ -13,8 +13,8 @@ import { validateResetTokenAction } from "@/app/actions/auth-recovery";
 import { ResetPasswordForm } from "./reset-password-form";
 
 export const metadata: Metadata = {
-  title: "Definir Nova Senha · White Memo",
-  description: "Defina uma nova senha para sua conta com segurança criptográfica avançada.",
+  title: "Definir Nova Senha",
+  description: "Defina uma nova senha para sua conta com proteção criptográfica avançada.",
 };
 
 interface ResetPasswordPageProps {
