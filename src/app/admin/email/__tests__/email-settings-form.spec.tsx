@@ -7,11 +7,17 @@ import type { SafeEmailConfig } from '@/lib/schemas/email-config';
 const mockSaveEmailSettingsAction = vi.fn();
 const mockTestEmailSettingsAction = vi.fn();
 const mockVerifyDomainDnsAction = vi.fn();
+const mockEnqueueTestEmailAction = vi.fn();
+const mockEnqueueVerifyDnsAction = vi.fn();
+const mockGetEmailTaskStatusAction = vi.fn();
 
 vi.mock('@/app/admin/actions/email', () => ({
   saveEmailSettingsAction: (...args: unknown[]) => mockSaveEmailSettingsAction(...args),
   testEmailSettingsAction: (...args: unknown[]) => mockTestEmailSettingsAction(...args),
   verifyDomainDnsAction: (...args: unknown[]) => mockVerifyDomainDnsAction(...args),
+  enqueueTestEmailAction: (...args: unknown[]) => mockEnqueueTestEmailAction(...args),
+  enqueueVerifyDnsAction: (...args: unknown[]) => mockEnqueueVerifyDnsAction(...args),
+  getEmailTaskStatusAction: (...args: unknown[]) => mockGetEmailTaskStatusAction(...args),
 }));
 
 vi.mock('sonner', () => ({
@@ -120,4 +126,46 @@ describe('EmailSettingsForm (React Hook Form + Zod + Validation Colors)', () => 
       expect(hostInput.className).toContain('border-danger-ink');
     });
   });
+
+  it('enfileira teste de e-mail assincronamente e mantém o botão desbloqueado', async () => {
+    mockEnqueueTestEmailAction.mockResolvedValue({
+      success: true,
+      data: { jobId: 'job_test_1', status: 'QUEUED' },
+    });
+
+    render(<EmailSettingsForm initialConfig={sampleEmailConfig} adminEmail="admin@instituicao.gov.br" />);
+
+    const testBtn = screen.getByRole('button', { name: /Enviar E-mail de Teste/i });
+    expect(testBtn).toBeDefined();
+    expect(testBtn.hasAttribute('disabled')).toBe(false);
+
+    fireEvent.click(testBtn);
+
+    await waitFor(() => {
+      expect(mockEnqueueTestEmailAction).toHaveBeenCalledTimes(1);
+      // O botão permanece desbloqueado para o usuário não ficar travado
+      expect(testBtn.hasAttribute('disabled')).toBe(false);
+    });
+  });
+
+  it('enfileira verificação de DNS assincronamente e mantém o botão desbloqueado', async () => {
+    mockEnqueueVerifyDnsAction.mockResolvedValue({
+      success: true,
+      data: { jobId: 'job_dns_1', status: 'QUEUED' },
+    });
+
+    render(<EmailSettingsForm initialConfig={sampleEmailConfig} />);
+
+    const dnsBtn = screen.getByRole('button', { name: /Verificar Apontamentos \(DNS\)/i });
+    expect(dnsBtn).toBeDefined();
+    expect(dnsBtn.hasAttribute('disabled')).toBe(false);
+
+    fireEvent.click(dnsBtn);
+
+    await waitFor(() => {
+      expect(mockEnqueueVerifyDnsAction).toHaveBeenCalledTimes(1);
+      expect(dnsBtn.hasAttribute('disabled')).toBe(false);
+    });
+  });
 });
+

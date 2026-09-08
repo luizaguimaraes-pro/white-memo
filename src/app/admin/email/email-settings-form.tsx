@@ -36,7 +36,11 @@ import {
   saveEmailSettingsAction,
   testEmailSettingsAction,
   verifyDomainDnsAction,
+  enqueueTestEmailAction,
+  enqueueVerifyDnsAction,
+  getEmailTaskStatusAction,
 } from '@/app/admin/actions/email';
+import type { SafeEmailTaskJob } from '@/lib/queue/email-task-queue';
 import { extractDomain } from '@/lib/utils/domain';
 import type { DomainHealthResult } from '@/lib/email/types';
 import { Field, Select, Checkbox } from '@/components/admin/ui';
@@ -98,8 +102,24 @@ export function EmailSettingsForm({
   const [showPassword, setShowPassword] = useState(false);
   const [hasStoredPassword, setHasStoredPassword] = useState(initialConfig.hasPassword);
   const [isPendingSave, startTransitionSave] = useTransition();
-  const [isPendingTest, startTransitionTest] = useTransition();
-  const [isPendingDns, startTransitionDns] = useTransition();
+
+  // Estados da Fila Assíncrona para Teste de E-mail
+  const [testQueueJob, setTestQueueJob] = useState<SafeEmailTaskJob | null>(null);
+  const [isEnqueuingTest, setIsEnqueuingTest] = useState(false);
+  const testPollingRef = React.useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // Estados da Fila Assíncrona para Verificação DNS
+  const [dnsQueueJob, setDnsQueueJob] = useState<SafeEmailTaskJob | null>(null);
+  const [isEnqueuingDns, setIsEnqueuingDns] = useState(false);
+  const dnsPollingRef = React.useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // Limpa eventuais timers pendentes no unmount
+  useEffect(() => {
+    return () => {
+      if (testPollingRef.current) clearInterval(testPollingRef.current);
+      if (dnsPollingRef.current) clearInterval(dnsPollingRef.current);
+    };
+  }, []);
 
   const [testEmail, setTestEmail] = useState(adminEmail);
   const [testResult, setTestResult] = useState<{
@@ -193,52 +213,151 @@ export function EmailSettingsForm({
     });
   };
 
-  const handleTestConnection = () => {
+  const handleTestConnection = async () => {
     const parse = testEmailSchema.safeParse({ recipientEmail: testEmail });
     if (!parse.success) {
       toast.error(parse.error.issues[0]?.message || 'Informe um e-mail válido para o teste.');
       return;
     }
 
+    if (testQueueJob && (testQueueJob.status === 'QUEUED' || testQueueJob.status === 'PROCESSING')) {
+      toast.info('Um teste de e-mail já está sendo processado na fila.');
+      return;
+    }
+
+    setIsEnqueuingTest(true);
     setTestResult({ status: 'idle', message: '' });
-    startTransitionTest(async () => {
-      const res = await testEmailSettingsAction({ recipientEmail: testEmail });
-      if (res.success) {
-        setTestResult({
-          status: 'success',
-          message: res.data.message,
-        });
-        toast.success('E-mail de teste enviado com sucesso!');
-      } else {
+
+    try {
+      const res = await enqueueTestEmailAction({ recipientEmail: testEmail });
+      setIsEnqueuingTest(false);
+
+      if (!res.success) {
         setTestResult({
           status: 'error',
           message: res.error,
         });
-        toast.error('Falha ao comunicar com o servidor de e-mail.');
+        toast.error(res.error || 'Falha ao enfileirar e-mail de teste.');
+        return;
       }
-    });
+
+      const jobId = res.data.jobId;
+      setTestQueueJob({
+        id: jobId,
+        type: 'TEST_EMAIL',
+        status: 'QUEUED',
+        createdAt: new Date().toISOString(),
+      });
+
+      toast.info('E-mail de teste enfileirado!', {
+        description: 'O envio está sendo processado em segundo plano pela fila.',
+      });
+
+      if (testPollingRef.current) clearInterval(testPollingRef.current);
+
+      testPollingRef.current = setInterval(async () => {
+        try {
+          const pollRes = await getEmailTaskStatusAction(jobId);
+          if (!pollRes.success) return;
+
+          const job = pollRes.data;
+          setTestQueueJob(job);
+
+          if (job.status === 'COMPLETED') {
+            if (testPollingRef.current) clearInterval(testPollingRef.current);
+            const resData = job.result as { message?: string } | undefined;
+            setTestResult({
+              status: 'success',
+              message: resData?.message || 'E-mail enviado e validado com sucesso!',
+            });
+            toast.success('E-mail de teste enviado com sucesso!');
+          } else if (job.status === 'FAILED') {
+            if (testPollingRef.current) clearInterval(testPollingRef.current);
+            setTestResult({
+              status: 'error',
+              message: job.error || 'Falha ao comunicar com o servidor de e-mail.',
+            });
+            toast.error(job.error || 'Falha ao comunicar com o servidor de e-mail.');
+          }
+        } catch {
+          // Ignora oscilações pontuais de rede durante o polling
+        }
+      }, 750);
+    } catch (err: unknown) {
+      setIsEnqueuingTest(false);
+      const msg = err instanceof Error ? err.message : 'Erro ao enfileirar e-mail de teste.';
+      setTestResult({ status: 'error', message: msg });
+      toast.error(msg);
+    }
   };
 
-  const handleVerifyDns = () => {
+  const handleVerifyDns = async () => {
     const parse = verifyDomainSchema.safeParse({ domainOrEmail: domainQuery });
     if (!parse.success) {
       toast.error(parse.error.issues[0]?.message || 'Informe um domínio ou e-mail válido.');
       return;
     }
 
-    startTransitionDns(async () => {
-      const res = await verifyDomainDnsAction({ domainOrEmail: domainQuery });
-      if (res.success) {
-        setDnsHealth(res.data);
-        if (res.data.isHealthy) {
-          toast.success('Apontamentos de DNS validados com excelente conformidade!');
-        } else {
-          toast.warning('Alguns registros recomendados de DNS ainda não foram detectados.');
-        }
-      } else {
-        toast.error(res.error || 'Não foi possível consultar o DNS no momento.');
+    if (dnsQueueJob && (dnsQueueJob.status === 'QUEUED' || dnsQueueJob.status === 'PROCESSING')) {
+      toast.info('Uma verificação de DNS já está em processamento na fila.');
+      return;
+    }
+
+    setIsEnqueuingDns(true);
+
+    try {
+      const res = await enqueueVerifyDnsAction({ domainOrEmail: domainQuery });
+      setIsEnqueuingDns(false);
+
+      if (!res.success) {
+        toast.error(res.error || 'Não foi possível enfileirar a consulta DNS.');
+        return;
       }
-    });
+
+      const jobId = res.data.jobId;
+      setDnsQueueJob({
+        id: jobId,
+        type: 'VERIFY_DNS',
+        status: 'QUEUED',
+        createdAt: new Date().toISOString(),
+      });
+
+      toast.info('Consulta DNS enfileirada com sucesso!', {
+        description: 'Os apontamentos SPF, DKIM e DMARC estão sendo consultados pela fila.',
+      });
+
+      if (dnsPollingRef.current) clearInterval(dnsPollingRef.current);
+
+      dnsPollingRef.current = setInterval(async () => {
+        try {
+          const pollRes = await getEmailTaskStatusAction(jobId);
+          if (!pollRes.success) return;
+
+          const job = pollRes.data;
+          setDnsQueueJob(job);
+
+          if (job.status === 'COMPLETED') {
+            if (dnsPollingRef.current) clearInterval(dnsPollingRef.current);
+            const healthResult = job.result as DomainHealthResult;
+            setDnsHealth(healthResult);
+            if (healthResult.isHealthy) {
+              toast.success('Apontamentos de DNS validados com excelente conformidade!');
+            } else {
+              toast.warning('Alguns registros recomendados de DNS ainda não foram detectados.');
+            }
+          } else if (job.status === 'FAILED') {
+            if (dnsPollingRef.current) clearInterval(dnsPollingRef.current);
+            toast.error(job.error || 'Não foi possível consultar o DNS no momento.');
+          }
+        } catch {
+          // Ignora oscilações pontuais de rede durante o polling
+        }
+      }, 750);
+    } catch (err: unknown) {
+      setIsEnqueuingDns(false);
+      const msg = err instanceof Error ? err.message : 'Erro ao enfileirar consulta DNS.';
+      toast.error(msg);
+    }
   };
 
   const copyToClipboard = (text: string, label: string) => {
@@ -717,24 +836,35 @@ export function EmailSettingsForm({
               )}
             </div>
 
-            <button
-              type="button"
-              onClick={handleVerifyDns}
-              disabled={isPendingDns || !domainQuery}
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-surface-2 border border-line px-5 text-sm font-bold text-ink transition-colors hover:border-action hover:text-action focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action disabled:opacity-50 disabled:cursor-not-allowed shrink-0 cursor-pointer"
-            >
-              {isPendingDns ? (
-                <>
-                  <HiOutlineArrowPath className="size-4 animate-spin" />
-                  Consultando DNS...
-                </>
-              ) : (
-                <>
-                  <HiOutlineGlobeAlt className="size-4" />
-                  Verificar Apontamentos (DNS)
-                </>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+              <button
+                type="button"
+                onClick={handleVerifyDns}
+                disabled={isEnqueuingDns || !domainQuery}
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-surface-2 border border-line px-5 text-sm font-bold text-ink transition-colors hover:border-action hover:text-action focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action disabled:opacity-50 disabled:cursor-not-allowed shrink-0 cursor-pointer"
+              >
+                {isEnqueuingDns ? (
+                  <>
+                    <HiOutlineArrowPath className="size-4 animate-spin" />
+                    Enfileirando...
+                  </>
+                ) : (
+                  <>
+                    <HiOutlineGlobeAlt className="size-4" />
+                    Verificar Apontamentos (DNS)
+                  </>
+                )}
+              </button>
+
+              {dnsQueueJob && (dnsQueueJob.status === 'QUEUED' || dnsQueueJob.status === 'PROCESSING') && (
+                <div className="inline-flex h-10 items-center gap-2 rounded-lg bg-surface-2 border border-line px-3 text-xs font-semibold text-action shrink-0 animate-pulse">
+                  <HiOutlineArrowPath className="size-3.5 animate-spin" />
+                  <span>
+                    {dnsQueueJob.status === 'QUEUED' ? 'Na fila de consulta...' : 'Verificando DNS na fila...'}
+                  </span>
+                </div>
               )}
-            </button>
+            </div>
           </div>
 
           <p className="text-xs text-ink-muted">
@@ -908,24 +1038,35 @@ export function EmailSettingsForm({
               )}
             </div>
 
-            <button
-              type="button"
-              onClick={handleTestConnection}
-              disabled={isPendingTest || !testEmail}
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-line px-5 text-sm font-bold text-ink transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action disabled:opacity-50 disabled:cursor-not-allowed shrink-0 cursor-pointer"
-            >
-              {isPendingTest ? (
-                <>
-                  <HiOutlineArrowPath className="size-4 animate-spin" />
-                  Enviando teste...
-                </>
-              ) : (
-                <>
-                  <HiOutlinePaperAirplane className="size-4" />
-                  Enviar E-mail de Teste
-                </>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+              <button
+                type="button"
+                onClick={handleTestConnection}
+                disabled={isEnqueuingTest || !testEmail}
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-line px-5 text-sm font-bold text-ink transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action disabled:opacity-50 disabled:cursor-not-allowed shrink-0 cursor-pointer"
+              >
+                {isEnqueuingTest ? (
+                  <>
+                    <HiOutlineArrowPath className="size-4 animate-spin" />
+                    Enfileirando...
+                  </>
+                ) : (
+                  <>
+                    <HiOutlinePaperAirplane className="size-4" />
+                    Enviar E-mail de Teste
+                  </>
+                )}
+              </button>
+
+              {testQueueJob && (testQueueJob.status === 'QUEUED' || testQueueJob.status === 'PROCESSING') && (
+                <div className="inline-flex h-10 items-center gap-2 rounded-lg bg-surface-2 border border-line px-3 text-xs font-semibold text-action shrink-0 animate-pulse">
+                  <HiOutlineArrowPath className="size-3.5 animate-spin" />
+                  <span>
+                    {testQueueJob.status === 'QUEUED' ? 'Na fila de envio...' : 'Processando envio na fila...'}
+                  </span>
+                </div>
               )}
-            </button>
+            </div>
           </div>
 
           <p className="text-xs text-ink-muted">

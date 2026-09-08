@@ -55,7 +55,11 @@ import {
   saveEmailSettingsAction,
   testEmailSettingsAction,
   verifyDomainDnsAction,
+  enqueueTestEmailAction,
+  enqueueVerifyDnsAction,
+  getEmailTaskStatusAction,
 } from '../email';
+import { emailTaskQueue } from '@/lib/queue/email-task-queue';
 
 describe('Admin Email Server Actions', () => {
   beforeEach(() => {
@@ -291,4 +295,74 @@ describe('Admin Email Server Actions', () => {
       expect(mockCheckDns).not.toHaveBeenCalled();
     });
   });
+
+  describe('enqueueTestEmailAction e getEmailTaskStatusAction', () => {
+    it('deve enfileirar teste de e-mail e retornar status da tarefa imediatamente', async () => {
+      const result = await enqueueTestEmailAction({
+        recipientEmail: 'notificacoes@instituicao.gov.br',
+      });
+
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.jobId).toBeDefined();
+        expect(result.data.status).toBe('QUEUED');
+
+        // Consulta o status do job pela action de status
+        const statusRes = await getEmailTaskStatusAction(result.data.jobId);
+        expect(statusRes.success).toBe(true);
+        if (statusRes.success) {
+          expect(statusRes.data.id).toBe(result.data.jobId);
+          expect(statusRes.data.type).toBe('TEST_EMAIL');
+        }
+      }
+    });
+
+    it('deve rejeitar e-mail inválido ao tentar enfileirar', async () => {
+      const result = await enqueueTestEmailAction({
+        recipientEmail: 'invalido-sem-arroba',
+      });
+
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error).toMatch(/e-mail/i);
+      }
+    });
+
+    it('deve retornar erro para ID de tarefa inexistente na fila', async () => {
+      const statusRes = await getEmailTaskStatusAction('job_fantasma_123');
+      expect(statusRes.success).toBe(false);
+      if (!statusRes.success) {
+        expect(statusRes.error).toBe('Tarefa não encontrada na fila.');
+      }
+    });
+  });
+
+  describe('enqueueVerifyDnsAction', () => {
+    it('deve enfileirar verificação de DNS com sucesso', async () => {
+      const result = await enqueueVerifyDnsAction({
+        domainOrEmail: 'instituicao.gov.br',
+      });
+
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.jobId).toBeDefined();
+        expect(result.data.status).toBe('QUEUED');
+
+        const statusRes = await getEmailTaskStatusAction(result.data.jobId);
+        expect(statusRes.success).toBe(true);
+        if (statusRes.success) {
+          expect(statusRes.data.type).toBe('VERIFY_DNS');
+        }
+      }
+    });
+
+    it('deve rejeitar domínio inválido ao tentar enfileirar', async () => {
+      const result = await enqueueVerifyDnsAction({
+        domainOrEmail: '',
+      });
+
+      expect(result.success).toBe(false);
+    });
+  });
 });
+

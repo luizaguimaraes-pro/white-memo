@@ -1,0 +1,270 @@
+import 'server-only';
+import { randomUUID } from 'node:crypto';
+import { logger } from '@/lib/logger';
+import { verifySmtpConnectionAndSendTest } from '@/lib/email/dispatcher';
+import { checkDomainDnsHealth, type DomainHealthResult } from '@/lib/email/dns-verifier';
+import { audit } from '@/lib/auth';
+import { AuditAction, AuditEntity, EMAIL_CONFIG_KEY } from '@/lib/constants';
+
+export type EmailTaskType = 'TEST_EMAIL' | 'VERIFY_DNS';
+export type EmailTaskStatus = 'QUEUED' | 'PROCESSING' | 'COMPLETED' | 'FAILED';
+
+export interface TestEmailTaskData {
+  readonly recipientEmail: string;
+  readonly adminId: string;
+}
+
+export interface VerifyDnsTaskData {
+  readonly domainOrEmail: string;
+}
+
+export interface TestEmailTaskResult {
+  readonly message: string;
+  readonly details?: Record<string, unknown>;
+}
+
+export type VerifyDnsTaskResult = DomainHealthResult;
+
+export interface EmailTaskJob<TData = unknown, TResult = unknown> {
+  readonly id: string;
+  readonly type: EmailTaskType;
+  status: EmailTaskStatus;
+  readonly data: TData;
+  result?: TResult;
+  error?: string;
+  attempts: number;
+  maxAttempts: number;
+  readonly createdAt: Date;
+  startedAt?: Date;
+  completedAt?: Date;
+  durationMs?: number;
+}
+
+export interface SafeEmailTaskJob {
+  readonly id: string;
+  readonly type: EmailTaskType;
+  readonly status: EmailTaskStatus;
+  readonly result?: unknown;
+  readonly error?: string;
+  readonly createdAt: string;
+  readonly startedAt?: string;
+  readonly completedAt?: string;
+  readonly durationMs?: number;
+}
+
+export interface EmailQueueDetailedStatus {
+  readonly stats: {
+    readonly pending: number;
+    readonly activeWorkers: number;
+    readonly concurrencyLimit: number;
+    readonly completed: number;
+    readonly failed: number;
+  };
+  readonly active: readonly SafeEmailTaskJob[];
+  readonly queued: readonly SafeEmailTaskJob[];
+}
+
+export class EmailTaskQueue {
+  private queue: EmailTaskJob[] = [];
+  private activeJobs = new Map<string, EmailTaskJob>();
+  private history: EmailTaskJob[] = [];
+  private maxHistorySize = 100;
+  private concurrencyLimit = 2;
+  private completedCount = 0;
+  private failedCount = 0;
+
+  /**
+   * Enfileira uma tarefa de e-mail ou diagnóstico DNS para processamento assíncrono.
+   */
+  public enqueue<TData, TResult>(
+    type: EmailTaskType,
+    data: TData
+  ): EmailTaskJob<TData, TResult> {
+    const job: EmailTaskJob<TData, TResult> = {
+      id: randomUUID(),
+      type,
+      status: 'QUEUED',
+      data,
+      attempts: 0,
+      maxAttempts: 1,
+      createdAt: new Date(),
+    };
+
+    this.queue.push(job as unknown as EmailTaskJob);
+    logger.info(
+      {
+        jobId: job.id,
+        type: job.type,
+        pendingCount: this.queue.length,
+      },
+      '[EmailTaskQueue] Tarefa enfileirada para processamento em segundo plano'
+    );
+
+    // Agenda o ciclo do worker sem bloquear o ciclo de resposta atual
+    setImmediate(() => {
+      void this.processNext();
+    });
+
+    return job;
+  }
+
+  /**
+   * Processa a próxima tarefa disponível respeitando o limite de concorrência.
+   */
+  public async processNext(): Promise<void> {
+    if (this.activeJobs.size >= this.concurrencyLimit || this.queue.length === 0) {
+      return;
+    }
+
+    const job = this.queue.shift();
+    if (!job) return;
+
+    job.status = 'PROCESSING';
+    job.attempts++;
+    job.startedAt = new Date();
+    this.activeJobs.set(job.id, job);
+
+    const startTime = performance.now();
+
+    try {
+      logger.info(
+        { jobId: job.id, type: job.type, attempt: job.attempts },
+        '[EmailTaskQueue] Iniciando processamento do job'
+      );
+
+      if (job.type === 'TEST_EMAIL') {
+        const payload = job.data as TestEmailTaskData;
+        const testResult = await verifySmtpConnectionAndSendTest({
+          recipientEmail: payload.recipientEmail,
+        });
+
+        if (!testResult.success) {
+          job.status = 'FAILED';
+          job.error = testResult.message;
+          this.failedCount++;
+        } else {
+          if (payload.adminId) {
+            try {
+              await audit({
+                userId: payload.adminId,
+                action: AuditAction.EMAIL_TESTE_ENVIADO,
+                entity: AuditEntity.SystemSetting,
+                entityId: EMAIL_CONFIG_KEY,
+                after: {
+                  recipientEmail: payload.recipientEmail,
+                  queuedJobId: job.id,
+                  timestamp: new Date().toISOString(),
+                },
+              });
+            } catch (auditErr) {
+              logger.warn({ auditErr, jobId: job.id }, '[EmailTaskQueue] Falha não impeditiva ao registrar auditoria');
+            }
+          }
+
+          job.status = 'COMPLETED';
+          job.result = {
+            message: testResult.message,
+            details: testResult.details,
+          };
+          this.completedCount++;
+        }
+      } else if (job.type === 'VERIFY_DNS') {
+        const payload = job.data as VerifyDnsTaskData;
+        const health = await checkDomainDnsHealth(payload.domainOrEmail);
+        job.status = 'COMPLETED';
+        job.result = health;
+        this.completedCount++;
+      }
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      logger.error({ err: message, jobId: job.id, type: job.type }, '[EmailTaskQueue] Erro inesperado ao processar job');
+      job.status = 'FAILED';
+      job.error = message;
+      this.failedCount++;
+    } finally {
+      job.completedAt = new Date();
+      job.durationMs = Math.round(performance.now() - startTime);
+      this.activeJobs.delete(job.id);
+      this.history.unshift(job);
+
+      if (this.history.length > this.maxHistorySize) {
+        this.history.pop();
+      }
+
+      // Processa a próxima tarefa caso haja pendências na fila
+      void this.processNext();
+    }
+  }
+
+  /**
+   * Consulta o estado atual de um job por identificador único.
+   */
+  public getJob(id: string): SafeEmailTaskJob | null {
+    const raw =
+      this.activeJobs.get(id) ||
+      this.queue.find((j) => j.id === id) ||
+      this.history.find((j) => j.id === id);
+
+    if (!raw) return null;
+
+    return {
+      id: raw.id,
+      type: raw.type,
+      status: raw.status,
+      result: raw.result,
+      error: raw.error,
+      createdAt: raw.createdAt.toISOString(),
+      startedAt: raw.startedAt ? raw.startedAt.toISOString() : undefined,
+      completedAt: raw.completedAt ? raw.completedAt.toISOString() : undefined,
+      durationMs: raw.durationMs,
+    };
+  }
+
+  /**
+   * Retorna estatísticas detalhadas de saúde da fila.
+   */
+  public getDetailedStatus(): EmailQueueDetailedStatus {
+    const mapJob = (j: EmailTaskJob): SafeEmailTaskJob => ({
+      id: j.id,
+      type: j.type,
+      status: j.status,
+      result: j.result,
+      error: j.error,
+      createdAt: j.createdAt.toISOString(),
+      startedAt: j.startedAt ? j.startedAt.toISOString() : undefined,
+      completedAt: j.completedAt ? j.completedAt.toISOString() : undefined,
+      durationMs: j.durationMs,
+    });
+
+    return {
+      stats: {
+        pending: this.queue.length,
+        activeWorkers: this.activeJobs.size,
+        concurrencyLimit: this.concurrencyLimit,
+        completed: this.completedCount,
+        failed: this.failedCount,
+      },
+      active: Array.from(this.activeJobs.values()).map(mapJob),
+      queued: this.queue.map(mapJob),
+    };
+  }
+
+  /**
+   * Limpa o histórico de execuções (útil para suíte de testes).
+   */
+  public clear(): void {
+    this.queue = [];
+    this.activeJobs.clear();
+    this.history = [];
+    this.completedCount = 0;
+    this.failedCount = 0;
+  }
+}
+
+const globalForEmailQueue = globalThis as unknown as { emailTaskQueue?: EmailTaskQueue };
+
+export const emailTaskQueue = globalForEmailQueue.emailTaskQueue ?? new EmailTaskQueue();
+
+if (process.env.NODE_ENV !== 'production') {
+  globalForEmailQueue.emailTaskQueue = emailTaskQueue;
+}

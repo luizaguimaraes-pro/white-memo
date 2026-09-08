@@ -20,6 +20,11 @@ import {
   checkDomainDnsHealth,
   type DomainHealthResult,
 } from '@/lib/email/dns-verifier';
+import {
+  emailTaskQueue,
+  type SafeEmailTaskJob,
+  type EmailTaskStatus,
+} from '@/lib/queue/email-task-queue';
 
 export type ActionResult<T = void> =
   | { success: true; data: T }
@@ -373,3 +378,123 @@ export async function verifyDomainDnsAction(
     };
   }
 }
+
+/**
+ * Enfileira um disparo de e-mail de teste para execução assíncrona pela fila.
+ * Retorna imediatamente com o ID da tarefa para desbloquear a interface e botões.
+ */
+export async function enqueueTestEmailAction(
+  input: unknown
+): Promise<ActionResult<{ jobId: string; status: EmailTaskStatus }>> {
+  const admin = await requireRole(CAN_MANAGE_USERS);
+
+  if (!checkRateLimit(admin.id)) {
+    return {
+      success: false,
+      error: 'Limite de disparos de teste atingido (máximo de 5 envios a cada 10 minutos). Aguarde alguns instantes.',
+    };
+  }
+
+  const parsed = testEmailSchema.safeParse(normalizeActionInput(input));
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: parsed.error.issues[0]?.message ?? 'Informe um e-mail válido para o teste.',
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    };
+  }
+
+  const { recipientEmail } = parsed.data;
+
+  try {
+    const job = emailTaskQueue.enqueue('TEST_EMAIL', {
+      recipientEmail,
+      adminId: admin.id,
+    });
+
+    return {
+      success: true,
+      data: {
+        jobId: job.id,
+        status: job.status,
+      },
+    };
+  } catch (error) {
+    logger.error({ error, context: 'enqueueTestEmailAction' }, 'Falha ao enfileirar teste de e-mail.');
+    return {
+      success: false,
+      error: 'Erro interno ao enfileirar e-mail de teste.',
+    };
+  }
+}
+
+/**
+ * Enfileira a verificação de apontamentos DNS para execução assíncrona pela fila.
+ * Retorna imediatamente com o ID da tarefa para desbloquear a interface e botões.
+ */
+export async function enqueueVerifyDnsAction(
+  input: unknown
+): Promise<ActionResult<{ jobId: string; status: EmailTaskStatus }>> {
+  await requireRole(CAN_MANAGE_USERS);
+
+  const parsed = verifyDomainSchema.safeParse(normalizeActionInput(input));
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: parsed.error.issues[0]?.message ?? 'Domínio ou e-mail inválido para verificação.',
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    };
+  }
+
+  const { domainOrEmail } = parsed.data;
+
+  try {
+    const job = emailTaskQueue.enqueue('VERIFY_DNS', {
+      domainOrEmail,
+    });
+
+    return {
+      success: true,
+      data: {
+        jobId: job.id,
+        status: job.status,
+      },
+    };
+  } catch (error) {
+    logger.error({ error, context: 'enqueueVerifyDnsAction' }, 'Falha ao enfileirar verificação de DNS.');
+    return {
+      success: false,
+      error: 'Erro interno ao enfileirar verificação de DNS.',
+    };
+  }
+}
+
+/**
+ * Consulta o status e resultado de uma tarefa assíncrona na fila de e-mail/DNS.
+ */
+export async function getEmailTaskStatusAction(
+  jobId: string
+): Promise<ActionResult<SafeEmailTaskJob>> {
+  await requireRole(CAN_MANAGE_USERS);
+
+  if (!jobId || typeof jobId !== 'string') {
+    return {
+      success: false,
+      error: 'Identificador de tarefa inválido.',
+    };
+  }
+
+  const job = emailTaskQueue.getJob(jobId);
+  if (!job) {
+    return {
+      success: false,
+      error: 'Tarefa não encontrada na fila.',
+    };
+  }
+
+  return {
+    success: true,
+    data: job,
+  };
+}
+
