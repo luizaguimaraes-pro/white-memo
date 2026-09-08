@@ -69,14 +69,14 @@ function slugify(value: string): string {
     .slice(0, 90);
 }
 
-export const SLUG_ENTITY_TABLE = {
+const SLUG_ENTITY_TABLE = {
   ITEM: 'item',
   COLLECTION: 'collection',
   GROUP: 'group',
   PERSON: 'person',
 } as const;
 
-export type SlugEntityTable = (typeof SLUG_ENTITY_TABLE)[keyof typeof SLUG_ENTITY_TABLE];
+type SlugEntityTable = (typeof SLUG_ENTITY_TABLE)[keyof typeof SLUG_ENTITY_TABLE];
 
 /** Garante slug único acrescentando sufixo numérico quando houver colisão. */
 async function uniqueSlug(
