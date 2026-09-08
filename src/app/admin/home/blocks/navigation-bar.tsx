@@ -2,15 +2,15 @@
 
 import { useState } from 'react';
 import {
-  Compass,
-  Plus,
-  Trash2,
-  ChevronDown,
-  ChevronUp,
-  GripVertical,
-  ExternalLink,
-  Layers,
-} from 'lucide-react';
+  LuCompass as Compass,
+  LuPlus as Plus,
+  LuTrash2 as Trash2,
+  LuChevronDown as ChevronDown,
+  LuChevronUp as ChevronUp,
+  LuGripVertical as GripVertical,
+  LuExternalLink as ExternalLink,
+  LuLayers as Layers,
+} from 'react-icons/lu';
 import {
   DndContext,
   closestCenter,

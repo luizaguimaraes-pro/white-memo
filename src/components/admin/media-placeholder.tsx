@@ -2,9 +2,9 @@ import * as React from 'react';
 import { MediaType } from '@/generated/prisma';
 
 export interface MediaPlaceholderProps {
-  kind?: MediaType | 'DOCUMENTO' | 'IMAGEM' | 'LIVRO' | 'VIDEO' | 'AUDIO' | 'PDF' | string;
-  className?: string;
-  label?: string;
+  readonly kind?: MediaType | 'PDF' | string;
+  readonly className?: string;
+  readonly label?: string;
 }
 
 /**
@@ -121,7 +121,7 @@ export function MediaPlaceholder({ kind = MediaType.DOCUMENTO, className = '', l
       </div>
 
       {label && (
-        <span className="absolute bottom-1 right-1 sm:bottom-1.5 sm:right-1.5 rounded-sm bg-black/75 px-1 py-0.5 text-[8px] sm:text-[9px] font-bold font-mono text-white shadow-xs backdrop-blur-xs leading-none z-20 pointer-events-none">
+        <span className="absolute bottom-1.5 right-1.5 rounded-md bg-neutral-900/90 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white shadow-xs border border-white/20 backdrop-blur-xs leading-tight z-20 pointer-events-none">
           {label}
         </span>
       )}

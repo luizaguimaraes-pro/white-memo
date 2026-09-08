@@ -1,0 +1,96 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import GroupsPage, { generateMetadata } from '../page';
+import { prisma } from '@/lib/db';
+import { getTenantVocabulary } from '@/lib/brand/tenant';
+import { DEFAULT_VOCABULARY } from '@/lib/brand/vocabulary';
+
+vi.mock('@/lib/db', () => ({
+  prisma: {
+    group: {
+      findMany: vi.fn(),
+      count: vi.fn(),
+    },
+  },
+}));
+
+vi.mock('@/lib/brand/tenant', () => ({
+  getTenantVocabulary: vi.fn(),
+}));
+
+vi.mock('../client', () => ({
+  GroupsClient: vi.fn((props) => (
+    <div
+      data-testid="groups-client"
+      data-props={JSON.stringify({
+        total: props.total,
+        currentFeatured: props.currentFeatured,
+        currentHasCollections: props.currentHasCollections,
+        currentSort: props.currentSort,
+        currentQuery: props.currentQuery,
+        currentViewMode: props.currentViewMode,
+        currentPage: props.currentPage,
+        pageSize: props.pageSize,
+      })}
+    />
+  )),
+}));
+
+describe('GroupsPage (Server Component)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getTenantVocabulary).mockResolvedValue(DEFAULT_VOCABULARY);
+    vi.mocked(prisma.group.findMany).mockResolvedValue([] as never);
+    vi.mocked(prisma.group.count).mockResolvedValue(0);
+  });
+
+  it('gera metadados com título dinâmico de grupos', async () => {
+    const meta = await generateMetadata();
+    expect(meta.title).toContain('Grupos');
+  });
+
+  it('executa consultas Prisma com os filtros corretos a partir de searchParams', async () => {
+    await GroupsPage({
+      searchParams: Promise.resolve({
+        q: 'congresso',
+        featured: 'true',
+        hasCollections: 'true',
+        sort: 'az',
+        pagina: '2',
+        itens: '12',
+        modo: 'grade',
+      }),
+    });
+
+    expect(prisma.group.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          featured: true,
+          collections: { some: {} },
+          OR: [
+            { name: { contains: 'congresso', mode: 'insensitive' } },
+            { description: { contains: 'congresso', mode: 'insensitive' } },
+          ],
+        }),
+        orderBy: { name: 'asc' },
+        skip: 12,
+        take: 12,
+      })
+    );
+  });
+
+  it('utiliza ordenação por posição como padrão quando nenhum sort for fornecido', async () => {
+    await GroupsPage({
+      searchParams: Promise.resolve({}),
+    });
+
+    expect(prisma.group.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {},
+        orderBy: { position: 'asc' },
+        skip: 0,
+        take: 24,
+      })
+    );
+  });
+});

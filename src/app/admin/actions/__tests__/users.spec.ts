@@ -36,12 +36,12 @@ import {
   toggleUserStatusAction,
   deleteUserAction,
   generatePasswordResetLinkAction,
-  resendConfirmationLinkAction,
   unlockUserAction,
 } from '../users';
+import { Role } from '@/generated/prisma';
 
 describe('Admin Users Actions (Nível NSA)', () => {
-  const adminLogado = { id: 'admin-1', role: 'ADMIN', name: 'Admin Master', email: 'admin@memo.local' };
+  const adminLogado = { id: 'admin-1', role: Role.ADMIN, name: 'Admin Master', email: 'admin@memo.local' };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -62,7 +62,7 @@ describe('Admin Users Actions (Nível NSA)', () => {
       const res = await createUserAction({
         name: 'Maria Curadora',
         email: 'maria@instituicao.org.br',
-        role: 'CURADOR',
+        role: Role.CURADOR,
         title: 'Curadora Adjunta',
         department: 'Acervo Histórico',
         phone: '(11) 3456-7890',
@@ -90,7 +90,7 @@ describe('Admin Users Actions (Nível NSA)', () => {
       const res = await createUserAction({
         name: 'Maria Curadora',
         email: 'maria@instituicao.org.br',
-        role: 'CURADOR',
+        role: Role.CURADOR,
         initialPasswordMode: 'INVITE',
         forcePasswordChange: false,
         emailVerified: false,
@@ -109,7 +109,7 @@ describe('Admin Users Actions (Nível NSA)', () => {
         id: adminLogado.id,
         name: adminLogado.name,
         email: adminLogado.email,
-        role: 'ADMIN',
+        role: Role.ADMIN,
         active: false,
       });
 
@@ -124,7 +124,7 @@ describe('Admin Users Actions (Nível NSA)', () => {
         id: adminLogado.id,
         name: adminLogado.name,
         email: adminLogado.email,
-        role: 'CURADOR',
+        role: Role.CURADOR,
         active: true,
       });
 
@@ -170,7 +170,7 @@ describe('Admin Users Actions (Nível NSA)', () => {
     });
 
     it('exclui outro usuário e registra auditoria imutável', async () => {
-      db.prisma.user.findUnique.mockResolvedValue({ id: 'other-1', name: 'João', email: 'joao@memo.local', role: 'COLABORADOR' });
+      db.prisma.user.findUnique.mockResolvedValue({ id: 'other-1', name: 'João', email: 'joao@memo.local', role: Role.COLABORADOR });
       db.prisma.user.delete.mockResolvedValue({});
 
       const res = await deleteUserAction('other-1');

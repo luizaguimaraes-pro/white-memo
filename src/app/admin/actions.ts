@@ -11,11 +11,33 @@ import { storeFiles, storeDocumentCover, deleteStoredFile, downloadExternalImage
 import { CopyObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { s3Client, BUCKET_NAME } from '@/lib/storage/s3-client';
 import { buildStorageKey, generateStorageId } from '@/lib/storage/path-builder';
-import { toEmbedUrl, STATUS_LABEL, getMediaComposition } from '@/lib/acervo';
+import {
+  toEmbedUrl,
+  STATUS_LABEL,
+  getMediaComposition,
+  detectVideoPlatform,
+  detectVideoMimeType,
+  getYoutubeThumbnail,
+} from '@/lib/acervo';
 import { decodeFramingValue, stringifyMediaFraming } from '@/lib/media/framing';
 import { StorageFolder, type StorageFolderInput } from '@/lib/storage/contracts';
 import { logger } from '@/lib/logger';
-import type { Role, PublishStatus, CollectionKind } from '@/generated/prisma';
+import {
+  Role,
+  PublishStatus,
+  CollectionKind,
+  DatePrecision,
+  MediaType,
+} from '@/generated/prisma';
+import {
+  DATE_PERIOD_TYPE,
+  type DatePeriodType,
+} from '@/lib/schemas/item';
+
+const PUBLISH_RESTRICTED_STATUSES: readonly PublishStatus[] = [
+  PublishStatus.APROVADO,
+  PublishStatus.PUBLICADO,
+];
 
 export interface FormState {
   error?: string;
@@ -29,7 +51,7 @@ export interface FormState {
  * duas, quem conhecesse o endpoint da action executaria a alteração mesmo sem
  * ver o painel — o erro clássico de bloquear apenas na interface.
  */
-async function authorize(allowed: Role[]) {
+async function authorize(allowed: readonly Role[]) {
   const user = await getCurrentUser();
   if (!can(user, allowed)) return null;
   return user!;
@@ -85,7 +107,7 @@ function text(form: FormData, key: string): string | null {
  * antiga faria a próxima publicação parecer retroativa.
  */
 function publicationDate(status: PublishStatus, current: Date | null | undefined): Date | null {
-  if (status !== 'PUBLICADO') return null;
+  if (status !== PublishStatus.PUBLICADO) return null;
   return current ?? new Date();
 }
 
@@ -93,8 +115,8 @@ function publicationDate(status: PublishStatus, current: Date | null | undefined
 
 const itemSchema = z.object({
   title: z.string().min(2, 'O título precisa de pelo menos 2 caracteres.'),
-  type: z.enum(['IMAGEM', 'DOCUMENTO', 'LIVRO', 'VIDEO', 'AUDIO', 'MULTIMIDIA']),
-  status: z.enum(['RASCUNHO', 'EM_REVISAO', 'APROVADO', 'PUBLICADO', 'ARQUIVADO']),
+  type: z.nativeEnum(MediaType),
+  status: z.nativeEnum(PublishStatus),
 });
 
 /** Meia-noite UTC: sem isso a data recua um dia em fuso negativo. */
@@ -114,43 +136,43 @@ function parseDate(form: FormData) {
   const empty = { datePrecision: null, dateStart: null, dateEnd: null };
   if (!precision) return empty;
 
-  if (precision === 'DIA') {
+  if (precision === DatePrecision.DIA) {
     const day = text(form, 'dateDay');
-    return day ? { datePrecision: 'DIA' as const, dateStart: utcDate(day), dateEnd: null } : empty;
+    return day ? { datePrecision: DatePrecision.DIA, dateStart: utcDate(day), dateEnd: null } : empty;
   }
-  if (precision === 'MES') {
+  if (precision === DatePrecision.MES) {
     const month = text(form, 'dateMonth'); // formato AAAA-MM
     return month
-      ? { datePrecision: 'MES' as const, dateStart: utcDate(`${month}-01`), dateEnd: null }
+      ? { datePrecision: DatePrecision.MES, dateStart: utcDate(`${month}-01`), dateEnd: null }
       : empty;
   }
-  if (precision === 'ANO') {
+  if (precision === DatePrecision.ANO) {
     const year = text(form, 'dateYear');
     return year
-      ? { datePrecision: 'ANO' as const, dateStart: utcDate(`${year}-01-01`), dateEnd: null }
+      ? { datePrecision: DatePrecision.ANO, dateStart: utcDate(`${year}-01-01`), dateEnd: null }
       : empty;
   }
-  if (precision === 'PERIODO') {
+  if (precision === DatePrecision.PERIODO) {
     const periodType =
-      text(form, 'datePeriodType') ||
+      (text(form, 'datePeriodType') as DatePeriodType) ||
       (text(form, 'dateMonthStart') || text(form, 'dateMonthEnd')
-        ? 'MES'
+        ? DATE_PERIOD_TYPE.MES
         : text(form, 'dateDayStart') || text(form, 'dateDayEnd')
-          ? 'DIA'
-          : 'ANO');
+          ? DATE_PERIOD_TYPE.DIA
+          : DATE_PERIOD_TYPE.ANO);
 
-    if (periodType === 'DIA') {
+    if (periodType === DATE_PERIOD_TYPE.DIA) {
       const from = text(form, 'dateDayStart');
       const to = text(form, 'dateDayEnd');
       if (!from) return empty;
       return {
-        datePrecision: 'PERIODO' as const,
+        datePrecision: DatePrecision.PERIODO,
         dateStart: utcDate(from),
         dateEnd: to ? utcDate(to) : null,
       };
     }
 
-    if (periodType === 'MES') {
+    if (periodType === DATE_PERIOD_TYPE.MES) {
       const from = text(form, 'dateMonthStart');
       const to = text(form, 'dateMonthEnd');
       if (!from) return empty;
@@ -161,7 +183,7 @@ function parseDate(form: FormData) {
         dateEnd = new Date(Date.UTC(toYear, toMonth, 0));
       }
       return {
-        datePrecision: 'PERIODO' as const,
+        datePrecision: DatePrecision.PERIODO,
         dateStart: utcDate(`${from}-01`),
         dateEnd,
       };
@@ -171,7 +193,7 @@ function parseDate(form: FormData) {
     const to = text(form, 'dateYearEnd');
     if (!from) return empty;
     return {
-      datePrecision: 'PERIODO' as const,
+      datePrecision: DatePrecision.PERIODO,
       dateStart: utcDate(`${from}-01-01`),
       dateEnd: to ? utcDate(`${to}-12-31`) : null,
     };
@@ -301,7 +323,7 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
   const { title, type, status } = parsed.data;
 
   // Publicar é decisão de curadoria, não de quem cataloga.
-  if (['APROVADO', 'PUBLICADO'].includes(status) && !can(user, CAN_PUBLISH)) {
+  if (PUBLISH_RESTRICTED_STATUSES.includes(status) && !can(user, CAN_PUBLISH)) {
     return { error: 'Seu papel permite editar, mas não aprovar ou publicar.' };
   }
 
@@ -396,7 +418,6 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
 
   const incoming = form.getAll('arquivos').filter((entry): entry is File => entry instanceof File);
   const { stored, rejected } = await storeFiles(incoming, 'acervos');
-  const createdFiles: { id: string }[] = [];
 
   if (stored.length > 0) {
     const last = await prisma.mediaFile.findFirst({
@@ -433,7 +454,7 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
         const url = stringifyMediaFraming(file.url, focalPoint, fitMode);
         const thumbnailUrl = file.thumbnailUrl
           ? stringifyMediaFraming(file.thumbnailUrl, focalPoint, fitMode)
-          : file.mediaType === 'IMAGEM'
+          : file.mediaType === MediaType.IMAGEM
           ? stringifyMediaFraming(file.url, focalPoint, fitMode)
           : null;
 
@@ -457,7 +478,7 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
     // por PDF/imagens; um acervo multimídia reúne formatos heterogêneos).
     // Caso contrário, avalia a composição geral: se houver formatos mistos, classifica como MULTIMIDIA.
     const explicitType = form.get('type') as string | null;
-    const isCuratorProtected = explicitType === 'LIVRO' || explicitType === 'MULTIMIDIA';
+    const isCuratorProtected = explicitType === MediaType.LIVRO || explicitType === MediaType.MULTIMIDIA;
 
     if (!isCuratorProtected) {
       const currentFiles = await prisma.mediaFile.findMany({
@@ -576,8 +597,7 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
       });
 
       // Atualizar tipo apenas se curador não escolheu LIVRO ou MULTIMIDIA
-      const explicitType = form.get('type') as string | null;
-      if (saved.type !== 'LIVRO' && saved.type !== 'MULTIMIDIA') {
+      if (saved.type !== MediaType.LIVRO && saved.type !== MediaType.MULTIMIDIA) {
         const currentFiles = await prisma.mediaFile.findMany({
           where: { itemId: saved.id },
           select: { mimeType: true, fileName: true, url: true },
@@ -588,9 +608,85 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
         ];
         const composition = getMediaComposition(allFiles);
         if (composition.isMixed) {
-          if ((saved.type as string) !== 'MULTIMIDIA') {
-            saved = await prisma.item.update({ where: { id: saved.id }, data: { type: 'MULTIMIDIA' as never } });
-          }
+          saved = await prisma.item.update({ where: { id: saved.id }, data: { type: MediaType.MULTIMIDIA } });
+        } else if (composition.typesPresent.length === 1 && composition.typesPresent[0] !== saved.type) {
+          saved = await prisma.item.update({ where: { id: saved.id }, data: { type: composition.typesPresent[0] } });
+        }
+      }
+    }
+  }
+
+  /* ── Vídeos e Transmissões Externas (YouTube, Vimeo, IPTVMax via URL) ── */
+  const externalMediaJsonStr = text(form, 'externalMediaJson');
+  const tempToCreatedMediaIdMap = new Map<string, string>();
+
+  if (externalMediaJsonStr) {
+    let externalEntries: Array<{
+      tempId?: string;
+      url: string;
+      caption?: string | null;
+      thumbnailUrl?: string | null;
+      mimeType?: string | null;
+    }> = [];
+    try {
+      externalEntries = JSON.parse(externalMediaJsonStr);
+    } catch {
+      externalEntries = [];
+    }
+
+    if (Array.isArray(externalEntries) && externalEntries.length > 0) {
+      const last = await prisma.mediaFile.findFirst({
+        where: { itemId: saved.id },
+        orderBy: { position: 'desc' },
+        select: { position: true },
+      });
+      let position = (last?.position ?? -1) + 1;
+
+      for (const entry of externalEntries) {
+        if (!entry.url) continue;
+        const validEmbed = toEmbedUrl(entry.url);
+        if (!validEmbed) continue;
+
+        const detected = detectVideoPlatform(entry.url);
+        const mimeType = entry.mimeType || detectVideoMimeType(entry.url);
+        const autoThumb =
+          entry.url.includes('youtube') || entry.url.includes('youtu.be')
+            ? getYoutubeThumbnail(entry.url)
+            : null;
+        const finalThumb = entry.thumbnailUrl || autoThumb;
+
+        const fileId = generateStorageId();
+        const created = await prisma.mediaFile.create({
+          data: {
+            id: fileId,
+            itemId: saved.id,
+            url: entry.url.trim(),
+            thumbnailUrl: finalThumb,
+            fileName: `video-${Date.now()}`,
+            originalName: entry.caption || `Vídeo (${detected?.label ?? 'Externo'})`,
+            mimeType,
+            sizeBytes: null,
+            checksum: null,
+            position: position++,
+            caption: entry.caption?.trim() || null,
+          },
+        });
+
+        if (entry.tempId) {
+          tempToCreatedMediaIdMap.set(entry.tempId, created.id);
+        }
+      }
+
+      // Reavalia composição para classificar como VIDEO ou MULTIMIDIA
+      const explicitType = form.get('type') as string | null;
+      if (saved.type !== MediaType.LIVRO && saved.type !== MediaType.MULTIMIDIA && explicitType !== MediaType.LIVRO) {
+        const currentFiles = await prisma.mediaFile.findMany({
+          where: { itemId: saved.id },
+          select: { mimeType: true, fileName: true, url: true },
+        });
+        const composition = getMediaComposition(currentFiles);
+        if (composition.isMixed) {
+          saved = await prisma.item.update({ where: { id: saved.id }, data: { type: MediaType.MULTIMIDIA } });
         } else if (composition.typesPresent.length === 1 && composition.typesPresent[0] !== saved.type) {
           saved = await prisma.item.update({ where: { id: saved.id }, data: { type: composition.typesPresent[0] } });
         }
@@ -801,8 +897,14 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
 
   // Capa do item: o acervo público usa sempre o primeiro arquivo, então
   // "definir como capa" é reordenar para a primeira posição.
-  const coverFileId = text(form, 'capaArquivo');
-  const requestedOrder = (text(form, 'ordemArquivos') ?? '').split(',').filter(Boolean);
+  const rawCoverFileId = text(form, 'capaArquivo');
+  const coverFileId =
+    rawCoverFileId && tempToCreatedMediaIdMap.has(rawCoverFileId)
+      ? tempToCreatedMediaIdMap.get(rawCoverFileId)!
+      : rawCoverFileId;
+
+  const rawRequestedOrder = (text(form, 'ordemArquivos') ?? '').split(',').filter(Boolean);
+  const requestedOrder = rawRequestedOrder.map((id) => tempToCreatedMediaIdMap.get(id) || id);
 
   let newlyUploadedCoverId: string | null = null;
   if (coverFileId?.startsWith('novo:')) {
@@ -899,14 +1001,9 @@ export async function saveCollection(_state: FormState, form: FormData): Promise
   const title = String(form.get('title') ?? '').trim();
   if (title.length < 2) return { error: 'O título precisa de pelo menos 2 caracteres.' };
 
-  const status = String(form.get('status') ?? 'RASCUNHO') as
-    | 'RASCUNHO'
-    | 'EM_REVISAO'
-    | 'APROVADO'
-    | 'PUBLICADO'
-    | 'ARQUIVADO';
+  const status = (form.get('status') ?? PublishStatus.RASCUNHO) as PublishStatus;
 
-  if (['APROVADO', 'PUBLICADO'].includes(status) && !can(user, CAN_PUBLISH)) {
+  if (PUBLISH_RESTRICTED_STATUSES.includes(status) && !can(user, CAN_PUBLISH)) {
     return { error: 'Seu papel permite editar, mas não aprovar ou publicar.' };
   }
 
@@ -921,7 +1018,10 @@ export async function saveCollection(_state: FormState, form: FormData): Promise
 
   // Só o que o formulário oferece. Um valor inventado no envio cairia no
   // padrão em vez de derrubar a gravação inteira.
-  const kind: CollectionKind = form.get('kind') === 'PERSONALIDADE' ? 'PERSONALIDADE' : 'PADRAO';
+  const kind: CollectionKind =
+    form.get('kind') === CollectionKind.PERSONALIDADE
+      ? CollectionKind.PERSONALIDADE
+      : CollectionKind.PADRAO;
 
   const data = {
     coverUrl: cover.url,
@@ -1056,12 +1156,12 @@ export async function savePerson(_state: FormState, form: FormData): Promise<For
   const name = text(form, 'name');
   if (!name || name.length < 2) return { error: 'O nome precisa de pelo menos 2 caracteres.' };
 
-  const status = String(form.get('status') ?? 'RASCUNHO') as PublishStatus;
+  const status = (form.get('status') ?? PublishStatus.RASCUNHO) as PublishStatus;
 
   // Recusa em vez de rebaixar em silêncio. Rebaixar para EM_REVISAO — que era
   // o que esta action fazia — devolve a tela dizendo "salvo" com um estado
   // diferente do escolhido, e o curador só descobre revisitando o registro.
-  if (['APROVADO', 'PUBLICADO'].includes(status) && !can(user, CAN_PUBLISH)) {
+  if (PUBLISH_RESTRICTED_STATUSES.includes(status) && !can(user, CAN_PUBLISH)) {
     return { error: 'Seu papel permite editar, mas não aprovar ou publicar.' };
   }
 

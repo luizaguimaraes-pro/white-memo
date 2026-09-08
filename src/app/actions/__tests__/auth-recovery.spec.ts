@@ -25,7 +25,6 @@ import {
   resetPasswordAction,
   confirmAccountAction,
 } from '../auth-recovery';
-import { hashToken } from '@/lib/security/tokens';
 
 describe('Auth Recovery & Account Confirmation (Nível NSA)', () => {
   beforeEach(() => {
@@ -74,7 +73,6 @@ describe('Auth Recovery & Account Confirmation (Nível NSA)', () => {
 
   describe('validateResetTokenAction', () => {
     const rawToken = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
-    const hashed = hashToken(rawToken);
 
     it('valida token ativo e retorna e-mail mascarado', async () => {
       db.prisma.user.findUnique.mockResolvedValue({

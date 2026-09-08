@@ -2,12 +2,31 @@
 
 import { Fragment, useState, useRef, useTransition, useMemo } from 'react';
 import Link from 'next/link';
-import { HiSquare3Stack3D } from 'react-icons/hi2';
+import {
+  HiSquare3Stack3D,
+  HiOutlineMapPin,
+  HiOutlineBuildingOffice2,
+  HiOutlineUsers,
+  HiOutlineCalendarDays,
+  HiOutlineSparkles,
+  HiOutlineIdentification,
+  HiOutlineDocumentText,
+  HiOutlinePhoto,
+  HiOutlineFilm,
+  HiOutlinePaperClip,
+  HiOutlinePlay,
+  HiOutlineArrowTopRightOnSquare,
+  HiOutlineTrash,
+  HiOutlineEye,
+  HiOutlineEyeSlash,
+} from 'react-icons/hi2';
 import { useForm, Controller, type FieldErrors } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
+import { z } from 'zod';
 import { saveItem, deleteItem } from '@/app/admin/actions';
-import { itemFormSchema, type ItemFormValues } from '@/lib/schemas/item';
+import { itemFormSchema, type ItemFormValues, DATE_PERIOD_TYPE, type DatePeriodType } from '@/lib/schemas/item';
+import { PublishStatus, MediaType, type DatePrecision } from '@/generated/prisma';
 import { slugify } from '@/lib/utils/strings';
 import { Field, TextArea, Select, SubmitButton, FormError, SlugField } from '@/components/admin/ui';
 import { FileDrop } from '@/components/admin/file-drop';
@@ -15,8 +34,8 @@ import { MediaList } from '@/components/admin/media-list';
 import { DateField, type DateFieldValue } from '@/components/admin/date-field';
 import { CollectionPicker } from '@/components/admin/collection-picker';
 import { StatePicker } from '@/components/admin/state-picker';
-import { MEDIA_OPTIONS, getMediaComposition } from '@/lib/acervo';
-import type { DatePrecision } from '@/generated/prisma';
+import { PeopleTagInput } from '@/components/admin/people-tag-input';
+import { MEDIA_OPTIONS, getMediaComposition, detectVideoPlatform } from '@/lib/acervo';
 import { DraftBanner } from '@/components/admin/draft-banner';
 import {
   draftValue,
@@ -45,6 +64,7 @@ export interface ItemFormData {
   type?: string;
   status?: string;
   embedUrl?: string | null;
+  capaUrl?: string | null;
   date: DateFieldValue;
   collectionIds: string[];
   people?: string;
@@ -90,8 +110,20 @@ function ItemFormFields({
   const [isCustomSlug, setIsCustomSlug] = useState(
     Boolean(initialSlug && initialSlug !== slugify(initialTitle))
   );
+  const [showVideoPreview, setShowVideoPreview] = useState(false);
+  const [isCoverMarkedForRemoval, setIsCoverMarkedForRemoval] = useState(false);
 
   const mediaComposition = useMemo(() => getMediaComposition(files), [files]);
+
+  const initialCapaUrl =
+    value(
+      'capaUrl',
+      draftValue(
+        saved,
+        'capaUrl',
+        item.capaUrl ?? files.find((f) => f.fileName === 'cover-external')?.url ?? ''
+      )
+    ) ?? '';
 
   const {
     register,
@@ -101,17 +133,18 @@ function ItemFormFields({
     watch,
     getValues,
     formState: { errors, isSubmitting },
-  } = useForm<ItemFormValues>({
-    resolver: zodResolver(itemFormSchema) as any,
+  } = useForm<z.input<typeof itemFormSchema>, unknown, ItemFormValues>({
+    resolver: zodResolver(itemFormSchema),
     mode: 'onTouched',
     defaultValues: {
       id: item.id,
       title: initialTitle,
       slug: initialSlug,
       description: value('description', item.description) ?? '',
-      type: (value('type', item.type ?? 'DOCUMENTO') as ItemFormValues['type']) ?? 'DOCUMENTO',
-      status: (value('status', item.status ?? 'RASCUNHO') as ItemFormValues['status']) ?? 'RASCUNHO',
+      type: (value('type', item.type ?? MediaType.DOCUMENTO) as ItemFormValues['type']) ?? MediaType.DOCUMENTO,
+      status: (value('status', item.status ?? PublishStatus.RASCUNHO) as ItemFormValues['status']) ?? PublishStatus.RASCUNHO,
       embedUrl: value('embedUrl', item.embedUrl) ?? '',
+      capaUrl: initialCapaUrl,
       locationState: value('locationState', item.locationState) ?? '',
       locationCity: value('locationCity', item.locationCity) ?? '',
       people: value('people', item.people) ?? '',
@@ -119,7 +152,7 @@ function ItemFormFields({
       rights: value('rights', item.rights) ?? '',
       collectionIds: draftValues(saved, 'collectionIds', item.collectionIds ?? []),
       datePrecision: (value('datePrecision', item.date?.precision) as ItemFormValues['datePrecision']) ?? '',
-      datePeriodType: (value('datePeriodType', item.date?.periodType) as ItemFormValues['datePeriodType']) ?? 'ANO',
+      datePeriodType: (value('datePeriodType', item.date?.periodType) as ItemFormValues['datePeriodType']) ?? DATE_PERIOD_TYPE.ANO,
       dateDay: value('dateDay', item.date?.day) ?? '',
       dateMonth: value('dateMonth', item.date?.month) ?? '',
       dateYear: value('dateYear', item.date?.year) ?? '',
@@ -133,13 +166,26 @@ function ItemFormFields({
   });
 
   const slugValue = watch('slug') ?? '';
+  const embedUrlValue = watch('embedUrl') ?? '';
+  const capaUrlValue = watch('capaUrl') ?? '';
+  const detectedVideo = useMemo(() => detectVideoPlatform(embedUrlValue), [embedUrlValue]);
+
   const titleProps = register('title');
+  const capaUrlProps = register('capaUrl');
+
+  const handleRemoveExternalCover = () => {
+    setValue('capaUrl', '', { shouldValidate: true, shouldDirty: true });
+    setIsCoverMarkedForRemoval(true);
+  };
 
   const onSubmit = async () => {
     if (!formRef.current) return;
     setServerError(null);
     const formData = new FormData(formRef.current);
     formData.set('slug', slugValue);
+    if (isCoverMarkedForRemoval && !capaUrlValue) {
+      formData.set('removerCapaUrl', '1');
+    }
 
     startTransition(async () => {
       try {
@@ -175,7 +221,7 @@ function ItemFormFields({
 
   const dateValue: DateFieldValue = {
     precision: (value('datePrecision', item.date?.precision) as DatePrecision | null) ?? null,
-    periodType: (value('datePeriodType', item.date?.periodType) as 'ANO' | 'MES' | 'DIA' | null) ?? null,
+    periodType: (value('datePeriodType', item.date?.periodType) as DatePeriodType | null) ?? null,
     day: value('dateDay', item.date?.day) ?? null,
     month: value('dateMonth', item.date?.month) ?? null,
     year: value('dateYear', item.date?.year) ?? null,
@@ -198,115 +244,374 @@ function ItemFormFields({
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-8">
           <Card
-            title="Arquivos"
-            hint="Defina a imagem de capa e ajuste a área de foco visual clicando em 'Área de foco'. Arraste para reordenar os arquivos."
+            title="Arquivos & Mídia do Acervo"
+            hint="Defina a imagem de capa e ajuste a área de foco visual clicando em 'Área de foco'. Arraste para reordenar os anexos."
+            icon={<HiOutlinePhoto className="size-4 text-action" />}
+            badge={
+              <div className="flex items-center gap-2">
+                {files.length > 0 ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-pill bg-action/10 px-2.5 py-0.5 text-[11px] font-semibold text-action border border-action/20">
+                    <span>{files.length} {files.length === 1 ? 'arquivo' : 'arquivos'}</span>
+                    {mediaComposition.summaryText && (
+                      <span className="hidden sm:inline font-normal text-ink-muted">
+                        ({mediaComposition.summaryText})
+                      </span>
+                    )}
+                  </span>
+                ) : (
+                  <span className="rounded-pill bg-surface-2 px-2.5 py-0.5 text-[11px] font-medium text-ink-muted">
+                    Nenhum arquivo local
+                  </span>
+                )}
+                {detectedVideo && (
+                  <span className="hidden sm:inline-flex items-center gap-1 rounded-pill bg-surface-2 px-2 py-0.5 text-[11px] font-semibold text-ink-2 border border-line-subtle">
+                    <HiOutlineFilm className="size-3 text-action" />
+                    <span>{detectedVideo.label}</span>
+                  </span>
+                )}
+              </div>
+            }
           >
-            <MediaList
-              items={files}
-              orderName="ordemArquivos"
-              captionPrefix="legenda:"
-              removeName="removerArquivo"
-              coverName="capaArquivo"
-              captionPlaceholder="Legenda (opcional) — ex.: verso da folha 3"
-            />
-            <FileDrop
-              name="arquivos"
-              accept={accept}
-              maxBytes={maxBytes}
-              captionName="captions"
-              hasExistingFiles={files.length > 0}
-              initialFiles={draftMediaList(saved, 'arquivos')}
-            />
+            {/* ── Subseção: Arquivos Digitais (Uploads Locais) ── */}
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ink-muted">
+                  <HiOutlinePaperClip className="size-4 text-action" />
+                  <span>Arquivos Anexos (Uploads)</span>
+                </div>
+                <span className="text-xs text-ink-muted font-medium">
+                  {files.length} {files.length === 1 ? 'item carregado' : 'itens carregados'}
+                </span>
+              </div>
 
-            <div className="grid gap-4 sm:grid-cols-2 pt-2 border-t border-line-subtle">
-              <Field
-                label="Link de vídeo (URL)"
-                {...register('embedUrl')}
-                error={errors.embedUrl?.message}
-                placeholder="https://www.youtube.com/watch?v=… ou https://app.iptvmax.com/s/embed?v=…"
-                help="Link de incorporação (YouTube, Vimeo, IPTVMax, etc.)."
+              <MediaList
+                items={files}
+                orderName="ordemArquivos"
+                captionPrefix="legenda:"
+                removeName="removerArquivo"
+                coverName="capaArquivo"
+                captionPlaceholder="Legenda explicativa (opcional) — ex.: Verso da folha 3 com carimbos e assinaturas"
               />
-
-              <Field
-                label="Link da imagem de capa (URL)"
-                name="capaUrl"
-                defaultValue={draftValue(saved, 'capaUrl', files.find((f) => f.fileName === 'cover-external')?.url ?? '') ?? ''}
-                placeholder="https://exemplo.com/imagem-de-capa.jpg"
-                help="Link direto de imagem para a capa do item (ideal para vídeos)."
+              <FileDrop
+                name="arquivos"
+                accept={accept}
+                maxBytes={maxBytes}
+                captionName="captions"
+                hasExistingFiles={files.length > 0}
+                initialFiles={draftMediaList(saved, 'arquivos')}
               />
             </div>
-          </Card>
 
-          <Card title="Identificação">
-            <Field
-              label="Título"
-              required
-              {...titleProps}
-              onChange={(e) => {
-                titleProps.onChange(e);
-                const val = e.target.value;
-                if (!isCustomSlug) {
-                  setValue('slug', slugify(val), { shouldValidate: true });
-                }
-              }}
-              error={errors.title?.message}
-              placeholder="Título do documento, fotografia, registro ou obra"
-            />
-            <SlugField
-              value={slugValue}
-              onChange={(e) => setValue('slug', e.target.value, { shouldValidate: true })}
-              isManual={isCustomSlug}
-              onManualChange={(manual) => {
-                setIsCustomSlug(manual);
-                if (!manual) {
-                  setValue('slug', slugify(getValues('title')), { shouldValidate: true });
-                }
-              }}
-              error={errors.slug?.message}
-              placeholder="Gerado automaticamente a partir do título"
-              manualPlaceholder="ex.: documento-oficial-1970"
-              help="Identificador único na URL pública do item."
-            />
-            <TextArea
-              label="Descrição"
-              rows={6}
-              placeholder="Resumo do conteúdo, contexto histórico, pessoas presentes e detalhes relevantes..."
-              {...register('description')}
-              error={errors.description?.message}
-              help="Descrição informativa exibida nos resultados de busca, cartões e página detalhada."
-            />
+            {/* ── Subseção: Mídia Incorporada & Capa Externa ── */}
+            <div className="rounded-lg border border-line-subtle bg-surface-1/50 p-4 transition-all hover:border-line space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ink-muted">
+                  <HiOutlineFilm className="size-4 text-action" />
+                  <span>Mídia Incorporada & Capa Externa</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  {detectedVideo && (
+                    <span className="inline-flex items-center gap-1 rounded-pill bg-action/10 px-2 py-0.5 text-[11px] font-semibold text-action border border-action/20">
+                      <HiOutlinePlay className="size-3" />
+                      <span>{detectedVideo.label}</span>
+                    </span>
+                  )}
+                  {capaUrlValue && !errors.capaUrl && (
+                    <span className="inline-flex items-center gap-1 rounded-pill bg-surface-2 px-2 py-0.5 text-[11px] font-semibold text-ink-2 border border-line-subtle">
+                      <HiOutlinePhoto className="size-3 text-action" />
+                      <span>Capa Externa</span>
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <p className="text-xs text-ink-muted leading-relaxed">
+                Conecte transmissões e vídeos hospedados externamente (YouTube, Vimeo, IPTVMax) e forneça opcionalmente um link direto de imagem para a capa principal do registro.
+              </p>
+
+              <div className="grid gap-4 sm:grid-cols-2 items-start">
+                <div className="space-y-2">
+                  <Field
+                    label="Link de vídeo (URL)"
+                    icon={<HiOutlineFilm className="size-4" />}
+                    {...register('embedUrl')}
+                    error={errors.embedUrl?.message}
+                    valid={Boolean(embedUrlValue) && !errors.embedUrl && Boolean(detectedVideo)}
+                    placeholder="https://www.youtube.com/watch?v=... ou https://app.iptvmax.com/s/embed?v=..."
+                    help="Link de incorporação (YouTube, Vimeo, IPTVMax, etc.)."
+                  />
+
+                  {/* Player de teste / Pré-visualização */}
+                  {detectedVideo?.embedUrl && !errors.embedUrl && (
+                    <div className="rounded-md border border-line-subtle bg-surface-2/60 p-2.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="flex items-center gap-1.5 font-medium text-ink-2">
+                          <HiOutlinePlay className="size-3.5 text-action" />
+                          <span>Reprodutor {detectedVideo.label}</span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setShowVideoPreview((prev) => !prev)}
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-action hover:underline"
+                        >
+                          {showVideoPreview ? (
+                            <>
+                              <HiOutlineEyeSlash className="size-3.5" />
+                              <span>Ocultar reprodutor</span>
+                            </>
+                          ) : (
+                            <>
+                              <HiOutlineEye className="size-3.5" />
+                              <span>Testar reprodutor</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+
+                      {showVideoPreview && (
+                        <div className="mt-2 overflow-hidden rounded border border-line-subtle aspect-video bg-black">
+                          <iframe
+                            src={detectedVideo.embedUrl}
+                            title="Pré-visualização do vídeo incorporado"
+                            className="size-full border-0"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                            allowFullScreen
+                          />
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Field
+                    label="Link da imagem de capa (URL)"
+                    icon={<HiOutlinePhoto className="size-4" />}
+                    {...capaUrlProps}
+                    onChange={(e) => {
+                      capaUrlProps.onChange(e);
+                      setIsCoverMarkedForRemoval(false);
+                    }}
+                    error={errors.capaUrl?.message}
+                    valid={Boolean(capaUrlValue) && !errors.capaUrl}
+                    placeholder="https://exemplo.com/imagem-de-capa.jpg (URL direta HTTPS)"
+                    help="Link direto de imagem para a capa do item (ideal para vídeos)."
+                  />
+
+                  {/* Pré-visualização da Capa Externa */}
+                  {capaUrlValue && !errors.capaUrl && (
+                    <div className="rounded-md border border-line-subtle bg-surface-2/60 p-2.5">
+                      <div className="flex items-center justify-between text-xs mb-2">
+                        <span className="flex items-center gap-1.5 font-medium text-ink-2">
+                          <HiOutlinePhoto className="size-3.5 text-action" />
+                          <span>Pré-visualização da capa</span>
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <a
+                            href={capaUrlValue.startsWith('http') ? capaUrlValue : `https://${capaUrlValue}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-action hover:underline"
+                          >
+                            <HiOutlineArrowTopRightOnSquare className="size-3.5" />
+                            <span>Abrir link</span>
+                          </a>
+                          <button
+                            type="button"
+                            onClick={handleRemoveExternalCover}
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-danger-ink hover:underline"
+                            title="Remover capa externa"
+                          >
+                            <HiOutlineTrash className="size-3.5" />
+                            <span>Remover</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="relative flex items-center gap-3 overflow-hidden rounded border border-line-subtle bg-surface-1 p-1.5">
+                        <div className="relative h-14 w-24 shrink-0 overflow-hidden rounded bg-surface-2">
+                          <img
+                            src={capaUrlValue.startsWith('http') ? capaUrlValue : `https://${capaUrlValue}`}
+                            alt="Pré-visualização da capa externa"
+                            className="size-full object-cover"
+                            onError={(e) => {
+                              (e.currentTarget as HTMLElement).style.display = 'none';
+                              const fallback = e.currentTarget.parentElement?.querySelector('.cover-fallback');
+                              if (fallback) (fallback as HTMLElement).style.display = 'flex';
+                            }}
+                          />
+                          <div className="cover-fallback absolute inset-0 hidden items-center justify-center bg-surface-2 text-ink-muted text-[10px] p-1 text-center">
+                            Falha na imagem
+                          </div>
+                        </div>
+                        <div className="min-w-0 flex-1 text-[11px]">
+                          <p className="truncate font-medium text-ink">
+                            {capaUrlValue.split('/').pop() || 'capa-externa'}
+                          </p>
+                          <p className="text-ink-muted">Capa ativa do item via link externo</p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {isCoverMarkedForRemoval && (
+                    <input type="hidden" name="removerCapaUrl" value="1" />
+                  )}
+                </div>
+              </div>
+            </div>
           </Card>
 
           <Card
-            title="Contexto"
-            hint="Quem, onde e em que ocasião. É o que permite navegar o acervo por pessoa, lugar ou evento."
+            title="Identificação Principal"
+            hint="Título oficial, identificador permanente na URL e descrição detalhada do registro histórico."
+            icon={<HiOutlineIdentification className="size-4 text-action" />}
           >
-            <div className="grid gap-4 sm:grid-cols-2">
-              <StatePicker selected={value('locationState', item.locationState) ?? null} />
+            <div className="space-y-4">
               <Field
-                label="Cidade"
-                {...register('locationCity')}
-                error={errors.locationCity?.message}
-                placeholder="ex.: Brasília, São Paulo, Rio de Janeiro"
-                help="Cidade onde o registro ou documento foi produzido."
+                label="Título"
+                required
+                icon={<HiOutlineDocumentText className="size-4" />}
+                badge={
+                  <span className="text-xs font-mono text-ink-muted">
+                    {(watch('title') ?? '').length}/255
+                  </span>
+                }
+                {...titleProps}
+                onChange={(e) => {
+                  titleProps.onChange(e);
+                  const val = e.target.value;
+                  if (!isCustomSlug) {
+                    setValue('slug', slugify(val), { shouldValidate: true });
+                  }
+                }}
+                error={errors.title?.message}
+                placeholder="ex.: Ata de Fundação do Instituto e Posse da Diretoria Executiva (1974)"
+                help="Nome principal exibido nos cartões do acervo, resultados de busca e páginas públicas."
+              />
+
+              <SlugField
+                prefix="/item/"
+                value={slugValue}
+                onChange={(e) => setValue('slug', e.target.value, { shouldValidate: true })}
+                isManual={isCustomSlug}
+                onManualChange={(manual) => {
+                  setIsCustomSlug(manual);
+                  if (!manual) {
+                    setValue('slug', slugify(getValues('title')), { shouldValidate: true });
+                  }
+                }}
+                error={errors.slug?.message}
+                placeholder="Gerado automaticamente a partir do título (ex.: ata-fundacao-diretoria-1974)"
+                manualPlaceholder="ex.: ata-fundacao-diretoria-1974"
+                help="Identificador único na URL pública do item."
+              />
+
+              <TextArea
+                label="Descrição"
+                rows={6}
+                badge={
+                  <span className="text-xs font-mono text-ink-muted">
+                    {(watch('description') ?? '').length}/5000
+                  </span>
+                }
+                placeholder="Descreva o contexto histórico, os temas abordados, a relevância institucional e os detalhes deste registro..."
+                {...register('description')}
+                error={errors.description?.message}
+                help="Descrição informativa exibida nos resultados de busca, cartões e página detalhada."
               />
             </div>
+          </Card>
 
-            <Field
-              label="Pessoas relacionadas"
-              {...register('people')}
-              error={errors.people?.message}
-              placeholder="ex.: Maria Silva, Carlos Santos, Ana Souza"
-              help="Separe os nomes por vírgula para indexação no acervo."
-            />
+          <Card
+            title="Contexto do Registro"
+            hint="Quem, onde e em que ocasião. Metadados estruturados que viabilizam a navegação facetada, filtros geográficos e a busca contextual no acervo."
+            icon={<HiOutlineSparkles className="size-4 text-action" />}
+          >
+            <div className="space-y-4">
+              {/* Localização Geográfica */}
+              <div className="rounded-lg border border-line-subtle bg-surface-1/50 p-4 transition-all hover:border-line">
+                <div className="mb-3 flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ink-muted">
+                    <HiOutlineMapPin className="size-4 text-action" />
+                    <span>Localização Geográfica</span>
+                  </div>
+                  {watch('locationState') && (
+                    <span className="rounded-pill bg-action/10 px-2.5 py-0.5 text-[11px] font-semibold text-action">
+                      {watch('locationState')}
+                      {watch('locationCity') ? ` • ${watch('locationCity')}` : ''}
+                    </span>
+                  )}
+                </div>
 
-            <Field
-              label="Evento relacionado"
-              {...register('event')}
-              error={errors.event?.message}
-              placeholder="ex.: 1º Congresso Nacional, Reunião Plenária, Posse Solene"
-              help="Evento, solenidade ou ocasião associada ao registro."
-            />
+                <div className="grid gap-4 sm:grid-cols-2 items-start">
+                  <Controller
+                    name="locationState"
+                    control={control}
+                    render={({ field }) => (
+                      <StatePicker
+                        selected={field.value ?? null}
+                        onValueChange={field.onChange}
+                        error={errors.locationState?.message}
+                      />
+                    )}
+                  />
+
+                  <Field
+                    label="Cidade"
+                    icon={<HiOutlineBuildingOffice2 className="size-4" />}
+                    {...register('locationCity')}
+                    error={errors.locationCity?.message}
+                    placeholder="ex.: Brasília, Belo Horizonte, Salvador"
+                    help={
+                      watch('locationState')
+                        ? 'Cidade onde o registro ou documento foi produzido.'
+                        : 'Sem estado selecionado, a cidade não é gravada no acervo.'
+                    }
+                  />
+                </div>
+              </div>
+
+              {/* Pessoas e Protagonistas */}
+              <div className="rounded-lg border border-line-subtle bg-surface-1/50 p-4 transition-all hover:border-line">
+                <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ink-muted">
+                  <HiOutlineUsers className="size-4 text-action" />
+                  <span>Pessoas e Protagonistas</span>
+                </div>
+
+                <Controller
+                  name="people"
+                  control={control}
+                  render={({ field }) => (
+                    <PeopleTagInput
+                      name="people"
+                      value={field.value ?? ''}
+                      onChange={field.onChange}
+                      error={errors.people?.message}
+                      placeholder="ex.: Dr. Juscelino Kubitschek, Maria da Silva, Carlos Drummond"
+                      help="Pressione Enter ou vírgula para adicionar cada pessoa. Nomes indexados alimentam a busca e filtros do acervo."
+                    />
+                  )}
+                />
+              </div>
+
+              {/* Evento e Ocasião */}
+              <div className="rounded-lg border border-line-subtle bg-surface-1/50 p-4 transition-all hover:border-line">
+                <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ink-muted">
+                  <HiOutlineCalendarDays className="size-4 text-action" />
+                  <span>Evento e Ocasião</span>
+                </div>
+
+                <Field
+                  label="Evento relacionado"
+                  icon={<HiOutlineCalendarDays className="size-4" />}
+                  {...register('event')}
+                  error={errors.event?.message}
+                  placeholder="ex.: 4º Congresso Brasileiro de RPPS, Posse Solene da Diretoria, Reunião Extraordinária de 1982"
+                  help="Evento, solenidade, comemoração ou ocasião associada ao registro."
+                />
+              </div>
+            </div>
           </Card>
         </div>
 
@@ -323,13 +628,13 @@ function ItemFormFields({
                   onValueChange={field.onChange}
                   error={errors.status?.message}
                   options={[
-                    { value: 'RASCUNHO', label: 'Rascunho' },
-                    { value: 'EM_REVISAO', label: 'Em revisão' },
+                    { value: PublishStatus.RASCUNHO, label: 'Rascunho' },
+                    { value: PublishStatus.EM_REVISAO, label: 'Em revisão' },
                     ...(canPublish
                       ? [
-                          { value: 'APROVADO', label: 'Aprovado' },
-                          { value: 'PUBLICADO', label: 'Publicado' },
-                          { value: 'ARQUIVADO', label: 'Arquivado' },
+                          { value: PublishStatus.APROVADO, label: 'Aprovado' },
+                          { value: PublishStatus.PUBLICADO, label: 'Publicado' },
+                          { value: PublishStatus.ARQUIVADO, label: 'Arquivado' },
                         ]
                       : []),
                   ]}
@@ -411,7 +716,7 @@ function ItemFormFields({
             <TextArea
               label="Direitos autorais"
               rows={3}
-              placeholder="ex.: Acervo institucional, Domínio público, Direitos reservados"
+              placeholder="ex.: Acervo Histórico Institucional, Domínio Público, Cedido por [Autor/Fotógrafo], Licença CC BY 4.0"
               {...register('rights')}
               error={errors.rights?.message}
               help="Titularidade, licença, créditos ou condições de uso."
@@ -509,17 +814,21 @@ export function ItemForm({
 function Card({
   title,
   hint,
+  icon,
+  badge,
   collapsible,
   children,
 }: {
   title: string;
   hint?: string;
+  icon?: React.ReactNode;
+  badge?: React.ReactNode;
   collapsible?: boolean;
   children: React.ReactNode;
 }) {
   const body = (
     <div className="flex flex-col gap-4 px-6 pb-6">
-      {hint && <p className="text-sm text-ink-muted">{hint}</p>}
+      {hint && <p className="text-sm text-ink-muted leading-relaxed">{hint}</p>}
       {children}
     </div>
   );
@@ -527,8 +836,12 @@ function Card({
   if (collapsible) {
     return (
       <details className="overflow-hidden rounded-card border border-line-subtle bg-raised">
-        <summary className="cursor-pointer list-none px-6 py-4 text-sm font-bold tracking-wide text-ink-2 uppercase marker:content-none">
-          {title} <span className="ml-1 font-normal text-ink-muted">(abrir)</span>
+        <summary className="flex items-center justify-between cursor-pointer list-none px-6 py-4 text-sm font-bold tracking-wide text-ink-2 uppercase marker:content-none">
+          <span className="flex items-center gap-2">
+            {icon}
+            <span>{title}</span>
+          </span>
+          <span className="ml-1 font-normal text-xs text-ink-muted">(abrir)</span>
         </summary>
         {body}
       </details>
@@ -537,7 +850,13 @@ function Card({
 
   return (
     <section className="overflow-hidden rounded-card border border-line-subtle bg-raised">
-      <h2 className="px-6 py-4 text-sm font-bold tracking-wide text-ink-2 uppercase">{title}</h2>
+      <div className="flex items-center justify-between px-6 py-4">
+        <h2 className="flex items-center gap-2 text-sm font-bold tracking-wide text-ink-2 uppercase">
+          {icon}
+          <span>{title}</span>
+        </h2>
+        {badge}
+      </div>
       {body}
     </section>
   );

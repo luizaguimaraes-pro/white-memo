@@ -5,7 +5,7 @@ import {
   HiArrowTopRightOnSquare as ExternalLink,
   HiSparkles as Sparkles,
 } from 'react-icons/hi2';
-import { getTenantConfig, getTenantSkin } from '@/lib/brand/tenant';
+import { getTenantSkin } from '@/lib/brand/tenant';
 import { SearchBar } from '@/components/search-bar';
 import type { SectionComponent } from '@/components/home/types';
 
@@ -18,7 +18,6 @@ import type { SectionComponent } from '@/components/home/types';
  * barra de pesquisa integrada e métricas de autoridade.
  */
 export const Hero: SectionComponent<'hero'> = async ({ section }) => {
-  const config = await getTenantConfig();
   const skin = await getTenantSkin();
 
   const isCompact = section.height ? section.height === 'compact' : skin.layout.hero === 'compact';

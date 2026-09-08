@@ -1,20 +1,19 @@
 'use client';
 
 import {
-  Image as ImageIcon,
-  Search as SearchIcon,
-  ArrowRight,
-  Sparkles,
-  Type,
-  MousePointerClick,
-  Sliders,
-  Layers,
-} from 'lucide-react';
+  LuImage as ImageIcon,
+  LuSearch as SearchIcon,
+  LuArrowRight as ArrowRight,
+  LuSparkles as Sparkles,
+  LuType as Type,
+  LuMousePointerClick as MousePointerClick,
+  LuSlidersVertical as Sliders,
+  LuLayers as Layers,
+} from 'react-icons/lu';
 import type { BlockDefinition } from './types';
 import {
   AlignField,
   TextField,
-  AreaField,
   RichField,
   ImageUploadField,
   SelectField,
@@ -275,7 +274,7 @@ export const heroBlock: BlockDefinition<'hero'> = {
   ),
 
   Preview: ({ section }) => {
-    const { config, skin } = ctx();
+    const { skin } = ctx();
     const isCompact = section.height ? section.height === 'compact' : skin.layout.hero === 'compact';
     const isLarge = section.height === 'large';
     const isFullscreen = section.height ? section.height === 'fullscreen' : skin.layout.hero === 'full-bleed';

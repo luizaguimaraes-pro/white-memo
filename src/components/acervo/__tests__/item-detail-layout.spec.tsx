@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import { MediaType } from '@/generated/prisma';
 import { ItemDetailLayout } from '../item-detail-layout';
 
 function MockMediaViewer({
@@ -76,6 +77,18 @@ describe('ItemDetailLayout', () => {
     render(
       <ItemDetailLayout
         defaultMode="book"
+        mediaSlot={<MockMediaViewer />}
+        infoSlot={<div>Informações</div>}
+      />
+    );
+
+    expect(screen.getByTestId('view-mode').textContent).toBe('book');
+  });
+
+  it('fixa modo livro automaticamente quando mediaType for LIVRO', () => {
+    render(
+      <ItemDetailLayout
+        mediaType={MediaType.LIVRO}
         mediaSlot={<MockMediaViewer />}
         infoSlot={<div>Informações</div>}
       />

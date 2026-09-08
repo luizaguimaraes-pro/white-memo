@@ -1,234 +1,175 @@
-import Link from 'next/link';
-import { HiPlus, HiArrowTopRightOnSquare, HiPhoto, HiPencilSquare } from 'react-icons/hi2';
 import { prisma } from '@/lib/db';
-import { deleteItem } from '@/app/admin/actions';
-import { DeleteForm, StatusBadge } from '@/components/admin/ui';
-import { MediaBadge } from '@/components/acervo';
-import { PublishStatus, type MediaType } from '@/generated/prisma';
-import { STATUS_LABEL, isImageMedia, getMediaThumbBadge } from '@/lib/acervo';
+import { PublishStatus, MediaType, type Prisma } from '@/generated/prisma';
 import { getTenantVocabulary } from '@/lib/brand/tenant';
-import { itemsOfArchive, newLabel, withArticle } from '@/lib/brand/vocabulary';
-import { AdminSearch, ResultCount } from '@/components/admin/search-field';
-import { AdminRow, RowThumb } from '@/components/admin/admin-row';
-import { Pagination } from '@/components/acervo';
+import { itemsOfArchive } from '@/lib/brand/vocabulary';
+import { ItemsClient, type ItemStats } from './client';
 
 export async function generateMetadata() {
   const vocabulary = await getTenantVocabulary();
-  return { title: itemsOfArchive(vocabulary) };
+  return { title: `${itemsOfArchive(vocabulary)} | Curadoria White Memo` };
 }
 
-/** Itens por página. */
-const PER_PAGE = 24;
+interface PageProps {
+  readonly searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}
 
-const STATUSES: PublishStatus[] = [
-  PublishStatus.RASCUNHO,
-  PublishStatus.EM_REVISAO,
-  PublishStatus.APROVADO,
-  PublishStatus.PUBLICADO,
-  PublishStatus.ARQUIVADO,
-];
-
-type Props = {
-  searchParams: Promise<{ status?: string; q?: string; pagina?: string }>;
-};
-
-export default async function ItemsPage({ searchParams }: Props) {
+export default async function ItemsPage({ searchParams }: PageProps): Promise<React.JSX.Element> {
   const vocabulary = await getTenantVocabulary();
-  const params = await searchParams;
-  const status = STATUSES.includes(params.status as PublishStatus)
-    ? (params.status as PublishStatus)
-    : null;
-  const term = params.q?.trim() ?? '';
-  const page = Math.max(1, Number(params.pagina) || 1);
+  const rawParams = await searchParams;
 
-  const where = {
-    ...(status ? { status } : {}),
-    // `mode: insensitive` é suficiente aqui: a busca da curadoria filtra uma
-    // lista de trabalho, não é a busca pública do acervo.
-    ...(term ? { title: { contains: term, mode: 'insensitive' as const } } : {}),
+  const getString = (val: string | string[] | undefined): string => {
+    if (Array.isArray(val)) return val[0] ?? '';
+    return typeof val === 'string' ? val.trim() : '';
   };
 
-  const [items, total] = await Promise.all([
+  const q = getString(rawParams.q);
+  const rawStatus = getString(rawParams.status);
+  const statusParam = (
+    Object.values(PublishStatus).includes(rawStatus as PublishStatus) ? rawStatus : ''
+  ) as PublishStatus | '';
+
+  const rawType = getString(rawParams.type);
+  const typeParam = (
+    Object.values(MediaType).includes(rawType as MediaType) ? rawType : ''
+  ) as MediaType | '';
+
+  const collectionId = getString(rawParams.collectionId);
+  const groupId = getString(rawParams.groupId);
+  const sort = getString(rawParams.sort) || 'recentes';
+  const modo = getString(rawParams.modo) === 'grade' ? 'grade' : 'lista';
+
+  const rawPage = parseInt(getString(rawParams.pagina) || getString(rawParams.page) || '1', 10);
+  const page = isNaN(rawPage) || rawPage < 1 ? 1 : rawPage;
+
+  const rawSize = getString(rawParams.itens) || getString(rawParams.perPage);
+  let pageSize: number | 'all' = 24;
+  if (rawSize === 'all' || rawSize === 'todos') {
+    pageSize = 'all';
+  } else {
+    const parsedSize = parseInt(rawSize, 10);
+    if ([12, 24, 48].includes(parsedSize)) {
+      pageSize = parsedSize as 12 | 24 | 48;
+    }
+  }
+
+  // Montagem do filtro Prisma `where`
+  const where: Prisma.ItemWhereInput = {};
+
+  if (statusParam) {
+    where.status = statusParam;
+  }
+
+  if (typeParam) {
+    where.type = typeParam;
+  }
+
+  if (collectionId || groupId) {
+    where.collections = {
+      some: {
+        ...(collectionId ? { collectionId } : {}),
+        ...(groupId ? { collection: { groupId } } : {}),
+      },
+    };
+  }
+
+  if (q) {
+    where.OR = [
+      { title: { contains: q, mode: 'insensitive' } },
+      { description: { contains: q, mode: 'insensitive' } },
+    ];
+  }
+
+  // Montagem da ordenação Prisma `orderBy`
+  let orderBy: Prisma.ItemOrderByWithRelationInput = { updatedAt: 'desc' };
+  if (sort === 'antigos') {
+    orderBy = { updatedAt: 'asc' };
+  } else if (sort === 'az') {
+    orderBy = { title: 'asc' };
+  } else if (sort === 'za') {
+    orderBy = { title: 'desc' };
+  }
+
+  const effectiveTake = pageSize === 'all' ? undefined : pageSize;
+  const effectiveSkip = pageSize === 'all' ? undefined : (page - 1) * pageSize;
+
+  // Consultas paralelas otimizadas
+  const [
+    items,
+    total,
+    allCount,
+    statusGroupCounts,
+    collections,
+    groups,
+  ] = await Promise.all([
     prisma.item.findMany({
       where,
-      orderBy: { updatedAt: 'desc' },
-      skip: (page - 1) * PER_PAGE,
-      take: PER_PAGE,
+      orderBy,
+      skip: effectiveSkip,
+      take: effectiveTake,
       include: {
-        collections: { take: 1, orderBy: { position: 'asc' }, include: { collection: { select: { title: true } } } },
-        files: { take: 1, orderBy: { position: 'asc' }, select: { thumbnailUrl: true, url: true, mimeType: true } },
+        collections: {
+          take: 1,
+          orderBy: { position: 'asc' },
+          include: {
+            collection: {
+              select: {
+                id: true,
+                title: true,
+                groupId: true,
+                group: { select: { id: true, name: true } },
+              },
+            },
+          },
+        },
+        files: {
+          take: 1,
+          orderBy: { position: 'asc' },
+          select: { thumbnailUrl: true, url: true, mimeType: true },
+        },
       },
     }),
     prisma.item.count({ where }),
+    prisma.item.count(),
+    prisma.item.groupBy({ by: ['status'], _count: { _all: true } }),
+    prisma.collection.findMany({
+      select: { id: true, title: true, groupId: true },
+      orderBy: { title: 'asc' },
+    }),
+    prisma.group.findMany({
+      select: { id: true, name: true },
+      orderBy: { name: 'asc' },
+    }),
   ]);
 
-  const pages = Math.max(1, Math.ceil(total / PER_PAGE));
+  const countOf = (val: PublishStatus): number =>
+    statusGroupCounts.find((row) => row.status === val)?._count._all ?? 0;
 
-  const counts = await prisma.item.groupBy({ by: ['status'], _count: { _all: true } });
-  const countOf = (value: PublishStatus) =>
-    counts.find((row) => row.status === value)?._count._all ?? 0;
-
-  /**
-   * Monta href preservando todos os filtros ativos.
-   * Ao trocar de filtro (status, busca), volta para a página 1.
-   */
-  function buildHref(overrides: Record<string, string | null>) {
-    const merged = { status: status ?? null, q: term || null, pagina: String(page), ...overrides };
-    const sp = new URLSearchParams();
-    for (const [key, value] of Object.entries(merged)) {
-      if (value && !(key === 'pagina' && value === '1')) {
-        sp.set(key, value);
-      }
-    }
-    const qs = sp.toString();
-    return `/admin/itens${qs ? `?${qs}` : ''}`;
-  }
+  const stats: ItemStats = {
+    all: allCount,
+    rascunho: countOf(PublishStatus.RASCUNHO),
+    emRevisao: countOf(PublishStatus.EM_REVISAO),
+    aprovado: countOf(PublishStatus.APROVADO),
+    publicado: countOf(PublishStatus.PUBLICADO),
+    arquivado: countOf(PublishStatus.ARQUIVADO),
+  };
 
   return (
-    <div className="container-memo py-10">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="bg-gradient-to-r from-ink to-ink-muted bg-clip-text text-2xl font-extrabold tracking-tight break-words text-transparent sm:text-3xl">
-            {itemsOfArchive(vocabulary)}
-          </h1>
-          <ResultCount
-            shown={total}
-            limit={total + 1}
-            term={term}
-            singular={vocabulary.item.one.toLowerCase()}
-            plural={vocabulary.item.many.toLowerCase()}
-          />
-        </div>
-        <Link
-          href="/admin/itens/novo"
-          className="flex items-center gap-2 rounded-pill bg-action px-5 py-2.5 text-sm font-semibold text-on-action shadow-md shadow-action/20 transition-all hover:-translate-y-0.5 hover:bg-action-hover hover:shadow-lg"
-        >
-          <HiPlus size={16} />
-          {newLabel(vocabulary.item)}
-        </Link>
-      </div>
-
-
-
-      <AdminSearch
-        placeholder="Filtrar por título…"
-        defaultValue={term}
-        keep={{ status: status ?? undefined }}
-      />
-
-      <div className="mt-6 flex flex-wrap items-center gap-2 rounded-card border border-line-subtle bg-raised p-1 shadow-sm">
-        <Chip href={buildHref({ status: null, pagina: '1' })} active={!status}>
-          Todos
-        </Chip>
-        {STATUSES.map((value) => (
-          <Chip key={value} href={buildHref({ status: value, pagina: '1' })} active={status === value}>
-            {STATUS_LABEL[value]} <span className="opacity-60">{countOf(value)}</span>
-          </Chip>
-        ))}
-      </div>
-
-      {items.length === 0 ? (
-        <p className="mt-8 rounded-card border border-dashed border-line bg-raised p-12 text-center text-sm text-ink-muted">
-          {`Nenhum${vocabulary.item.gender === 'f' ? 'a' : ''} ${vocabulary.item.one.toLowerCase()} encontrad${vocabulary.item.gender === 'f' ? 'a' : 'o'} com esse filtro.`}
-        </p>
-      ) : (
-        <div className="mt-6 flex flex-col gap-3">
-          {items.map((item) => {
-            const cover = item.files[0];
-            const isImage = cover ? isImageMedia(cover.mimeType, cover.url) : false;
-            const coverUrl = cover?.thumbnailUrl ?? (isImage ? cover?.url : null);
-            return (
-              <AdminRow
-                key={item.id}
-                href={`/admin/itens/${item.id}`}
-                title={item.title}
-                subtitle={
-                  item.collections[0]?.collection.title ??
-                  `Sem ${vocabulary.collection.one.toLowerCase()}`
-                }
-                badges={
-                  <>
-                    <StatusBadge status={item.status} />
-                    <MediaBadge type={item.type as MediaType} />
-                  </>
-                }
-                thumb={
-                  <RowThumb
-                    url={coverUrl}
-                    fallback={
-                      cover ? (
-                        <span className="text-[10px] font-bold uppercase tracking-wider">
-                          {getMediaThumbBadge(cover.mimeType, cover.url)}
-                        </span>
-                      ) : (
-                        <HiPhoto size={16} />
-                      )
-                    }
-                  />
-                }
-                meta={item.updatedAt.toLocaleDateString('pt-BR')}
-                actions={
-                  <>
-                    <Link
-                      href={`/admin/itens/${item.id}`}
-                      className="flex h-8 items-center gap-1.5 rounded-sm px-2 text-xs font-semibold text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink"
-                    >
-                      <HiPencilSquare size={14} />
-                      <span className="hidden lg:inline">Editar</span>
-                    </Link>
-                    {item.status === PublishStatus.PUBLICADO && (
-                      <Link
-                        href={`/item/${item.slug}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="flex h-8 items-center gap-1.5 rounded-sm px-2 text-xs font-semibold text-ink-muted transition-colors hover:bg-link/10 hover:text-link"
-                      >
-                        <HiArrowTopRightOnSquare size={14} />
-                        <span className="hidden lg:inline">Ver</span>
-                      </Link>
-                    )}
-                    <DeleteForm
-                      action={deleteItem}
-                      id={item.id}
-                      itemName={withArticle(vocabulary.item, item.title)}
-                    />
-                  </>
-                }
-              />
-            );
-          })}
-        </div>
-      )}
-
-      <Pagination
-        page={page}
-        pages={pages}
-        buildHref={(num) => buildHref({ pagina: String(num) })}
-      />
-    </div>
+    <ItemsClient
+      initialItems={items}
+      total={total}
+      currentPage={page}
+      pageSize={pageSize}
+      currentStatus={statusParam}
+      currentType={typeParam}
+      currentCollectionId={collectionId}
+      currentGroupId={groupId}
+      currentSort={sort}
+      currentQuery={q}
+      currentViewMode={modo}
+      stats={stats}
+      collections={collections}
+      groups={groups}
+      vocabulary={vocabulary}
+    />
   );
 }
-
-function Chip({
-  href,
-  active,
-  children,
-}: {
-  href: string;
-  active: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <Link
-      href={href}
-      className={`relative flex items-center gap-1.5 rounded-pill px-4 py-2 text-sm font-bold transition-all ${
-        active 
-          ? 'bg-page text-ink shadow-sm ring-1 ring-line' 
-          : 'text-ink-muted hover:bg-surface-2 hover:text-ink-2'
-      }`}
-    >
-      {children}
-    </Link>
-  );
-}
-

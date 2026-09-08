@@ -1,5 +1,3 @@
-import type { EmailSecurityMode } from '@/lib/schemas/email-config';
-
 export interface DnsRecordStatus {
   readonly recordType: 'SPF' | 'DMARC' | 'MX';
   readonly status: 'VERIFIED' | 'WARNING' | 'MISSING';

@@ -1,6 +1,10 @@
 'use client';
 
-import { Type, Heading, AlignLeft, LayoutTemplate, Image as ImageIcon } from 'lucide-react';
+import {
+  LuType as Type,
+  LuHeading as Heading,
+  LuAlignLeft as AlignLeft,
+} from 'react-icons/lu';
 import type { BlockDefinition } from './types';
 import { AlignField, AreaField, BooleanField, ImageUploadField, RichField, SelectField, TextField } from './fields';
 import { PreviewMissing } from './previews';

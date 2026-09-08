@@ -82,8 +82,8 @@ describe('editor e home pública em sincronia', () => {
     }
   });
 
-  it('"timeline" fica fora dos dois lados, deliberadamente', () => {
-    expect(HOME_BLOCKS).not.toHaveProperty('timeline');
-    expect(SECTIONS).not.toHaveProperty('timeline');
+  it('"timeline" está sincronizado e presente nos dois lados', () => {
+    expect(HOME_BLOCKS).toHaveProperty('timeline');
+    expect(SECTIONS).toHaveProperty('timeline');
   });
 });

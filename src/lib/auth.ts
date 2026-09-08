@@ -5,7 +5,7 @@ import { SignJWT, jwtVerify } from "jose";
 import argon2, { type HashOptions } from "argon2";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db";
-import type { Role, User } from "@/generated/prisma";
+import { Role, type User } from "@/generated/prisma";
 
 const COOKIE = "memo_session";
 const MAX_AGE_SECONDS = 60 * 60 * 8; // Jornada de trabalho. Curadoria não é sessão eterna.
@@ -68,13 +68,13 @@ function secret(): Uint8Array {
  * lugar só, usado por página e por server action: bloquear na interface e
  * deixar a ação aberta é o erro clássico deste tipo de sistema.
  */
-export const CAN_EDIT: Role[] = ["ADMIN", "CURADOR", "COLABORADOR"];
-export const CAN_PUBLISH: Role[] = ["ADMIN", "CURADOR", "REVISOR"];
-export const CAN_MANAGE_USERS: Role[] = ["ADMIN"];
+export const CAN_EDIT: readonly Role[] = [Role.ADMIN, Role.CURADOR, Role.COLABORADOR];
+export const CAN_PUBLISH: readonly Role[] = [Role.ADMIN, Role.CURADOR, Role.REVISOR];
+export const CAN_MANAGE_USERS: readonly Role[] = [Role.ADMIN];
 
 export { ROLE_LABEL } from "@/lib/constants";
 
-export function can(user: Pick<User, "role"> | null, allowed: Role[]): boolean {
+export function can(user: Pick<User, "role"> | null, allowed: readonly Role[]): boolean {
     return Boolean(user && allowed.includes(user.role));
 }
 
@@ -130,7 +130,7 @@ export async function requireUser(destination = "/admin"): Promise<User> {
 }
 
 /** Exige sessão com um dos papéis informados. */
-export async function requireRole(allowed: Role[], destination = "/admin"): Promise<User> {
+export async function requireRole(allowed: readonly Role[], destination = "/admin"): Promise<User> {
     const user = await requireUser(destination);
     if (!can(user, allowed)) redirect("/admin?erro=permissao");
     return user;

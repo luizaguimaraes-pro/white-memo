@@ -8,14 +8,12 @@ import { toast } from 'sonner';
 import {
   HiOutlineCommandLine,
   HiOutlineGlobeAlt,
-  HiOutlineServerStack,
   HiOutlineCircleStack,
   HiOutlineShieldCheck,
   HiOutlineCheckCircle,
   HiOutlineArrowPath,
   HiOutlineEye,
   HiOutlineEyeSlash,
-  HiOutlineDocumentDuplicate,
   HiOutlineInformationCircle,
   HiOutlineSignal,
   HiOutlineExclamationTriangle,
@@ -36,6 +34,7 @@ import {
   createStorageBucketAction,
   checkPortAvailabilityAction,
 } from '@/app/admin/actions/environment';
+import { STORAGE_CONNECTION_STATUS } from '@/lib/storage/connectivity';
 import type { StorageConnectivityResult } from '@/lib/storage/connectivity';
 import type { PortCheckResult } from '@/lib/network/port-checker';
 import { Field, Select } from '@/components/admin/ui';
@@ -116,9 +115,9 @@ function EnvironmentSettingsFormInner({
         setStorageTestResult(res.data);
         if (res.data.success) {
           toast.success(res.data.message);
-        } else if (res.data.status === 'BUCKET_NOT_FOUND') {
+        } else if (res.data.status === STORAGE_CONNECTION_STATUS.BUCKET_NOT_FOUND) {
           toast.warning('Servidor S3 conectado, mas o bucket informado não existe.');
-        } else if (res.data.status === 'NON_S3_SERVICE') {
+        } else if (res.data.status === STORAGE_CONNECTION_STATUS.NON_S3_SERVICE) {
           toast.error('Conflito de porta detectado! Outro serviço não-S3 está escutando na porta.');
         } else {
           toast.error(res.data.message);
@@ -386,7 +385,7 @@ function EnvironmentSettingsFormInner({
                 'rounded-xl border p-4 text-xs shadow-xs animate-in fade-in duration-200',
                 storageTestResult.success
                   ? 'border-emerald-500/30 bg-emerald-500/[0.04] text-ink'
-                  : storageTestResult.status === 'BUCKET_NOT_FOUND'
+                  : storageTestResult.status === STORAGE_CONNECTION_STATUS.BUCKET_NOT_FOUND
                   ? 'border-amber-500/30 bg-amber-500/[0.04] text-ink'
                   : 'border-rose-500/30 bg-rose-500/[0.04] text-ink'
               )}
@@ -398,14 +397,14 @@ function EnvironmentSettingsFormInner({
                       'flex size-8 shrink-0 items-center justify-center rounded-lg mt-0.5',
                       storageTestResult.success
                         ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
-                        : storageTestResult.status === 'BUCKET_NOT_FOUND'
+                        : storageTestResult.status === STORAGE_CONNECTION_STATUS.BUCKET_NOT_FOUND
                         ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400'
                         : 'bg-rose-500/15 text-rose-700 dark:text-rose-400'
                     )}
                   >
                     {storageTestResult.success ? (
                       <HiOutlineCheckCircle className="size-5" />
-                    ) : storageTestResult.status === 'BUCKET_NOT_FOUND' ? (
+                    ) : storageTestResult.status === STORAGE_CONNECTION_STATUS.BUCKET_NOT_FOUND ? (
                       <HiOutlineExclamationTriangle className="size-5" />
                     ) : (
                       <HiOutlineXCircle className="size-5" />
@@ -416,13 +415,13 @@ function EnvironmentSettingsFormInner({
                       <span className="font-bold text-sm text-ink">
                         {storageTestResult.success
                           ? 'Conexão Estabelecida com Sucesso'
-                          : storageTestResult.status === 'BUCKET_NOT_FOUND'
+                          : storageTestResult.status === STORAGE_CONNECTION_STATUS.BUCKET_NOT_FOUND
                           ? 'Servidor Ativo, mas Compartimento (Bucket) Inexistente'
-                          : storageTestResult.status === 'NON_S3_SERVICE'
+                          : storageTestResult.status === STORAGE_CONNECTION_STATUS.NON_S3_SERVICE
                           ? 'Conflito de Porta: Outro Serviço Detectado na Porta'
-                          : storageTestResult.status === 'PORT_CLOSED'
+                          : storageTestResult.status === STORAGE_CONNECTION_STATUS.PORT_CLOSED
                           ? 'Conexão Recusada: Porta Fechada ou Serviço Desligado'
-                          : storageTestResult.status === 'AUTH_FAILED'
+                          : storageTestResult.status === STORAGE_CONNECTION_STATUS.AUTH_FAILED
                           ? 'Falha de Autenticação (403 Forbidden)'
                           : 'Falha de Conexão com o Repositório'}
                       </span>

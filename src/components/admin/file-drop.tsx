@@ -3,9 +3,15 @@
 import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { formatBytes } from '@/components/admin/ui';
 import { MediaType } from '@/generated/prisma';
-import { isImageMedia, resolveMediaType, getMediaThumbBadge, MEDIA_LABEL } from '@/lib/acervo';
+import { isImageMedia, resolveMediaType, getMediaBadgeLabel, MEDIA_LABEL } from '@/lib/acervo';
 import { UploadEngine, type UploadProgress } from '@/lib/uploads/upload-engine';
-import { MAX_VIDEO_BYTES, MULTIPART_THRESHOLD } from '@/lib/schemas/media';
+import {
+  MAX_VIDEO_BYTES,
+  MULTIPART_THRESHOLD,
+  validateMediaFile,
+  ALLOWED_MEDIA_EXTENSIONS,
+  ALLOWED_MEDIA_MIME_TYPES,
+} from '@/lib/schemas/media';
 import {
   DndContext,
   closestCenter,
@@ -29,13 +35,20 @@ import {
   HiOutlineExclamationTriangle as AlertCircle,
   HiArrowPath as Loader2,
   HiStar as Star,
-  HiTrash as Trash2,
   HiArrowPath as RotateCcw,
   HiClock as Clock,
   HiXMark as X,
   HiFilm as Film,
   HiDocumentText as FileText,
+  HiOutlineArrowUpTray,
+  HiOutlinePhoto,
+  HiOutlineSpeakerWave,
+  HiOutlineDocumentText,
+  HiOutlineFilm,
+  HiOutlineShieldCheck,
+  HiOutlineCheckCircle,
 } from 'react-icons/hi2';
+import { cn } from '@/lib/utils';
 import {
   LuGripVertical as GripVertical,
   LuCrosshair as Crosshair,
@@ -49,35 +62,84 @@ import { getPendingStagedUploads, deleteStagedUpload } from '@/app/actions/media
 import { toast } from 'sonner';
 import { ClientPagination } from '@/components/admin/client-pagination';
 
-interface Chosen {
-  id: string;
-  file: File;
-  fileSize?: number;
-  coverFile?: File | null;
-  coverPreviewUrl?: string | null;
-  caption: string;
-  progress: number;
-  status: 'pending' | 'queued' | 'uploading' | 'success' | 'error';
+export const UPLOAD_STATUS = {
+  PENDING: 'pending',
+  QUEUED: 'queued',
+  UPLOADING: 'uploading',
+  SUCCESS: 'success',
+  ERROR: 'error',
+} as const;
+export type UploadStatus = (typeof UPLOAD_STATUS)[keyof typeof UPLOAD_STATUS];
+
+export const FIT_MODES = {
+  COVER: 'cover',
+  CONTAIN: 'contain',
+} as const;
+export type FitMode = (typeof FIT_MODES)[keyof typeof FIT_MODES];
+
+export const UPLOAD_CATEGORY_SPEC = {
+  DOCUMENTOS: 'DOCUMENTOS',
+  FOTOGRAFIAS: 'FOTOGRAFIAS',
+  GRAVACOES: 'GRAVACOES',
+  VIDEOS: 'VIDEOS',
+} as const;
+export type UploadCategorySpec = (typeof UPLOAD_CATEGORY_SPEC)[keyof typeof UPLOAD_CATEGORY_SPEC];
+
+export interface UploadSpecification {
+  readonly id: UploadCategorySpec;
+  readonly title: string;
+  readonly formats: string;
+  readonly maxLimit: string;
+  readonly icon: React.ComponentType<{ className?: string }>;
+  readonly isHeavyMedia?: boolean;
+}
+
+export interface Chosen {
+  readonly id: string;
+  readonly file: File;
+  readonly fileSize?: number;
+  readonly coverFile?: File | null;
+  readonly coverPreviewUrl?: string | null;
+  readonly caption: string;
+  readonly progress: number;
+  readonly status: UploadStatus;
   /** Chave no S3 para uploads diretos via pre-signed URL. */
-  fileKey?: string;
+  readonly fileKey?: string;
   /** Se true, o arquivo foi enviado diretamente ao storage. */
-  isDirectUpload?: boolean;
+  readonly isDirectUpload?: boolean;
   /** Velocidade de upload em bytes/segundo. */
-  uploadSpeed?: number;
+  readonly uploadSpeed?: number;
   /** Tempo estimado restante em segundos. */
-  etaSeconds?: number;
+  readonly etaSeconds?: number;
   /** Posição na fila de upload (0 = ativo). */
-  queuePosition?: number;
+  readonly queuePosition?: number;
   /** Total de chunks para multipart upload. */
-  chunksTotal?: number;
+  readonly chunksTotal?: number;
   /** Chunks completados. */
-  chunksCompleted?: number;
+  readonly chunksCompleted?: number;
   /** Retentativas acumuladas. */
-  retryCount?: number;
+  readonly retryCount?: number;
   /** Mensagem de erro. */
-  errorMessage?: string;
-  focalPoint: { x: number; y: number };
-  fitMode: 'cover' | 'contain';
+  readonly errorMessage?: string;
+  readonly focalPoint: { readonly x: number; readonly y: number };
+  readonly fitMode: FitMode;
+}
+
+export interface FileDropProps {
+  readonly name: string;
+  readonly accept?: string;
+  readonly maxBytes: number;
+  readonly captionName?: string;
+  readonly hasExistingFiles?: boolean;
+  readonly coverName?: string;
+  /** Arquivos com legendas restaurados do rascunho. */
+  readonly initialFiles?: Array<{
+    readonly file: File;
+    readonly caption?: string;
+    readonly coverFile?: File | null;
+    readonly focalPoint?: { readonly x: number; readonly y: number };
+    readonly fitMode?: FitMode;
+  }>;
 }
 
 export function FileDrop({
@@ -85,26 +147,50 @@ export function FileDrop({
   accept,
   maxBytes,
   captionName,
-  hasExistingFiles,
+  hasExistingFiles = false,
   coverName = 'capaArquivo',
   initialFiles,
-}: {
-  name: string;
-  accept: string;
-  maxBytes: number;
-  captionName?: string;
-  hasExistingFiles?: boolean;
-  coverName?: string;
-  /** Arquivos com legendas restaurados do rascunho. */
-  initialFiles?: Array<{
-    file: File;
-    caption?: string;
-    coverFile?: File | null;
-    focalPoint?: { x: number; y: number };
-    fitMode?: 'cover' | 'contain';
-  }>;
-}) {
+}: FileDropProps): React.JSX.Element {
   const inputRef = useRef<HTMLInputElement>(null);
+  const computedAccept = useMemo(() => {
+    if (accept) return accept;
+    return `${ALLOWED_MEDIA_MIME_TYPES.join(',')},${ALLOWED_MEDIA_EXTENSIONS.join(',')}`;
+  }, [accept]);
+
+  const uploadSpecifications: readonly UploadSpecification[] = useMemo(
+    () => [
+      {
+        id: UPLOAD_CATEGORY_SPEC.DOCUMENTOS,
+        title: 'Documentos',
+        formats: 'PDF, DOCX, TXT',
+        maxLimit: `Até ${Math.round(maxBytes / 1024 / 1024)} MB`,
+        icon: HiOutlineDocumentText,
+      },
+      {
+        id: UPLOAD_CATEGORY_SPEC.FOTOGRAFIAS,
+        title: 'Fotografias',
+        formats: 'JPG, PNG, WEBP',
+        maxLimit: `Até ${Math.round(maxBytes / 1024 / 1024)} MB`,
+        icon: HiOutlinePhoto,
+      },
+      {
+        id: UPLOAD_CATEGORY_SPEC.GRAVACOES,
+        title: 'Gravações',
+        formats: 'MP3, WAV, OGG',
+        maxLimit: `Até ${Math.round(maxBytes / 1024 / 1024)} MB`,
+        icon: HiOutlineSpeakerWave,
+      },
+      {
+        id: UPLOAD_CATEGORY_SPEC.VIDEOS,
+        title: 'Vídeos',
+        formats: 'MP4, MOV, MKV',
+        maxLimit: `Até ${Math.round(MAX_VIDEO_BYTES / 1024 / 1024 / 1024)} GB`,
+        icon: HiOutlineFilm,
+        isHeavyMedia: true,
+      },
+    ],
+    [maxBytes]
+  );
   const [files, setFiles] = useState<Chosen[]>(() => {
     if (!initialFiles?.length) return [];
     return initialFiles.map((item, idx) => ({
@@ -120,6 +206,7 @@ export function FileDrop({
     }));
   });
   const [dragging, setDragging] = useState(false);
+  const dragCounterRef = useRef(0);
   const [selectedCoverIndex, setSelectedCoverIndex] = useState<number | null>(() => {
     if (!initialFiles?.length || hasExistingFiles) return null;
     const firstImgIdx = initialFiles.findIndex(
@@ -219,7 +306,7 @@ export function FileDrop({
           if (f.id !== progress.id) return f;
           return {
             ...f,
-            status: progress.status === 'queued' ? 'queued' : progress.status,
+            status: progress.status === UPLOAD_STATUS.QUEUED ? UPLOAD_STATUS.QUEUED : progress.status,
             progress: progress.progress,
             uploadSpeed: progress.speed,
             etaSeconds: progress.etaSeconds,
@@ -251,24 +338,43 @@ export function FileDrop({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [engine]);
 
-  function add(incoming: FileList | null) {
-    if (!incoming?.length) return;
+  function add(incoming: FileList | File[] | null) {
+    if (!incoming) return;
+    const incomingArray = Array.isArray(incoming) ? incoming : Array.from(incoming);
+    if (incomingArray.length === 0) return;
+
     const existing = new Set(files.map((c) => `${c.file.name}:${c.file.size}`));
     const newFiles: Chosen[] = [];
+    let duplicateCount = 0;
 
-    for (const file of Array.from(incoming)) {
-      if (!existing.has(`${file.name}:${file.size}`)) {
-        const id = `arquivo-${nextId.current++}`;
-        newFiles.push({
-          id,
-          file,
-          caption: '',
-          progress: 0,
-          status: 'pending',
-          focalPoint: { x: 50, y: 50 },
-          fitMode: 'cover',
-        });
+    for (const file of incomingArray) {
+      if (existing.has(`${file.name}:${file.size}`)) {
+        duplicateCount++;
+        continue;
       }
+
+      const validation = validateMediaFile(file, maxBytes, MAX_VIDEO_BYTES);
+      if (!validation.valid) {
+        toast.error(validation.message, { duration: 6000 });
+        continue;
+      }
+
+      const id = `arquivo-${nextId.current++}`;
+      newFiles.push({
+        id,
+        file,
+        caption: '',
+        progress: 0,
+        status: 'pending',
+        focalPoint: { x: 50, y: 50 },
+        fitMode: 'cover',
+      });
+    }
+
+    if (duplicateCount > 0) {
+      toast.info(
+        `${duplicateCount} ${duplicateCount === 1 ? 'arquivo já adicionado à lista' : 'arquivos já adicionados à lista'}.`
+      );
     }
 
     if (newFiles.length === 0) return;
@@ -285,8 +391,67 @@ export function FileDrop({
       }
       return updated;
     });
+
+    toast.success(
+      `${newFiles.length} ${newFiles.length === 1 ? 'arquivo anexado com sucesso' : 'arquivos anexados com sucesso'}.`
+    );
     newFiles.forEach((f) => uploadFile(f.id, f.file));
   }
+
+  const handlePaste = useCallback(
+    (event: React.ClipboardEvent) => {
+      const items = event.clipboardData?.items;
+      if (!items) return;
+      const pastedFiles: File[] = [];
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].kind === 'file') {
+          const file = items[i].getAsFile();
+          if (file) pastedFiles.push(file);
+        }
+      }
+      if (pastedFiles.length > 0) {
+        event.preventDefault();
+        add(pastedFiles);
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [files, hasExistingFiles, maxBytes]
+  );
+
+  const handleDragEnter = (event: React.DragEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    dragCounterRef.current += 1;
+    if (event.dataTransfer.items && event.dataTransfer.items.length > 0) {
+      setDragging(true);
+    }
+  };
+
+  const handleDragLeave = (event: React.DragEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    dragCounterRef.current -= 1;
+    if (dragCounterRef.current <= 0) {
+      dragCounterRef.current = 0;
+      setDragging(false);
+    }
+  };
+
+  const handleDragOver = (event: React.DragEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    event.dataTransfer.dropEffect = 'copy';
+  };
+
+  const handleDrop = (event: React.DragEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setDragging(false);
+    dragCounterRef.current = 0;
+    if (event.dataTransfer.files && event.dataTransfer.files.length > 0) {
+      add(event.dataTransfer.files);
+    }
+  };
 
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
@@ -317,7 +482,7 @@ export function FileDrop({
     updateFile(id, { coverFile: null, coverPreviewUrl: null });
   }
 
-  function handleSaveFraming(id: string, focalPoint: { x: number; y: number }, fitMode: 'cover' | 'contain') {
+  function handleSaveFraming(id: string, focalPoint: { x: number; y: number }, fitMode: FitMode) {
     updateFile(id, { focalPoint, fitMode });
   }
 
@@ -435,7 +600,7 @@ export function FileDrop({
       {/* Metadados de uploads diretos (vídeos grandes enviados ao S3 em segundo plano) */}
       {files
         .map((chosen, index) => ({ chosen, index }))
-        .filter(({ chosen }) => chosen.isDirectUpload && chosen.status === 'success' && chosen.fileKey)
+        .filter(({ chosen }) => chosen.isDirectUpload && chosen.status === UPLOAD_STATUS.SUCCESS && chosen.fileKey)
         .map(({ chosen, index }) => (
           <input
             key={`staged-${chosen.id}`}
@@ -478,52 +643,127 @@ export function FileDrop({
 
       {/* Drag & Drop Area */}
       <div
-        onDragOver={(event) => {
-          event.preventDefault();
-          setDragging(true);
+        role="button"
+        tabIndex={0}
+        aria-label="Área de envio de arquivos. Arraste arquivos aqui ou clique para selecionar do computador."
+        onDragEnter={handleDragEnter}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+        onPaste={handlePaste}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            inputRef.current?.click();
+          }
         }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={(event) => {
-          event.preventDefault();
-          setDragging(false);
-          add(event.dataTransfer.files);
+        onClick={(event) => {
+          if (event.target === inputRef.current) return;
+          inputRef.current?.click();
         }}
-        className={`rounded-card border-2 border-dashed p-8 text-center transition-colors ${
-          dragging ? 'border-focus bg-brand-soft' : 'border-line bg-page'
-        }`}
+        className={cn(
+          'group relative flex flex-col items-center justify-center text-center rounded-2xl border-2 border-dashed p-5 sm:p-7 md:p-9 transition-all duration-200 cursor-pointer select-none',
+          dragging
+            ? 'border-action bg-action/[0.06] ring-4 ring-action/20 scale-[1.01] shadow-md'
+            : 'border-line-subtle bg-surface-1/40 hover:border-action/50 hover:bg-surface-1/80 hover:shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action'
+        )}
       >
-        <svg
-          aria-hidden
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={1.5}
-          className="mx-auto size-8 text-ink-muted"
+        <div
+          className={cn(
+            'mb-4 flex size-12 sm:size-14 items-center justify-center rounded-2xl transition-all duration-300',
+            dragging
+              ? 'bg-action text-white scale-110 shadow-md animate-bounce'
+              : 'bg-action/10 text-action border border-action/20 shadow-2xs group-hover:scale-105 group-hover:bg-action/15'
+          )}
         >
-          <path d="M12 16V4m0 0L8 8m4-4 4 4" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" strokeLinecap="round" />
-        </svg>
+          <HiOutlineArrowUpTray className="size-6 sm:size-7 stroke-[2.2]" />
+        </div>
 
-        <p className="mt-3 text-sm font-semibold text-ink">
-          Arraste os arquivos ou{' '}
-          <button
-            type="button"
-            onClick={() => inputRef.current?.click()}
-            className="text-link underline underline-offset-4 cursor-pointer hover:opacity-80"
-          >
-            escolha do computador
-          </button>
-        </p>
-        <p className="mt-1 text-xs text-ink-muted">
-          Imagens, PDF, áudio · até {Math.round(maxBytes / 1024 / 1024)} MB | Vídeos · até {Math.round(MAX_VIDEO_BYTES / 1024 / 1024 / 1024)} GB (upload em fila)
-        </p>
+        <div className="space-y-1.5 max-w-lg pointer-events-none px-2">
+          <p className="text-sm sm:text-base font-bold tracking-tight text-ink">
+            {dragging ? (
+              <span className="text-action font-extrabold animate-pulse">
+                Solte os arquivos para anexar agora
+              </span>
+            ) : (
+              <span>Arraste os arquivos ou escolha do computador</span>
+            )}
+          </p>
+          <p className="text-xs text-ink-muted leading-relaxed">
+            {dragging
+              ? 'Libere os arquivos para carregá-los automaticamente no acervo'
+              : 'Clique em qualquer ponto deste bloco para navegar pelos arquivos ou arraste-os para cá (aceita colar com Ctrl+V)'}
+          </p>
+        </div>
+
+        {!dragging && (
+          <div className="mt-4 flex items-center justify-center gap-2">
+            <span className="inline-flex items-center gap-2 rounded-xl bg-action px-3.5 py-2 sm:px-4 text-xs font-semibold text-white shadow-2xs transition-transform group-hover:bg-action/90 group-hover:scale-[1.02] group-active:scale-[0.98]">
+              <HiOutlineArrowUpTray className="size-3.5 stroke-[2.5]" />
+              <span>Selecionar do computador</span>
+            </span>
+          </div>
+        )}
+
+        {/* ── Especificações de Formatos, Cotas e Segurança (Totalmente Responsivo) ── */}
+        <div className="@container mt-6 w-full max-w-2xl pt-5 border-t border-line-subtle/80 pointer-events-none">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4 @[320px]:grid-cols-2 @[580px]:grid-cols-4 gap-2 sm:gap-2.5 text-left">
+            {uploadSpecifications.map((spec) => {
+              const Icon = spec.icon;
+              return (
+                <div
+                  key={spec.id}
+                  className="rounded-xl border border-line-subtle bg-surface-2/60 p-2.5 sm:p-3 flex flex-col justify-between transition-colors group-hover:border-line group-hover:bg-surface-2/80 min-w-0"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-ink min-w-0">
+                      <div className="p-1 rounded-md bg-action/10 text-action shrink-0">
+                        <Icon className="size-3.5" />
+                      </div>
+                      <span className="truncate">{spec.title}</span>
+                    </div>
+                    <p className="mt-1 text-[11px] text-ink-muted font-mono leading-tight truncate">
+                      {spec.formats}
+                    </p>
+                  </div>
+                  <div className="mt-2 flex items-center">
+                    <span
+                      className={cn(
+                        'rounded-md px-1.5 py-0.5 text-[10px] whitespace-nowrap border',
+                        spec.isHeavyMedia
+                          ? 'bg-action/10 font-semibold text-action border-action/20'
+                          : 'bg-surface-1 font-medium text-ink-muted border-line-subtle'
+                      )}
+                    >
+                      {spec.maxLimit}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Barra de Segurança e Validação */}
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-[11px] text-ink-muted text-center">
+            <span className="inline-flex items-center gap-1.5 font-medium">
+              <HiOutlineShieldCheck className="size-3.5 text-action shrink-0" />
+              <span>Proteção ativa contra arquivos executáveis e scripts</span>
+            </span>
+            <span className="hidden @[480px]:inline text-line-subtle">•</span>
+            <span className="inline-flex items-center gap-1.5 font-medium">
+              <HiOutlineCheckCircle className="size-3.5 text-action shrink-0" />
+              <span>Uploads resilientes em partes (Multipart S3)</span>
+            </span>
+          </div>
+        </div>
 
         <input
           ref={inputRef}
           type="file"
           name={name}
           multiple
-          accept={accept}
+          accept={computedAccept}
+          onClick={(event) => event.stopPropagation()}
           onChange={(event) => add(event.target.files)}
           className="sr-only"
         />
@@ -668,7 +908,7 @@ function SortableFile({
 
           {/* Feedback Visual de Estado */}
           <div className="flex items-center gap-2 mt-0.5">
-            {chosen.status === 'queued' && (
+            {chosen.status === UPLOAD_STATUS.QUEUED && (
               <>
                 <Clock size={12} className="text-ink-muted" />
                 <span className="text-xs text-ink-muted font-medium">
@@ -676,7 +916,7 @@ function SortableFile({
                 </span>
               </>
             )}
-            {chosen.status === 'uploading' && (
+            {chosen.status === UPLOAD_STATUS.UPLOADING && (
               <>
                 <Loader2 size={12} className="animate-spin text-ink-muted" />
                 <div className="w-full h-1.5 bg-line rounded-full overflow-hidden">
@@ -712,7 +952,7 @@ function SortableFile({
                 )}
               </>
             )}
-            {chosen.status === 'success' && (
+            {chosen.status === UPLOAD_STATUS.SUCCESS && (
               <>
                 <CheckCircle2 size={12} className="text-success-ink" />
                 <span className="text-xs text-success-ink font-medium">
@@ -720,7 +960,7 @@ function SortableFile({
                 </span>
               </>
             )}
-            {chosen.status === 'error' && (
+            {chosen.status === UPLOAD_STATUS.ERROR && (
               <>
                 <AlertCircle size={12} className="text-danger-ink" />
                 <span className="text-xs text-danger-ink">
@@ -811,7 +1051,7 @@ function SortableFile({
             type="text"
             value={chosen.caption}
             onChange={(e) => onCaptionChange(e.target.value)}
-            placeholder="Legenda (opcional) — ex.: verso da folha 3"
+            placeholder="Legenda explicativa (opcional) — ex.: Verso da folha 3 com carimbos e assinaturas"
             aria-label={`Legenda de ${chosen.file.name}`}
             className="w-full rounded-md border border-line bg-page px-3 py-1.5 text-xs text-ink placeholder:text-ink-muted focus:border-action focus:ring-1 focus:ring-action focus:outline-none transition-colors"
             style={{ borderWidth: 'var(--t-border-width)' }}
@@ -1006,7 +1246,7 @@ function Preview({
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          className="relative size-12 shrink-0 cursor-zoom-in overflow-hidden rounded-md border border-line bg-surface hover:opacity-90 transition-opacity flex items-center justify-center"
+          className="relative h-12 w-14 shrink-0 cursor-zoom-in overflow-hidden rounded-xl border border-line bg-surface hover:opacity-90 transition-opacity flex items-center justify-center"
           title={`Visualizar ${file.name}`}
         >
           {activeUrl ? (
@@ -1026,17 +1266,17 @@ function Preview({
 
           {/* Badge de tipo sobre a thumbnail */}
           {!isDirectImage && (
-            <span className="absolute -bottom-1 -right-1 rounded bg-black/80 px-1 py-0.2 text-[8px] font-bold uppercase text-white shadow-xs">
-              {getMediaThumbBadge(file.type, file.name)}
+            <span className="absolute bottom-1.5 right-1.5 rounded-md bg-neutral-900/90 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white shadow-xs border border-white/20 backdrop-blur-xs leading-tight pointer-events-none">
+              {getMediaBadgeLabel(file.type, file.name)}
             </span>
           )}
         </button>
       ) : (
-        <div className="relative size-12 shrink-0 rounded-md overflow-hidden border border-line bg-sunken flex items-center justify-center">
+        <div className="relative h-12 w-14 shrink-0 rounded-xl overflow-hidden border border-line bg-sunken flex items-center justify-center">
           <MediaPlaceholder kind={mediaType} />
           {!isDirectImage && (
-            <span className="absolute -bottom-1 -right-1 rounded bg-black/80 px-1 py-0.2 text-[8px] font-bold uppercase text-white shadow-xs">
-              {getMediaThumbBadge(file.type, file.name)}
+            <span className="absolute bottom-1.5 right-1.5 rounded-md bg-neutral-900/90 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white shadow-xs border border-white/20 backdrop-blur-xs leading-tight pointer-events-none">
+              {getMediaBadgeLabel(file.type, file.name)}
             </span>
           )}
         </div>

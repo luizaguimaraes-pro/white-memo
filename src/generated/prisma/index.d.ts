@@ -20216,7 +20216,7 @@ export namespace Prisma {
 
   export type ContributionGroupByOutputType = {
     id: string
-    itemId: string
+    itemId: string | null
     userId: string | null
     authorName: string | null
     authorEmail: string | null
@@ -20253,7 +20253,7 @@ export namespace Prisma {
     status?: boolean
     createdAt?: boolean
     updatedAt?: boolean
-    item?: boolean | ItemDefaultArgs<ExtArgs>
+    item?: boolean | Contribution$itemArgs<ExtArgs>
     user?: boolean | Contribution$userArgs<ExtArgs>
   }, ExtArgs["result"]["contribution"]>
 
@@ -20267,7 +20267,7 @@ export namespace Prisma {
     status?: boolean
     createdAt?: boolean
     updatedAt?: boolean
-    item?: boolean | ItemDefaultArgs<ExtArgs>
+    item?: boolean | Contribution$itemArgs<ExtArgs>
     user?: boolean | Contribution$userArgs<ExtArgs>
   }, ExtArgs["result"]["contribution"]>
 
@@ -20281,7 +20281,7 @@ export namespace Prisma {
     status?: boolean
     createdAt?: boolean
     updatedAt?: boolean
-    item?: boolean | ItemDefaultArgs<ExtArgs>
+    item?: boolean | Contribution$itemArgs<ExtArgs>
     user?: boolean | Contribution$userArgs<ExtArgs>
   }, ExtArgs["result"]["contribution"]>
 
@@ -20299,27 +20299,27 @@ export namespace Prisma {
 
   export type ContributionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "itemId" | "userId" | "authorName" | "authorEmail" | "content" | "status" | "createdAt" | "updatedAt", ExtArgs["result"]["contribution"]>
   export type ContributionInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    item?: boolean | ItemDefaultArgs<ExtArgs>
+    item?: boolean | Contribution$itemArgs<ExtArgs>
     user?: boolean | Contribution$userArgs<ExtArgs>
   }
   export type ContributionIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    item?: boolean | ItemDefaultArgs<ExtArgs>
+    item?: boolean | Contribution$itemArgs<ExtArgs>
     user?: boolean | Contribution$userArgs<ExtArgs>
   }
   export type ContributionIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    item?: boolean | ItemDefaultArgs<ExtArgs>
+    item?: boolean | Contribution$itemArgs<ExtArgs>
     user?: boolean | Contribution$userArgs<ExtArgs>
   }
 
   export type $ContributionPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "Contribution"
     objects: {
-      item: Prisma.$ItemPayload<ExtArgs>
+      item: Prisma.$ItemPayload<ExtArgs> | null
       user: Prisma.$UserPayload<ExtArgs> | null
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
-      itemId: string
+      itemId: string | null
       userId: string | null
       authorName: string | null
       authorEmail: string | null
@@ -20721,7 +20721,7 @@ export namespace Prisma {
    */
   export interface Prisma__ContributionClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
     readonly [Symbol.toStringTag]: "PrismaPromise"
-    item<T extends ItemDefaultArgs<ExtArgs> = {}>(args?: Subset<T, ItemDefaultArgs<ExtArgs>>): Prisma__ItemClient<$Result.GetResult<Prisma.$ItemPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    item<T extends Contribution$itemArgs<ExtArgs> = {}>(args?: Subset<T, Contribution$itemArgs<ExtArgs>>): Prisma__ItemClient<$Result.GetResult<Prisma.$ItemPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     user<T extends Contribution$userArgs<ExtArgs> = {}>(args?: Subset<T, Contribution$userArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -21159,6 +21159,25 @@ export namespace Prisma {
      * Limit how many Contributions to delete.
      */
     limit?: number
+  }
+
+  /**
+   * Contribution.item
+   */
+  export type Contribution$itemArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Item
+     */
+    select?: ItemSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Item
+     */
+    omit?: ItemOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ItemInclude<ExtArgs> | null
+    where?: ItemWhereInput
   }
 
   /**
@@ -23804,7 +23823,7 @@ export namespace Prisma {
     OR?: ContributionWhereInput[]
     NOT?: ContributionWhereInput | ContributionWhereInput[]
     id?: StringFilter<"Contribution"> | string
-    itemId?: StringFilter<"Contribution"> | string
+    itemId?: StringNullableFilter<"Contribution"> | string | null
     userId?: StringNullableFilter<"Contribution"> | string | null
     authorName?: StringNullableFilter<"Contribution"> | string | null
     authorEmail?: StringNullableFilter<"Contribution"> | string | null
@@ -23812,13 +23831,13 @@ export namespace Prisma {
     status?: EnumContributionStatusFilter<"Contribution"> | $Enums.ContributionStatus
     createdAt?: DateTimeFilter<"Contribution"> | Date | string
     updatedAt?: DateTimeFilter<"Contribution"> | Date | string
-    item?: XOR<ItemScalarRelationFilter, ItemWhereInput>
+    item?: XOR<ItemNullableScalarRelationFilter, ItemWhereInput> | null
     user?: XOR<UserNullableScalarRelationFilter, UserWhereInput> | null
   }
 
   export type ContributionOrderByWithRelationInput = {
     id?: SortOrder
-    itemId?: SortOrder
+    itemId?: SortOrderInput | SortOrder
     userId?: SortOrderInput | SortOrder
     authorName?: SortOrderInput | SortOrder
     authorEmail?: SortOrderInput | SortOrder
@@ -23835,7 +23854,7 @@ export namespace Prisma {
     AND?: ContributionWhereInput | ContributionWhereInput[]
     OR?: ContributionWhereInput[]
     NOT?: ContributionWhereInput | ContributionWhereInput[]
-    itemId?: StringFilter<"Contribution"> | string
+    itemId?: StringNullableFilter<"Contribution"> | string | null
     userId?: StringNullableFilter<"Contribution"> | string | null
     authorName?: StringNullableFilter<"Contribution"> | string | null
     authorEmail?: StringNullableFilter<"Contribution"> | string | null
@@ -23843,13 +23862,13 @@ export namespace Prisma {
     status?: EnumContributionStatusFilter<"Contribution"> | $Enums.ContributionStatus
     createdAt?: DateTimeFilter<"Contribution"> | Date | string
     updatedAt?: DateTimeFilter<"Contribution"> | Date | string
-    item?: XOR<ItemScalarRelationFilter, ItemWhereInput>
+    item?: XOR<ItemNullableScalarRelationFilter, ItemWhereInput> | null
     user?: XOR<UserNullableScalarRelationFilter, UserWhereInput> | null
   }, "id">
 
   export type ContributionOrderByWithAggregationInput = {
     id?: SortOrder
-    itemId?: SortOrder
+    itemId?: SortOrderInput | SortOrder
     userId?: SortOrderInput | SortOrder
     authorName?: SortOrderInput | SortOrder
     authorEmail?: SortOrderInput | SortOrder
@@ -23867,7 +23886,7 @@ export namespace Prisma {
     OR?: ContributionScalarWhereWithAggregatesInput[]
     NOT?: ContributionScalarWhereWithAggregatesInput | ContributionScalarWhereWithAggregatesInput[]
     id?: StringWithAggregatesFilter<"Contribution"> | string
-    itemId?: StringWithAggregatesFilter<"Contribution"> | string
+    itemId?: StringNullableWithAggregatesFilter<"Contribution"> | string | null
     userId?: StringNullableWithAggregatesFilter<"Contribution"> | string | null
     authorName?: StringNullableWithAggregatesFilter<"Contribution"> | string | null
     authorEmail?: StringNullableWithAggregatesFilter<"Contribution"> | string | null
@@ -25195,13 +25214,13 @@ export namespace Prisma {
     status?: $Enums.ContributionStatus
     createdAt?: Date | string
     updatedAt?: Date | string
-    item: ItemCreateNestedOneWithoutContributionsInput
+    item?: ItemCreateNestedOneWithoutContributionsInput
     user?: UserCreateNestedOneWithoutContributionsInput
   }
 
   export type ContributionUncheckedCreateInput = {
     id?: string
-    itemId: string
+    itemId?: string | null
     userId?: string | null
     authorName?: string | null
     authorEmail?: string | null
@@ -25219,13 +25238,13 @@ export namespace Prisma {
     status?: EnumContributionStatusFieldUpdateOperationsInput | $Enums.ContributionStatus
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    item?: ItemUpdateOneRequiredWithoutContributionsNestedInput
+    item?: ItemUpdateOneWithoutContributionsNestedInput
     user?: UserUpdateOneWithoutContributionsNestedInput
   }
 
   export type ContributionUncheckedUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
-    itemId?: StringFieldUpdateOperationsInput | string
+    itemId?: NullableStringFieldUpdateOperationsInput | string | null
     userId?: NullableStringFieldUpdateOperationsInput | string | null
     authorName?: NullableStringFieldUpdateOperationsInput | string | null
     authorEmail?: NullableStringFieldUpdateOperationsInput | string | null
@@ -25237,7 +25256,7 @@ export namespace Prisma {
 
   export type ContributionCreateManyInput = {
     id?: string
-    itemId: string
+    itemId?: string | null
     userId?: string | null
     authorName?: string | null
     authorEmail?: string | null
@@ -25259,7 +25278,7 @@ export namespace Prisma {
 
   export type ContributionUncheckedUpdateManyInput = {
     id?: StringFieldUpdateOperationsInput | string
-    itemId?: StringFieldUpdateOperationsInput | string
+    itemId?: NullableStringFieldUpdateOperationsInput | string | null
     userId?: NullableStringFieldUpdateOperationsInput | string | null
     authorName?: NullableStringFieldUpdateOperationsInput | string | null
     authorEmail?: NullableStringFieldUpdateOperationsInput | string | null
@@ -26420,6 +26439,11 @@ export namespace Prisma {
     not?: NestedEnumContributionStatusFilter<$PrismaModel> | $Enums.ContributionStatus
   }
 
+  export type ItemNullableScalarRelationFilter = {
+    is?: ItemWhereInput | null
+    isNot?: ItemWhereInput | null
+  }
+
   export type ContributionCountOrderByAggregateInput = {
     id?: SortOrder
     itemId?: SortOrder
@@ -27374,10 +27398,12 @@ export namespace Prisma {
     set?: $Enums.ContributionStatus
   }
 
-  export type ItemUpdateOneRequiredWithoutContributionsNestedInput = {
+  export type ItemUpdateOneWithoutContributionsNestedInput = {
     create?: XOR<ItemCreateWithoutContributionsInput, ItemUncheckedCreateWithoutContributionsInput>
     connectOrCreate?: ItemCreateOrConnectWithoutContributionsInput
     upsert?: ItemUpsertWithoutContributionsInput
+    disconnect?: ItemWhereInput | boolean
+    delete?: ItemWhereInput | boolean
     connect?: ItemWhereUniqueInput
     update?: XOR<XOR<ItemUpdateToOneWithWhereWithoutContributionsInput, ItemUpdateWithoutContributionsInput>, ItemUncheckedUpdateWithoutContributionsInput>
   }
@@ -28450,7 +28476,7 @@ export namespace Prisma {
     OR?: ContributionScalarWhereInput[]
     NOT?: ContributionScalarWhereInput | ContributionScalarWhereInput[]
     id?: StringFilter<"Contribution"> | string
-    itemId?: StringFilter<"Contribution"> | string
+    itemId?: StringNullableFilter<"Contribution"> | string | null
     userId?: StringNullableFilter<"Contribution"> | string | null
     authorName?: StringNullableFilter<"Contribution"> | string | null
     authorEmail?: StringNullableFilter<"Contribution"> | string | null
@@ -29579,12 +29605,12 @@ export namespace Prisma {
     status?: $Enums.ContributionStatus
     createdAt?: Date | string
     updatedAt?: Date | string
-    item: ItemCreateNestedOneWithoutContributionsInput
+    item?: ItemCreateNestedOneWithoutContributionsInput
   }
 
   export type ContributionUncheckedCreateWithoutUserInput = {
     id?: string
-    itemId: string
+    itemId?: string | null
     authorName?: string | null
     authorEmail?: string | null
     content: string
@@ -30475,7 +30501,7 @@ export namespace Prisma {
 
   export type ContributionCreateManyUserInput = {
     id?: string
-    itemId: string
+    itemId?: string | null
     authorName?: string | null
     authorEmail?: string | null
     content: string
@@ -30522,12 +30548,12 @@ export namespace Prisma {
     status?: EnumContributionStatusFieldUpdateOperationsInput | $Enums.ContributionStatus
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    item?: ItemUpdateOneRequiredWithoutContributionsNestedInput
+    item?: ItemUpdateOneWithoutContributionsNestedInput
   }
 
   export type ContributionUncheckedUpdateWithoutUserInput = {
     id?: StringFieldUpdateOperationsInput | string
-    itemId?: StringFieldUpdateOperationsInput | string
+    itemId?: NullableStringFieldUpdateOperationsInput | string | null
     authorName?: NullableStringFieldUpdateOperationsInput | string | null
     authorEmail?: NullableStringFieldUpdateOperationsInput | string | null
     content?: StringFieldUpdateOperationsInput | string
@@ -30538,7 +30564,7 @@ export namespace Prisma {
 
   export type ContributionUncheckedUpdateManyWithoutUserInput = {
     id?: StringFieldUpdateOperationsInput | string
-    itemId?: StringFieldUpdateOperationsInput | string
+    itemId?: NullableStringFieldUpdateOperationsInput | string | null
     authorName?: NullableStringFieldUpdateOperationsInput | string | null
     authorEmail?: NullableStringFieldUpdateOperationsInput | string | null
     content?: StringFieldUpdateOperationsInput | string

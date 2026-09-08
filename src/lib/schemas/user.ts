@@ -136,6 +136,18 @@ export function formatPhoneNumber(input: string): string {
 /**
  * Schema para criação avançada de usuário pelo painel administrativo
  */
+export const INITIAL_PASSWORD_MODE = {
+  INVITE: 'INVITE',
+  PASSWORD: 'PASSWORD',
+} as const;
+
+export const INITIAL_PASSWORD_MODES = [
+  INITIAL_PASSWORD_MODE.INVITE,
+  INITIAL_PASSWORD_MODE.PASSWORD,
+] as const;
+
+export type InitialPasswordMode = (typeof INITIAL_PASSWORD_MODES)[number];
+
 export const createUserSchema = z
   .object({
     name: z
@@ -155,13 +167,13 @@ export const createUserSchema = z
     title: z.string().trim().max(100, 'Cargo muito longo.').optional().nullable(),
     department: z.string().trim().max(100, 'Departamento muito longo.').optional().nullable(),
     phone: z.string().trim().max(30, 'Telefone muito longo.').optional().nullable(),
-    initialPasswordMode: z.enum(['INVITE', 'PASSWORD']),
+    initialPasswordMode: z.enum(INITIAL_PASSWORD_MODES),
     password: z.string().optional(),
     forcePasswordChange: z.boolean(),
     emailVerified: z.boolean(),
   })
   .superRefine((data, ctx) => {
-    if (data.initialPasswordMode === 'PASSWORD') {
+    if (data.initialPasswordMode === INITIAL_PASSWORD_MODE.PASSWORD) {
       if (!data.password) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,

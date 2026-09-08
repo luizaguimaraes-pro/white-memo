@@ -42,10 +42,9 @@ import {
   requireRole,
   verifyCredentials,
   hashPassword,
-  verifyPassword,
   audit,
 } from '@/lib/auth';
-import type { Role, User } from '@/generated/prisma';
+import { Role, type User } from '@/generated/prisma';
 
 const SEGREDO = new TextEncoder().encode(process.env.AUTH_SECRET!);
 
@@ -55,7 +54,7 @@ function usuario(patch: Partial<User> = {}): User {
     email: 'curador@instituicao.org',
     name: 'Curador',
     passwordHash: '',
-    role: 'CURADOR',
+    role: Role.CURADOR,
     active: true,
     createdAt: new Date(),
     updatedAt: new Date(),
@@ -77,17 +76,17 @@ beforeEach(() => {
 });
 
 describe('presets de permissão', () => {
-  const PAPEIS: Role[] = ['ADMIN', 'CURADOR', 'REVISOR', 'COLABORADOR', 'CONSULTA'];
+  const PAPEIS: Role[] = [Role.ADMIN, Role.CURADOR, Role.REVISOR, Role.COLABORADOR, Role.CONSULTA];
 
   it('rotula todos os papéis do schema', () => {
     for (const papel of PAPEIS) expect(ROLE_LABEL[papel]).toBeTruthy();
   });
 
   it('quem edita não é necessariamente quem publica', () => {
-    expect(CAN_EDIT).toContain('COLABORADOR');
-    expect(CAN_PUBLISH).not.toContain('COLABORADOR');
-    expect(CAN_PUBLISH).toContain('REVISOR');
-    expect(CAN_EDIT).not.toContain('REVISOR');
+    expect(CAN_EDIT).toContain(Role.COLABORADOR);
+    expect(CAN_PUBLISH).not.toContain(Role.COLABORADOR);
+    expect(CAN_PUBLISH).toContain(Role.REVISOR);
+    expect(CAN_EDIT).not.toContain(Role.REVISOR);
   });
 
   it('CONSULTA não edita, não publica e não gerencia usuários', () => {
@@ -114,14 +113,14 @@ describe('can', () => {
   });
 
   it('confere o papel contra a lista', () => {
-    expect(can({ role: 'CURADOR' }, CAN_EDIT)).toBe(true);
-    expect(can({ role: 'CONSULTA' }, CAN_EDIT)).toBe(false);
-    expect(can({ role: 'REVISOR' }, CAN_PUBLISH)).toBe(true);
-    expect(can({ role: 'COLABORADOR' }, CAN_PUBLISH)).toBe(false);
+    expect(can({ role: Role.CURADOR }, CAN_EDIT)).toBe(true);
+    expect(can({ role: Role.CONSULTA }, CAN_EDIT)).toBe(false);
+    expect(can({ role: Role.REVISOR }, CAN_PUBLISH)).toBe(true);
+    expect(can({ role: Role.COLABORADOR }, CAN_PUBLISH)).toBe(false);
   });
 
   it('lista vazia não autoriza ninguém', () => {
-    expect(can({ role: 'ADMIN' }, [])).toBe(false);
+    expect(can({ role: Role.ADMIN }, [])).toBe(false);
   });
 });
 
@@ -160,14 +159,14 @@ describe('getCurrentUser', () => {
   it('com token válido, devolve o usuário do banco', async () => {
     jar.store.set('memo_session', await tokenValido('u1'));
     db.prisma.user.findUnique.mockResolvedValue(usuario());
-    await expect(getCurrentUser()).resolves.toMatchObject({ id: 'u1', role: 'CURADOR' });
+    await expect(getCurrentUser()).resolves.toMatchObject({ id: 'u1', role: Role.CURADOR });
   });
 
   it('relê o papel do banco a cada requisição — rebaixar tem efeito imediato', async () => {
     jar.store.set('memo_session', await tokenValido('u1'));
-    db.prisma.user.findUnique.mockResolvedValue(usuario({ role: 'CONSULTA' }));
+    db.prisma.user.findUnique.mockResolvedValue(usuario({ role: Role.CONSULTA }));
     const usuarioAtual = await getCurrentUser();
-    expect(usuarioAtual!.role).toBe('CONSULTA');
+    expect(usuarioAtual!.role).toBe(Role.CONSULTA);
     expect(can(usuarioAtual, CAN_EDIT)).toBe(false);
   });
 
@@ -225,15 +224,15 @@ describe('requireUser / requireRole', () => {
 
   it('papel insuficiente vai para o painel com aviso de permissão', async () => {
     jar.store.set('memo_session', await tokenValido('u1'));
-    db.prisma.user.findUnique.mockResolvedValue(usuario({ role: 'CONSULTA' }));
+    db.prisma.user.findUnique.mockResolvedValue(usuario({ role: Role.CONSULTA }));
     await expect(requireRole(CAN_EDIT)).rejects.toThrow('NEXT_REDIRECT');
     expect(nav.redirect).toHaveBeenCalledWith('/admin?erro=permissao');
   });
 
   it('papel suficiente passa', async () => {
     jar.store.set('memo_session', await tokenValido('u1'));
-    db.prisma.user.findUnique.mockResolvedValue(usuario({ role: 'ADMIN' }));
-    await expect(requireRole(CAN_PUBLISH)).resolves.toMatchObject({ role: 'ADMIN' });
+    db.prisma.user.findUnique.mockResolvedValue(usuario({ role: Role.ADMIN }));
+    await expect(requireRole(CAN_PUBLISH)).resolves.toMatchObject({ role: Role.ADMIN });
   });
 });
 

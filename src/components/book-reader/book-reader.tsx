@@ -9,19 +9,12 @@ import React, {
   useRef,
   useMemo,
 } from 'react';
-import Image from 'next/image';
 import dynamic from 'next/dynamic';
 import type { PDFPage } from './pdf-to-images';
 import { cn } from '@/lib/utils';
 import { BookReaderToolbar } from './book-reader-toolbar';
 import { playPaperSound } from './sound';
-import {
-  BookOpen,
-  X,
-  Search,
-  ChevronLeft,
-  ChevronRight,
-} from 'lucide-react';
+import { LuX as X } from 'react-icons/lu';
 import { MediaType } from '@/generated/prisma';
 
 const PDFToImages = dynamic(
@@ -55,7 +48,7 @@ export interface BookReaderProps {
   readonly className?: string;
   readonly defaultZoom?: number;
   readonly defaultLayoutMode?: 'single' | 'double';
-  readonly mediaType?: MediaType | 'DOCUMENTO' | 'LIVRO' | 'IMAGEM' | 'VIDEO' | 'AUDIO';
+  readonly mediaType?: MediaType;
   readonly downloadUrl?: string | null;
   readonly onPageChange?: (page: number) => void;
   readonly onClose?: () => void;
@@ -123,8 +116,6 @@ function AnimatedLeaf({
   isCoverTransition = false,
 }: AnimatedLeafProps): React.JSX.Element {
   const ref = useRef<HTMLDivElement>(null);
-  const frontShadowRef = useRef<HTMLDivElement>(null);
-  const backShadowRef = useRef<HTMLDivElement>(null);
   const isForward = direction === 'forward';
 
   useLayoutEffect(() => {
@@ -145,41 +136,8 @@ function AnimatedLeaf({
         fill: 'forwards',
       });
 
-      let frontAnim: Animation | undefined;
-      let backAnim: Animation | undefined;
-
-      if (frontShadowRef.current) {
-        frontAnim = frontShadowRef.current.animate(
-          [
-            { opacity: isForward ? '0' : '0.45' },
-            { opacity: isForward ? '0.45' : '0' },
-          ],
-          {
-            duration: durationMs,
-            easing,
-            fill: 'forwards',
-          },
-        );
-      }
-
-      if (backShadowRef.current) {
-        backAnim = backShadowRef.current.animate(
-          [
-            { opacity: isForward ? '0.45' : '0' },
-            { opacity: isForward ? '0' : '0.45' },
-          ],
-          {
-            duration: durationMs,
-            easing,
-            fill: 'forwards',
-          },
-        );
-      }
-
       return () => {
         anim.cancel();
-        frontAnim?.cancel();
-        backAnim?.cancel();
       };
     } else {
       // Fallback para testes em jsdom
@@ -245,10 +203,6 @@ function AnimatedLeaf({
         ) : (
           <div className="h-full w-full bg-raised flex items-center justify-center border border-line-subtle" />
         )}
-        <div
-          ref={frontShadowRef}
-          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/5 via-black/15 to-black/35 opacity-0"
-        />
       </div>
 
       {/* Verso */}
@@ -276,10 +230,6 @@ function AnimatedLeaf({
         ) : (
           <div className="h-full w-full bg-raised flex items-center justify-center border border-line-subtle" />
         )}
-        <div
-          ref={backShadowRef}
-          className="pointer-events-none absolute inset-0 bg-gradient-to-l from-black/5 via-black/15 to-black/35 opacity-0"
-        />
       </div>
     </div>
   );
@@ -1062,13 +1012,6 @@ export function BookReader({
                     isFullscreen={isFullscreen}
                     side={spread.isCover || isCoverForward || isCoverBackward ? undefined : 'left'}
                   />
-                  {/* Sombra de lombada (apenas quando o livro está aberto no miolo) */}
-                  {!spread.isCover &&
-                    !spread.isBackCover &&
-                    !isCoverBackward &&
-                    !isBackCoverForward && (
-                      <div className="book-spine-shadow-right" />
-                    )}
                 </div>
 
                 {/* Direita */}
@@ -1078,8 +1021,8 @@ export function BookReader({
                     // Transparente na contracapa (fechada ou em transição para/de contracapa)
                     background:
                       spread.isBackCover ||
-                      isBackCoverForward ||
-                      isBackCoverBackward
+                        isBackCoverForward ||
+                        isBackCoverBackward
                         ? 'transparent'
                         : 'var(--t-surface-raised, white)',
                     borderRadius: '0 2px 2px 0',
@@ -1094,13 +1037,6 @@ export function BookReader({
                     isFullscreen={isFullscreen}
                     side={spread.isBackCover || isBackCoverForward || isBackCoverBackward ? undefined : 'right'}
                   />
-                  {/* Sombra de lombada (apenas quando o livro está aberto no miolo) */}
-                  {!spread.isCover &&
-                    !spread.isBackCover &&
-                    !isCoverForward &&
-                    !isBackCoverBackward && (
-                      <div className="book-spine-shadow-left" />
-                    )}
                 </div>
 
                 {/* ── TURNING LEAF (idêntico ao FJM) ── */}

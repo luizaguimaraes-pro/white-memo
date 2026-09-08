@@ -403,8 +403,8 @@ model SystemSetting {
 
 model Contribution {
   id          String             @id @default(cuid())
-  itemId      String
-  item        Item               @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  itemId      String?
+  item        Item?              @relation(fields: [itemId], references: [id], onDelete: Cascade)
   userId      String?
   user        User?              @relation(fields: [userId], references: [id], onDelete: Cascade)
   authorName  String?

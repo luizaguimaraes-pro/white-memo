@@ -1,17 +1,9 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { AlertTriangle, FileText } from 'lucide-react';
+import { LuTriangleAlert as AlertTriangle, LuFileText as FileText } from 'react-icons/lu';
 import { getCachedDocument, saveCachedPage } from './document-cache';
 import { getSharedPDFDocument } from './pdf-loader';
-
-async function getPDFJS() {
-  const PDFJS = await import('pdfjs-dist');
-  if (typeof window !== 'undefined' && !PDFJS.GlobalWorkerOptions.workerSrc) {
-    PDFJS.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
-  }
-  return PDFJS;
-}
 
 export interface PDFPage {
   pageNumber: number;

@@ -1,7 +1,15 @@
 'use client';
 
-import { useState, useRef, useEffect, useCallback } from 'react';
-import { Building2, Plus, Trash2, ArrowUp, ArrowDown, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
+import {
+  LuBuilding2 as Building2,
+  LuPlus as Plus,
+  LuTrash2 as Trash2,
+  LuArrowUp as ArrowUp,
+  LuArrowDown as ArrowDown,
+  LuChevronLeft as ChevronLeft,
+  LuChevronRight as ChevronRight,
+} from 'react-icons/lu';
 import type { BlockDefinition } from './types';
 import { AlignField, ImageUploadField, SelectField, TextField } from './fields';
 import { PreviewBand, PreviewHeading, PreviewMissing } from './previews';

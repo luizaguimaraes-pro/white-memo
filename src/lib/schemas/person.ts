@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PublishStatus } from '@/generated/prisma';
 
 export const personFormSchema = z.object({
   id: z.string().optional(),
@@ -29,9 +30,9 @@ export const personFormSchema = z.object({
     .max(10000, 'A biografia deve ter no máximo 10.000 caracteres.')
     .optional()
     .nullable(),
-  status: z.enum(['RASCUNHO', 'EM_REVISAO', 'APROVADO', 'PUBLICADO', 'ARQUIVADO'], {
+  status: z.nativeEnum(PublishStatus, {
     message: 'Selecione a situação da personalidade.',
-  }).default('RASCUNHO'),
+  }).default(PublishStatus.RASCUNHO),
   birthDate: z.string().optional().nullable(),
   deathDate: z.string().optional().nullable(),
   featured: z.boolean().optional().default(false),

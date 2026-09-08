@@ -4,7 +4,6 @@ import { useState } from 'react';
 import {
   HiTrash as Trash2,
   HiPhoto as ImageIcon,
-  HiSparkles as Sparkles,
 } from 'react-icons/hi2';
 
 interface LogoSlotProps {

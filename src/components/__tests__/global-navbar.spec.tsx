@@ -6,6 +6,12 @@ import userEvent from '@testing-library/user-event';
 import { GlobalNavbar } from '@/components/global-navbar';
 import type { NavItem } from '@/lib/brand/contract';
 
+let mockPathname = '/';
+
+vi.mock('next/navigation', () => ({
+  usePathname: () => mockPathname,
+}));
+
 const SAMPLE_NAV_ITEMS: NavItem[] = [
   {
     label: 'Início',
@@ -99,5 +105,36 @@ describe('GlobalNavbar — navegação principal e dropdowns', () => {
     await user.click(toggleButton);
 
     expect(screen.getByText('Nenhum menu configurado.')).toBeInTheDocument();
+  });
+
+  it('destaca item ativo na rota raiz com borda superior e aria-current', () => {
+    mockPathname = '/';
+    window.location.hash = '';
+
+    render(<GlobalNavbar navItems={SAMPLE_NAV_ITEMS} variant="band" />);
+
+    const inicioLink = screen.getAllByRole('link', { name: 'Início' })[0];
+    expect(inicioLink).toHaveAttribute('aria-current', 'page');
+    expect(inicioLink.className).toContain('border-action');
+    expect(inicioLink.className).toContain('text-action');
+
+    const linhaTempoLink = screen.getAllByRole('link', { name: 'Linha do Tempo' })[0];
+    expect(linhaTempoLink).not.toHaveAttribute('aria-current');
+    expect(linhaTempoLink.className).toContain('border-transparent');
+  });
+
+  it('destaca item pai e sublink quando rota ativa corresponde a um subitem', () => {
+    mockPathname = '/c/portarias-sprev-e-normas';
+    window.location.hash = '';
+
+    render(<GlobalNavbar navItems={SAMPLE_NAV_ITEMS} variant="band" />);
+
+    const institucionalParent = screen.getAllByRole('link', { name: /Institucional/i })[0];
+    expect(institucionalParent.className).toContain('border-action');
+    expect(institucionalParent.className).toContain('text-action');
+
+    const subItem = screen.getAllByRole('link', { name: 'Portarias & Normas' })[0];
+    expect(subItem).toHaveAttribute('aria-current', 'page');
+    expect(subItem.className).toContain('text-action');
   });
 });

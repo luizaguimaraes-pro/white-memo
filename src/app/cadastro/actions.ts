@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
+import { Role } from "@/generated/prisma";
 import { createSession, audit, hashPassword } from "@/lib/auth";
 import { AuditAction, AuditEntity } from "@/lib/constants";
 import { getTenantConfig } from "@/lib/brand/tenant";
@@ -47,7 +48,7 @@ export async function register(_state: RegisterState, formData: FormData): Promi
             name: nome,
             email,
             passwordHash,
-            role: "CONSULTA",
+            role: Role.CONSULTA,
             active: true,
         },
     });

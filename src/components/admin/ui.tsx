@@ -120,6 +120,7 @@ export interface FieldProps extends Omit<React.InputHTMLAttributes<HTMLInputElem
   icon?: React.ReactNode;
   action?: React.ReactNode;
   loading?: boolean;
+  badge?: React.ReactNode;
 }
 
 export const Field = React.forwardRef<HTMLInputElement, FieldProps>(
@@ -139,6 +140,7 @@ export const Field = React.forwardRef<HTMLInputElement, FieldProps>(
       icon,
       action,
       loading,
+      badge,
       ...props
     },
     ref
@@ -147,9 +149,12 @@ export const Field = React.forwardRef<HTMLInputElement, FieldProps>(
     const fieldName = name ?? id;
     return (
       <div className="flex flex-col gap-1.5">
-        <label htmlFor={inputId} className={cn("text-sm font-semibold transition-colors", error ? "text-danger-ink" : "text-ink-2")}>
-          {label} {required && <span className="text-danger-ink">*</span>}
-        </label>
+        <div className="flex items-center justify-between">
+          <label htmlFor={inputId} className={cn("text-sm font-semibold transition-colors", error ? "text-danger-ink" : "text-ink-2")}>
+            {label} {required && <span className="text-danger-ink">*</span>}
+          </label>
+          {badge}
+        </div>
         {loading ? (
           <div className="relative">
             <div
@@ -280,16 +285,20 @@ export interface TextAreaProps extends Omit<React.TextareaHTMLAttributes<HTMLTex
   valid?: boolean;
   required?: boolean;
   loading?: boolean;
+  badge?: React.ReactNode;
 }
 
 export const TextArea = React.forwardRef<HTMLTextAreaElement, TextAreaProps>(
-  ({ label, name, defaultValue, rows = 4, help, error, valid, required, className, id, loading, ...props }, ref) => {
+  ({ label, name, defaultValue, rows = 4, help, error, valid, required, className, id, loading, badge, ...props }, ref) => {
     const inputId = id ?? name;
     return (
       <div className="flex flex-col gap-1.5">
-        <label htmlFor={inputId} className={cn("text-sm font-semibold transition-colors", error ? "text-danger-ink" : "text-ink-2")}>
-          {label} {required && <span className="text-danger-ink">*</span>}
-        </label>
+        <div className="flex items-center justify-between">
+          <label htmlFor={inputId} className={cn("text-sm font-semibold transition-colors", error ? "text-danger-ink" : "text-ink-2")}>
+            {label} {required && <span className="text-danger-ink">*</span>}
+          </label>
+          {badge}
+        </div>
         {loading ? (
           <div
             data-testid={`${inputId}-skeleton`}

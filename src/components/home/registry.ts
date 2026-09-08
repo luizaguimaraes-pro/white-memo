@@ -13,6 +13,7 @@ import { RichText } from '@/components/home/sections/rich-text';
 import { PartnerGallery } from '@/components/home/sections/partner-gallery';
 import { NavigationBar } from '@/components/home/sections/navigation-bar';
 import { Footer } from '@/components/home/sections/footer';
+import { Timeline } from '@/components/home/sections/timeline';
 
 /**
  * Catálogo de seções da home.
@@ -24,9 +25,6 @@ import { Footer } from '@/components/home/sections/footer';
  * O mesmo mecanismo atende uma seção exclusiva de um cliente: registre-a aqui
  * atrás do tipo declarado no contrato e ela passa a existir para quem a
  * declarar na configuração — sem fork do produto.
- *
- * `timeline` está no contrato e ainda não tem renderizador: a home simplesmente
- * a ignora, em vez de quebrar.
  */
 export const SECTIONS: SectionRegistry = {
   hero: Hero,
@@ -39,6 +37,7 @@ export const SECTIONS: SectionRegistry = {
   'group-showcase': GroupShowcase,
   'collection-rows': CollectionRows,
   'recent-items': RecentItems,
+  timeline: Timeline,
   'rich-text': RichText,
   'partner-gallery': PartnerGallery,
   'navigation-bar': NavigationBar,

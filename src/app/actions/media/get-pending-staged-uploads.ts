@@ -1,6 +1,6 @@
 'use server';
 
-import { ListObjectsV2Command, DeleteObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
+import { ListObjectsV2Command, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { s3Client, BUCKET_NAME } from '@/lib/storage/s3-client';
 import { getCurrentUser, can, CAN_EDIT } from '@/lib/auth';
 import { logger } from '@/lib/logger';

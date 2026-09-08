@@ -2,38 +2,38 @@ import 'server-only';
 import { createHash } from 'node:crypto';
 import { unlink } from 'node:fs/promises';
 import path from 'node:path';
-import type { MediaType } from '@/generated/prisma';
+import { MediaType } from '@/generated/prisma';
 
 export const MAX_FILE_BYTES = 25 * 1024 * 1024; // 25 MB
 
 /** Tipos aceitos, mapeados para o tipo de mídia do acervo. */
-const ACCEPTED: Record<string, MediaType> = {
-  'image/jpeg': 'IMAGEM',
-  'image/png': 'IMAGEM',
-  'image/webp': 'IMAGEM',
-  'image/avif': 'IMAGEM',
-  'image/gif': 'IMAGEM',
-  'image/svg+xml': 'IMAGEM',
-  'image/tiff': 'IMAGEM',
-  'application/pdf': 'DOCUMENTO',
-  'application/msword': 'DOCUMENTO',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'DOCUMENTO',
-  'text/plain': 'DOCUMENTO',
-  'video/mp4': 'VIDEO',
-  'video/webm': 'VIDEO',
-  'video/quicktime': 'VIDEO',
-  'video/x-msvideo': 'VIDEO',
-  'video/avi': 'VIDEO',
-  'video/msvideo': 'VIDEO',
-  'video/mpeg': 'VIDEO',
-  'video/ogg': 'VIDEO',
-  'video/x-matroska': 'VIDEO',
-  'video/x-m4v': 'VIDEO',
-  'audio/mpeg': 'AUDIO',
-  'audio/wav': 'AUDIO',
-  'audio/ogg': 'AUDIO',
-  'audio/mp4': 'AUDIO',
-};
+const ACCEPTED: Readonly<Record<string, MediaType>> = {
+  'image/jpeg': MediaType.IMAGEM,
+  'image/png': MediaType.IMAGEM,
+  'image/webp': MediaType.IMAGEM,
+  'image/avif': MediaType.IMAGEM,
+  'image/gif': MediaType.IMAGEM,
+  'image/svg+xml': MediaType.IMAGEM,
+  'image/tiff': MediaType.IMAGEM,
+  'application/pdf': MediaType.DOCUMENTO,
+  'application/msword': MediaType.DOCUMENTO,
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': MediaType.DOCUMENTO,
+  'text/plain': MediaType.DOCUMENTO,
+  'video/mp4': MediaType.VIDEO,
+  'video/webm': MediaType.VIDEO,
+  'video/quicktime': MediaType.VIDEO,
+  'video/x-msvideo': MediaType.VIDEO,
+  'video/avi': MediaType.VIDEO,
+  'video/msvideo': MediaType.VIDEO,
+  'video/mpeg': MediaType.VIDEO,
+  'video/ogg': MediaType.VIDEO,
+  'video/x-matroska': MediaType.VIDEO,
+  'video/x-m4v': MediaType.VIDEO,
+  'audio/mpeg': MediaType.AUDIO,
+  'audio/wav': MediaType.AUDIO,
+  'audio/ogg': MediaType.AUDIO,
+  'audio/mp4': MediaType.AUDIO,
+} as const satisfies Record<string, MediaType>;
 
 export const ACCEPT_ATTRIBUTE = Object.keys(ACCEPTED).join(',');
 
@@ -214,7 +214,7 @@ export async function storeFiles(
       );
 
       // 2. Se for imagem, gerar thumbnail otimizado via pipeline
-      if (mediaType === 'IMAGEM') {
+      if (mediaType === MediaType.IMAGEM) {
         const derivative = await mediaQueue.processImmediately(
           bytes,
           objectKey,
@@ -243,7 +243,7 @@ export async function storeFiles(
       stored.push({
         fileId,
         url: savedUrl,
-        thumbnailUrl: thumbnailUrl ?? (mediaType === 'IMAGEM' ? savedUrl : undefined),
+        thumbnailUrl: thumbnailUrl ?? (mediaType === MediaType.IMAGEM ? savedUrl : undefined),
         fileName: file.name,
         originalName: file.name,
         mimeType: file.type,
@@ -288,7 +288,7 @@ export async function storeDocumentCover(
   }
 
   const mediaType = mediaTypeOf(coverFile.type);
-  if (mediaType !== 'IMAGEM') {
+  if (mediaType !== MediaType.IMAGEM) {
     return {
       stored: null,
       rejection: {
@@ -345,7 +345,7 @@ export async function storeDocumentCover(
           [S3MetadataKey.ORIGINAL_FILENAME]: encodeURIComponent(coverFile.name),
           [S3MetadataKey.FOLDER_CATEGORY]: folderCategory,
           [S3MetadataKey.CHECKSUM_SHA256]: checksum,
-          [S3MetadataKey.MEDIA_TYPE]: 'IMAGEM',
+          [S3MetadataKey.MEDIA_TYPE]: MediaType.IMAGEM,
           [S3MetadataKey.VARIANT]: MediaVariant.DOC_COVER,
           [S3MetadataKey.PARENT_MASTER_KEY]: targetFileId,
           [S3MetadataKey.UPLOADED_AT]: new Date().toISOString(),
@@ -384,7 +384,7 @@ export async function storeDocumentCover(
         mimeType: coverFile.type,
         sizeBytes: coverFile.size,
         checksum,
-        mediaType: 'IMAGEM',
+        mediaType: MediaType.IMAGEM,
         width,
         height,
         index: 0,

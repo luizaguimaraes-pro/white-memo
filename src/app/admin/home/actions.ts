@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/db';
+import { PublishStatus, CollectionKind } from '@/generated/prisma';
 import { audit, can, CAN_EDIT, getCurrentUser } from '@/lib/auth';
 import { AuditAction, AuditEntity } from '@/lib/constants';
 import { clearSystemSetting, getSystemSetting, setSystemSetting } from '@/lib/system-settings';
@@ -268,7 +269,7 @@ export async function getFeaturedCollectionsPreview(slugs?: string[], limit: num
   }
 
   return prisma.collection.findMany({
-    where: { status: 'PUBLICADO', kind: 'PADRAO' },
+    where: { status: PublishStatus.PUBLICADO, kind: CollectionKind.PADRAO },
     orderBy: [{ featured: 'desc' }, { position: 'asc' }, { publishedAt: 'desc' }],
     take: limit,
     select: {

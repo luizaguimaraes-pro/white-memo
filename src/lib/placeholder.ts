@@ -1,5 +1,5 @@
 import { getTenantTheme } from '@/lib/brand/tenant';
-import type { MediaType } from '@/generated/prisma';
+import { MediaType } from '@/generated/prisma';
 import { isImageMedia } from '@/lib/acervo';
 
 /**
@@ -13,7 +13,7 @@ import { isImageMedia } from '@/lib/acervo';
  *  2. A impressão digital do tema entra como parâmetro. Sem ela, a resposta
  *     `immutable` faria a CDN continuar servindo as cores do cliente anterior.
  */
-export async function placeholderFor(title: string, type: MediaType | string = 'DOCUMENTO'): Promise<string> {
+export async function placeholderFor(title: string, type: MediaType | string = MediaType.DOCUMENTO): Promise<string> {
   const theme = await getTenantTheme();
   const params = new URLSearchParams({ t: title, k: String(type), v: theme.hash });
   return `/api/placeholder?${params.toString()}`;
@@ -28,7 +28,7 @@ import { sanitizeLocalMediaUrl } from '@/lib/media/framing';
 export async function coverFor(
   coverUrl: string | null | undefined,
   title: string,
-  type: MediaType | string = 'DOCUMENTO',
+  type: MediaType | string = MediaType.DOCUMENTO,
 ): Promise<string> {
   const clean = sanitizeLocalMediaUrl(coverUrl);
   if (!clean || !clean.trim() || !isImageMedia(undefined, clean)) {

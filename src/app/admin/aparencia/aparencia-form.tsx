@@ -1,13 +1,11 @@
 'use client';
 
-import React, { useRef, useTransition, useState } from 'react';
+import { useRef, useTransition, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import {
   HiOutlineExclamationTriangle as AlertCircle,
-  HiCheckCircle as CheckCircle2,
-  HiXMark as X,
 } from 'react-icons/hi2';
 import { SKINS } from '@/lib/brand/skins';
 import type { MemoriaConfig } from '@/lib/brand/contract';
@@ -21,7 +19,6 @@ import {
   Field,
   TextArea,
   Select,
-  Checkbox,
   SubmitButton,
   FormError,
 } from '@/components/admin/ui';

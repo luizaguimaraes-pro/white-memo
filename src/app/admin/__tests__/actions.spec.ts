@@ -290,6 +290,46 @@ describe('saveItem — vídeo incorporado', () => {
       }),
     );
   });
+
+  it('grava múltiplos vídeos externos enviados via externalMediaJson na tabela MediaFile', async () => {
+    const externalMedia = [
+      {
+        tempId: 'external:1',
+        url: 'https://www.youtube.com/watch?v=video1',
+        caption: 'Vídeo 1',
+        thumbnailUrl: null,
+      },
+      {
+        tempId: 'external:2',
+        url: 'https://vimeo.com/123456789',
+        caption: 'Vídeo 2',
+        thumbnailUrl: 'https://exemplo.com/thumb2.jpg',
+      },
+    ];
+
+    await esperandoRedirect(
+      saveItem(
+        {},
+        formulario({
+          ...ITEM_BASE,
+          externalMediaJson: JSON.stringify(externalMedia),
+        }),
+      ),
+    );
+
+    expect(db.prisma.mediaFile.create).toHaveBeenCalledTimes(2);
+    const firstCall = db.prisma.mediaFile.create.mock.calls[0][0].data;
+    expect(firstCall.url).toBe('https://www.youtube.com/watch?v=video1');
+    expect(firstCall.caption).toBe('Vídeo 1');
+    expect(firstCall.thumbnailUrl).toBe('https://img.youtube.com/vi/video1/hqdefault.jpg');
+    expect(firstCall.mimeType).toBe('video/youtube');
+
+    const secondCall = db.prisma.mediaFile.create.mock.calls[1][0].data;
+    expect(secondCall.url).toBe('https://vimeo.com/123456789');
+    expect(secondCall.caption).toBe('Vídeo 2');
+    expect(secondCall.thumbnailUrl).toBe('https://exemplo.com/thumb2.jpg');
+    expect(secondCall.mimeType).toBe('video/vimeo');
+  });
 });
 
 describe('saveItem — slug', () => {

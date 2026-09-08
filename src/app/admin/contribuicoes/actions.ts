@@ -5,7 +5,7 @@ import { prisma as db } from '@/lib/db';
 import { ContributionStatus } from '@/generated/prisma';
 
 export async function submitContribution(
-  itemId: string, 
+  itemId: string | undefined, 
   userId: string | undefined, 
   content: string, 
   authorName?: string, 
@@ -15,7 +15,7 @@ export async function submitContribution(
   
   await db.contribution.create({
     data: {
-      itemId,
+      itemId: itemId || null,
       userId: userId || null,
       authorName: authorName || null,
       authorEmail: authorEmail || null,
@@ -23,7 +23,11 @@ export async function submitContribution(
     }
   });
 
-  revalidatePath(`/item/${itemId}`); // Will adjust path if necessary
+  if (itemId) {
+    revalidatePath(`/item/${itemId}`);
+  }
+  revalidatePath('/contribuir');
+  revalidatePath('/admin/contribuicoes');
 }
 
 export async function approveContribution(id: string) {

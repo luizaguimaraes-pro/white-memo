@@ -7,6 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { saveCollection } from '@/app/admin/actions';
 import { collectionFormSchema, type CollectionFormValues, type CollectionFormInput } from '@/lib/schemas/collection';
+import { CollectionKind, PublishStatus } from '@/generated/prisma';
 import { slugify } from '@/lib/utils/strings';
 import {
   Field,
@@ -90,8 +91,8 @@ function CollectionFormFields({
       slug: initialSlug,
       eyebrow: value('eyebrow', collection.eyebrow) ?? '',
       description: value('description', collection.description) ?? '',
-      kind: (value('kind', collection.kind ?? 'PADRAO') as CollectionFormValues['kind']) ?? 'PADRAO',
-      status: (value('status', collection.status ?? 'RASCUNHO') as CollectionFormValues['status']) ?? 'RASCUNHO',
+      kind: (value('kind', collection.kind ?? CollectionKind.PADRAO) as CollectionFormValues['kind']) ?? CollectionKind.PADRAO,
+      status: (value('status', collection.status ?? PublishStatus.RASCUNHO) as CollectionFormValues['status']) ?? PublishStatus.RASCUNHO,
       groupId: value('groupId', collection.groupId ?? '') ?? '',
       referenceDate: value('referenceDate', collection.referenceDate ?? '') ?? '',
       position: Number(value('position', String(collection.position ?? 0))) || 0,
@@ -185,8 +186,8 @@ function CollectionFormFields({
                 value={field.value}
                 onValueChange={field.onChange}
                 options={[
-                  { value: 'PADRAO', label: 'Coleção comum' },
-                  { value: 'PERSONALIDADE', label: 'Acervo de personalidade' },
+                  { value: CollectionKind.PADRAO, label: 'Coleção comum' },
+                  { value: CollectionKind.PERSONALIDADE, label: 'Acervo de personalidade' },
                 ]}
                 help="Coleção padrão aparece nas listagens gerais. Acervo de personalidade vincula-se ao perfil da pessoa."
                 error={errors.kind?.message}
@@ -203,13 +204,13 @@ function CollectionFormFields({
                 value={field.value}
                 onValueChange={field.onChange}
                 options={[
-                  { value: 'RASCUNHO', label: 'Rascunho' },
-                  { value: 'EM_REVISAO', label: 'Em revisão' },
+                  { value: PublishStatus.RASCUNHO, label: 'Rascunho' },
+                  { value: PublishStatus.EM_REVISAO, label: 'Em revisão' },
                   ...(canPublish
                     ? [
-                        { value: 'APROVADO', label: 'Aprovado' },
-                        { value: 'PUBLICADO', label: 'Publicado' },
-                        { value: 'ARQUIVADO', label: 'Arquivado' },
+                        { value: PublishStatus.APROVADO, label: 'Aprovado' },
+                        { value: PublishStatus.PUBLICADO, label: 'Publicado' },
+                        { value: PublishStatus.ARQUIVADO, label: 'Arquivado' },
                       ]
                     : []),
                 ]}

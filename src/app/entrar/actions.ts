@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createSession, destroySession, verifyCredentials, audit } from "@/lib/auth";
+import { Role } from "@/generated/prisma";
 import { AuditAction, AuditEntity } from "@/lib/constants";
 import { loginSchema } from "@/lib/schemas";
 import { sanitizeRedirectUrl } from "@/lib/utils";
@@ -47,7 +48,7 @@ export async function login(_state: LoginState, formData: FormData): Promise<Log
 
     revalidatePath("/", "layout");
 
-    const defaultDestination = user.role === "CONSULTA" ? "/" : "/admin";
+    const defaultDestination = user.role === Role.CONSULTA ? "/" : "/admin";
     const destination = proximo && proximo !== "/admin" ? proximo : defaultDestination;
 
     redirect(sanitizeRedirectUrl(destination, defaultDestination));

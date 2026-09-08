@@ -2,17 +2,17 @@
 
 import { useState } from 'react';
 import {
-  PanelBottom,
-  Plus,
-  Trash2,
-  ChevronDown,
-  ChevronUp,
-  GripVertical,
-  ExternalLink,
-  Layers,
-  Phone,
-  Link as LinkIcon,
-} from 'lucide-react';
+  LuPanelBottom as PanelBottom,
+  LuPlus as Plus,
+  LuTrash2 as Trash2,
+  LuChevronDown as ChevronDown,
+  LuChevronUp as ChevronUp,
+  LuGripVertical as GripVertical,
+  LuExternalLink as ExternalLink,
+  LuLayers as Layers,
+  LuPhone as Phone,
+  LuLink as LinkIcon,
+} from 'react-icons/lu';
 import {
   DndContext,
   closestCenter,

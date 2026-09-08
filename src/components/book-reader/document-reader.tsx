@@ -3,18 +3,18 @@
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
-  ChevronLeft,
-  ChevronRight,
-  ZoomIn,
-  ZoomOut,
-  Maximize2,
-  Minimize2,
-  Download,
-  Loader2,
-  LayoutGrid,
-  FileText,
-  CheckCircle2,
-} from 'lucide-react';
+  LuChevronLeft as ChevronLeft,
+  LuChevronRight as ChevronRight,
+  LuZoomIn as ZoomIn,
+  LuZoomOut as ZoomOut,
+  LuMaximize2 as Maximize2,
+  LuMinimize2 as Minimize2,
+  LuDownload as Download,
+  LuLoaderCircle as Loader2,
+  LuLayoutGrid as LayoutGrid,
+  LuFileText as FileText,
+  LuCircleCheck as CheckCircle2,
+} from 'react-icons/lu';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { cn } from '@/lib/utils';
 import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock';

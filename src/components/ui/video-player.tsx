@@ -1,6 +1,6 @@
 'use client';
 
-import React, {
+import {
   useRef,
   useState,
   useEffect,
@@ -11,22 +11,22 @@ import React, {
   type PointerEvent,
 } from 'react';
 import {
-  Play,
-  Pause,
-  Volume2,
-  Volume1,
-  VolumeX,
-  Maximize,
-  Minimize,
-  RotateCcw,
-  RotateCw,
-  Sliders,
-  PictureInPicture2,
-  Check,
-  Loader2,
-  AlertCircle,
-  RefreshCw,
-} from 'lucide-react';
+  LuPlay as Play,
+  LuPause as Pause,
+  LuVolume2 as Volume2,
+  LuVolume1 as Volume1,
+  LuVolumeX as VolumeX,
+  LuMaximize as Maximize,
+  LuMinimize as Minimize,
+  LuRotateCcw as RotateCcw,
+  LuRotateCw as RotateCw,
+  LuSlidersVertical as Sliders,
+  LuPictureInPicture2 as PictureInPicture2,
+  LuCheck as Check,
+  LuLoaderCircle as Loader2,
+  LuCircleAlert as AlertCircle,
+  LuRefreshCw as RefreshCw,
+} from 'react-icons/lu';
 
 export interface VideoPlayerProps {
   /** Fonte do vídeo (URL ou blob URL) */

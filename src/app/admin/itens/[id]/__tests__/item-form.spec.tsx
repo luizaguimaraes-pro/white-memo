@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ItemForm, type ItemFormData, type ExistingFile } from '../item-form';
@@ -179,5 +178,84 @@ describe('ItemForm (React Hook Form + Zod)', () => {
     await waitFor(() => {
       expect(slugInput.value).toBe('meu-slug-custom');
     });
+  });
+
+  it('exibe erro e bloqueia submissão quando o link de capa externa for inválido', async () => {
+    render(
+      <ItemForm
+        item={baseItem}
+        files={dummyFiles}
+        collections={dummyCollections}
+        canPublish={true}
+        accept="image/*,application/pdf"
+        maxBytes={10485760}
+      />
+    );
+
+    const capaInput = screen.getByPlaceholderText(/https:\/\/exemplo\.com\/imagem-de-capa\.jpg/i);
+    fireEvent.change(capaInput, { target: { value: 'javascript:alert(1)' } });
+    fireEvent.blur(capaInput);
+
+    const submitBtn = screen.getByRole('button', { name: /Criar item|Salvar alterações/i });
+    fireEvent.click(submitBtn);
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/URL de capa externa inválida/i)
+      ).toBeDefined();
+    });
+  });
+
+  it('renderiza a pré-visualização da capa externa quando uma URL de imagem válida for informada', async () => {
+    render(
+      <ItemForm
+        item={baseItem}
+        files={dummyFiles}
+        collections={dummyCollections}
+        canPublish={true}
+        accept="image/*,application/pdf"
+        maxBytes={10485760}
+      />
+    );
+
+    const capaInput = screen.getByPlaceholderText(/https:\/\/exemplo\.com\/imagem-de-capa\.jpg/i);
+    fireEvent.change(capaInput, { target: { value: 'https://cdn.exemplo.com/acervos/capa-oficial.jpg' } });
+
+    await waitFor(() => {
+      expect(screen.getByText('Pré-visualização da capa')).toBeDefined();
+      expect(screen.getByText('capa-oficial.jpg')).toBeDefined();
+      expect(screen.getByText('Abrir link')).toBeDefined();
+    });
+  });
+
+  it('identifica o YouTube e permite alternar o teste do reprodutor com link válido', async () => {
+    render(
+      <ItemForm
+        item={baseItem}
+        files={dummyFiles}
+        collections={dummyCollections}
+        canPublish={true}
+        accept="image/*,application/pdf"
+        maxBytes={10485760}
+      />
+    );
+
+    const embedInput = screen.getByPlaceholderText(/https:\/\/www\.youtube\.com/i);
+    fireEvent.change(embedInput, { target: { value: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' } });
+
+    await waitFor(() => {
+      expect(screen.getAllByText('YouTube').length).toBeGreaterThan(0);
+      expect(screen.getByRole('button', { name: /Testar reprodutor/i })).toBeDefined();
+    });
+
+    const toggleBtn = screen.getByRole('button', { name: /Testar reprodutor/i });
+    fireEvent.click(toggleBtn);
+
+    expect(screen.getByTitle('Pré-visualização do vídeo incorporado')).toBeDefined();
+
+    const hideBtn = screen.getByRole('button', { name: /Ocultar reprodutor/i });
+    fireEvent.click(hideBtn);
+
+    expect(screen.queryByTitle('Pré-visualização do vídeo incorporado')).toBeNull();
   });
 });

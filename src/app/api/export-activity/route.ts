@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { PublishStatus } from '@/generated/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 
@@ -99,7 +100,7 @@ export async function GET(req: Request) {
       id: g.id,
       title: g.name,
       type: 'Grupo',
-      status: 'PUBLICADO',
+      status: PublishStatus.PUBLICADO,
       createdAt: g.createdAt.toISOString(),
       createdBy: { name: authorMap.get(g.id) || 'Sistema' },
     }));

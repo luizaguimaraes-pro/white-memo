@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Accessibility } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { LuAccessibility as Accessibility } from "react-icons/lu";
 import { AccessibilityPreferencesPanel } from "./AccessibilityPreferencesPanel";
 import { VoiceReadingController } from "./VoiceReadingController";
 import { useAccessibility } from "@/contexts/accessibility-context";

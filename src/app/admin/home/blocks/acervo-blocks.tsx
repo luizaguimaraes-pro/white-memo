@@ -1,7 +1,17 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ArrowDown, ArrowUp, Clock, LayoutGrid, List, Plus, Rows3, Sparkles, Trash2 } from 'lucide-react';
+import {
+  LuArrowDown as ArrowDown,
+  LuArrowUp as ArrowUp,
+  LuClock as Clock,
+  LuLayoutGrid as LayoutGrid,
+  LuList as List,
+  LuPlus as Plus,
+  LuRows3 as Rows3,
+  LuSparkles as Sparkles,
+  LuTrash2 as Trash2,
+} from 'react-icons/lu';
 import type { HighlightCard } from '@/lib/brand/contract';
 import type { BlockDefinition } from './types';
 import { AlignField, NumberField, RichField, SelectField, TextField, ImageUploadField } from './fields';

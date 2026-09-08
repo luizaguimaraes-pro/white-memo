@@ -8,7 +8,7 @@ import {
   HiStop as Square,
 } from 'react-icons/hi2';
 import { MediaPlaceholder } from '@/components/admin/media-placeholder';
-import { isImageMedia, resolveMediaType, getMediaThumbBadge } from '@/lib/acervo';
+import { resolveMediaType, getMediaThumbBadge } from '@/lib/acervo';
 import { MediaType } from '@/generated/prisma';
 
 export interface FileItem {

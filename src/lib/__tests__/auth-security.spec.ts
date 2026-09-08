@@ -23,10 +23,9 @@ vi.mock('next/navigation', () => ({
 
 import {
   authenticateWithBruteForceProtection,
-  verifyCredentials,
   hashPassword,
 } from '@/lib/auth';
-import type { User } from '@/generated/prisma';
+import { Role, type User } from '@/generated/prisma';
 
 function fakeUser(patch: Partial<User> = {}): User {
   return {
@@ -34,7 +33,7 @@ function fakeUser(patch: Partial<User> = {}): User {
     email: 'seguranca@instituicao.org',
     name: 'Auditor de Segurança',
     passwordHash: '',
-    role: 'ADMIN',
+    role: Role.ADMIN,
     active: true,
     title: 'CISO',
     department: 'Segurança',

@@ -1,13 +1,16 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { PublishStatus } from '@/generated/prisma';
 import { getPerson } from '@/lib/queries';
 import { Breadcrumbs, CollectionCard, SectionHeading } from '@/components/acervo';
 import { getTenantVocabulary } from '@/lib/brand/tenant';
 import { parseMediaFraming } from '@/lib/media/framing';
 
-type Props = { params: Promise<{ slug: string }> };
+interface PersonPageProps {
+  readonly params: Promise<{ readonly slug: string }>;
+}
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params }: PersonPageProps): Promise<Metadata> {
   const { slug } = await params;
   const person = await getPerson(slug);
   if (!person) return {};
@@ -23,14 +26,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  * Apresenta o perfil da personalidade, seu álbum pessoal curado e as coleções
  * vinculadas.
  */
-export default async function PersonPage({ params }: Props) {
+export default async function PersonPage({ params }: PersonPageProps) {
   const vocabulary = await getTenantVocabulary();
   const { slug } = await params;
   const person = await getPerson(slug);
 
   // Rascunho não é 404 por acaso: uma ficha em preparação não deve confirmar
   // ao visitante que a pessoa está no acervo.
-  if (!person || person.status !== 'PUBLICADO') notFound();
+  if (!person || person.status !== PublishStatus.PUBLICADO) notFound();
 
   const lifespan = [
     person.birthDate?.getUTCFullYear(),

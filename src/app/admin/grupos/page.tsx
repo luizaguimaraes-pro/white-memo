@@ -1,122 +1,132 @@
-import Link from 'next/link';
-import { HiPlus, HiPhoto, HiPencilSquare } from 'react-icons/hi2';
 import { prisma } from '@/lib/db';
-import { deleteGroup } from '@/app/admin/actions';
-import { DeleteForm } from '@/components/admin/ui';
+import { type Prisma } from '@/generated/prisma';
 import { getTenantVocabulary } from '@/lib/brand/tenant';
-import { newLabel, noneLabel, withArticle } from '@/lib/brand/vocabulary';
-import { AdminSearch, ResultCount } from '@/components/admin/search-field';
-import { AdminRow, FeaturedBadge, RowThumb } from '@/components/admin/admin-row';
-import { ReorderButton } from '@/components/admin/reorder-button';
-import { getGroupsForReorder, reorderGroups } from '@/app/admin/actions';
+import { GroupsClient, type GroupStats } from './client';
 
 export async function generateMetadata() {
   const vocabulary = await getTenantVocabulary();
-  return { title: vocabulary.group.many };
+  return { title: `${vocabulary.group.many} | Curadoria White Memo` };
 }
 
-type Props = { searchParams: Promise<{ q?: string }> };
+interface PageProps {
+  readonly searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}
 
-/** Teto da listagem. Acima disso o caminho é a busca, não a rolagem. */
-const LIMIT = 100;
-
-export default async function GroupsPage({ searchParams }: Props) {
+export default async function GroupsPage({ searchParams }: PageProps): Promise<React.JSX.Element> {
   const vocabulary = await getTenantVocabulary();
-  const { q } = await searchParams;
-  const term = q?.trim() ?? '';
+  const rawParams = await searchParams;
 
-  const groups = await prisma.group.findMany({
-    where: term ? { name: { contains: term, mode: 'insensitive' as const } } : {},
-    orderBy: { position: 'asc' },
-    take: LIMIT,
-    include: { _count: { select: { collections: true } } },
-  });
+  const getString = (val: string | string[] | undefined): string => {
+    if (Array.isArray(val)) return val[0] ?? '';
+    return typeof val === 'string' ? val.trim() : '';
+  };
+
+  const q = getString(rawParams.q);
+  const featured = getString(rawParams.featured);
+  const hasCollections = getString(rawParams.hasCollections);
+  const sort = getString(rawParams.sort) || 'posicao';
+  const modo = getString(rawParams.modo) === 'grade' ? 'grade' : 'lista';
+
+  const rawPage = parseInt(getString(rawParams.pagina) || getString(rawParams.page) || '1', 10);
+  const page = isNaN(rawPage) || rawPage < 1 ? 1 : rawPage;
+
+  const rawSize = getString(rawParams.itens) || getString(rawParams.perPage);
+  let pageSize: number | 'all' = 24;
+  if (rawSize === 'all' || rawSize === 'todos') {
+    pageSize = 'all';
+  } else {
+    const parsedSize = parseInt(rawSize, 10);
+    if ([12, 24, 48].includes(parsedSize)) {
+      pageSize = parsedSize as 12 | 24 | 48;
+    }
+  }
+
+  // Montagem do filtro Prisma `where`
+  const where: Prisma.GroupWhereInput = {};
+
+  if (featured === 'true') {
+    where.featured = true;
+  } else if (featured === 'false') {
+    where.featured = false;
+  }
+
+  if (hasCollections === 'true') {
+    where.collections = { some: {} };
+  } else if (hasCollections === 'false') {
+    where.collections = { none: {} };
+  }
+
+  if (q) {
+    where.OR = [
+      { name: { contains: q, mode: 'insensitive' } },
+      { description: { contains: q, mode: 'insensitive' } },
+    ];
+  }
+
+  // Ordenação Prisma `orderBy`
+  let orderBy: Prisma.GroupOrderByWithRelationInput = { position: 'asc' };
+  if (sort === 'recentes') {
+    orderBy = { updatedAt: 'desc' };
+  } else if (sort === 'antigos') {
+    orderBy = { updatedAt: 'asc' };
+  } else if (sort === 'az') {
+    orderBy = { name: 'asc' };
+  } else if (sort === 'za') {
+    orderBy = { name: 'desc' };
+  } else if (sort === 'colecoes') {
+    orderBy = { collections: { _count: 'desc' } };
+  }
+
+  const effectiveTake = pageSize === 'all' ? undefined : pageSize;
+  const effectiveSkip = pageSize === 'all' ? undefined : (page - 1) * pageSize;
+
+  const [
+    groups,
+    total,
+    allCount,
+    featuredCount,
+    notFeaturedCount,
+    withCollectionsCount,
+    emptyCount,
+  ] = await Promise.all([
+    prisma.group.findMany({
+      where,
+      orderBy,
+      skip: effectiveSkip,
+      take: effectiveTake,
+      include: {
+        _count: { select: { collections: true } },
+      },
+    }),
+    prisma.group.count({ where }),
+    prisma.group.count(),
+    prisma.group.count({ where: { featured: true } }),
+    prisma.group.count({ where: { featured: false } }),
+    prisma.group.count({ where: { collections: { some: {} } } }),
+    prisma.group.count({ where: { collections: { none: {} } } }),
+  ]);
+
+  const stats: GroupStats = {
+    all: allCount,
+    featured: featuredCount,
+    notFeatured: notFeaturedCount,
+    withCollections: withCollectionsCount,
+    empty: emptyCount,
+  };
 
   return (
-    <div className="container-memo py-10">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="bg-gradient-to-r from-ink to-ink-muted bg-clip-text text-2xl font-extrabold tracking-tight break-words text-transparent sm:text-3xl">
-            {vocabulary.group.many}
-          </h1>
-          <ResultCount
-            shown={groups.length}
-            limit={LIMIT}
-            term={term}
-            singular={vocabulary.group.one.toLowerCase()}
-            plural={vocabulary.group.many.toLowerCase()}
-          />
-        </div>
-        <div className="flex items-center gap-3">
-          <ReorderButton
-            label={vocabulary.group.many.toLowerCase()}
-            fetchItems={getGroupsForReorder}
-            onSave={reorderGroups}
-          />
-          <Link
-            href="/admin/grupos/novo"
-            className="flex items-center gap-2 rounded-pill bg-action px-5 py-2.5 text-sm font-semibold text-on-action shadow-md shadow-action/20 transition-all hover:-translate-y-0.5 hover:bg-action-hover hover:shadow-lg"
-          >
-            <HiPlus size={16} />
-            {newLabel(vocabulary.group)}
-          </Link>
-        </div>
-      </div>
-
-
-
-      <AdminSearch placeholder="Filtrar por nome…" defaultValue={term} />
-
-      {groups.length === 0 ? (
-        <p className="mt-8 rounded-card border border-dashed border-line bg-raised p-12 text-center text-sm text-ink-muted">
-          {term
-            ? `Nada encontrado para “${term}”.`
-            : `${noneLabel(vocabulary.group, 'cadastrad')}.`}
-        </p>
-      ) : (
-        <div className="mt-6 flex flex-col gap-3">
-          {groups.map((group) => (
-            <AdminRow
-              key={group.id}
-              href={`/admin/grupos/${group.id}`}
-              title={group.name}
-              subtitle={`/g/${group.slug}`}
-              badges={
-                <>
-                  <span className="flex size-6 items-center justify-center rounded-full bg-ink text-[11px] font-bold text-page shadow-sm">
-                    {group.position}
-                  </span>
-                  {group.featured && <FeaturedBadge />}
-                </>
-              }
-              thumb={<RowThumb url={group.coverUrl} fallback={<HiPhoto size={16} />} />}
-              meta={`${group._count.collections} ${(group._count.collections === 1 ? vocabulary.collection.one : vocabulary.collection.many).toLowerCase()}`}
-              actions={
-                <>
-                  <Link
-                    href={`/admin/grupos/${group.id}`}
-                    className="flex h-8 items-center gap-1.5 rounded-sm px-2 text-xs font-semibold text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink"
-                  >
-                    <HiPencilSquare size={14} />
-                    <span className="hidden lg:inline">Editar</span>
-                  </Link>
-                  <DeleteForm
-                    action={deleteGroup}
-                    id={group.id}
-                    itemName={withArticle(vocabulary.group, group.name)}
-                  />
-                </>
-              }
-            />
-          ))}
-        </div>
-      )}
-
-      <p className="mt-6 text-sm text-ink-muted">
-        Depois de criar um grupo, aponte a navegação para ele em{' '}
-        <code className="rounded-sm bg-sunken px-1.5 py-0.5 text-xs">config/clients/</code> usando o
-        endereço <code className="rounded-sm bg-sunken px-1.5 py-0.5 text-xs">/g/slug</code>.
-      </p>
-    </div>
+    <GroupsClient
+      initialGroups={groups}
+      total={total}
+      currentPage={page}
+      pageSize={pageSize}
+      currentFeatured={featured}
+      currentHasCollections={hasCollections}
+      currentSort={sort}
+      currentQuery={q}
+      currentViewMode={modo}
+      stats={stats}
+      vocabulary={vocabulary}
+    />
   );
 }

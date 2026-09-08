@@ -2,10 +2,21 @@
 
 import React, { useCallback, useEffect, useId, useRef } from "react";
 import {
-  Accessibility, X, SunMedium, Minus, Plus,
-  Zap, Focus, RotateCcw, Type, BookOpen,
-  Link, Glasses, AlignLeft, Volume2,
-} from "lucide-react";
+  LuAccessibility as Accessibility,
+  LuX as X,
+  LuSunMedium as SunMedium,
+  LuMinus as Minus,
+  LuPlus as Plus,
+  LuZap as Zap,
+  LuFocus as Focus,
+  LuRotateCcw as RotateCcw,
+  LuType as Type,
+  LuBookOpen as BookOpen,
+  LuLink as Link,
+  LuGlasses as Glasses,
+  LuAlignLeft as AlignLeft,
+  LuVolume2 as Volume2,
+} from "react-icons/lu";
 import {
   useAccessibility, FONT_SCALE_STEPS, FONT_SCALE_MIN, FONT_SCALE_MAX,
 } from "@/contexts/accessibility-context";

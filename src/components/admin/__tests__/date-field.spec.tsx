@@ -1,15 +1,16 @@
 // @vitest-environment jsdom
-import React from 'react';
 import { describe, it, expect } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { DateField } from '../date-field';
+import { DatePrecision } from '@/generated/prisma';
+import { DATE_PERIOD_TYPE } from '@/lib/schemas/item';
 
 describe('DateField Component', () => {
   it('renderiza o MonthPicker quando a precisão é MES', () => {
     render(
       <DateField
         value={{
-          precision: 'MES',
+          precision: DatePrecision.MES,
           month: '2024-03',
           day: null,
           year: null,
@@ -35,7 +36,7 @@ describe('DateField Component', () => {
     render(
       <DateField
         value={{
-          precision: 'PERIODO',
+          precision: DatePrecision.PERIODO,
           year: '1970',
           yearEnd: '1979',
           day: null,
@@ -55,8 +56,8 @@ describe('DateField Component', () => {
     render(
       <DateField
         value={{
-          precision: 'PERIODO',
-          periodType: 'MES',
+          precision: DatePrecision.PERIODO,
+          periodType: DATE_PERIOD_TYPE.MES,
           monthStart: '2024-03',
           monthEnd: '2024-08',
           day: null,
@@ -79,8 +80,8 @@ describe('DateField Component', () => {
     render(
       <DateField
         value={{
-          precision: 'PERIODO',
-          periodType: 'DIA',
+          precision: DatePrecision.PERIODO,
+          periodType: DATE_PERIOD_TYPE.DIA,
           dayStart: '2026-06-10',
           dayEnd: '2026-06-15',
           day: null,
@@ -103,8 +104,8 @@ describe('DateField Component', () => {
     render(
       <DateField
         value={{
-          precision: 'PERIODO',
-          periodType: 'ANO',
+          precision: DatePrecision.PERIODO,
+          periodType: DATE_PERIOD_TYPE.ANO,
           day: null,
           month: null,
           year: null,

@@ -89,6 +89,53 @@ describe('itemFormSchema (Zod Validation)', () => {
     expect(result.success).toBe(false);
   });
 
+  it('valida links de imagem de capa externa (capaUrl), rejeitando protocolos inseguros', () => {
+    const validHttp = {
+      title: 'Item com Capa Externa HTTP',
+      type: 'IMAGEM',
+      status: 'RASCUNHO',
+      capaUrl: 'http://cdn.exemplo.com/fotos/capa.jpg',
+    };
+    expect(itemFormSchema.safeParse(validHttp).success).toBe(true);
+
+    const validHttps = {
+      title: 'Item com Capa Externa HTTPS',
+      type: 'IMAGEM',
+      status: 'RASCUNHO',
+      capaUrl: 'https://cdn.exemplo.com/fotos/capa.webp',
+    };
+    expect(itemFormSchema.safeParse(validHttps).success).toBe(true);
+
+    const validEmpty = {
+      title: 'Item sem Capa',
+      type: 'DOCUMENTO',
+      status: 'RASCUNHO',
+      capaUrl: '',
+    };
+    expect(itemFormSchema.safeParse(validEmpty).success).toBe(true);
+
+    const invalidScript = {
+      title: 'Item com Script Malicioso',
+      type: 'IMAGEM',
+      status: 'RASCUNHO',
+      capaUrl: 'javascript:alert(1)',
+    };
+    const resScript = itemFormSchema.safeParse(invalidScript);
+    expect(resScript.success).toBe(false);
+    if (!resScript.success) {
+      expect(resScript.error.issues[0].message).toContain('URL de capa externa inválida');
+    }
+
+    const invalidMalformed = {
+      title: 'Item com URL Malformada',
+      type: 'IMAGEM',
+      status: 'RASCUNHO',
+      capaUrl: 'ht tp://invalid url with spaces',
+    };
+    const resMalformed = itemFormSchema.safeParse(invalidMalformed);
+    expect(resMalformed.success).toBe(false);
+  });
+
   it('valida período exigindo ano inicial e garantindo ano final >= ano inicial', () => {
     const semInicio = {
       title: 'Fotos da Década de 50',

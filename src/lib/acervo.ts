@@ -3,59 +3,110 @@ import {
   DatePrecision,
   PublishStatus,
   ContributionStatus,
+  CollectionKind,
+  Role,
 } from '@/generated/prisma';
+import {
+  DATE_PERIOD_TYPE,
+  DATE_PERIOD_TYPES,
+  type DatePeriodType,
+  DATE_PERIOD_TYPE_LABELS,
+} from '@/lib/schemas/item';
+
+export {
+  MediaType,
+  DatePrecision,
+  PublishStatus,
+  ContributionStatus,
+  CollectionKind,
+  Role,
+  DATE_PERIOD_TYPE,
+  DATE_PERIOD_TYPES,
+  type DatePeriodType,
+  DATE_PERIOD_TYPE_LABELS,
+};
+
+/* Type Guards (Predicados de Tipo) para validação e narrowing seguro em runtime */
+export function isDatePrecision(value: unknown): value is DatePrecision {
+  return typeof value === 'string' && Object.values(DatePrecision).includes(value as DatePrecision);
+}
+
+export function isMediaType(value: unknown): value is MediaType {
+  return typeof value === 'string' && Object.values(MediaType).includes(value as MediaType);
+}
+
+export function isPublishStatus(value: unknown): value is PublishStatus {
+  return typeof value === 'string' && Object.values(PublishStatus).includes(value as PublishStatus);
+}
+
+export function isCollectionKind(value: unknown): value is CollectionKind {
+  return typeof value === 'string' && Object.values(CollectionKind).includes(value as CollectionKind);
+}
+
+export function isRole(value: unknown): value is Role {
+  return typeof value === 'string' && Object.values(Role).includes(value as Role);
+}
+
+export function isContributionStatus(value: unknown): value is ContributionStatus {
+  return typeof value === 'string' && Object.values(ContributionStatus).includes(value as ContributionStatus);
+}
 
 /* Vocabulário do fluxo de curadoria, com o token de estado correspondente. */
-export const STATUS_LABEL: Record<PublishStatus, string> = {
+export const STATUS_LABEL = {
   [PublishStatus.RASCUNHO]: 'Incompletos',
   [PublishStatus.EM_REVISAO]: 'Em revisão',
   [PublishStatus.APROVADO]: 'Aprovado',
   [PublishStatus.PUBLICADO]: 'Publicado',
   [PublishStatus.ARQUIVADO]: 'Arquivado',
-};
+} as const satisfies Record<PublishStatus, string>;
 
-export const STATUS_TOKEN: Record<PublishStatus, string> = {
+export const STATUS_TOKEN = {
   [PublishStatus.RASCUNHO]: 'bg-sunken text-ink-2',
   [PublishStatus.EM_REVISAO]: 'bg-warning text-warning-ink',
   [PublishStatus.APROVADO]: 'bg-info text-info-ink',
   [PublishStatus.PUBLICADO]: 'bg-success text-success-ink',
   [PublishStatus.ARQUIVADO]: 'bg-sunken text-ink-muted',
-};
+} as const satisfies Record<PublishStatus, string>;
 
 /* Vocabulário de moderação de contribuições públicas. */
-export const CONTRIBUTION_STATUS_LABEL: Record<ContributionStatus, string> = {
+export const CONTRIBUTION_STATUS_LABEL = {
   [ContributionStatus.PENDENTE]: 'Pendente',
   [ContributionStatus.APROVADO]: 'Aprovado',
   [ContributionStatus.REJEITADO]: 'Rejeitado',
-};
+} as const satisfies Record<ContributionStatus, string>;
 
-export const CONTRIBUTION_STATUS_TOKEN: Record<ContributionStatus, string> = {
+export const CONTRIBUTION_STATUS_TOKEN = {
   [ContributionStatus.PENDENTE]: 'border-warning-ink/30 bg-warning text-warning-ink',
   [ContributionStatus.APROVADO]: 'border-success-ink/30 bg-success text-success-ink',
   [ContributionStatus.REJEITADO]: 'border-danger-ink/30 bg-danger text-danger-ink',
-};
+} as const satisfies Record<ContributionStatus, string>;
 
 /* Vocabulário do produto. Fica no código, não no banco. */
-export const MEDIA_LABEL: Record<MediaType, string> = {
+export const MEDIA_LABEL = {
   [MediaType.IMAGEM]: 'Imagem',
   [MediaType.DOCUMENTO]: 'Documento',
   [MediaType.LIVRO]: 'Livro',
   [MediaType.VIDEO]: 'Vídeo',
   [MediaType.AUDIO]: 'Áudio',
   [MediaType.MULTIMIDIA]: 'Multimídia',
-};
+} as const satisfies Record<MediaType, string>;
 
-export const MEDIA_OPTIONS = (Object.keys(MEDIA_LABEL) as MediaType[]).map((value) => ({
+export const MEDIA_OPTIONS = (Object.values(MediaType) as MediaType[]).map((value) => ({
   value,
   label: MEDIA_LABEL[value],
 }));
 
-export const DATE_PRECISION_LABEL: Record<DatePrecision, string> = {
+export const DATE_PRECISION_LABEL = {
   [DatePrecision.DIA]: 'Data completa',
   [DatePrecision.MES]: 'Mês e ano',
   [DatePrecision.ANO]: 'Apenas o ano',
   [DatePrecision.PERIODO]: 'Período',
-};
+} as const satisfies Record<DatePrecision, string>;
+
+export const DATE_PRECISION_OPTIONS = (Object.values(DatePrecision) as DatePrecision[]).map((value) => ({
+  value,
+  label: DATE_PRECISION_LABEL[value],
+}));
 
 const MONTHS = [
   'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
@@ -68,14 +119,14 @@ const MONTHS = [
 export function inferPeriodGranularity(
   start: Date | null,
   end: Date | null,
-): 'ANO' | 'MES' | 'DIA' {
-  if (!start) return 'ANO';
+): DatePeriodType {
+  if (!start) return DATE_PERIOD_TYPE.ANO;
 
   const isStartJan1 = start.getUTCMonth() === 0 && start.getUTCDate() === 1;
   const isEndDec31 = !end || (end.getUTCMonth() === 11 && end.getUTCDate() === 31);
 
   if (isStartJan1 && isEndDec31) {
-    return 'ANO';
+    return DATE_PERIOD_TYPE.ANO;
   }
 
   const isStartFirstOfMonth = start.getUTCDate() === 1;
@@ -85,10 +136,10 @@ export function inferPeriodGranularity(
       new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() + 1, 0)).getUTCDate();
 
   if (isStartFirstOfMonth && isEndLastOfMonth) {
-    return 'MES';
+    return DATE_PERIOD_TYPE.MES;
   }
 
-  return 'DIA';
+  return DATE_PERIOD_TYPE.DIA;
 }
 
 /**
@@ -117,13 +168,13 @@ export function formatItemDate(
     case DatePrecision.PERIODO: {
       const granularity = inferPeriodGranularity(start, end);
 
-      if (granularity === 'ANO') {
+      if (granularity === DATE_PERIOD_TYPE.ANO) {
         const endYear = end?.getUTCFullYear();
         if (!endYear) return `a partir de ${year}`;
         return endYear === year ? String(year) : `${year}–${endYear}`;
       }
 
-      if (granularity === 'MES') {
+      if (granularity === DATE_PERIOD_TYPE.MES) {
         const startMonthName = MONTHS[start.getUTCMonth()];
         if (!end) return `a partir de ${startMonthName} de ${year}`;
 
@@ -164,8 +215,8 @@ export function formatItemDate(
   }
 }
 
-/** Unidades federativas, para o seletor de localização. */
-export const ESTADOS: Array<{ uf: string; nome: string }> = [
+/** Unidades federativas do Brasil, para o seletor de localização. */
+export const ESTADOS = [
   { uf: 'AC', nome: 'Acre' },
   { uf: 'AL', nome: 'Alagoas' },
   { uf: 'AP', nome: 'Amapá' },
@@ -193,7 +244,15 @@ export const ESTADOS: Array<{ uf: string; nome: string }> = [
   { uf: 'SP', nome: 'São Paulo' },
   { uf: 'SE', nome: 'Sergipe' },
   { uf: 'TO', nome: 'Tocantins' },
-];
+] as const;
+
+export type BrazilianUF = (typeof ESTADOS)[number]['uf'];
+
+export const BRAZILIAN_UFS = ESTADOS.map((e) => e.uf) as readonly BrazilianUF[];
+
+export function isBrazilianUF(val: string): val is BrazilianUF {
+  return (BRAZILIAN_UFS as readonly string[]).includes(val);
+}
 
 /** "Recife, PE" · "PE" · null — a cidade sozinha nunca aparece sem o estado. */
 export function formatLocation(state: string | null, city: string | null): string | null {
@@ -218,10 +277,22 @@ export function toEmbedUrl(raw: string | null): string | null {
   const trimmed = raw.trim();
   if (!trimmed) return null;
 
+  let urlString = trimmed;
+  if (!/^https?:\/\//i.test(urlString)) {
+    if (
+      /^(www\.)?(youtube\.com|youtu\.be|vimeo\.com|iptvmax\.com|facebook\.com|fb\.watch)/i.test(
+        urlString,
+      )
+    ) {
+      urlString = `https://${urlString}`;
+    } else {
+      return null;
+    }
+  }
+
   let url: URL;
   try {
-    const withProto = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
-    url = new URL(withProto);
+    url = new URL(urlString);
   } catch {
     return null;
   }
@@ -279,7 +350,154 @@ export function toEmbedUrl(raw: string | null): string | null {
     return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(trimmed)}&show_text=false`;
   }
 
-  return url.toString();
+  if (
+    host === 'player.vimeo.com' ||
+    host === 'youtube-nocookie.com' ||
+    url.pathname.includes('/embed') ||
+    url.pathname.includes('/player') ||
+    /\.(mp4|webm|mov|m4v|ogv)$/i.test(url.pathname)
+  ) {
+    return url.toString();
+  }
+
+  return null;
+}
+
+export const VIDEO_PLATFORMS = ['youtube', 'vimeo', 'iptvmax', 'facebook', 'generic'] as const;
+export type VideoPlatform = (typeof VIDEO_PLATFORMS)[number];
+
+export const VIDEO_PLATFORM_LABELS = {
+  youtube: 'YouTube',
+  vimeo: 'Vimeo',
+  iptvmax: 'IPTVMax',
+  facebook: 'Facebook',
+  generic: 'Vídeo Externo',
+} as const satisfies Record<VideoPlatform, string>;
+
+export const EXTERNAL_VIDEO_MIME = {
+  YOUTUBE: 'video/youtube',
+  VIMEO: 'video/vimeo',
+  IPTVMAX: 'video/iptvmax',
+  FACEBOOK: 'video/facebook',
+  GENERIC: 'video/mp4',
+} as const satisfies Record<string, string>;
+
+export type ExternalVideoMime = (typeof EXTERNAL_VIDEO_MIME)[keyof typeof EXTERNAL_VIDEO_MIME];
+
+export interface DetectedVideoPlatform {
+  readonly platform: VideoPlatform;
+  readonly label: string;
+  readonly embedUrl: string;
+}
+
+/**
+ * Extrai o ID do vídeo de uma URL do YouTube.
+ */
+export function getYoutubeVideoId(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  try {
+    const withProto = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+    const url = new URL(withProto);
+    const host = url.hostname.toLowerCase().replace(/^www\./, '');
+    if (host === 'youtube.com' || host === 'm.youtube.com') {
+      const v = url.searchParams.get('v');
+      if (v) return v;
+      if (url.pathname.startsWith('/embed/')) return url.pathname.replace('/embed/', '').split('/')[0] || null;
+      if (url.pathname.startsWith('/shorts/')) return url.pathname.replace('/shorts/', '').split('/')[0] || null;
+    }
+    if (host === 'youtu.be') {
+      return url.pathname.slice(1).split('/')[0] || null;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+/**
+ * Retorna a URL da miniatura padrão de alta qualidade do YouTube.
+ */
+export function getYoutubeThumbnail(raw: string | null | undefined): string | null {
+  const id = getYoutubeVideoId(raw);
+  return id ? `https://img.youtube.com/vi/${id}/hqdefault.jpg` : null;
+}
+
+/**
+ * Extrai o ID do vídeo de uma URL do Vimeo.
+ */
+export function getVimeoVideoId(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  try {
+    const withProto = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+    const url = new URL(withProto);
+    const host = url.hostname.toLowerCase().replace(/^www\./, '');
+    if (host === 'vimeo.com' || host === 'player.vimeo.com') {
+      const parts = url.pathname.split('/').filter(Boolean);
+      const id = parts.find((p) => /^\d+$/.test(p));
+      return id || null;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+/**
+ * Detecta a plataforma e formato de um link de vídeo fornecido para o item.
+ */
+export function detectVideoPlatform(raw: string | null | undefined): DetectedVideoPlatform | null {
+  if (!raw) return null;
+  const embed = toEmbedUrl(raw);
+  if (!embed) return null;
+
+  const lower = raw.toLowerCase();
+  let platform: VideoPlatform = 'generic';
+
+  if (lower.includes('youtube.com') || lower.includes('youtu.be')) {
+    platform = 'youtube';
+  } else if (lower.includes('vimeo.com')) {
+    platform = 'vimeo';
+  } else if (lower.includes('iptvmax.com')) {
+    platform = 'iptvmax';
+  } else if (lower.includes('facebook.com') || lower.includes('fb.watch')) {
+    platform = 'facebook';
+  }
+
+  return {
+    platform,
+    label: VIDEO_PLATFORM_LABELS[platform],
+    embedUrl: embed,
+  };
+}
+
+/**
+ * Verifica se uma string de URL corresponde a um vídeo externo suportado.
+ */
+export function isExternalVideoUrl(raw: string | null | undefined): boolean {
+  if (!raw) return false;
+  return detectVideoPlatform(raw) !== null;
+}
+
+/**
+ * Detecta o mimeType apropriado para uma URL de vídeo externo.
+ */
+export function detectVideoMimeType(raw: string | null | undefined): string {
+  const detected = detectVideoPlatform(raw);
+  if (!detected) return EXTERNAL_VIDEO_MIME.GENERIC;
+  switch (detected.platform) {
+    case 'youtube':
+      return EXTERNAL_VIDEO_MIME.YOUTUBE;
+    case 'vimeo':
+      return EXTERNAL_VIDEO_MIME.VIMEO;
+    case 'iptvmax':
+      return EXTERNAL_VIDEO_MIME.IPTVMAX;
+    case 'facebook':
+      return EXTERNAL_VIDEO_MIME.FACEBOOK;
+    default:
+      return EXTERNAL_VIDEO_MIME.GENERIC;
+  }
 }
 
 export const IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif', '.svg', '.tif', '.tiff', '.bmp'] as const;
@@ -297,7 +515,9 @@ export const NON_IMAGE_EXTENSIONS = [
  */
 export function isImageMedia(mimeType?: string | null, fileNameOrUrl?: string | null): boolean {
   if (mimeType && mimeType.startsWith('image/')) return true;
+  if (mimeType && mimeType.startsWith('video/')) return false;
   if (fileNameOrUrl) {
+    if (isExternalVideoUrl(fileNameOrUrl)) return false;
     const clean = fileNameOrUrl.split(/[?#]/)[0].toLowerCase();
     if (IMAGE_EXTENSIONS.some((ext) => clean.endsWith(ext))) return true;
     if (
@@ -313,26 +533,26 @@ export function isImageMedia(mimeType?: string | null, fileNameOrUrl?: string | 
 /**
  * Rótulos curtos em caixa alta para identificação do tipo de mídia em badges compactos.
  */
-export const MEDIA_BADGE_LABEL: Record<MediaType, string> = {
+export const MEDIA_BADGE_LABEL = {
   [MediaType.IMAGEM]: 'IMG',
   [MediaType.DOCUMENTO]: 'DOC',
   [MediaType.LIVRO]: 'LIVRO',
   [MediaType.VIDEO]: 'VÍDEO',
   [MediaType.AUDIO]: 'ÁUDIO',
   [MediaType.MULTIMIDIA]: 'MULTIMÍDIA',
-};
+} as const satisfies Record<MediaType, string>;
 
 /**
  * Rótulos de 3 letras para identificação ultra-compacta em miniaturas (thumbnails).
  */
-export const MEDIA_THUMB_BADGE: Record<MediaType, string> = {
+export const MEDIA_THUMB_BADGE = {
   [MediaType.IMAGEM]: 'IMG',
   [MediaType.DOCUMENTO]: 'DOC',
   [MediaType.LIVRO]: 'LIV',
   [MediaType.VIDEO]: 'VID',
   [MediaType.AUDIO]: 'AUD',
   [MediaType.MULTIMIDIA]: 'MIX',
-};
+} as const satisfies Record<MediaType, string>;
 
 /**
  * Resolve o enum MediaType a partir de mimeType e do nome ou URL do arquivo.
@@ -350,6 +570,7 @@ export function resolveMediaType(
   }
   if (
     mime.startsWith('video/') ||
+    isExternalVideoUrl(fileNameOrUrl) ||
     /\.(mp4|webm|mov|avi|mkv|m4v|mpg|mpeg|ogv)$/i.test(clean)
   ) {
     return MediaType.VIDEO;

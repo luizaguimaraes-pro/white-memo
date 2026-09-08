@@ -12,8 +12,8 @@
  * um acervo que não existe — e ele só descobriria a diferença ao publicar.
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { LuChevronLeft as ChevronLeft, LuChevronRight as ChevronRight } from 'react-icons/lu';
 import { parseMediaFraming } from '@/lib/media/framing';
 
 export function PreviewHeading({

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MediaType } from '@/generated/prisma';
 
 export const ALLOWED_MEDIA_MIME_TYPES = [
   // Imagens
@@ -40,6 +41,230 @@ export const ALLOWED_MEDIA_MIME_TYPES = [
 ] as const;
 
 export type AllowedMediaMimeType = (typeof ALLOWED_MEDIA_MIME_TYPES)[number];
+
+/* ── Whitelist Estrita de Extensões (Zero Trust) ── */
+
+export const ALLOWED_MEDIA_EXTENSIONS = [
+  // Documentos e Textos
+  '.pdf',
+  '.doc',
+  '.docx',
+  '.txt',
+  '.csv',
+  '.xls',
+  '.xlsx',
+  // Imagens
+  '.jpg',
+  '.jpeg',
+  '.png',
+  '.webp',
+  '.avif',
+  '.gif',
+  '.svg',
+  '.tiff',
+  '.tif',
+  // Áudio
+  '.mp3',
+  '.wav',
+  '.ogg',
+  '.m4a',
+  '.aac',
+  '.flac',
+  // Vídeo
+  '.mp4',
+  '.mov',
+  '.avi',
+  '.mkv',
+  '.webm',
+  '.m4v',
+  '.mpeg',
+] as const;
+
+export type AllowedMediaExtension = (typeof ALLOWED_MEDIA_EXTENSIONS)[number];
+
+export const DANGEROUS_EXTENSIONS = [
+  '.exe',
+  '.bat',
+  '.cmd',
+  '.sh',
+  '.msi',
+  '.com',
+  '.scr',
+  '.vbs',
+  '.js',
+  '.php',
+  '.dll',
+  '.bin',
+  '.phtml',
+  '.php3',
+  '.php4',
+  '.php5',
+  '.phps',
+  '.cgi',
+  '.pl',
+  '.py',
+  '.jar',
+  '.vbe',
+  '.wsf',
+  '.wsh',
+  '.ps1',
+  '.app',
+  '.deb',
+  '.rpm',
+] as const;
+
+export type DangerousExtension = (typeof DANGEROUS_EXTENSIONS)[number];
+
+export const MEDIA_CATEGORIES = [
+  MediaType.DOCUMENTO,
+  MediaType.IMAGEM,
+  MediaType.AUDIO,
+  MediaType.VIDEO,
+] as const;
+
+export type MediaCategory = (typeof MEDIA_CATEGORIES)[number];
+
+export const FILE_VALIDATION_FAILURE_REASONS = [
+  'EMPTY_FILE',
+  'DANGEROUS_EXTENSION',
+  'UNSUPPORTED_FORMAT',
+  'EXCEEDS_SIZE',
+  'INVALID_FILENAME',
+] as const;
+
+export type FileValidationFailureReason = (typeof FILE_VALIDATION_FAILURE_REASONS)[number];
+
+export interface FileValidationSuccess {
+  readonly valid: true;
+  readonly category: MediaCategory;
+  readonly isVideo: boolean;
+  readonly sanitizedName: string;
+}
+
+export interface FileValidationFailure {
+  readonly valid: false;
+  readonly reason: FileValidationFailureReason;
+  readonly message: string;
+}
+
+export type FileValidationResult = FileValidationSuccess | FileValidationFailure;
+
+export function validateMediaFile(
+  file: { readonly name: string; readonly size: number; readonly type?: string },
+  maxBytes: number = 25 * 1024 * 1024,
+  maxVideoBytes: number = 50 * 1024 * 1024 * 1024
+): FileValidationResult {
+  // 1. Arquivo vazio (0 bytes)
+  if (file.size <= 0) {
+    return {
+      valid: false,
+      reason: 'EMPTY_FILE',
+      message: `O arquivo "${file.name}" está vazio (0 bytes) e não pode ser anexado.`,
+    };
+  }
+
+  // 2. Validação e sanitização do nome do arquivo
+  const trimmedName = file.name.trim();
+  if (!trimmedName || trimmedName.length > 255) {
+    return {
+      valid: false,
+      reason: 'INVALID_FILENAME',
+      message: `O nome do arquivo "${file.name}" é inválido ou excede o limite de 255 caracteres.`,
+    };
+  }
+
+  // Defesa contra Directory / Path Traversal
+  if (trimmedName.includes('..') || trimmedName.includes('/') || trimmedName.includes('\\')) {
+    return {
+      valid: false,
+      reason: 'INVALID_FILENAME',
+      message: `O nome do arquivo "${file.name}" contém caracteres de caminho inválidos.`,
+    };
+  }
+
+  // 3. Extração da extensão e detecção de extensão dupla perigosa (ex.: arquivo.php.jpg ou arquivo.exe.pdf)
+  const parts = trimmedName.toLowerCase().split('.');
+  if (parts.length < 2) {
+    return {
+      valid: false,
+      reason: 'UNSUPPORTED_FORMAT',
+      message: `O arquivo "${file.name}" não possui extensão válida de arquivo.`,
+    };
+  }
+
+  const primaryExt = `.${parts[parts.length - 1]}`;
+
+  // Se houver múltiplas extensões, verificar se alguma intermediária é perigosa
+  for (let i = 1; i < parts.length - 1; i++) {
+    const hiddenExt = `.${parts[i]}`;
+    if (DANGEROUS_EXTENSIONS.includes(hiddenExt as DangerousExtension)) {
+      return {
+        valid: false,
+        reason: 'DANGEROUS_EXTENSION',
+        message: `O arquivo "${file.name}" foi bloqueado por segurança: extensão executável oculta (${hiddenExt}) detectada.`,
+      };
+    }
+  }
+
+  // Verificação direta contra executáveis e scripts maliciosos
+  if (DANGEROUS_EXTENSIONS.includes(primaryExt as DangerousExtension)) {
+    return {
+      valid: false,
+      reason: 'DANGEROUS_EXTENSION',
+      message: `O arquivo "${file.name}" foi rejeitado. Arquivos executáveis ou scripts (${primaryExt}) não são permitidos por segurança.`,
+    };
+  }
+
+  // 4. Verificação de extensão e MIME aceitos
+  const isAllowedExt = ALLOWED_MEDIA_EXTENSIONS.includes(primaryExt as AllowedMediaExtension);
+  const isAllowedMime = file.type ? (ALLOWED_MEDIA_MIME_TYPES as readonly string[]).includes(file.type) : false;
+
+  if (!isAllowedExt && !isAllowedMime) {
+    return {
+      valid: false,
+      reason: 'UNSUPPORTED_FORMAT',
+      message: `O formato "${primaryExt}" de "${file.name}" não é suportado. Formatos aceitos: Documentos (PDF, DOCX), Imagens (JPG, PNG, WEBP), Áudios (MP3, WAV) e Vídeos (MP4, MKV).`,
+    };
+  }
+
+  // 5. Determinação da categoria de mídia
+  const isVideo =
+    Boolean(file.type && file.type.startsWith('video/')) ||
+    ['.mp4', '.mov', '.avi', '.mkv', '.webm', '.m4v', '.mpeg'].includes(primaryExt);
+
+  const isAudio =
+    Boolean(file.type && file.type.startsWith('audio/')) ||
+    ['.mp3', '.wav', '.ogg', '.m4a', '.aac', '.flac'].includes(primaryExt);
+
+  const isImage =
+    Boolean(file.type && file.type.startsWith('image/')) ||
+    ['.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif', '.svg', '.tiff', '.tif'].includes(primaryExt);
+
+  let category: MediaCategory = MediaType.DOCUMENTO;
+  if (isVideo) category = MediaType.VIDEO;
+  else if (isAudio) category = MediaType.AUDIO;
+  else if (isImage) category = MediaType.IMAGEM;
+
+  // 6. Validação de tamanho conforme a categoria
+  const limit = isVideo ? maxVideoBytes : maxBytes;
+  if (file.size > limit) {
+    const limitFormatted = isVideo
+      ? `${Math.round(maxVideoBytes / (1024 * 1024 * 1024))} GB`
+      : `${Math.round(maxBytes / (1024 * 1024))} MB`;
+    return {
+      valid: false,
+      reason: 'EXCEEDS_SIZE',
+      message: `O arquivo "${file.name}" (${(file.size / (1024 * 1024)).toFixed(1)} MB) excede o limite máximo de ${limitFormatted} permitido para ${category.toLowerCase()}s.`,
+    };
+  }
+
+  return {
+    valid: true,
+    category,
+    isVideo,
+    sanitizedName: trimmedName,
+  };
+}
 
 /* ── Limites de Tamanho ── */
 

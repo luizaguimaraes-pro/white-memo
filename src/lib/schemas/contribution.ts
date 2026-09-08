@@ -9,6 +9,7 @@ const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
  * Schema base para validação de contribuições do acervo público.
  */
 export const baseContributionSchema = z.object({
+  itemId: z.string().optional(),
   content: z
     .string({ message: 'Descreva os detalhes da sua contribuição.' })
     .trim()
@@ -65,6 +66,7 @@ export function createContributionSchema(isAnonymous: boolean) {
 }
 
 export type ContributionFormValues = {
+  itemId?: string;
   content: string;
   authorName?: string;
   authorEmail?: string;

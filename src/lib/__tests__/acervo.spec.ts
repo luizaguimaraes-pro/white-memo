@@ -16,6 +16,12 @@ import {
   resolveMediaType,
   getMediaBadgeLabel,
   getMediaThumbBadge,
+  getYoutubeVideoId,
+  getYoutubeThumbnail,
+  getVimeoVideoId,
+  isExternalVideoUrl,
+  detectVideoMimeType,
+  EXTERNAL_VIDEO_MIME,
 } from '@/lib/acervo';
 import { type PublishStatus, MediaType, type DatePrecision } from '@/generated/prisma';
 
@@ -340,5 +346,44 @@ describe('acervo — resolveMediaType e badges de formato', () => {
     expect(getMediaThumbBadge('video/mp4', 'video.mp4')).toBe(MEDIA_THUMB_BADGE[MediaType.VIDEO]);
     expect(getMediaThumbBadge('audio/mpeg', 'som.mp3')).toBe(MEDIA_THUMB_BADGE[MediaType.AUDIO]);
     expect(getMediaThumbBadge('application/octet-stream', 'arquivo.bin')).toBe(MEDIA_THUMB_BADGE[MediaType.DOCUMENTO]);
+  });
+});
+
+describe('acervo — utilitários de vídeo externo e miniaturas', () => {
+  it('extrai ID de vídeo do YouTube e gera miniatura de alta qualidade', () => {
+    expect(getYoutubeVideoId('https://www.youtube.com/watch?v=dQw4w9WgXcQ')).toBe('dQw4w9WgXcQ');
+    expect(getYoutubeVideoId('https://youtu.be/dQw4w9WgXcQ')).toBe('dQw4w9WgXcQ');
+    expect(getYoutubeVideoId('https://www.youtube.com/shorts/dQw4w9WgXcQ')).toBe('dQw4w9WgXcQ');
+    expect(getYoutubeVideoId('https://www.youtube.com/embed/dQw4w9WgXcQ')).toBe('dQw4w9WgXcQ');
+    expect(getYoutubeVideoId('não-url')).toBeNull();
+
+    expect(getYoutubeThumbnail('https://www.youtube.com/watch?v=dQw4w9WgXcQ')).toBe(
+      'https://img.youtube.com/vi/dQw4w9WgXcQ/hqdefault.jpg',
+    );
+    expect(getYoutubeThumbnail('https://vimeo.com/123456789')).toBeNull();
+  });
+
+  it('extrai ID de vídeo do Vimeo', () => {
+    expect(getVimeoVideoId('https://vimeo.com/123456789')).toBe('123456789');
+    expect(getVimeoVideoId('https://player.vimeo.com/video/123456789')).toBe('123456789');
+    expect(getVimeoVideoId('https://vimeo.com/channels/staffpicks')).toBeNull();
+  });
+
+  it('identifica URLs de vídeos externos e seus tipos mime', () => {
+    expect(isExternalVideoUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ')).toBe(true);
+    expect(isExternalVideoUrl('https://vimeo.com/123456789')).toBe(true);
+    expect(isExternalVideoUrl('https://app.iptvmax.com/s/share?v=TYVDJ0QPL4')).toBe(true);
+    expect(isExternalVideoUrl('foto.jpg')).toBe(false);
+    expect(isExternalVideoUrl('documento.pdf')).toBe(false);
+
+    expect(detectVideoMimeType('https://www.youtube.com/watch?v=dQw4w9WgXcQ')).toBe(
+      EXTERNAL_VIDEO_MIME.YOUTUBE,
+    );
+    expect(detectVideoMimeType('https://vimeo.com/123456789')).toBe(
+      EXTERNAL_VIDEO_MIME.VIMEO,
+    );
+    expect(detectVideoMimeType('https://app.iptvmax.com/s/share?v=TYVDJ0QPL4')).toBe(
+      EXTERNAL_VIDEO_MIME.IPTVMAX,
+    );
   });
 });

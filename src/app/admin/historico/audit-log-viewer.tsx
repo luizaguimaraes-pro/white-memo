@@ -36,8 +36,6 @@ import {
   HiPrinter as Printer,
   HiCalendarDays as Calendar,
   HiChevronDown as ChevronDown,
-  HiSparkles as Sparkles,
-  HiCodeBracket as Code,
   HiFunnel as Filter,
   HiArrowPath as RefreshCw,
 } from 'react-icons/hi2';
@@ -274,7 +272,17 @@ function getInitials(name: string) {
 
 
 
-export function AuditLogViewer({ entries }: { entries: SerializedAuditEntry[] }) {
+export interface AuditLogViewerProps {
+  entries: SerializedAuditEntry[];
+  brandColor?: string;
+  institutionName?: string;
+}
+
+export function AuditLogViewer({
+  entries,
+  brandColor,
+  institutionName,
+}: AuditLogViewerProps) {
   const router = useRouter();
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<'all' | 'home' | 'acervo' | 'pessoas' | 'usuarios' | 'sistema'>('all');
@@ -487,7 +495,7 @@ export function AuditLogViewer({ entries }: { entries: SerializedAuditEntry[] })
               <button
                 onClick={() => {
                   setExportOpen(false);
-                  exportToPDF(filteredEntries, period);
+                  exportToPDF(filteredEntries, period, { brandColor, institutionName });
                 }}
                 className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 hover:bg-slate-50 transition-colors cursor-pointer"
               >
@@ -501,7 +509,7 @@ export function AuditLogViewer({ entries }: { entries: SerializedAuditEntry[] })
               <button
                 onClick={() => {
                   setExportOpen(false);
-                  exportToXLSX(filteredEntries, period);
+                  exportToXLSX(filteredEntries, period, { brandColor, institutionName });
                 }}
                 className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 hover:bg-slate-50 transition-colors cursor-pointer"
               >
@@ -515,7 +523,7 @@ export function AuditLogViewer({ entries }: { entries: SerializedAuditEntry[] })
               <button
                 onClick={() => {
                   setExportOpen(false);
-                  exportToCSV(filteredEntries, period);
+                  exportToCSV(filteredEntries, period, { brandColor, institutionName });
                 }}
                 className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 hover:bg-slate-50 transition-colors cursor-pointer"
               >

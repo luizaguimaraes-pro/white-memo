@@ -28,6 +28,7 @@ import {
   HiArrowPath as RotateCcw,
   HiTableCells as TableIcon,
   HiSquares2X2 as LayoutGrid,
+  HiArchiveBox as Archive,
 } from "react-icons/hi2";
 import { ConfirmModal } from "@/components/admin/confirm-modal";
 import {
@@ -562,33 +563,49 @@ export function ContributionsClient({
                     </div>
 
                     {/* Acervo Vinculado */}
-                    <div className="flex items-center gap-2.5 rounded-lg border border-line-subtle bg-surface-2/40 p-2.5 mb-4">
-                      {thumbnail ? (
-                        <img
-                          src={thumbnail}
-                          alt={c.item.title}
-                          className="size-9 rounded-md border border-line-subtle object-cover shrink-0"
-                        />
-                      ) : (
-                        <div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-surface border border-line-subtle text-ink-muted">
-                          <MediaIcon size={15} />
+                    {c.item ? (
+                      <div className="flex items-center gap-2.5 rounded-lg border border-line-subtle bg-surface-2/40 p-2.5 mb-4">
+                        {thumbnail ? (
+                          <img
+                            src={thumbnail}
+                            alt={c.item.title}
+                            className="size-9 rounded-md border border-line-subtle object-cover shrink-0"
+                          />
+                        ) : (
+                          <div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-surface border border-line-subtle text-ink-muted">
+                            <MediaIcon size={15} />
+                          </div>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[10px] uppercase font-bold tracking-wider text-ink-muted">
+                            Item do Acervo • {c.item.type || MediaType.DOCUMENTO}
+                          </p>
+                          <Link
+                            href={`/item/${c.item.slug}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="truncate block text-xs font-semibold text-ink hover:text-action transition-colors"
+                          >
+                            {c.item.title}
+                          </Link>
                         </div>
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[10px] uppercase font-bold tracking-wider text-ink-muted">
-                          Item do Acervo • {c.item.type || "DOCUMENTO"}
-                        </p>
-                        <Link
-                          href={`/item/${c.item.slug}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="truncate block text-xs font-semibold text-ink hover:text-action transition-colors"
-                        >
-                          {c.item.title}
-                        </Link>
+                        <ExternalLink size={12} className="text-ink-muted shrink-0" />
                       </div>
-                      <ExternalLink size={12} className="text-ink-muted shrink-0" />
-                    </div>
+                    ) : (
+                      <div className="flex items-center gap-2.5 rounded-lg border border-line-subtle bg-action/5 p-2.5 mb-4">
+                        <div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-action/10 border border-action/20 text-action">
+                          <Archive size={15} />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[10px] uppercase font-bold tracking-wider text-action">
+                            Contribuição Geral ao Acervo
+                          </p>
+                          <span className="text-xs font-semibold text-ink-2">
+                            Memória / Proposta de Doação
+                          </span>
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   {/* Rodapé com Ações Claras */}
@@ -745,33 +762,49 @@ export function ContributionsClient({
 
                       {/* Coluna 3: Acervo Relacionado */}
                       <td className="px-3 py-3.5 align-top">
-                        <div className="flex items-start gap-2 min-w-0">
-                          {thumbnail ? (
-                            <img
-                              src={thumbnail}
-                              alt={c.item.title}
-                              className="size-8 rounded-md border border-line-subtle object-cover shrink-0 mt-0.5 shadow-2xs"
-                            />
-                          ) : (
-                            <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-surface-2 border border-line-subtle text-ink-muted mt-0.5 shadow-2xs">
-                              <MediaIcon size={14} />
+                        {c.item ? (
+                          <div className="flex items-start gap-2 min-w-0">
+                            {thumbnail ? (
+                              <img
+                                src={thumbnail}
+                                alt={c.item.title}
+                                className="size-8 rounded-md border border-line-subtle object-cover shrink-0 mt-0.5 shadow-2xs"
+                              />
+                            ) : (
+                              <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-surface-2 border border-line-subtle text-ink-muted mt-0.5 shadow-2xs">
+                                <MediaIcon size={14} />
+                              </div>
+                            )}
+                            <div className="min-w-0 flex-1">
+                              <Link
+                                href={`/item/${c.item.slug}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title={c.item.title}
+                                className="truncate block text-xs font-semibold text-ink hover:text-action transition-colors"
+                              >
+                                {c.item.title}
+                              </Link>
+                              <span className="inline-block text-[9px] font-bold text-ink-muted uppercase tracking-wider mt-0.5 px-1 py-0.2 rounded bg-surface-2 border border-line-subtle">
+                                {c.item.type || MediaType.DOCUMENTO}
+                              </span>
                             </div>
-                          )}
-                          <div className="min-w-0 flex-1">
-                            <Link
-                              href={`/item/${c.item.slug}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              title={c.item.title}
-                              className="truncate block text-xs font-semibold text-ink hover:text-action transition-colors"
-                            >
-                              {c.item.title}
-                            </Link>
-                            <span className="inline-block text-[9px] font-bold text-ink-muted uppercase tracking-wider mt-0.5 px-1 py-0.2 rounded bg-surface-2 border border-line-subtle">
-                              {c.item.type || "DOCUMENTO"}
-                            </span>
                           </div>
-                        </div>
+                        ) : (
+                          <div className="flex items-start gap-2 min-w-0">
+                            <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-action/10 border border-action/20 text-action mt-0.5 shadow-2xs">
+                              <Archive size={14} />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <span className="truncate block text-xs font-semibold text-action">
+                                Contribuição Geral
+                              </span>
+                              <span className="inline-block text-[9px] font-bold text-ink-muted uppercase tracking-wider mt-0.5 px-1 py-0.2 rounded bg-surface-2 border border-line-subtle">
+                                ACERVO GERAL
+                              </span>
+                            </div>
+                          </div>
+                        )}
                       </td>
 
                       {/* Coluna 4: Status */}

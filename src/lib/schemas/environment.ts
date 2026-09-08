@@ -2,17 +2,34 @@ import { z } from 'zod';
 
 const NO_CRLF_REGEX = /^[^\r\n]+$/;
 
-export const LOG_LEVELS = ['trace', 'debug', 'info', 'warn', 'error', 'fatal'] as const;
+export const LOG_LEVEL = {
+  TRACE: 'trace',
+  DEBUG: 'debug',
+  INFO: 'info',
+  WARN: 'warn',
+  ERROR: 'error',
+  FATAL: 'fatal',
+} as const;
+
+export const LOG_LEVELS = [
+  LOG_LEVEL.TRACE,
+  LOG_LEVEL.DEBUG,
+  LOG_LEVEL.INFO,
+  LOG_LEVEL.WARN,
+  LOG_LEVEL.ERROR,
+  LOG_LEVEL.FATAL,
+] as const;
+
 export type LogLevel = (typeof LOG_LEVELS)[number];
 
-export const LOG_LEVEL_LABELS: Record<LogLevel, string> = {
-  trace: 'Rastreamento Exaustivo (Trace)',
-  debug: 'Diagnóstico e Depuração (Debug)',
-  info: 'Informativo — Padrão Recomendado para Produção (Info)',
-  warn: 'Alertas e Advertências (Warn)',
-  error: 'Erros e Falhas Críticas (Error)',
-  fatal: 'Incidentes de Parada do Sistema (Fatal)',
-};
+export const LOG_LEVEL_LABELS = {
+  [LOG_LEVEL.TRACE]: 'Rastreamento Exaustivo (Trace)',
+  [LOG_LEVEL.DEBUG]: 'Diagnóstico e Depuração (Debug)',
+  [LOG_LEVEL.INFO]: 'Informativo — Padrão Recomendado para Produção (Info)',
+  [LOG_LEVEL.WARN]: 'Alertas e Advertências (Warn)',
+  [LOG_LEVEL.ERROR]: 'Erros e Falhas Críticas (Error)',
+  [LOG_LEVEL.FATAL]: 'Incidentes de Parada do Sistema (Fatal)',
+} as const satisfies Record<LogLevel, string>;
 
 /**
  * Schema de validação Zod para alteração segura de variáveis de ambiente.
@@ -30,7 +47,7 @@ export const environmentSettingsSchema = z.object({
     .min(80, 'A porta mínima permitida é 80.')
     .max(65535, 'A porta máxima permitida é 65535.')
     .default(3000),
-  logLevel: z.enum(LOG_LEVELS).default('info'),
+  logLevel: z.enum(LOG_LEVELS).default(LOG_LEVEL.INFO),
   s3Endpoint: z
     .string()
     .trim()

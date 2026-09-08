@@ -1,12 +1,14 @@
 'use client';
 
 import React, { useState, useCallback } from 'react';
+import { MediaType } from '@/generated/prisma';
 import { cn } from '@/lib/utils';
 
 interface ItemDetailLayoutProps {
   readonly mediaSlot: React.ReactNode;
   readonly infoSlot: React.ReactNode;
   readonly defaultMode?: 'standard' | 'book';
+  readonly mediaType?: MediaType;
   readonly onViewModeChange?: (mode: 'standard' | 'book') => void;
 }
 
@@ -25,9 +27,13 @@ export function ItemDetailLayout({
   mediaSlot,
   infoSlot,
   defaultMode = 'standard',
+  mediaType,
   onViewModeChange,
 }: ItemDetailLayoutProps): React.JSX.Element {
-  const [viewMode, setViewMode] = useState<'standard' | 'book'>(defaultMode);
+  const isBookType = mediaType === MediaType.LIVRO;
+  const [viewMode, setViewMode] = useState<'standard' | 'book'>(
+    isBookType ? 'book' : defaultMode
+  );
 
   const handleViewModeChange = useCallback(
     (mode: 'standard' | 'book') => {
@@ -37,7 +43,7 @@ export function ItemDetailLayout({
     [onViewModeChange],
   );
 
-  const isBookMode = viewMode === 'book';
+  const isBookMode = isBookType || viewMode === 'book';
 
   const mediaSlotWithProps = React.isValidElement(mediaSlot)
     ? React.cloneElement(

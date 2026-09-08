@@ -15,6 +15,7 @@ import {
   HiEnvelope,
   HiUser as UserIcon,
   HiShieldCheck,
+  HiArchiveBox,
 } from 'react-icons/hi2';
 import { toast } from 'sonner';
 import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock';
@@ -33,7 +34,7 @@ export interface ContributionData {
   content: string;
   status: ContributionStatus;
   createdAt: string | Date;
-  item: ContributionItemData;
+  item?: ContributionItemData | null;
   userId?: string | null;
   user?: {
     id?: string;
@@ -89,8 +90,8 @@ export function ViewContributionModal({
   const authorName = contribution.user?.name || contribution.authorName || 'Anônimo';
   const authorEmail = contribution.user?.email || contribution.authorEmail;
   const isRegisteredUser = !!contribution.user;
-  const MediaIcon = getMediaIcon(contribution.item.type);
-  const thumbnail = contribution.item.files?.[0]?.thumbnailUrl || contribution.item.files?.[0]?.url;
+  const MediaIcon = getMediaIcon(contribution.item?.type);
+  const thumbnail = contribution.item?.files?.[0]?.thumbnailUrl || contribution.item?.files?.[0]?.url;
   const createdDate = new Date(contribution.createdAt);
 
   return (
@@ -156,39 +157,53 @@ export function ViewContributionModal({
             <span className="mb-2 block text-xs font-bold uppercase tracking-wider text-ink-muted">
               Acervo Relacionado
             </span>
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3 min-w-0">
-                {thumbnail ? (
-                  <img
-                    src={thumbnail}
-                    alt={contribution.item.title}
-                    className="size-11 rounded-lg border border-line-subtle object-cover shrink-0"
-                  />
-                ) : (
-                  <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-surface border border-line-subtle text-ink-muted">
-                    <MediaIcon size={20} />
+            {contribution.item ? (
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3 min-w-0">
+                  {thumbnail ? (
+                    <img
+                      src={thumbnail}
+                      alt={contribution.item.title}
+                      className="size-11 rounded-lg border border-line-subtle object-cover shrink-0"
+                    />
+                  ) : (
+                    <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-surface border border-line-subtle text-ink-muted">
+                      <MediaIcon size={20} />
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-ink">
+                      {contribution.item.title}
+                    </p>
+                    <p className="text-xs text-ink-muted">
+                      ID: {contribution.item.id}
+                    </p>
                   </div>
-                )}
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-ink">
-                    {contribution.item.title}
-                  </p>
+                </div>
+
+                <Link
+                  href={`/item/${contribution.item.slug}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-action shadow-2xs transition-colors hover:bg-action/10"
+                >
+                  <span>Ver no Acervo</span>
+                  <HiArrowTopRightOnSquare size={13} />
+                </Link>
+              </div>
+            ) : (
+              <div className="flex items-center gap-3 py-1">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-action/10 border border-action/20 text-action">
+                  <HiArchiveBox size={20} />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-action">Contribuição Geral ao Acervo</p>
                   <p className="text-xs text-ink-muted">
-                    ID: {contribution.item.id}
+                    Depoimento histórico ou proposta de doação para a instituição.
                   </p>
                 </div>
               </div>
-
-              <Link
-                href={`/item/${contribution.item.slug}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-action shadow-2xs transition-colors hover:bg-action/10"
-              >
-                <span>Ver no Acervo</span>
-                <HiArrowTopRightOnSquare size={13} />
-              </Link>
-            </div>
+            )}
           </div>
 
           {/* Card do Autor e Metadados */}
@@ -309,7 +324,7 @@ export function ViewContributionModal({
             Fechar
           </button>
 
-          {contribution.status === 'PENDENTE' && onApprove && onReject && (
+          {contribution.status === ContributionStatus.PENDENTE && onApprove && onReject && (
             <div className="flex items-center gap-2">
               <button
                 type="button"

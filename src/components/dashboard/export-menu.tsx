@@ -54,7 +54,10 @@ export default function ExportMenu({ stats }: ExportMenuProps) {
       const json = await res.json();
       const fetchedItems = json.items || [];
 
-      generateDashboardPDFReport(stats, fetchedItems, pdfOptions);
+      generateDashboardPDFReport(stats, fetchedItems, {
+        ...pdfOptions,
+        brandColor: stats.brandColor,
+      });
       toast.success('Relatório PDF gerado com sucesso!', { id: toastId });
     } catch (e) {
       console.error(e);
@@ -79,7 +82,10 @@ export default function ExportMenu({ stats }: ExportMenuProps) {
       const json = await res.json();
       const items = json.items || [];
 
-      exportDashboardData(items, period, format);
+      exportDashboardData(items, period, format, {
+        brandColor: stats.brandColor,
+        institutionName: stats.institutionName,
+      });
       toast.success(`Exportação ${formatName} concluída! (${items.length} registros)`, { id: toastId });
     } catch (error) {
       console.error('Export failed', error);

@@ -6,7 +6,12 @@ import { ACCEPT_ATTRIBUTE, MAX_FILE_BYTES } from '@/lib/uploads';
 import { ItemForm, type ItemFormData, type ExistingFile } from './item-form';
 import { getTenantVocabulary } from '@/lib/brand/tenant';
 import { itemsOfArchive } from '@/lib/brand/vocabulary';
-import { inferPeriodGranularity } from '@/lib/acervo';
+import {
+  inferPeriodGranularity,
+  DATE_PERIOD_TYPE,
+  type DatePeriodType,
+} from '@/lib/acervo';
+import { DatePrecision } from '@/generated/prisma';
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -46,18 +51,18 @@ export default async function ItemEditorPage({ params, searchParams }: Props) {
     select: { id: true, title: true, group: { select: { name: true } } },
   });
 
-  let periodType: 'ANO' | 'MES' | 'DIA' | null = null;
+  let periodType: DatePeriodType | null = null;
   let dayStart: string | null = null;
   let dayEnd: string | null = null;
   let monthStart: string | null = null;
   let monthEnd: string | null = null;
 
-  if (item?.datePrecision === 'PERIODO' && item.dateStart) {
+  if (item?.datePrecision === DatePrecision.PERIODO && item.dateStart) {
     periodType = inferPeriodGranularity(item.dateStart, item.dateEnd);
-    if (periodType === 'DIA') {
+    if (periodType === DATE_PERIOD_TYPE.DIA) {
       dayStart = item.dateStart.toISOString().slice(0, 10);
       dayEnd = item.dateEnd ? item.dateEnd.toISOString().slice(0, 10) : null;
-    } else if (periodType === 'MES') {
+    } else if (periodType === DATE_PERIOD_TYPE.MES) {
       monthStart = item.dateStart.toISOString().slice(0, 7);
       monthEnd = item.dateEnd ? item.dateEnd.toISOString().slice(0, 7) : null;
     }
@@ -72,6 +77,7 @@ export default async function ItemEditorPage({ params, searchParams }: Props) {
         type: item.type,
         status: item.status,
         embedUrl: item.embedUrl,
+        capaUrl: item.files.find((f) => f.fileName === 'cover-external')?.url ?? null,
         // Cada precisão tem seu próprio formato de campo no formulário.
         date: {
           precision: item.datePrecision,
@@ -95,7 +101,7 @@ export default async function ItemEditorPage({ params, searchParams }: Props) {
     : {
         date: {
           precision: null,
-          periodType: 'ANO',
+          periodType: DATE_PERIOD_TYPE.ANO,
           day: null,
           month: null,
           year: null,

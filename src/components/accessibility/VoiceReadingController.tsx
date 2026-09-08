@@ -1,7 +1,13 @@
 "use client";
 
-import React, { useEffect, useRef, useCallback } from "react";
-import { Square, Play, Pause, Volume2, X } from "lucide-react";
+import { useEffect, useRef, useCallback } from "react";
+import {
+  LuSquare as Square,
+  LuPlay as Play,
+  LuPause as Pause,
+  LuVolume2 as Volume2,
+  LuX as X,
+} from "react-icons/lu";
 import { useAccessibility } from "@/contexts/accessibility-context";
 import {
   useVoiceReading,

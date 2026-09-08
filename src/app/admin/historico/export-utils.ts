@@ -1,6 +1,12 @@
 import type { SerializedAuditEntry } from './audit-log-viewer';
+import { resolveBrandColor } from '@/lib/brand/color-utils';
 
 export type PeriodFilter = 'hoje' | '7dias' | '30dias' | 'tudo';
+
+export interface AuditExportOptions {
+  brandColor?: string;
+  institutionName?: string;
+}
 
 export const PERIOD_LABELS: Record<PeriodFilter, string> = {
   hoje: 'Hoje',
@@ -86,7 +92,11 @@ export function filterEntriesByPeriod(
 }
 
 /** Exporta para arquivo CSV codificado em UTF-8 com BOM */
-export function exportToCSV(entries: SerializedAuditEntry[], period: PeriodFilter) {
+export function exportToCSV(
+  entries: SerializedAuditEntry[],
+  period: PeriodFilter,
+  _options?: AuditExportOptions,
+) {
   const periodLabel = PERIOD_LABELS[period];
   const headers = [
     'Data e Hora',
@@ -131,9 +141,15 @@ export function exportToCSV(entries: SerializedAuditEntry[], period: PeriodFilte
   URL.revokeObjectURL(url);
 }
 
-/** Exporta para planilha nativa Excel (.xlsx / Spreadsheet XML) */
-export function exportToXLSX(entries: SerializedAuditEntry[], period: PeriodFilter) {
+/** Exporta para planilha nativa Excel (.xlsx / Spreadsheet XML) com cores dinâmicas */
+export function exportToXLSX(
+  entries: SerializedAuditEntry[],
+  period: PeriodFilter,
+  options?: AuditExportOptions,
+) {
   const periodLabel = PERIOD_LABELS[period];
+  const headerColor = resolveBrandColor(options?.brandColor);
+
   const sanitizeXml = (str: string) =>
     str
       .replace(/&/g, '&amp;')
@@ -171,7 +187,7 @@ export function exportToXLSX(entries: SerializedAuditEntry[], period: PeriodFilt
  <Styles>
   <Style ss:ID="Header">
    <Font ss:Bold="1" ss:Color="#FFFFFF"/>
-   <Interior ss:Color="#2563EB" ss:Pattern="Solid"/>
+   <Interior ss:Color="${headerColor}" ss:Pattern="Solid"/>
    <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
   </Style>
  </Styles>
@@ -212,9 +228,16 @@ export function exportToXLSX(entries: SerializedAuditEntry[], period: PeriodFilt
   URL.revokeObjectURL(url);
 }
 
-/** Gerador de relatório PDF / Impressão */
-export function exportToPDF(entries: SerializedAuditEntry[], period: PeriodFilter) {
+/** Gerador de relatório PDF / Impressão com cores e instituição dinâmicas */
+export function exportToPDF(
+  entries: SerializedAuditEntry[],
+  period: PeriodFilter,
+  options?: AuditExportOptions,
+) {
   const periodLabel = PERIOD_LABELS[period];
+  const brandColor = resolveBrandColor(options?.brandColor);
+  const institutionName = options?.institutionName || 'Centro de Memória Digital';
+
   const printWindow = window.open('', '_blank');
   if (!printWindow) return;
 
@@ -235,11 +258,11 @@ export function exportToPDF(entries: SerializedAuditEntry[], period: PeriodFilte
     <!DOCTYPE html>
     <html>
       <head>
-        <title>Relatório de Histórico de Alterações - Centro de Memória</title>
+        <title>Relatório de Histórico de Alterações — ${institutionName}</title>
         <style>
           @page { size: A4 landscape; margin: 15mm; }
           body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #0f172a; margin: 0; padding: 20px; }
-          .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #2563eb; padding-bottom: 12px; margin-bottom: 20px; }
+          .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid ${brandColor}; padding-bottom: 12px; margin-bottom: 20px; }
           .title { font-size: 20px; font-weight: 800; color: #1e293b; margin: 0; }
           .subtitle { font-size: 12px; color: #64748b; margin-top: 4px; }
           .meta { font-size: 11px; text-align: right; color: #475569; }
@@ -251,7 +274,7 @@ export function exportToPDF(entries: SerializedAuditEntry[], period: PeriodFilte
       <body>
         <div class="header">
           <div>
-            <h1 class="title">Histórico de Alterações — Centro de Memória</h1>
+            <h1 class="title">Histórico de Alterações — ${institutionName}</h1>
             <div class="subtitle">Relatório Oficial de Auditoria do Acervo</div>
           </div>
           <div class="meta">
@@ -274,7 +297,7 @@ export function exportToPDF(entries: SerializedAuditEntry[], period: PeriodFilte
           </tbody>
         </table>
         <div class="footer">
-          Documento gerado automaticamente pelo Sistema Centro de Memória em ${new Date().toLocaleString('pt-BR')}
+          Documento gerado automaticamente pelo Sistema ${institutionName} em ${new Date().toLocaleString('pt-BR')}
         </div>
         <script>
           window.onload = function() {

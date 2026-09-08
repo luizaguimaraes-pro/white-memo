@@ -1,10 +1,8 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, it, expect } from 'vitest';
 
 import { SECTIONS } from '@/components/home/registry';
-import type { HomeSection, HomeSectionBody } from '@/lib/brand/contract';
-import type { HomeRepository } from '@/lib/home/repository';
+import type { HomeSectionBody } from '@/lib/brand/contract';
 
 /* Tipos declarados no contrato. Um por membro da união. */
 const TIPOS_DO_CONTRATO: HomeSectionBody['type'][] = [
@@ -26,12 +24,12 @@ describe('registro de seções da home', () => {
     }
   });
 
-  it('deixa "timeline" deliberadamente sem renderizador — a home ignora, não quebra', () => {
-    expect(SECTIONS).not.toHaveProperty('timeline');
+  it('registra "timeline" com renderizador público oficial', () => {
+    expect(SECTIONS).toHaveProperty('timeline');
   });
 
-  it('cobre todo o resto do contrato — nenhum tipo declarável fica órfão', () => {
+  it('cobre 100% do contrato — nenhum tipo declarável fica órfão', () => {
     const semRenderizador = TIPOS_DO_CONTRATO.filter((tipo) => !(tipo in SECTIONS));
-    expect(semRenderizador).toEqual(['timeline']);
+    expect(semRenderizador).toEqual([]);
   });
 });

@@ -2,38 +2,49 @@
 
 import { useState } from 'react';
 import { HiOutlineExclamationTriangle } from 'react-icons/hi2';
-import { DATE_PRECISION_LABEL } from '@/lib/acervo';
-import type { DatePrecision } from '@/generated/prisma';
+import { DatePrecision } from '@/generated/prisma';
+import {
+  DATE_PRECISION_OPTIONS,
+  DATE_PERIOD_TYPE,
+  DATE_PERIOD_TYPES,
+  type DatePeriodType,
+  DATE_PERIOD_TYPE_LABELS,
+} from '@/lib/acervo';
 import { DatePicker } from '@/components/ui/date-picker';
 import { MonthPicker } from '@/components/ui/month-picker';
 import { NumberInput } from '@/components/ui/number-input';
 import { SmartSelect } from '@/components/ui/smart-select';
 
 export interface DateFieldValue {
-  precision: DatePrecision | null;
-  periodType?: 'ANO' | 'MES' | 'DIA' | null;
-  day: string | null; // AAAA-MM-DD
-  month: string | null; // AAAA-MM
-  year: string | null;
-  yearEnd: string | null;
-  monthStart?: string | null;
-  monthEnd?: string | null;
-  dayStart?: string | null;
-  dayEnd?: string | null;
+  readonly precision: DatePrecision | null;
+  readonly periodType?: DatePeriodType | null;
+  readonly day: string | null; // AAAA-MM-DD
+  readonly month: string | null; // AAAA-MM
+  readonly year: string | null;
+  readonly yearEnd: string | null;
+  readonly monthStart?: string | null;
+  readonly monthEnd?: string | null;
+  readonly dayStart?: string | null;
+  readonly dayEnd?: string | null;
 }
 
 export interface DateFieldErrors {
-  datePrecision?: string;
-  datePeriodType?: string;
-  dateDay?: string;
-  dateMonth?: string;
-  dateYear?: string;
-  dateYearStart?: string;
-  dateYearEnd?: string;
-  dateMonthStart?: string;
-  dateMonthEnd?: string;
-  dateDayStart?: string;
-  dateDayEnd?: string;
+  readonly datePrecision?: string;
+  readonly datePeriodType?: string;
+  readonly dateDay?: string;
+  readonly dateMonth?: string;
+  readonly dateYear?: string;
+  readonly dateYearStart?: string;
+  readonly dateYearEnd?: string;
+  readonly dateMonthStart?: string;
+  readonly dateMonthEnd?: string;
+  readonly dateDayStart?: string;
+  readonly dateDayEnd?: string;
+}
+
+export interface DateFieldProps {
+  readonly value: DateFieldValue;
+  readonly errors?: DateFieldErrors;
 }
 
 /**
@@ -47,16 +58,15 @@ export interface DateFieldErrors {
 export function DateField({
   value,
   errors,
-}: {
-  value: DateFieldValue;
-  errors?: DateFieldErrors;
-}) {
+}: DateFieldProps): React.JSX.Element {
   const [precision, setPrecision] = useState<string>(value.precision ?? '');
-  const [periodType, setPeriodType] = useState<'ANO' | 'MES' | 'DIA'>(() => {
-    if (value.periodType) return value.periodType;
-    if (value.monthStart || value.monthEnd) return 'MES';
-    if (value.dayStart || value.dayEnd) return 'DIA';
-    return 'ANO';
+  const [periodType, setPeriodType] = useState<DatePeriodType>(() => {
+    if (value.periodType && DATE_PERIOD_TYPES.includes(value.periodType)) {
+      return value.periodType;
+    }
+    if (value.monthStart || value.monthEnd) return DATE_PERIOD_TYPE.MES;
+    if (value.dayStart || value.dayEnd) return DATE_PERIOD_TYPE.DIA;
+    return DATE_PERIOD_TYPE.ANO;
   });
 
   return (
@@ -69,10 +79,7 @@ export function DateField({
           onValueChange={setPrecision}
           options={[
             { value: "", label: "Sem data conhecida" },
-            ...(Object.keys(DATE_PRECISION_LABEL) as DatePrecision[]).map((key) => ({
-              value: key,
-              label: DATE_PRECISION_LABEL[key]
-            }))
+            ...DATE_PRECISION_OPTIONS,
           ]}
         />
         {errors?.datePrecision && (
@@ -83,47 +90,46 @@ export function DateField({
         )}
       </label>
 
-      {precision === 'DIA' && (
+      {precision === DatePrecision.DIA && (
         <Wrapper label="Dia" error={errors?.dateDay}>
-          <DatePicker name="dateDay" defaultValue={value.day ?? undefined} />
+          <DatePicker name="dateDay" defaultValue={value.day ?? undefined} placeholder="ex.: 15/03/1974" />
         </Wrapper>
       )}
 
-      {precision === 'MES' && (
+      {precision === DatePrecision.MES && (
         <Wrapper label="Mês e ano" error={errors?.dateMonth}>
-          <MonthPicker name="dateMonth" defaultValue={value.month ?? ''} />
+          <MonthPicker name="dateMonth" defaultValue={value.month ?? ''} placeholder="ex.: 03/1974" />
         </Wrapper>
       )}
 
-      {precision === 'ANO' && (
+      {precision === DatePrecision.ANO && (
         <Wrapper label="Ano" error={errors?.dateYear}>
           <NumberInput
             name="dateYear"
             min={1000}
             max={2999}
-            placeholder="ex.: 1980"
+            placeholder="ex.: 1974"
             defaultValue={value.year ?? ''}
           />
         </Wrapper>
       )}
 
-      {precision === 'PERIODO' && (
+      {precision === DatePrecision.PERIODO && (
         <div className="flex flex-col gap-3">
           <label className="flex flex-col gap-1.5">
             <span className="text-xs font-semibold text-ink-muted">Tipo de período</span>
             <SmartSelect
               name="datePeriodType"
               value={periodType}
-              onValueChange={(val) => setPeriodType(val as 'ANO' | 'MES' | 'DIA')}
-              options={[
-                { value: 'ANO', label: 'Anos' },
-                { value: 'MES', label: 'Meses' },
-                { value: 'DIA', label: 'Dias' },
-              ]}
+              onValueChange={(val) => setPeriodType(val as DatePeriodType)}
+              options={DATE_PERIOD_TYPES.map((type) => ({
+                value: type,
+                label: DATE_PERIOD_TYPE_LABELS[type],
+              }))}
             />
           </label>
 
-          {periodType === 'ANO' && (
+          {periodType === DATE_PERIOD_TYPE.ANO && (
             <div className="grid grid-cols-2 gap-3">
               <Wrapper label="De" error={errors?.dateYearStart}>
                 <NumberInput
@@ -146,39 +152,39 @@ export function DateField({
             </div>
           )}
 
-          {periodType === 'MES' && (
+          {periodType === DATE_PERIOD_TYPE.MES && (
             <div className="grid grid-cols-2 gap-3">
               <Wrapper label="De" error={errors?.dateMonthStart}>
                 <MonthPicker
                   name="dateMonthStart"
                   defaultValue={value.monthStart ?? value.month ?? ''}
-                  placeholder="MM/AAAA"
+                  placeholder="ex.: 03/1974"
                 />
               </Wrapper>
               <Wrapper label="Até" error={errors?.dateMonthEnd}>
                 <MonthPicker
                   name="dateMonthEnd"
                   defaultValue={value.monthEnd ?? ''}
-                  placeholder="MM/AAAA"
+                  placeholder="ex.: 11/1978"
                 />
               </Wrapper>
             </div>
           )}
 
-          {periodType === 'DIA' && (
+          {periodType === DATE_PERIOD_TYPE.DIA && (
             <div className="grid grid-cols-2 gap-3">
               <Wrapper label="De" error={errors?.dateDayStart}>
                 <DatePicker
                   name="dateDayStart"
                   defaultValue={value.dayStart ?? value.day ?? undefined}
-                  placeholder="DD/MM/AAAA"
+                  placeholder="ex.: 15/03/1974"
                 />
               </Wrapper>
               <Wrapper label="Até" error={errors?.dateDayEnd}>
                 <DatePicker
                   name="dateDayEnd"
                   defaultValue={value.dayEnd ?? undefined}
-                  placeholder="DD/MM/AAAA"
+                  placeholder="ex.: 22/10/1978"
                 />
               </Wrapper>
             </div>

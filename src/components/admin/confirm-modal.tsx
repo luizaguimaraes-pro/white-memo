@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect } from "react";
+import { useEffect } from "react";
 import { HiOutlineExclamationTriangle, HiXMark } from "react-icons/hi2";
 import { useBodyScrollLock } from "@/hooks/use-body-scroll-lock";
 

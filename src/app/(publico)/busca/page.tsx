@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import type { MediaType } from '@/generated/prisma';
+import { MediaType } from '@/generated/prisma';
 import { searchItems, countByType, type SearchOptions } from '@/lib/queries';
 import { SearchBar } from '@/components/search-bar';
 import { EmptyState, ItemCard, Pagination } from '@/components/acervo';
@@ -11,25 +11,30 @@ import { getTenantConfig } from '@/lib/brand/tenant';
 
 export const metadata: Metadata = { title: 'Busca no acervo' };
 
-const TYPES: Array<{ value: MediaType; label: string }> = [
-  { value: 'DOCUMENTO', label: 'Documentos' },
-  { value: 'IMAGEM', label: 'Imagens' },
-  { value: 'VIDEO', label: 'Vídeos' },
-  { value: 'AUDIO', label: 'Áudios' },
-];
+const TYPES: readonly { readonly value: MediaType; readonly label: string }[] = [
+  { value: MediaType.DOCUMENTO, label: 'Documentos' },
+  { value: MediaType.IMAGEM, label: 'Imagens' },
+  { value: MediaType.VIDEO, label: 'Vídeos' },
+  { value: MediaType.AUDIO, label: 'Áudios' },
+] as const;
 
-const SORTS: Array<{ value: NonNullable<SearchOptions['sort']>; label: string }> = [
+const SORTS: readonly { readonly value: NonNullable<SearchOptions['sort']>; readonly label: string }[] = [
   { value: 'relevancia', label: 'Relevância' },
   { value: 'recentes', label: 'Mais recentes' },
   { value: 'antigos', label: 'Mais antigos' },
   { value: 'titulo', label: 'Título (A–Z)' },
-];
+] as const;
 
-type Props = {
-  searchParams: Promise<{ q?: string; tipo?: string; ordem?: string; pagina?: string }>;
-};
+interface SearchPageProps {
+  readonly searchParams: Promise<{
+    readonly q?: string;
+    readonly tipo?: string;
+    readonly ordem?: string;
+    readonly pagina?: string;
+  }>;
+}
 
-export default async function SearchPage({ searchParams }: Props) {
+export default async function SearchPage({ searchParams }: SearchPageProps) {
   const config = await getTenantConfig();
   const params = await searchParams;
   const query = params.q ?? '';

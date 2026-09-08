@@ -7,6 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { savePerson } from '@/app/admin/actions';
 import { personFormSchema, type PersonFormValues, type PersonFormInput } from '@/lib/schemas/person';
+import { PublishStatus } from '@/generated/prisma';
 import { slugify } from '@/lib/utils/strings';
 import {
   Field,
@@ -103,7 +104,7 @@ function PersonFormFields({
       slug: initialSlug,
       role: value('role', person.role) ?? '',
       biography: value('biography', person.biography) ?? '',
-      status: (value('status', person.status ?? 'RASCUNHO') as PersonFormValues['status']) ?? 'RASCUNHO',
+      status: (value('status', person.status ?? PublishStatus.RASCUNHO) as PersonFormValues['status']) ?? PublishStatus.RASCUNHO,
       birthDate: value('birthDate', person.birthDate) ?? '',
       deathDate: value('deathDate', person.deathDate) ?? '',
       featured: draftChecked(saved, 'featured', person.featured),
@@ -258,13 +259,13 @@ function PersonFormFields({
                 value={field.value}
                 onValueChange={field.onChange}
                 options={[
-                  { value: 'RASCUNHO', label: 'Incompletos' },
-                  { value: 'EM_REVISAO', label: 'Em revisão' },
+                  { value: PublishStatus.RASCUNHO, label: 'Incompletos' },
+                  { value: PublishStatus.EM_REVISAO, label: 'Em revisão' },
                   ...(canPublish
                     ? [
-                        { value: 'APROVADO', label: 'Aprovado' },
-                        { value: 'PUBLICADO', label: 'Publicado' },
-                        { value: 'ARQUIVADO', label: 'Arquivado' },
+                        { value: PublishStatus.APROVADO, label: 'Aprovado' },
+                        { value: PublishStatus.PUBLICADO, label: 'Publicado' },
+                        { value: PublishStatus.ARQUIVADO, label: 'Arquivado' },
                       ]
                     : []),
                 ]}

@@ -6,6 +6,7 @@ import { logout } from '@/app/entrar/actions';
 import { Logo } from '@/components/logo';
 import { AdminSidebar } from '@/components/admin/admin-sidebar';
 import { prisma as db } from '@/lib/db';
+import { ContributionStatus } from '@/generated/prisma';
 import { HiComputerDesktop } from 'react-icons/hi2';
 
 export const metadata: Metadata = {
@@ -21,7 +22,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   // Contagem em tempo real de contribuições pendentes para sinalização na sidebar
   const pendingContributionsCount = await db.contribution
-    .count({ where: { status: 'PENDENTE' } })
+    .count({ where: { status: ContributionStatus.PENDENTE } })
     .catch(() => 0);
 
   return (

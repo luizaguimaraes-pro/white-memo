@@ -1,9 +1,15 @@
-import { Prisma, type MediaType, type DatePrecision } from '@/generated/prisma';
+import {
+  Prisma,
+  PublishStatus,
+  CollectionKind,
+  type MediaType,
+  type DatePrecision,
+} from '@/generated/prisma';
 import { prisma } from '@/lib/db';
 import type { NavItem } from '@/lib/brand/contract';
 
 /** Só conteúdo publicado chega ao visitante. Rascunho é assunto da curadoria. */
-const PUBLICADO = { status: 'PUBLICADO' as const };
+const PUBLICADO = { status: PublishStatus.PUBLICADO } as const;
 
 /**
  * Coleção que aparece nas vitrines.
@@ -12,7 +18,7 @@ const PUBLICADO = { status: 'PUBLICADO' as const };
  * pessoa e se chega a ela pelo verbete. Numa listagem geral, trinta coleções de
  * nomes próprios afogam a taxonomia que o visitante veio procurar.
  */
-const LISTAVEL = { ...PUBLICADO, kind: 'PADRAO' as const };
+const LISTAVEL = { ...PUBLICADO, kind: CollectionKind.PADRAO } as const;
 
 export async function getFeaturedCollections(limit = 6, slugs?: string[]) {
   if (slugs?.length) {
@@ -605,5 +611,33 @@ export async function getDynamicNavigation(): Promise<NavItem[]> {
   }
 
   return nav;
+}
+
+/**
+ * Retorna coleções para a linha do tempo ordenadas cronologicamente por referenceDate.
+ * Se groupSlug for fornecido, restringe ao grupo especificado.
+ */
+export async function getTimelineCollections(
+  groupSlug?: string,
+  order: 'asc' | 'desc' = 'asc',
+) {
+  const where: Prisma.CollectionWhereInput = {
+    ...PUBLICADO,
+    kind: CollectionKind.PADRAO,
+    ...(groupSlug ? { group: { slug: groupSlug } } : {}),
+  };
+
+  return prisma.collection.findMany({
+    where,
+    orderBy: [
+      { referenceDate: order },
+      { position: 'asc' },
+      { createdAt: order },
+    ],
+    include: {
+      group: { select: { name: true, slug: true } },
+      _count: { select: { items: true } },
+    },
+  });
 }
 

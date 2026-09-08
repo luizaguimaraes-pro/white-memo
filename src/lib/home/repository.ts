@@ -4,6 +4,7 @@ import {
   getCollectionsOfGroup,
   getGroupCollectionsWithItems,
   getRecentItems,
+  getTimelineCollections,
 } from '@/lib/queries';
 import { formatItemDate } from '@/lib/acervo';
 
@@ -44,11 +45,26 @@ export interface CollectionRow extends CollectionSummary {
   items: ItemSummary[];
 }
 
+export interface TimelineEvent {
+  id: string;
+  slug: string;
+  title: string;
+  description: string | null;
+  eyebrow: string | null;
+  coverUrl: string | null;
+  referenceDate: Date | null;
+  year: number | null;
+  dateLabel: string | null;
+  itemCount: number;
+  groupName?: string | null;
+}
+
 export interface HomeRepository {
   featuredCollections(limit: number, slugs?: string[]): Promise<CollectionSummary[]>;
   collectionsOfGroup(groupSlug: string, limit: number): Promise<CollectionSummary[]>;
   collectionRows(groupSlug: string, limit: number, itemsPerRow: number): Promise<CollectionRow[]>;
   recentItems(limit: number): Promise<ItemSummary[]>;
+  timeline(groupSlug?: string, order?: 'asc' | 'desc'): Promise<TimelineEvent[]>;
 }
 
 /* ── Implementação sobre o acervo do produto ── */
@@ -118,5 +134,28 @@ export const acervoRepository: HomeRepository = {
 
   async recentItems(limit) {
     return (await getRecentItems(limit)).map(toItem);
+  },
+
+  async timeline(groupSlug, order = 'asc') {
+    const collections = await getTimelineCollections(groupSlug, order);
+    return collections.map((c) => {
+      const year = c.referenceDate ? c.referenceDate.getFullYear() : null;
+      const dateLabel = c.referenceDate
+        ? c.referenceDate.toLocaleDateString('pt-BR', { year: 'numeric', month: 'short' })
+        : null;
+      return {
+        id: c.id,
+        slug: c.slug,
+        title: c.title,
+        description: c.description,
+        eyebrow: c.eyebrow,
+        coverUrl: c.coverUrl,
+        referenceDate: c.referenceDate,
+        year,
+        dateLabel,
+        itemCount: c._count.items,
+        groupName: c.group?.name ?? null,
+      };
+    });
   },
 };

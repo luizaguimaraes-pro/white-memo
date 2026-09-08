@@ -51,10 +51,6 @@ vi.mock('@/components/ui/number-input', () => ({ NumberInput: () => null }));
 
 import { DeleteForm } from '../ui';
 
-/** Botão vermelho "Excluir" dentro do dialog — o submit do form. */
-function confirmButton() {
-  return screen.getByRole('button', { name: 'Excluir' });
-}
 
 /** Botão ícone de lixeira na listagem. */
 function triggerButton() {

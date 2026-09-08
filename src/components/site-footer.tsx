@@ -33,7 +33,7 @@ export async function SiteFooter() {
         ? footerBlock.navigation
         : (dynamicNav.length > 0 ? dynamicNav : config.navigation);
         
-    const { institution, features } = config;
+    const { institution } = config;
     const contact = footerBlock?.contact || config.contact;
     const year = new Date().getFullYear();
 

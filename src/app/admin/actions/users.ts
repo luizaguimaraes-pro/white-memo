@@ -11,7 +11,7 @@ import {
   sendAccountConfirmationEmail,
   sendPasswordResetEmail,
 } from '@/lib/email/dispatcher';
-import type { Role } from '@/generated/prisma';
+import { Role } from '@/generated/prisma';
 
 export type ActionResult<T = void> =
   | { success: true; data: T }
@@ -251,7 +251,7 @@ export async function updateUserAction(
           error: 'Você não pode desativar sua própria conta de administrador.',
         };
       }
-      if (role !== 'ADMIN') {
+      if (role !== Role.ADMIN) {
         return {
           success: false,
           error: 'Você não pode remover seu próprio privilégio de Administrador.',

@@ -1,4 +1,5 @@
 import { getTenantConfig, getTenantTheme } from '@/lib/brand/tenant';
+import { MediaType } from '@/generated/prisma';
 
 /**
  * Capa provisória para itens sem mídia digitalizada.
@@ -22,7 +23,7 @@ export const dynamic = 'force-dynamic';
  */
 const TEXTURE: Record<string, (brand: string, accent: string) => string> = {
   // Documento: a página e suas linhas de texto.
-  DOCUMENTO: (brand, accent) =>
+  [MediaType.DOCUMENTO]: (brand, accent) =>
     `<rect x="146" y="74" width="108" height="128" rx="8" fill="${brand}" opacity="0.14"/>
      <rect x="146" y="74" width="108" height="128" rx="8" fill="none" stroke="${brand}" stroke-width="2.5" opacity="0.55"/>
      ${Array.from({ length: 5 }, (_, index) => {
@@ -31,7 +32,7 @@ const TEXTURE: Record<string, (brand: string, accent: string) => string> = {
      }).join('')}`,
 
   // Livro: duas páginas abertas com a lombada ao centro.
-  LIVRO: (brand, accent) =>
+  [MediaType.LIVRO]: (brand, accent) =>
     `<path d="M200 90 C176 76 146 74 122 80 L122 190 C146 184 176 186 200 200 Z" fill="${brand}" opacity="0.16"/>
      <path d="M200 90 C224 76 254 74 278 80 L278 190 C254 184 224 186 200 200 Z" fill="${brand}" opacity="0.24"/>
      <path d="M200 90 C176 76 146 74 122 80 L122 190 C146 184 176 186 200 200 C224 186 254 184 278 190 L278 80 C254 74 224 76 200 90 Z"
@@ -39,20 +40,20 @@ const TEXTURE: Record<string, (brand: string, accent: string) => string> = {
      <line x1="200" y1="90" x2="200" y2="200" stroke="${accent}" stroke-width="3" opacity="0.9"/>`,
 
   // Imagem: moldura, horizonte e sol — a forma mínima de uma fotografia.
-  IMAGEM: (brand, accent) =>
+  [MediaType.IMAGEM]: (brand, accent) =>
     `<rect x="122" y="76" width="156" height="118" rx="10" fill="${brand}" opacity="0.12"/>
      <rect x="122" y="76" width="156" height="118" rx="10" fill="none" stroke="${brand}" stroke-width="2.5" opacity="0.55"/>
      <circle cx="242" cy="112" r="16" fill="${accent}" opacity="0.9"/>
      <path d="M122 194 L172 134 L208 174 L232 150 L278 194 Z" fill="${brand}" opacity="0.5"/>`,
 
   // Vídeo: o triângulo de reprodução.
-  VIDEO: (brand, accent) =>
+  [MediaType.VIDEO]: (brand, accent) =>
     `<circle cx="200" cy="134" r="56" fill="${brand}" opacity="0.14"/>
      <circle cx="200" cy="134" r="56" fill="none" stroke="${brand}" stroke-width="2.5" opacity="0.5"/>
      <path d="M184 106 L232 134 L184 162 Z" fill="${accent}" opacity="0.95"/>`,
 
   // Áudio: forma de onda simétrica.
-  AUDIO: (brand, accent) =>
+  [MediaType.AUDIO]: (brand, accent) =>
     Array.from({ length: 15 }, (_, index) => {
       const height = 18 + Math.abs(Math.sin(index * 0.9)) * 88;
       const middle = Math.abs(index - 7) <= 2;
@@ -71,7 +72,7 @@ export async function GET(request: Request) {
   const theme = await getTenantTheme();
   const params = new URL(request.url).searchParams;
   const title = params.get('t') ?? config.institution.shortName;
-  const kind = (params.get('k') ?? 'DOCUMENTO').toUpperCase();
+  const kind = (params.get('k') ?? MediaType.DOCUMENTO).toUpperCase();
 
   /*
    * A capa é gerada no servidor, então as cores ficam gravadas no arquivo — e
@@ -101,7 +102,7 @@ export async function GET(request: Request) {
   };
 
   // As formas apontam para variáveis CSS: a paleta troca sem redesenhar o glifo.
-  const texture = (TEXTURE[kind] ?? TEXTURE.DOCUMENTO)('var(--c-brand)', 'var(--c-accent)');
+  const texture = (TEXTURE[kind] ?? TEXTURE[MediaType.DOCUMENTO])('var(--c-brand)', 'var(--c-accent)');
 
   const palette = (p: typeof light) =>
     `--c-top:${p.top};--c-bottom:${p.bottom};--c-grid:${p.grid};--c-brand:${p.brand};--c-accent:${p.accent};`;

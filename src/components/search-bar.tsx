@@ -49,12 +49,6 @@ export function SearchBar({
     lg: 'px-5 py-2 text-sm',
   }[size];
 
-  const kbdSize = {
-    sm: 'px-1.5 py-0.5 text-[10px]',
-    md: 'px-2 py-0.5 text-[11px]',
-    lg: 'px-2.5 py-1 text-xs',
-  }[size];
-
   function submit(event: React.FormEvent) {
     event.preventDefault();
     const query = term.trim();

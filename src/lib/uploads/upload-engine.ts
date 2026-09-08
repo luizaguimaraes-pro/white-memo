@@ -27,7 +27,14 @@ import {
 
 /* ── Tipos Públicos ── */
 
-export type UploadStatus = 'queued' | 'uploading' | 'success' | 'error';
+export const UPLOAD_STATUS = {
+  QUEUED: 'queued',
+  UPLOADING: 'uploading',
+  SUCCESS: 'success',
+  ERROR: 'error',
+} as const;
+
+export type UploadStatus = (typeof UPLOAD_STATUS)[keyof typeof UPLOAD_STATUS];
 
 export interface UploadProgress {
   id: string;
@@ -105,7 +112,7 @@ export class UploadEngine {
       id,
       file,
       fileType: file.type,
-      status: 'queued',
+      status: UPLOAD_STATUS.QUEUED,
       progress: 0,
       speed: 0,
       etaSeconds: 0,
@@ -138,7 +145,7 @@ export class UploadEngine {
     }
 
     this.queue = this.queue.filter((q) => q.id !== id);
-    if (item.status === 'uploading') {
+    if (item.status === UPLOAD_STATUS.UPLOADING) {
       this.activeCount = Math.max(0, this.activeCount - 1);
     }
     this.processQueue();
@@ -147,9 +154,9 @@ export class UploadEngine {
   /** Re-enfileira arquivo com erro para nova tentativa. */
   retry(id: string): void {
     const item = this.queue.find((q) => q.id === id);
-    if (!item || item.status !== 'error') return;
+    if (!item || item.status !== UPLOAD_STATUS.ERROR) return;
 
-    item.status = 'queued';
+    item.status = UPLOAD_STATUS.QUEUED;
     item.progress = 0;
     item.speed = 0;
     item.etaSeconds = 0;
@@ -173,18 +180,18 @@ export class UploadEngine {
 
   /** Verifica se há uploads em andamento ou na fila. */
   get hasPending(): boolean {
-    return this.queue.some((q) => q.status === 'queued' || q.status === 'uploading');
+    return this.queue.some((q) => q.status === UPLOAD_STATUS.QUEUED || q.status === UPLOAD_STATUS.UPLOADING);
   }
 
   /* ── Processamento da Fila ── */
 
   private processQueue(): void {
     while (this.activeCount < UPLOAD_QUEUE_CONCURRENCY) {
-      const next = this.queue.find((q) => q.status === 'queued');
+      const next = this.queue.find((q) => q.status === UPLOAD_STATUS.QUEUED);
       if (!next) break;
 
       this.activeCount++;
-      next.status = 'uploading';
+      next.status = UPLOAD_STATUS.UPLOADING;
       next.startTime = Date.now();
       this.emit(next);
 
@@ -211,7 +218,7 @@ export class UploadEngine {
         await confirmUpload(item.fileKey);
       }
 
-      item.status = 'success';
+      item.status = UPLOAD_STATUS.SUCCESS;
       item.progress = 100;
       item.speed = 0;
       item.etaSeconds = 0;
@@ -219,7 +226,7 @@ export class UploadEngine {
     } catch (error: unknown) {
       if (item.abortController.signal.aborted) return;
 
-      item.status = 'error';
+      item.status = UPLOAD_STATUS.ERROR;
       item.progress = 0;
       item.speed = 0;
       item.etaSeconds = 0;
@@ -483,8 +490,8 @@ export class UploadEngine {
   }
 
   private toProgress(item: QueueItem): UploadProgress {
-    const queuedItems = this.queue.filter((q) => q.status === 'queued');
-    const queuePosition = item.status === 'queued'
+    const queuedItems = this.queue.filter((q) => q.status === UPLOAD_STATUS.QUEUED);
+    const queuePosition = item.status === UPLOAD_STATUS.QUEUED
       ? queuedItems.indexOf(item) + 1
       : 0;
 

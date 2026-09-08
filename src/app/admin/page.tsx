@@ -20,7 +20,7 @@ import type { DashboardStatsData } from '@/lib/dashboard-report';
 import { isImageMedia, getMediaThumbBadge } from '@/lib/acervo';
 import { parseMediaFraming } from '@/lib/media/framing';
 
-import { PublishStatus, ContributionStatus } from '@/generated/prisma';
+import { PublishStatus, ContributionStatus, MediaType } from '@/generated/prisma';
 
 export const metadata = { title: 'Visão geral' };
 
@@ -74,10 +74,10 @@ export default async function AdminDashboard({ searchParams }: Props) {
   // Formatar dados para Distribuição por Tipo
   let docsLivros = 0, imagens = 0, videos = 0, audios = 0;
   byTypeData.forEach(item => {
-    if (item.type === 'DOCUMENTO' || item.type === 'LIVRO') docsLivros += item._count.type;
-    else if (item.type === 'IMAGEM') imagens += item._count.type;
-    else if (item.type === 'VIDEO') videos += item._count.type;
-    else if (item.type === 'AUDIO') audios += item._count.type;
+    if (item.type === MediaType.DOCUMENTO || item.type === MediaType.LIVRO) docsLivros += item._count.type;
+    else if (item.type === MediaType.IMAGEM) imagens += item._count.type;
+    else if (item.type === MediaType.VIDEO) videos += item._count.type;
+    else if (item.type === MediaType.AUDIO) audios += item._count.type;
   });
   const distribuicaoData = [
     { name: 'Documentos e Livros', value: docsLivros, fill: '#9333ea' },
@@ -88,9 +88,9 @@ export default async function AdminDashboard({ searchParams }: Props) {
   // Formatar dados para Status do Acervo
   let revisao = 0, incompletos = 0, publicado = 0;
   byStatusData.forEach(item => {
-    if (item.status === 'EM_REVISAO') revisao += item._count.status;
-    else if (item.status === 'RASCUNHO') incompletos += item._count.status;
-    else if (item.status === 'PUBLICADO') publicado += item._count.status;
+    if (item.status === PublishStatus.EM_REVISAO) revisao += item._count.status;
+    else if (item.status === PublishStatus.RASCUNHO) incompletos += item._count.status;
+    else if (item.status === PublishStatus.PUBLICADO) publicado += item._count.status;
   });
   const statusData = [
     { name: 'Em Revisão', value: revisao, fill: '#f59e0b' },
@@ -123,6 +123,7 @@ export default async function AdminDashboard({ searchParams }: Props) {
     colecoes,
     grupos,
     institutionName: config.institution.name,
+    brandColor: config.brand.primary,
     distribuicaoData,
     statusData,
     crescimentoData,

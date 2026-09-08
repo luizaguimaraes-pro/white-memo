@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react';
 import {
-  Search,
-  X,
-  Layers,
-  ArrowUp,
-  ArrowDown,
-  Trash2,
-  FolderArchive,
-  Plus,
-  Check,
-  FolderTree,
-} from 'lucide-react';
+  LuSearch as Search,
+  LuX as X,
+  LuLayers as Layers,
+  LuArrowUp as ArrowUp,
+  LuArrowDown as ArrowDown,
+  LuTrash2 as Trash2,
+  LuFolderArchive as FolderArchive,
+  LuPlus as Plus,
+  LuCheck as Check,
+  LuFolderTree as FolderTree,
+} from 'react-icons/lu';
 import { getCollectionsBySlugs, searchCollections, searchGroups } from '../actions';
 
 /**

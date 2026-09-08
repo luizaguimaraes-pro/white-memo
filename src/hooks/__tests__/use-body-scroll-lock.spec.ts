@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import { useBodyScrollLock, lockBodyScroll, unlockBodyScroll } from '../use-body-scroll-lock';
+import { useBodyScrollLock, unlockBodyScroll } from '../use-body-scroll-lock';
 
 describe('useBodyScrollLock', () => {
   beforeEach(() => {

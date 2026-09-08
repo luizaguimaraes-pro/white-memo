@@ -1,7 +1,11 @@
 'use client';
 
 import type { ComponentType } from 'react';
-import { X, SlidersHorizontal, Hash } from 'lucide-react';
+import {
+  LuX as X,
+  LuSlidersHorizontal as SlidersHorizontal,
+  LuHash as Hash,
+} from 'react-icons/lu';
 import type { HomeSection } from '@/lib/brand/contract';
 import { HOME_BLOCKS } from './blocks/registry';
 import { FieldGroup, TextField } from './blocks/fields';

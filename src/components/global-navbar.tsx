@@ -2,8 +2,10 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { HiChevronDown, HiBars3, HiXMark } from "react-icons/hi2";
 import type { NavItem } from "@/lib/brand/contract";
+import { cn } from "@/lib/utils";
 
 /**
  * Normaliza o link, assumindo que textos soltos sem barra ou protocolo
@@ -22,6 +24,50 @@ function normalizeHref(href: string): string {
         return href;
     }
     return `/#${href}`;
+}
+
+/**
+ * Avalia se uma URL de item ou sub-item corresponde à página ou âncora ativa.
+ */
+function isUrlActive(href: string, pathname: string, activeHash: string): boolean {
+    if (!href) return false;
+    const normalized = normalizeHref(href);
+
+    // Link com âncora (ex.: /#linha-do-tempo ou #linha-do-tempo)
+    if (normalized.includes("#")) {
+        const [pathPart, hashPart] = normalized.split("#");
+        const expectedPath = pathPart || "/";
+        const isPathMatching =
+            pathname === expectedPath || (expectedPath === "/" && (pathname === "" || pathname === "/"));
+
+        if (isPathMatching && activeHash) {
+            const cleanHash = activeHash.replace(/^#/, "");
+            return cleanHash.toLowerCase() === hashPart?.toLowerCase();
+        }
+        return false;
+    }
+
+    // Link raiz (Início)
+    if (normalized === "/") {
+        return (pathname === "/" || pathname === "") && !activeHash;
+    }
+
+    // Link para rota do sistema (ex.: /c/..., /g/..., /p, /busca)
+    if (pathname === normalized) return true;
+    if (normalized !== "/" && pathname.startsWith(`${normalized}/`)) return true;
+
+    return false;
+}
+
+/**
+ * Avalia se o item pai ou algum de seus filhos está atualmente ativo.
+ */
+function isItemOrChildrenActive(item: NavItem, pathname: string, activeHash: string): boolean {
+    if (isUrlActive(item.href, pathname, activeHash)) return true;
+    if (item.children?.length) {
+        return item.children.some((child) => isUrlActive(child.href, pathname, activeHash));
+    }
+    return false;
 }
 
 /**
@@ -89,6 +135,60 @@ export function GlobalNavbar({
     variant?: "clean" | "band";
 }) {
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+    const rawPathname = usePathname();
+    const pathname = rawPathname ?? "/";
+    const [activeHash, setActiveHash] = useState<string>("");
+
+    // Sincroniza e monitora o hash ativo via evento e IntersectionObserver
+    useEffect(() => {
+        if (typeof window !== "undefined") {
+            setActiveHash(window.location.hash || "");
+        }
+
+        function handleHashChange() {
+            setActiveHash(window.location.hash || "");
+        }
+
+        window.addEventListener("hashchange", handleHashChange);
+
+        // Mapeia IDs de seções da home presentes nos links de navegação
+        const anchorIds = navItems
+            .flatMap((it) => [it.href, ...(it.children?.map((c) => c.href) ?? [])])
+            .map((href) => {
+                const match = href.match(/#([a-zA-Z0-9_-]+)/);
+                return match ? match[1] : null;
+            })
+            .filter((id): id is string => Boolean(id));
+
+        const uniqueIds = Array.from(new Set(anchorIds));
+        const elements = uniqueIds
+            .map((id) => document.getElementById(id))
+            .filter((el): el is HTMLElement => el !== null);
+
+        if (elements.length === 0) {
+            return () => {
+                window.removeEventListener("hashchange", handleHashChange);
+            };
+        }
+
+        const observer = new IntersectionObserver(
+            (entries) => {
+                for (const entry of entries) {
+                    if (entry.isIntersecting && entry.target.id) {
+                        setActiveHash(`#${entry.target.id}`);
+                    }
+                }
+            },
+            { rootMargin: "-20% 0px -70% 0px", threshold: 0 }
+        );
+
+        elements.forEach((el) => observer.observe(el));
+
+        return () => {
+            window.removeEventListener("hashchange", handleHashChange);
+            observer.disconnect();
+        };
+    }, [navItems, pathname]);
 
     return (
         <>
@@ -97,13 +197,19 @@ export function GlobalNavbar({
                 <ul
                     className={`flex flex-wrap items-center ${variant === "clean" ? "justify-start gap-1" : "justify-center"}`}
                 >
-                    {navItems.map((item, index) => (
-                        <DesktopNavItem
-                            key={item.href + item.label + index}
-                            item={item}
-                            variant={variant}
-                        />
-                    ))}
+                    {navItems.map((item, index) => {
+                        const isActive = isItemOrChildrenActive(item, pathname, activeHash);
+                        return (
+                            <DesktopNavItem
+                                key={item.href + item.label + index}
+                                item={item}
+                                variant={variant}
+                                isActive={isActive}
+                                pathname={pathname}
+                                activeHash={activeHash}
+                            />
+                        );
+                    })}
                 </ul>
             </nav>
 
@@ -121,13 +227,19 @@ export function GlobalNavbar({
                 <div className="absolute top-full left-0 right-0 z-50 flex max-h-[75vh] w-full flex-col overflow-y-auto border-t border-line-subtle bg-raised shadow-overlay lg:hidden">
                     {navItems.length > 0 ? (
                         <div className="flex flex-col">
-                            {navItems.map((item, index) => (
-                                <MobileNavItem
-                                    key={item.href + item.label + index}
-                                    item={item}
-                                    onNavigate={() => setIsMobileMenuOpen(false)}
-                                />
-                            ))}
+                            {navItems.map((item, index) => {
+                                const isActive = isItemOrChildrenActive(item, pathname, activeHash);
+                                return (
+                                    <MobileNavItem
+                                        key={item.href + item.label + index}
+                                        item={item}
+                                        isActive={isActive}
+                                        pathname={pathname}
+                                        activeHash={activeHash}
+                                        onNavigate={() => setIsMobileMenuOpen(false)}
+                                    />
+                                );
+                            })}
                         </div>
                     ) : (
                         <div className="px-6 py-4 text-xs text-ink-3 italic">
@@ -140,20 +252,30 @@ export function GlobalNavbar({
     );
 }
 
-function DesktopNavItem({ item, variant }: { item: NavItem; variant: "clean" | "band" }) {
+function DesktopNavItem({
+    item,
+    variant,
+    isActive,
+    pathname,
+    activeHash,
+}: {
+    item: NavItem;
+    variant: "clean" | "band";
+    isActive: boolean;
+    pathname: string;
+    activeHash: string;
+}) {
     const hasChildren = Boolean(item.children?.length);
 
-    // Estilização baseada na variante, mas respeitando o estilo do memo-fjm:
-    // memo-fjm usava text-[11px] font-medium tracking-wider uppercase, border-t-2.
-    // Vamos aplicar essa estilização visual, mas usando tokens semânticos (text-ink-2, hover:text-action, hover:border-action)
+    const baseClasses = cn(
+        "group relative flex items-center border-t-2 px-4 py-3.5 text-[11px] tracking-wider whitespace-nowrap uppercase transition-colors",
+        isActive
+            ? "border-action text-action font-semibold"
+            : "border-transparent font-medium text-ink-2 hover:border-action hover:text-action",
+        variant === "clean" && !isActive && "hover:bg-surface"
+    );
 
-    const baseClasses =
-        variant === "band"
-            ? "group relative flex items-center border-t-2 border-transparent px-4 py-3.5 text-[11px] font-medium tracking-wider whitespace-nowrap text-ink-2 uppercase transition-colors hover:border-action hover:text-action"
-            : "group relative flex items-center border-t-2 border-transparent px-4 py-3.5 text-[11px] font-medium tracking-wider whitespace-nowrap text-ink-2 uppercase transition-colors hover:border-action hover:bg-surface hover:text-action";
-
-    const wrapperClasses =
-        variant === "band" ? "group relative cursor-pointer" : "group relative cursor-pointer";
+    const wrapperClasses = "group relative cursor-pointer";
 
     if (!hasChildren) {
         return (
@@ -164,6 +286,7 @@ function DesktopNavItem({ item, variant }: { item: NavItem; variant: "clean" | "
                     rel={item.external ? "noreferrer" : undefined}
                     onClick={(e) => handleAnchorClick(e, item.href)}
                     className={baseClasses}
+                    aria-current={isActive ? "page" : undefined}
                 >
                     {item.label}
                 </Link>
@@ -179,38 +302,64 @@ function DesktopNavItem({ item, variant }: { item: NavItem; variant: "clean" | "
                 rel={item.external ? "noreferrer" : undefined}
                 onClick={(e) => handleAnchorClick(e, item.href)}
                 className={baseClasses}
+                aria-current={isActive ? "page" : undefined}
             >
                 {item.label}
-                <HiChevronDown className="ml-1 h-3 w-3 opacity-70 transition-opacity group-hover:opacity-100" />
+                <HiChevronDown
+                    className={cn(
+                        "ml-1 h-3 w-3 opacity-70 transition-opacity group-hover:opacity-100",
+                        isActive && "text-action opacity-100"
+                    )}
+                />
             </Link>
 
-            {/* Dropdown Popover com as animações invisível/visível do memo-fjm */}
+            {/* Dropdown Popover */}
             <div className="invisible absolute top-full left-0 z-50 opacity-0 transition-all group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
-                {/* A barra superior vermelha foi substituída pela cor de 'action' no white-label */}
                 <div className="flex min-w-[240px] flex-col border border-t-2 border-line-subtle border-t-action bg-raised py-2 shadow-overlay">
-                    {item.children!.map((sub, index) => (
-                        <Link
-                            key={sub.href + sub.label + index}
-                            href={normalizeHref(sub.href)}
-                            target={sub.external ? "_blank" : undefined}
-                            rel={sub.external ? "noreferrer" : undefined}
-                            onClick={(e) => handleAnchorClick(e, sub.href)}
-                            className="block border-b border-line-subtle px-6 py-3 text-[11px] font-medium tracking-widest whitespace-nowrap text-ink-2 uppercase transition-colors last:border-0 hover:bg-surface-2-hover hover:text-action focus:bg-surface-2-hover focus:text-action"
-                        >
-                            {sub.label}
-                        </Link>
-                    ))}
+                    {item.children!.map((sub, index) => {
+                        const isSubActive = isUrlActive(sub.href, pathname, activeHash);
+                        return (
+                            <Link
+                                key={sub.href + sub.label + index}
+                                href={normalizeHref(sub.href)}
+                                target={sub.external ? "_blank" : undefined}
+                                rel={sub.external ? "noreferrer" : undefined}
+                                onClick={(e) => handleAnchorClick(e, sub.href)}
+                                className={cn(
+                                    "block border-b border-line-subtle px-6 py-3 text-[11px] tracking-widest whitespace-nowrap uppercase transition-colors last:border-0",
+                                    isSubActive
+                                        ? "bg-surface-2-hover text-action font-semibold"
+                                        : "font-medium text-ink-2 hover:bg-surface-2-hover hover:text-action focus:bg-surface-2-hover focus:text-action"
+                                )}
+                                aria-current={isSubActive ? "page" : undefined}
+                            >
+                                {sub.label}
+                            </Link>
+                        );
+                    })}
                 </div>
             </div>
         </li>
     );
 }
 
-function MobileNavItem({ item, onNavigate }: { item: NavItem; onNavigate?: () => void }) {
+function MobileNavItem({
+    item,
+    isActive,
+    pathname,
+    activeHash,
+    onNavigate,
+}: {
+    item: NavItem;
+    isActive: boolean;
+    pathname: string;
+    activeHash: string;
+    onNavigate?: () => void;
+}) {
     const [subOpen, setSubOpen] = useState(false);
     const hasChildren = Boolean(item.children?.length);
 
-        if (!hasChildren) {
+    if (!hasChildren) {
         return (
             <Link
                 href={normalizeHref(item.href)}
@@ -220,7 +369,13 @@ function MobileNavItem({ item, onNavigate }: { item: NavItem; onNavigate?: () =>
                     handleAnchorClick(e, item.href);
                     onNavigate?.();
                 }}
-                className="block border-b border-line px-6 py-4 text-[11.5px] font-semibold tracking-wider text-ink uppercase transition-colors hover:bg-surface-2-hover hover:text-action"
+                className={cn(
+                    "block border-b border-line px-6 py-4 text-[11.5px] tracking-wider uppercase transition-colors",
+                    isActive
+                        ? "border-l-4 border-l-action bg-surface-2/60 text-action font-bold"
+                        : "border-l-4 border-l-transparent font-semibold text-ink hover:bg-surface-2-hover hover:text-action"
+                )}
+                aria-current={isActive ? "page" : undefined}
             >
                 {item.label}
             </Link>
@@ -229,7 +384,14 @@ function MobileNavItem({ item, onNavigate }: { item: NavItem; onNavigate?: () =>
 
     return (
         <div className="flex flex-col border-b border-line">
-            <div className="flex w-full items-center justify-between px-6 py-4 text-ink transition-colors hover:bg-surface-2-hover">
+            <div
+                className={cn(
+                    "flex w-full items-center justify-between px-6 py-4 transition-colors",
+                    isActive
+                        ? "border-l-4 border-l-action bg-surface-2/60 text-action font-bold"
+                        : "border-l-4 border-l-transparent text-ink hover:bg-surface-2-hover"
+                )}
+            >
                 <Link
                     href={normalizeHref(item.href)}
                     target={item.external ? "_blank" : undefined}
@@ -239,12 +401,14 @@ function MobileNavItem({ item, onNavigate }: { item: NavItem; onNavigate?: () =>
                         onNavigate?.();
                     }}
                     className="flex-1 text-[11.5px] font-semibold tracking-wider uppercase hover:text-action focus:text-action"
+                    aria-current={isActive ? "page" : undefined}
                 >
                     {item.label}
                 </Link>
                 <button
                     onClick={() => setSubOpen(!subOpen)}
                     className="py-1 pl-4 hover:text-action focus:outline-none"
+                    aria-label={`Expandir submenu de ${item.label}`}
                 >
                     <HiChevronDown
                         className={`h-4 w-4 transition-transform ${subOpen ? "rotate-180 text-action" : ""}`}
@@ -254,21 +418,30 @@ function MobileNavItem({ item, onNavigate }: { item: NavItem; onNavigate?: () =>
 
             {subOpen && (
                 <div className="flex flex-col border-t border-line bg-surface py-2 shadow-inner">
-                    {item.children!.map((sub, index) => (
-                        <Link
-                            key={sub.href + sub.label + index}
-                            href={normalizeHref(sub.href)}
-                            target={sub.external ? "_blank" : undefined}
-                            rel={sub.external ? "noreferrer" : undefined}
-                            onClick={(e) => {
-                                handleAnchorClick(e, sub.href);
-                                onNavigate?.();
-                            }}
-                            className="block border-b border-line-subtle px-8 py-3 text-[11px] font-semibold tracking-wider text-ink-2 uppercase transition-colors last:border-0 hover:text-action focus:text-action"
-                        >
-                            {sub.label}
-                        </Link>
-                    ))}
+                    {item.children!.map((sub, index) => {
+                        const isSubActive = isUrlActive(sub.href, pathname, activeHash);
+                        return (
+                            <Link
+                                key={sub.href + sub.label + index}
+                                href={normalizeHref(sub.href)}
+                                target={sub.external ? "_blank" : undefined}
+                                rel={sub.external ? "noreferrer" : undefined}
+                                onClick={(e) => {
+                                    handleAnchorClick(e, sub.href);
+                                    onNavigate?.();
+                                }}
+                                className={cn(
+                                    "block border-b border-line-subtle px-8 py-3 text-[11px] tracking-wider uppercase transition-colors last:border-0",
+                                    isSubActive
+                                        ? "text-action font-bold bg-surface-2/40"
+                                        : "font-semibold text-ink-2 hover:text-action focus:text-action"
+                                )}
+                                aria-current={isSubActive ? "page" : undefined}
+                            >
+                                {sub.label}
+                            </Link>
+                        );
+                    })}
                 </div>
             )}
         </div>

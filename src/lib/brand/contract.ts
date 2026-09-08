@@ -323,7 +323,13 @@ export type HomeSectionBody =
       more?: { label: string; href: string };
     }
   | { type: 'recent-items'; title: string; limit?: number; display?: 'grid' | 'carousel'; columns?: 2 | 3 | 4 | 5 }
-  | { type: 'timeline'; title: string; groupSlug: string }
+  | {
+      type: 'timeline';
+      title?: string;
+      description?: string;
+      groupSlug?: string;
+      order?: 'asc' | 'desc';
+    }
   | {
       type: 'partner-gallery';
       title?: string;

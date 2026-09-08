@@ -1,8 +1,11 @@
+import { PublishStatus, type MediaType } from '@/generated/prisma';
+import { resolveBrandColor } from '@/lib/brand/color-utils';
+
 export interface ExportItem {
   id: string;
   title: string;
-  type: string;
-  status: string;
+  type: MediaType | string;
+  status: PublishStatus | string;
   createdAt: string;
   createdBy?: { name: string };
 }
@@ -15,6 +18,7 @@ export interface DashboardStatsData {
   colecoes: number;
   grupos: number;
   institutionName: string;
+  brandColor?: string;
   distribuicaoData: { name: string; value: number; fill: string }[];
   statusData: { name: string; value: number; fill: string }[];
   crescimentoData: { name: string; value: number }[];
@@ -22,8 +26,8 @@ export interface DashboardStatsData {
   recentes: {
     id: string;
     title: string;
-    type: string;
-    status: string;
+    type: MediaType | string;
+    status: PublishStatus | string;
     createdAt: Date | string;
   }[];
 }
@@ -32,30 +36,60 @@ export interface PdfReportOptions {
   period: string; // 'day' | 'week' | 'month' | 'all'
   includeRecent: boolean;
   includeTopCollections: boolean;
+  brandColor?: string;
 }
 
+export const REPORT_PERIOD = {
+  DAY: 'day',
+  WEEK: 'week',
+  MONTH: 'month',
+  ALL: 'all',
+} as const;
+
+export const REPORT_PERIODS = [
+  REPORT_PERIOD.DAY,
+  REPORT_PERIOD.WEEK,
+  REPORT_PERIOD.MONTH,
+  REPORT_PERIOD.ALL,
+] as const;
+
+export type ReportPeriod = (typeof REPORT_PERIODS)[number];
+
 export const PERIOD_LABELS_MAP: Record<string, string> = {
-  day: 'Hoje',
-  week: 'Últimos 7 dias',
-  month: 'Últimos 30 dias',
-  all: 'Todo o Histórico',
+  [REPORT_PERIOD.DAY]: 'Hoje',
+  [REPORT_PERIOD.WEEK]: 'Últimos 7 dias',
+  [REPORT_PERIOD.MONTH]: 'Últimos 30 dias',
+  [REPORT_PERIOD.ALL]: 'Todo o Histórico',
 };
 
+export const REPORT_FORMAT = {
+  CSV: 'csv',
+  XLSX: 'xlsx',
+} as const;
+
+export const REPORT_FORMATS = [
+  REPORT_FORMAT.CSV,
+  REPORT_FORMAT.XLSX,
+] as const;
+
+export type ReportFormat = (typeof REPORT_FORMATS)[number];
+
 const STATUS_LABELS_MAP: Record<string, string> = {
-  PUBLICADO: 'Publicado',
-  EM_REVISAO: 'Em Revisão',
-  RASCUNHO: 'Incompleto (Rascunho)',
-  APROVADO: 'Aprovado',
-  ARQUIVADO: 'Arquivado',
+  [PublishStatus.PUBLICADO]: 'Publicado',
+  [PublishStatus.EM_REVISAO]: 'Em Revisão',
+  [PublishStatus.RASCUNHO]: 'Incompleto (Rascunho)',
+  [PublishStatus.APROVADO]: 'Aprovado',
+  [PublishStatus.ARQUIVADO]: 'Arquivado',
 };
 
 export function exportDashboardData(
   items: ExportItem[],
   period: string,
-  format: 'csv' | 'xlsx',
+  format: ReportFormat,
+  options?: { brandColor?: string; institutionName?: string },
 ) {
-  const periodLabel = PERIOD_LABELS_MAP[period] || 'Exportação';
   const currentDateStr = new Date().toLocaleDateString('pt-BR');
+  const headerColor = resolveBrandColor(options?.brandColor);
 
   if (format === 'csv') {
     const headers = [
@@ -132,7 +166,7 @@ export function exportDashboardData(
  <Styles>
   <Style ss:ID="Header">
    <Font ss:Bold="1" ss:Color="#FFFFFF"/>
-   <Interior ss:Color="#2563EB" ss:Pattern="Solid"/>
+   <Interior ss:Color="${headerColor}" ss:Pattern="Solid"/>
    <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
   </Style>
  </Styles>
@@ -261,12 +295,14 @@ export function generatePieChartImage(
   return canvas.toDataURL('image/png');
 }
 
-/** Gerador de Gráfico de Barras (Crescimento) em Canvas HTML5 */
+/** Gerador de Gráfico de Barras em Canvas HTML5 */
 export function generateBarChartImage(
   data: { name: string; value: number }[],
   title: string,
+  brandColor?: string,
 ): string {
   if (typeof document === 'undefined') return '';
+  const fillBrand = resolveBrandColor(brandColor);
   const canvas = document.createElement('canvas');
   canvas.width = 500;
   canvas.height = 280;
@@ -313,7 +349,7 @@ export function generateBarChartImage(
     const barHeight = (item.value / maxValue) * chartHeight;
     const y = chartBottom - barHeight;
 
-    ctx.fillStyle = '#2563eb';
+    ctx.fillStyle = fillBrand;
     ctx.beginPath();
     const r = Math.min(6, barHeight / 2);
     if (typeof ctx.roundRect === 'function') {
@@ -343,8 +379,10 @@ export function generateBarChartImage(
 export function generateTopCollectionsChartImage(
   collections: { title: string; _count: { items: number } }[],
   title: string,
+  brandColor?: string,
 ): string {
   if (typeof document === 'undefined') return '';
+  const fillBrand = resolveBrandColor(brandColor);
   const canvas = document.createElement('canvas');
   canvas.width = 500;
   canvas.height = 280;
@@ -381,7 +419,7 @@ export function generateTopCollectionsChartImage(
     if (displayTitle.length > 42) displayTitle = displayTitle.substring(0, 40) + '...';
     ctx.fillText(displayTitle, 30, startY);
 
-    ctx.fillStyle = '#2563eb';
+    ctx.fillStyle = fillBrand;
     ctx.textAlign = 'right';
     ctx.fillText(`${col._count.items.toLocaleString('pt-BR')} itens`, 470, startY);
 
@@ -419,12 +457,13 @@ export function generateDashboardPDFReport(
 
   const periodText = PERIOD_LABELS_MAP[options.period] || 'Todo o Histórico';
   const currentDateStr = new Date().toLocaleString('pt-BR');
+  const brandColor = resolveBrandColor(options.brandColor || stats.brandColor);
 
   // Gerar Todos os Gráficos em Imagem Base64
   const distribuicaoChartData = stats.distribuicaoData.map((d) => ({
     label: d.name,
     value: d.value,
-    color: d.fill || '#2563eb',
+    color: d.fill || brandColor,
   }));
 
   const statusChartData = stats.statusData.map((d) => ({
@@ -442,11 +481,13 @@ export function generateDashboardPDFReport(
   const crescimentoBarImg = generateBarChartImage(
     stats.crescimentoData,
     'Crescimento (Últimos 6 Meses)',
+    brandColor,
   );
 
   const topCollectionsImg = generateTopCollectionsChartImage(
     stats.topCollections,
     'Top 5 Coleções (Por Volume)',
+    brandColor,
   );
 
   const recentRows = options.includeRecent
@@ -479,15 +520,15 @@ export function generateDashboardPDFReport(
         <style>
           @page { size: A4 portrait; margin: 12mm; }
           body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #0f172a; margin: 0; padding: 15px; }
-          .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #2563eb; padding-bottom: 12px; margin-bottom: 20px; }
+          .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid ${brandColor}; padding-bottom: 12px; margin-bottom: 20px; }
           .title { font-size: 22px; font-weight: 800; color: #1e293b; margin: 0; }
           .subtitle { font-size: 13px; color: #64748b; margin-top: 4px; }
           .meta { font-size: 11px; text-align: right; color: #475569; }
           .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
           .kpi-card { border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px 16px; background: #f8fafc; }
           .kpi-title { font-size: 11px; text-transform: uppercase; font-weight: 700; color: #64748b; }
-          .kpi-value { font-size: 22px; font-weight: 800; color: #2563eb; margin-top: 4px; }
-          .section-title { font-size: 15px; font-weight: 700; color: #0f172a; margin-top: 20px; margin-bottom: 12px; border-left: 4px solid #2563eb; padding-left: 8px; }
+          .kpi-value { font-size: 22px; font-weight: 800; color: ${brandColor}; margin-top: 4px; }
+          .section-title { font-size: 15px; font-weight: 700; color: #0f172a; margin-top: 20px; margin-bottom: 12px; border-left: 4px solid ${brandColor}; padding-left: 8px; }
           .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 18px; }
           .chart-card { border: 1px solid #cbd5e1; border-radius: 12px; padding: 10px; background: #ffffff; text-align: center; }
           .chart-img { width: 100%; height: auto; max-height: 220px; object-fit: contain; }

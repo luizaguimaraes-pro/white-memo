@@ -36,6 +36,8 @@ import {
   HiChevronRight as ChevronRight,
   HiMagnifyingGlass as Search,
   HiXMark as XMark,
+  HiVideoCamera as VideoCamera,
+  HiPlus as PlusIcon,
 } from 'react-icons/hi2';
 import {
   LuGripVertical as GripVertical,
@@ -44,7 +46,15 @@ import {
   LuImageOff as ImageOff,
 } from 'react-icons/lu';
 import { formatBytes } from '@/components/admin/ui';
-import { isImageMedia, resolveMediaType, getMediaBadgeLabel } from '@/lib/acervo';
+import {
+  isImageMedia,
+  resolveMediaType,
+  getMediaBadgeLabel,
+  isExternalVideoUrl,
+  detectVideoPlatform,
+  getYoutubeThumbnail,
+} from '@/lib/acervo';
+import { ExternalMediaDialog, type ExternalMediaEntry } from '@/components/admin/external-media-dialog';
 import { MediaType } from '@/generated/prisma';
 import { parseMediaFraming, encodeFramingValue } from '@/lib/media/framing';
 import { MediaFramingModal } from '@/components/admin/media-framing-modal';
@@ -88,7 +98,10 @@ export function MediaList({
 }) {
   const [ordered, setOrdered] = useState(items);
   const firstVisualItem = items.find(
-    (m) => isImageMedia(m.mimeType, m.originalName || m.fileName || m.url) || !!m.thumbnailUrl,
+    (m) =>
+      isImageMedia(m.mimeType, m.originalName || m.fileName || m.url) ||
+      !!m.thumbnailUrl ||
+      !!getYoutubeThumbnail(m.url),
   );
   const [selectedCoverId, setSelectedCoverId] = useState<string>(firstVisualItem?.id ?? items[0]?.id ?? '');
   const [removedIds, setRemovedIds] = useState<Set<string>>(new Set());
@@ -96,6 +109,51 @@ export function MediaList({
   // Capas personalizadas atribuídas nesta sessão para arquivos de documento (ex: PDFs)
   const [docCovers, setDocCovers] = useState<Record<string, { file?: File; previewUrl: string }>>({});
   const [removedDocCoverIds, setRemovedDocCoverIds] = useState<Set<string>>(new Set());
+
+  // Modal para adicionar ou editar mídia externa (YouTube, Vimeo, IPTVMax)
+  const [isExternalMediaOpen, setIsExternalMediaOpen] = useState(false);
+
+  function handleSaveExternalMedia(entry: ExternalMediaEntry) {
+    if (entry.id) {
+      setOrdered((prev) =>
+        prev.map((m) =>
+          m.id === entry.id
+            ? {
+                ...m,
+                url: entry.url,
+                caption: entry.caption ?? null,
+                thumbnailUrl: entry.thumbnailUrl ?? m.thumbnailUrl,
+                mimeType: entry.mimeType ?? m.mimeType,
+              }
+            : m
+        )
+      );
+      if (entry.caption !== undefined) {
+        setCaptions((prev) => ({ ...prev, [entry.id!]: entry.caption ?? '' }));
+      }
+      return;
+    }
+
+    const tempId = `external:${Date.now()}`;
+    const detected = detectVideoPlatform(entry.url);
+    const autoYtThumb = (entry.url.includes('youtube') || entry.url.includes('youtu.be')) ? getYoutubeThumbnail(entry.url) : null;
+    const newMedia: StoredMedia = {
+      id: tempId,
+      url: entry.url,
+      thumbnailUrl: entry.thumbnailUrl ?? autoYtThumb,
+      fileName: `video-${Date.now()}`,
+      originalName: entry.caption || `Vídeo (${detected?.label ?? 'Externo'})`,
+      mimeType: entry.mimeType ?? 'video/youtube',
+      sizeBytes: null,
+      checksum: null,
+      caption: entry.caption ?? null,
+    };
+
+    setOrdered((prev) => [newMedia, ...prev]);
+    if (entry.caption) {
+      setCaptions((prev) => ({ ...prev, [tempId]: entry.caption! }));
+    }
+  }
 
   // Mapa de enquadramento por id do arquivo
   const [framings, setFramings] = useState<
@@ -231,17 +289,19 @@ export function MediaList({
     let totalBytes = 0;
     let imageCount = 0;
     let docCount = 0;
+    let videoCount = 0;
     let otherCount = 0;
 
     ordered.forEach((m) => {
       if (m.sizeBytes) totalBytes += m.sizeBytes;
       const mime = m.mimeType ?? '';
       if (mime.startsWith('image/')) imageCount++;
+      else if (mime.startsWith('video/') || isExternalVideoUrl(m.url)) videoCount++;
       else if (mime.includes('pdf') || mime.includes('document') || mime.includes('text')) docCount++;
       else otherCount++;
     });
 
-    return { totalBytes, imageCount, docCount, otherCount, total: ordered.length };
+    return { totalBytes, imageCount, docCount, videoCount, otherCount, total: ordered.length };
   }, [ordered]);
 
   const mediaListContainerRef = useRef<HTMLDivElement>(null);
@@ -286,12 +346,37 @@ export function MediaList({
     return filteredItems.slice(startIndex, startIndex + effectivePageSize);
   }, [filteredItems, safeCurrentPage, effectivePageSize, pageSize]);
 
-  if (ordered.length === 0) return null;
+  if (ordered.length === 0) {
+    return (
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 rounded-2xl border border-dashed border-line bg-surface-1/40">
+        <div className="flex items-center gap-2.5 text-xs text-ink-muted">
+          <div className="flex items-center justify-center w-7 h-7 rounded-lg bg-action-subtle text-action shrink-0">
+            <VideoCamera size={14} />
+          </div>
+          <span>Você também pode anexar vídeos do YouTube, Vimeo ou transmissões por URL.</span>
+        </div>
+        <button
+          type="button"
+          onClick={() => setIsExternalMediaOpen(true)}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-action bg-action-subtle hover:bg-action/20 border border-action/20 rounded-lg transition-colors cursor-pointer shrink-0 self-start sm:self-auto"
+        >
+          <PlusIcon size={14} />
+          <span>+ Adicionar por URL</span>
+        </button>
+        <ExternalMediaDialog
+          isOpen={isExternalMediaOpen}
+          onClose={() => setIsExternalMediaOpen(false)}
+          onSave={handleSaveExternalMedia}
+        />
+      </div>
+    );
+  }
 
   const firstVisualInOrder = ordered.find(
     (m) =>
       isImageMedia(m.mimeType, m.originalName || m.fileName || m.url) ||
       (!!m.thumbnailUrl && !removedDocCoverIds.has(m.id)) ||
+      !!getYoutubeThumbnail(m.url) ||
       !!docCovers[m.id],
   );
 
@@ -299,6 +384,7 @@ export function MediaList({
     ordered[0] &&
     (isImageMedia(ordered[0].mimeType, ordered[0].originalName || ordered[0].fileName || ordered[0].url) ||
       (!!ordered[0].thumbnailUrl && !removedDocCoverIds.has(ordered[0].id)) ||
+      !!getYoutubeThumbnail(ordered[0].url) ||
       !!docCovers[ordered[0].id])
       ? ordered[0].id
       : firstVisualInOrder?.id ?? selectedCoverId;
@@ -308,6 +394,23 @@ export function MediaList({
       {/* Hidden inputs para formulário: ordem exata e capa */}
       <input type="hidden" name={orderName} value={ordered.map((m) => m.id).join(',')} />
       {coverName && <input type="hidden" name={coverName} value={effectiveCoverId} />}
+
+      {/* Hidden input para novos vídeos externos adicionados nesta sessão */}
+      <input
+        type="hidden"
+        name="externalMediaJson"
+        value={JSON.stringify(
+          ordered
+            .filter((m) => m.id.startsWith('external:') && !removedIds.has(m.id))
+            .map((m) => ({
+              tempId: m.id,
+              url: m.url,
+              caption: captions[m.id] ?? m.caption ?? null,
+              thumbnailUrl: m.thumbnailUrl ?? null,
+              mimeType: m.mimeType ?? null,
+            }))
+        )}
+      />
 
       {/* Hidden inputs para legendas de TODAS as mídias (garante persistência independente da página ativa) */}
       {ordered.map((media) => (
@@ -356,7 +459,8 @@ export function MediaList({
             <span className="text-ink-muted/50">•</span>
             <span className="text-2xs text-ink-muted whitespace-nowrap">
               {stats.imageCount > 0 && `${stats.imageCount} ${stats.imageCount === 1 ? 'foto' : 'fotos'}`}
-              {stats.docCount > 0 && `${stats.imageCount > 0 ? ', ' : ''}${stats.docCount} doc(s)`}
+              {stats.videoCount > 0 && `${stats.imageCount > 0 ? ', ' : ''}${stats.videoCount} vídeo(s)`}
+              {stats.docCount > 0 && `${stats.imageCount > 0 || stats.videoCount > 0 ? ', ' : ''}${stats.docCount} doc(s)`}
               {stats.otherCount > 0 && `, ${stats.otherCount} outro(s)`} • {formatBytes(stats.totalBytes)}
             </span>
           </div>
@@ -412,6 +516,16 @@ export function MediaList({
                 ? `${removedIds.size} selecionado(s) para remoção`
                 : 'Selecionar todos para remoção'}
             </span>
+          </button>
+
+          {/* Botão de Adicionar Vídeo ou Transmissão por URL */}
+          <button
+            type="button"
+            onClick={() => setIsExternalMediaOpen(true)}
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-action/30 bg-action-subtle px-3 text-xs font-semibold text-action transition-all hover:bg-action/20 active:scale-98 cursor-pointer shadow-2xs whitespace-nowrap"
+          >
+            <VideoCamera size={15} />
+            <span>+ Adicionar por URL</span>
           </button>
         </div>
 
@@ -650,6 +764,13 @@ export function MediaList({
           placeholder={captionPlaceholder}
         />
       )}
+
+      {/* Modal de Mídia Externa (YouTube, Vimeo, IPTVMax) */}
+      <ExternalMediaDialog
+        isOpen={isExternalMediaOpen}
+        onClose={() => setIsExternalMediaOpen(false)}
+        onSave={handleSaveExternalMedia}
+      />
     </div>
   );
 }
@@ -698,15 +819,17 @@ function GridCard({
   const [isZoomOpen, setIsZoomOpen] = useState(false);
   useBodyScrollLock(isZoomOpen);
 
-  const mime = media.mimeType ?? '';
   const mediaType = resolveMediaType(media.mimeType, media.originalName || media.fileName || media.url);
   const isDirectImage = mediaType === MediaType.IMAGEM;
-  const hasVisualCover = isDirectImage || !!customCoverUrl;
+  const detectedPlatform = detectVideoPlatform(media.url);
+  const autoYtThumb = getYoutubeThumbnail(media.url);
+  const effectiveCustomCover = customCoverUrl ?? autoYtThumb;
+  const hasVisualCover = isDirectImage || !!effectiveCustomCover;
 
-  const badgeLabel = getMediaBadgeLabel(media.mimeType, media.fileName || media.url);
+  const badgeLabel = detectedPlatform ? detectedPlatform.label : getMediaBadgeLabel(media.mimeType, media.fileName || media.url);
 
   const cleanFileUrl = media.url.split('?')[0];
-  const displayImageUrl = isDirectImage ? media.thumbnailUrl ?? media.url : customCoverUrl ?? null;
+  const displayImageUrl = isDirectImage ? media.thumbnailUrl ?? media.url : effectiveCustomCover ?? null;
   const cleanDisplayImageUrl = displayImageUrl ? parseMediaFraming(displayImageUrl).cleanUrl : null;
 
   return (
@@ -1079,15 +1202,17 @@ function ListRow({
   });
 
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const mime = media.mimeType ?? '';
   const mediaType = resolveMediaType(media.mimeType, media.originalName || media.fileName || media.url);
   const isDirectImage = mediaType === MediaType.IMAGEM;
-  const hasVisualCover = isDirectImage || !!customCoverUrl;
+  const detectedPlatform = detectVideoPlatform(media.url);
+  const autoYtThumb = getYoutubeThumbnail(media.url);
+  const effectiveCustomCover = customCoverUrl ?? autoYtThumb;
+  const hasVisualCover = isDirectImage || !!effectiveCustomCover;
 
-  const badgeLabel = getMediaBadgeLabel(media.mimeType, media.fileName || media.url);
+  const badgeLabel = detectedPlatform ? detectedPlatform.label : getMediaBadgeLabel(media.mimeType, media.fileName || media.url);
 
   const cleanFileUrl = media.url.split('?')[0];
-  const displayImageUrl = isDirectImage ? media.thumbnailUrl ?? media.url : customCoverUrl ?? null;
+  const displayImageUrl = isDirectImage ? media.thumbnailUrl ?? media.url : effectiveCustomCover ?? null;
 
   return (
     <li
@@ -1125,7 +1250,7 @@ function ListRow({
             <div className="relative shrink-0">
               <MediaPreview url={displayImageUrl} name={media.fileName} framing={framing} />
               {!isDirectImage && (
-                <span className="absolute bottom-1 right-1 rounded bg-black/80 px-1 py-0.2 text-[9px] font-bold uppercase text-white shadow-xs">
+                <span className="absolute bottom-1.5 right-1.5 rounded-md bg-neutral-900/90 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white shadow-xs border border-white/20 backdrop-blur-xs leading-tight pointer-events-none">
                   {badgeLabel}
                 </span>
               )}

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Control, UseFormSetValue, UseFormWatch } from 'react-hook-form';
 import {
   HiCheck as Check,
@@ -8,7 +8,6 @@ import {
   HiAdjustmentsHorizontal as Sliders,
   HiChevronDown as ChevronDown,
   HiChevronUp as ChevronUp,
-  HiArrowTopRightOnSquare as ExternalLink,
 } from 'react-icons/hi2';
 import { LuType as Type } from 'react-icons/lu';
 import { cn } from '@/lib/utils';

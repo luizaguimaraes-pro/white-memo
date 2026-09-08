@@ -3,21 +3,24 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTenantConfig } from '@/lib/brand/tenant';
 import { prisma } from '@/lib/db';
+import { MediaType, PublishStatus } from '@/generated/prisma';
 import { getItem, getRelatedItems } from '@/lib/queries';
 import { Breadcrumbs, ItemCard, MediaBadge, SectionHeading } from '@/components/acervo';
 import { DownloadManager } from '@/components/acervo/download-manager';
 import { MediaViewer } from '@/components/acervo/media-viewer';
 import { ItemDetailLayout } from '@/components/acervo/item-detail-layout';
-import { formatItemDate, formatLocation, toEmbedUrl, isImageMedia } from '@/lib/acervo';
+import { formatItemDate, formatLocation, toEmbedUrl, isImageMedia, getYoutubeThumbnail, detectVideoMimeType } from '@/lib/acervo';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { ContributionForm } from '@/components/public/contribution-form';
 
-type Props = { params: Promise<{ slug: string }> };
+interface ItemPageProps {
+  readonly params: Promise<{ readonly slug: string }>;
+}
 
 export const dynamic = 'force-dynamic';
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params }: ItemPageProps): Promise<Metadata> {
   const { slug } = await params;
   const item = await getItem(slug);
   if (!item) return {};
@@ -46,7 +49,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function ItemPage({ params }: Props) {
+export default async function ItemPage({ params }: ItemPageProps) {
   const config = await getTenantConfig();
   const { slug } = await params;
   const item = await getItem(slug);
@@ -54,10 +57,27 @@ export default async function ItemPage({ params }: Props) {
 
   const collectionIds = item.collections.map((link) => link.collection.id);
   const related = await getRelatedItems(item.id, collectionIds);
-
   const dateLabel = formatItemDate(item.datePrecision, item.dateStart, item.dateEnd);
   const location = formatLocation(item.locationState, item.locationCity);
   const embed = toEmbedUrl(item.embedUrl);
+
+  const allFiles = [...item.files];
+  if (embed && !allFiles.some((f) => f.url === item.embedUrl || toEmbedUrl(f.url) === embed)) {
+    allFiles.unshift({
+      id: 'legacy-embed',
+      itemId: item.id,
+      url: item.embedUrl!,
+      thumbnailUrl: getYoutubeThumbnail(item.embedUrl),
+      fileName: 'video-principal',
+      originalName: 'Vídeo Externo',
+      mimeType: detectVideoMimeType(item.embedUrl),
+      sizeBytes: null,
+      checksum: null,
+      position: -1,
+      caption: null,
+      createdAt: item.createdAt,
+    });
+  }
 
   // A primeira coleção define a trilha de navegação; as demais aparecem como
   // vínculos na ficha. Um item pode estar em várias, mas a trilha precisa de
@@ -65,7 +85,7 @@ export default async function ItemPage({ params }: Props) {
   const primary = item.collections[0]?.collection;
 
   const publishedPersons = await prisma.person.findMany({
-    where: { status: 'PUBLICADO' },
+    where: { status: PublishStatus.PUBLICADO },
     select: { id: true, name: true, slug: true },
   });
 
@@ -83,21 +103,12 @@ export default async function ItemPage({ params }: Props) {
       />
 
       <ItemDetailLayout
-        defaultMode={item.type === 'LIVRO' ? 'book' : 'standard'}
+        mediaType={item.type}
+        defaultMode={item.type === MediaType.LIVRO ? 'book' : 'standard'}
         mediaSlot={
-          embed ? (
-            <div className="relative w-full overflow-hidden rounded-card border border-line-subtle bg-black shadow-sm aspect-video">
-              <iframe
-                src={embed}
-                title={item.title}
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
-                allowFullScreen
-                className="absolute inset-0 size-full border-0"
-              />
-            </div>
-          ) : item.files.length > 0 ? (
+          allFiles.length > 0 ? (
             <MediaViewer
-              files={item.files}
+              files={allFiles}
               itemTitle={item.title}
               rights={item.rights}
               mediaType={item.type}

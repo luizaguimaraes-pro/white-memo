@@ -1,11 +1,10 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {
   updateEnvFile,
   isEnvDiskWritable,
-  ALLOWED_ENV_KEYS,
 } from '../env-manager';
 
 describe('Environment Manager (On-Premise & Shelf-Software Engine)', () => {

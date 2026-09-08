@@ -1,23 +1,29 @@
 import { prisma } from '@/lib/db';
+import { Role } from '@/generated/prisma';
+import { AuditAction } from '@/lib/constants';
+import { getTenantConfig } from '@/lib/brand/tenant';
 import { AuditLogViewer, type SerializedAuditEntry } from './audit-log-viewer';
 
 export const metadata = { title: 'Histórico de Alterações' };
 
 export default async function HistoryPage() {
-  const entries = await prisma.auditLog.findMany({
-    where: {
-      OR: [
-        // 1. Usuários que NÃO são Visitantes (CONSULTA) ou ações do sistema
-        { user: { role: { not: 'CONSULTA' } } },
-        { userId: null },
-        // 2. Registro de criação de usuários (CADASTRO / USUARIO_CRIADO)
-        { action: { in: ['USUARIO_CRIADO', 'CADASTRO'] } },
-      ],
-    },
-    orderBy: { createdAt: 'desc' },
-    take: 200,
-    include: { user: { select: { name: true, email: true, role: true } } },
-  });
+  const [config, entries] = await Promise.all([
+    getTenantConfig(),
+    prisma.auditLog.findMany({
+      where: {
+        OR: [
+          // 1. Usuários que NÃO são Visitantes (CONSULTA) ou ações do sistema
+          { user: { role: { not: Role.CONSULTA } } },
+          { userId: null },
+          // 2. Registro de criação de usuários (CADASTRO / USUARIO_CRIADO)
+          { action: { in: [AuditAction.USUARIO_CRIADO, 'CADASTRO'] } },
+        ],
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 200,
+      include: { user: { select: { name: true, email: true, role: true } } },
+    }),
+  ]);
 
   const serialized: SerializedAuditEntry[] = entries.map((entry) => ({
     id: entry.id,
@@ -40,7 +46,11 @@ export default async function HistoryPage() {
         </p>
       </div>
 
-      <AuditLogViewer entries={serialized} />
+      <AuditLogViewer
+        entries={serialized}
+        brandColor={config.brand.primary}
+        institutionName={config.institution.name}
+      />
     </div>
   );
 }

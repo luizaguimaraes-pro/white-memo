@@ -164,7 +164,7 @@ async function main() {
     createSvgCover('grid', '#004E91'),
     'image/svg+xml'
   );
-  const a2 = await uploadFile(
+  await uploadFile(
     'acervos/decretos-1950-1959.svg',
     createSvgCover('waves', '#0F61AC'),
     'image/svg+xml'

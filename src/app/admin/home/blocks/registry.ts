@@ -13,6 +13,7 @@ import {
 import { partnerGalleryBlock } from './partner-gallery';
 import { navigationBarBlock } from './navigation-bar';
 import { footerBlock } from './footer';
+import { timelineBlock } from './timeline';
 
 /**
  * Catálogo de blocos do editor da home.
@@ -29,6 +30,7 @@ export const HOME_BLOCKS: BlockRegistry = {
   'group-showcase': groupShowcaseBlock,
   'collection-rows': collectionRowsBlock,
   'recent-items': recentItemsBlock,
+  timeline: timelineBlock,
   'rich-text': richTextBlock,
   'partner-gallery': partnerGalleryBlock,
   footer: footerBlock,
@@ -58,6 +60,7 @@ export const BLOCK_CATEGORY_MAP: Partial<Record<HomeSection['type'], BlockCatego
   'group-showcase': 'acervo',
   'collection-rows': 'acervo',
   'recent-items': 'acervo',
+  timeline: 'acervo',
   highlights: 'acervo',
   footer: 'text',
 };
@@ -73,6 +76,7 @@ export const PALETTE_ORDER = [
   'group-showcase',
   'collection-rows',
   'recent-items',
+  'timeline',
   'highlights',
   'banner',
   'partner-gallery',

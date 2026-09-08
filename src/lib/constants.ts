@@ -1,36 +1,36 @@
-import type { Role } from '@/generated/prisma';
+import { Role } from '@/generated/prisma';
 
-export const ROLE_LABEL: Record<Role, string> = {
-  ADMIN: 'Administrador',
-  CURADOR: 'Curador',
-  REVISOR: 'Revisor',
-  COLABORADOR: 'Colaborador',
-  CONSULTA: 'Consulta',
-};
+export const ROLE_LABEL = {
+  [Role.ADMIN]: 'Administrador',
+  [Role.CURADOR]: 'Curador',
+  [Role.REVISOR]: 'Revisor',
+  [Role.COLABORADOR]: 'Colaborador',
+  [Role.CONSULTA]: 'Consulta',
+} as const satisfies Record<Role, string>;
 
-export const ROLE_MAP: Record<string, string> = {
-  ADMIN: 'Administrador',
-  CURADOR: 'Aprovador',
+export const ROLE_MAP = {
+  [Role.ADMIN]: 'Administrador',
+  [Role.CURADOR]: 'Aprovador',
   APPROVER: 'Aprovador',
-  REVISOR: 'Revisor',
+  [Role.REVISOR]: 'Revisor',
   REVIEWER: 'Revisor',
-  COLABORADOR: 'Editor',
+  [Role.COLABORADOR]: 'Editor',
   EDITOR: 'Editor',
-  CONSULTA: 'Visitante',
+  [Role.CONSULTA]: 'Visitante',
   VISITOR: 'Visitante',
-};
+} as const satisfies Record<string, string>;
 
-const ALIAS_TO_PRISMA: Record<string, Role> = {
-  ADMIN: 'ADMIN',
-  CURADOR: 'CURADOR',
-  APPROVER: 'CURADOR',
-  REVISOR: 'REVISOR',
-  REVIEWER: 'REVISOR',
-  COLABORADOR: 'COLABORADOR',
-  EDITOR: 'COLABORADOR',
-  CONSULTA: 'CONSULTA',
-  VISITOR: 'CONSULTA',
-};
+const ALIAS_TO_PRISMA: Readonly<Record<string, Role>> = {
+  [Role.ADMIN]: Role.ADMIN,
+  [Role.CURADOR]: Role.CURADOR,
+  APPROVER: Role.CURADOR,
+  [Role.REVISOR]: Role.REVISOR,
+  REVIEWER: Role.REVISOR,
+  [Role.COLABORADOR]: Role.COLABORADOR,
+  EDITOR: Role.COLABORADOR,
+  [Role.CONSULTA]: Role.CONSULTA,
+  VISITOR: Role.CONSULTA,
+} as const satisfies Record<string, Role>;
 
 export function normalizeRole(roleInput: string): Role | null {
   if (!roleInput) return null;

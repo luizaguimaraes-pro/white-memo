@@ -1,27 +1,9 @@
 import Link from 'next/link';
-import type { MediaType } from '@/generated/prisma';
+import { MediaType } from '@/generated/prisma';
 import { coverFor } from '@/lib/placeholder';
-import { MEDIA_LABEL } from '@/lib/acervo';
+import { MediaBadge, MEDIA_TOKEN } from './acervo/media-badge';
 
-/* Cada tipo tem token próprio — por isso `acervo.badge.*` existe no tema. */
-const MEDIA_TOKEN: Record<MediaType, string> = {
-  IMAGEM: 'bg-badge-imagem text-badge-imagem-ink',
-  DOCUMENTO: 'bg-badge-documento text-badge-documento-ink',
-  LIVRO: 'bg-badge-livro text-badge-livro-ink',
-  VIDEO: 'bg-badge-video text-badge-video-ink',
-  AUDIO: 'bg-badge-audio text-badge-audio-ink',
-  MULTIMIDIA: 'bg-badge-video text-badge-video-ink',
-};
-
-export function MediaBadge({ type }: { type: MediaType }) {
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-pill px-2 py-0.5 text-[11px] font-semibold tracking-wide uppercase ${MEDIA_TOKEN[type]}`}
-    >
-      {MEDIA_LABEL[type]}
-    </span>
-  );
-}
+export { MediaBadge, MEDIA_TOKEN };
 
 /**
  * Duração de transição vinda do tema.
@@ -72,12 +54,12 @@ export function SectionHeading({
 import { parseMediaFraming } from '@/lib/media/framing';
 
 interface CardMedia {
-  coverUrl?: string | null;
-  title: string;
-  type?: MediaType | 'IMAGEM';
+  readonly coverUrl?: string | null;
+  readonly title: string;
+  readonly type?: MediaType;
 }
 
-async function Cover({ coverUrl, title, type = 'IMAGEM' }: CardMedia) {
+async function Cover({ coverUrl, title, type = MediaType.IMAGEM }: CardMedia) {
   const { cleanUrl, style: framingStyle } = parseMediaFraming(coverUrl);
   const src = await coverFor(cleanUrl || coverUrl, title, type);
   return (

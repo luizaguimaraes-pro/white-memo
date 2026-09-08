@@ -3,16 +3,24 @@
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
-  ChevronLeft,
-  ChevronRight,
-  Maximize2,
-  X,
-  ExternalLink,
-  BookOpen,
-  Layers,
-  Images,
-} from 'lucide-react';
-import { isImageMedia, resolveMediaType, getMediaThumbBadge } from '@/lib/acervo';
+  LuChevronLeft as ChevronLeft,
+  LuChevronRight as ChevronRight,
+  LuMaximize2 as Maximize2,
+  LuX as X,
+  LuExternalLink as ExternalLink,
+  LuBookOpen as BookOpen,
+  LuLayers as Layers,
+  LuImages as Images,
+} from 'react-icons/lu';
+import {
+  isImageMedia,
+  resolveMediaType,
+  getMediaThumbBadge,
+  toEmbedUrl,
+  isExternalVideoUrl,
+  getYoutubeThumbnail,
+  detectVideoPlatform,
+} from '@/lib/acervo';
 import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock';
 import { MediaPlaceholder } from '@/components/admin/media-placeholder';
 import { BookReader } from '@/components/book-reader/book-reader';
@@ -54,10 +62,15 @@ const CarouselThumbnail = React.forwardRef<HTMLButtonElement, CarouselThumbnailP
     const thumbMediaType = resolveMediaType(file.mimeType, file.fileName || file.url);
     const isThumbImage = thumbMediaType === MediaType.IMAGEM;
     const isThumbVideo = thumbMediaType === MediaType.VIDEO;
-    const badgeLabel = getMediaThumbBadge(file.mimeType, file.fileName || file.url);
+    const detectedPlatform = detectVideoPlatform(file.url);
+    const isSpecificPlatform = detectedPlatform && detectedPlatform.platform !== 'generic';
+    const autoYtThumb = getYoutubeThumbnail(file.url);
+    const badgeLabel = isSpecificPlatform
+      ? detectedPlatform.label
+      : getMediaThumbBadge(file.mimeType, file.fileName || file.url);
 
-    // Apenas usa file.url como fallback visual se for de fato uma imagem reconhecida
-    const imageSrc = file.thumbnailUrl || (isThumbImage ? file.url : null);
+    // Usa miniatura customizada, imagem direta ou miniatura oficial extraída do vídeo
+    const imageSrc = file.thumbnailUrl || (isThumbImage ? file.url : null) || autoYtThumb;
     const showPlaceholder = !imageSrc || imgError;
 
     return (
@@ -100,7 +113,7 @@ const CarouselThumbnail = React.forwardRef<HTMLButtonElement, CarouselThumbnailP
             </span>
             {isThumbVideo && (
               <span className="absolute bottom-1 right-1 rounded bg-black/80 px-1 py-0.2 text-[8px] font-bold uppercase text-white shadow-xs backdrop-blur-xs">
-                VID
+                {isSpecificPlatform ? detectedPlatform.label : 'VID'}
               </span>
             )}
           </>
@@ -119,7 +132,6 @@ export function MediaViewer({
   onViewModeChange,
 }: MediaViewerProps): React.JSX.Element {
   const isBookType = mediaType === MediaType.LIVRO;
-  const isDocumentType = mediaType === MediaType.DOCUMENTO;
 
   // Encontra o primeiro vídeo se o item for explicitamente do tipo VIDEO
   const firstVideoIndex = useMemo(() => {
@@ -208,28 +220,22 @@ export function MediaViewer({
     propViewMode ?? (isBookType ? 'book' : 'standard')
   );
 
-  const viewMode = propViewMode ?? internalViewMode;
-
-  // Notifica o parent sobre mudanças de modo para ajustar layout
-  const handleSetViewMode = useCallback((mode: 'standard' | 'book') => {
-    setInternalViewMode(mode);
-    onViewModeChange?.(mode);
-  }, [onViewModeChange]);
-
   // Detecção de responsividade para Modo Livro (Flipbook):
-  // - Mobile: Apenas Modo Padrão (oculta a opção do livro).
-  // - Tablet grande (>= 1024px) OU Tablet deitado / paisagem (>= 768px em landscape): Permite Modo Livro.
-  const [isBookDeviceSupported, setIsBookDeviceSupported] = useState(false);
+  // - Mobile (< 768px): Exibido como PDF normal (DocumentReader).
+  // - Tablets (>= 768px, inclusive em modo retrato) e Desktops: Suportam Modo Livro.
+  const [isBookDeviceSupported, setIsBookDeviceSupported] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    return window.innerWidth >= 768;
+  });
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
     const checkSupport = () => {
       const w = window.innerWidth;
-      const h = window.innerHeight;
-      const isLandscape = w > h;
-      // Tablet grande (>= 1024px) OU tablet em landscape (>= 768px e landscape)
-      const supported = w >= 1024 || (w >= 768 && isLandscape);
+      // Tablets (inclusive em modo retrato >= 768px) e Desktops suportam Modo Livro.
+      // Mobile (< 768px) deve ser exibido como PDF normal.
+      const supported = w >= 768;
       setIsBookDeviceSupported(supported);
     };
 
@@ -242,20 +248,34 @@ export function MediaViewer({
     };
   }, []);
 
-  // Se o dispositivo for mobile ou tablet pequeno em pé, recua para Modo Padrão
+  // Se o dispositivo for mobile (< 768px), recua para Modo Padrão (PDF normal)
+  // Se for livro e o dispositivo suporta (tablet ou desktop), fixa em Modo Livro (exibido apenas como livro)
   useEffect(() => {
     if (!isBookDeviceSupported && internalViewMode === 'book') {
       setInternalViewMode('standard');
       onViewModeChange?.('standard');
+    } else if (isBookDeviceSupported && isBookType && internalViewMode !== 'book') {
+      setInternalViewMode('book');
+      onViewModeChange?.('book');
     }
-  }, [isBookDeviceSupported, internalViewMode, onViewModeChange]);
+  }, [isBookDeviceSupported, internalViewMode, isBookType, onViewModeChange]);
 
   // Se o item for explicitamente do tipo LIVRO e o dispositivo suportar modo livro, notifica o parent
   useEffect(() => {
-    if (isBookType && !propViewMode && isBookDeviceSupported) {
+    if (isBookType && isBookDeviceSupported) {
       onViewModeChange?.('book');
     }
-  }, [isBookType, propViewMode, isBookDeviceSupported, onViewModeChange]);
+  }, [isBookType, isBookDeviceSupported, onViewModeChange]);
+
+  const viewMode = isBookType
+    ? (isBookDeviceSupported ? 'book' : 'standard')
+    : (propViewMode ?? internalViewMode);
+
+  // Notifica o parent sobre mudanças de modo para ajustar layout
+  const handleSetViewMode = useCallback((mode: 'standard' | 'book') => {
+    setInternalViewMode(mode);
+    onViewModeChange?.(mode);
+  }, [onViewModeChange]);
 
   const [isFullscreen, setIsFullscreen] = useState(false);
 
@@ -274,9 +294,12 @@ export function MediaViewer({
 
   const isVideo = !!(
     activeFile?.mimeType?.startsWith('video/') ||
+    isExternalVideoUrl(activeFile?.url) ||
     /\.(mp4|webm|mov|avi|mkv|m4v|mpg|mpeg|ogv)$/i.test(activeFile?.fileName || activeFile?.url || '') ||
     (mediaType === MediaType.VIDEO && !isPdf && !isImageMedia(activeFile?.mimeType, activeFile?.fileName || activeFile?.url))
   );
+
+  const externalEmbedUrl = isVideo ? toEmbedUrl(activeFile?.url) : null;
 
   const isAudio = !!(
     activeFile?.mimeType?.startsWith('audio/') ||
@@ -373,7 +396,7 @@ export function MediaViewer({
   if (!files || files.length === 0) {
     return (
       <figure className="relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-card border border-line-subtle bg-sunken">
-        <MediaPlaceholder kind={mediaType || 'DOCUMENTO'} className="h-full w-full" />
+        <MediaPlaceholder kind={mediaType || MediaType.DOCUMENTO} className="h-full w-full" />
       </figure>
     );
   }
@@ -381,10 +404,13 @@ export function MediaViewer({
   return (
     <div className="flex flex-col gap-3">
       {/* Barra de Seleção de Modo (Livro vs Padrão) quando aplicável e link do PDF Original */}
-      {(canShowBookMode || activePdfUrl) && (
+      {/* Barra superior:
+          Quando for LIVRO, deve ser exibido APENAS como livro (sem botão de alternar para padrão).
+          Se for outro tipo que suporte livro, exibe o seletor. Link para PDF Original fica disponível. */}
+      {((!isBookType && canShowBookMode) || activePdfUrl) && (
         <div className="hidden sm:flex items-center justify-between gap-3 px-1 py-1">
-          {canShowBookMode ? (
-            <div className="hidden lg:inline-flex md:landscape:inline-flex rounded-pill border border-line bg-sunken p-1.5 shadow-xs">
+          {!isBookType && canShowBookMode ? (
+            <div className="hidden md:inline-flex rounded-pill border border-line bg-sunken p-1.5 shadow-xs">
               <button
                 type="button"
                 onClick={() => handleSetViewMode('standard')}
@@ -450,14 +476,24 @@ export function MediaViewer({
       {isVideo ? (
         <figure className="group relative overflow-hidden rounded-card border border-line-subtle bg-black shadow-sm">
           <div className="relative w-full aspect-video bg-black overflow-hidden flex items-center justify-center">
-            <VideoPlayer
-              key={activeFile.url}
-              src={cleanUrl}
-              mimeType={activeFile.mimeType ?? 'video/mp4'}
-              poster={activeFile.thumbnailUrl ?? undefined}
-              title={activeFileTitle}
-              className="w-full h-full rounded-none"
-            />
+            {externalEmbedUrl ? (
+              <iframe
+                src={externalEmbedUrl}
+                title={activeFile.caption || activeFileTitle}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
+                allowFullScreen
+                className="w-full h-full border-0"
+              />
+            ) : (
+              <VideoPlayer
+                key={activeFile.url}
+                src={cleanUrl}
+                mimeType={activeFile.mimeType ?? 'video/mp4'}
+                poster={activeFile.thumbnailUrl ?? undefined}
+                title={activeFileTitle}
+                className="w-full h-full rounded-none"
+              />
+            )}
             {hasMultiple && (
               <span className="pointer-events-none absolute top-3 left-3 z-30 rounded-pill bg-black/60 px-2.5 py-1 text-2xs font-bold text-white shadow-xs backdrop-blur-xs">
                 {currentIndex + 1} / {files.length}
@@ -517,7 +553,7 @@ export function MediaViewer({
             ) : (
               <div className="h-[350px] w-full flex flex-col items-center justify-center p-6 text-center">
                 <MediaPlaceholder
-                  kind={mediaType || 'DOCUMENTO'}
+                  kind={mediaType || MediaType.DOCUMENTO}
                   label={(activeFile.fileName?.split('.').pop() ?? 'DOC').toUpperCase()}
                   className="h-48 w-full"
                 />

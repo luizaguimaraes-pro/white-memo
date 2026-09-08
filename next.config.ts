@@ -14,6 +14,28 @@ const nextConfig: NextConfig = {
     '127.0.0.1',
     '127.0.0.1:3000',
   ],
+  images: {
+    localPatterns: [
+      {
+        pathname: '/**',
+        search: '',
+      },
+      {
+        pathname: '/**',
+        search: '?*',
+      },
+    ],
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: '**',
+      },
+      {
+        protocol: 'http',
+        hostname: '**',
+      },
+    ],
+  },
   experimental: {
     serverActions: {
       // O padrão do Next é 1 MB, o que reprova qualquer digitalização de acervo.

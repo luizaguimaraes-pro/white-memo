@@ -42,8 +42,7 @@ async function run() {
   }
 
   // Buscar todas as mídias, capas e álbuns ativos no banco de dados
-  const [items, mediaFiles, collections, persons, groups, albumImages, systemSettings] = await Promise.all([
-    prisma.item.findMany({ select: { id: true } }),
+  const [mediaFiles, collections, persons, groups, albumImages, systemSettings] = await Promise.all([
     prisma.mediaFile.findMany({ select: { id: true, url: true, thumbnailUrl: true } }),
     prisma.collection.findMany({ select: { id: true, coverUrl: true } }),
     prisma.person.findMany({ select: { id: true, coverUrl: true } }),

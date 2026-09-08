@@ -2,14 +2,15 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions, getCurrentUser } from "@/lib/auth";
 import db from "@/lib/db";
+import { Role } from "@/generated/prisma";
 import { normalizeRole } from "@/lib/constants";
 
 async function checkAdmin() {
   const currentUser = await getCurrentUser();
-  if (currentUser?.role === "ADMIN") return currentUser;
+  if (currentUser?.role === Role.ADMIN) return currentUser;
   const session = await getServerSession(authOptions);
   const sessionUser = session?.user as { id?: string; role?: string } | undefined;
-  if (sessionUser?.role === "ADMIN") return sessionUser;
+  if (sessionUser?.role === Role.ADMIN) return sessionUser;
   return null;
 }
 
@@ -35,7 +36,7 @@ export async function POST(req: Request) {
     const body = await req.json();
     const { name, email, role } = body;
 
-    const targetRole = normalizeRole(role) ?? "CONSULTA";
+    const targetRole = normalizeRole(role) ?? Role.CONSULTA;
 
     const existing = await db.user.findUnique({ where: { email } });
     if (existing) {

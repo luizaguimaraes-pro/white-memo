@@ -5,7 +5,6 @@ import {
   exportToCSV,
   exportToXLSX,
   exportToPDF,
-  PERIOD_LABELS,
 } from '../export-utils';
 import type { SerializedAuditEntry } from '../audit-log-viewer';
 

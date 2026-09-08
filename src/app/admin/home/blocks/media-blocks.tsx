@@ -1,6 +1,6 @@
 "use client";
 
-import { Image as ImageIcon, Search as SearchIcon } from "lucide-react";
+import { LuImage as ImageIcon, LuSearch as SearchIcon } from "react-icons/lu";
 import type { BlockDefinition } from "./types";
 import { AlignField, TextField, ImageUploadField, SelectField, FocalPointControl } from "./fields";
 import { PreviewMissing } from "./previews";

@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
-import React from 'react';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MediaViewer } from '../media-viewer';
 import { MediaType } from '@/generated/prisma';
@@ -230,7 +229,7 @@ describe('MediaViewer', () => {
     expect(screen.queryByText(/modo livro \(flipbook\)/i)).toBeNull();
   });
 
-  it('exibe botões de alternância para Modo Livro quando o item é do tipo LIVRO em dispositivos compatíveis', () => {
+  it('quando o item é do tipo LIVRO, é exibido diretamente como livro sem botões de alternância', () => {
     // Simula viewport desktop (1280px)
     window.innerWidth = 1280;
     window.innerHeight = 800;
@@ -254,9 +253,9 @@ describe('MediaViewer', () => {
       />
     );
 
-    // Para LIVRO em tela grande, deve exibir a barra de modos
-    expect(screen.getByText(/modo livro \(flipbook\)/i)).toBeInTheDocument();
-    expect(screen.getByText(/modo padrão/i)).toBeInTheDocument();
+    // Para LIVRO, deve ser exibido apenas como livro sem a barra de alternância para Modo Padrão
+    expect(screen.queryByText(/modo padrão/i)).toBeNull();
+    expect(screen.queryByText(/modo livro \(flipbook\)/i)).toBeNull();
   });
 
   it('não exibe o card/loading de "Preparando edição digital" ao abrir PDF no modo padrão', () => {
@@ -354,6 +353,146 @@ describe('MediaViewer', () => {
     const modal = screen.getByRole('dialog', { name: /visualizador em tela cheia/i });
     expect(modal).toBeInTheDocument();
     expect(screen.getAllByText('1 de 2').length).toBeGreaterThan(0);
+  });
+
+  it('renderiza player iframe responsivo para links externos do YouTube com miniatura automática', () => {
+    const externalFiles = [
+      {
+        id: 'file-yt-1',
+        url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+        thumbnailUrl: null,
+        caption: 'Vídeo Histórico YouTube',
+        mimeType: 'video/youtube',
+        fileName: null,
+      },
+    ];
+
+    const { container } = render(
+      <MediaViewer
+        files={externalFiles}
+        itemTitle="Registro em Vídeo"
+        mediaType={MediaType.VIDEO}
+      />
+    );
+
+    const iframe = container.querySelector('iframe');
+    expect(iframe).toBeTruthy();
+    expect(iframe?.getAttribute('src')).toContain('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ');
+    expect(iframe?.getAttribute('title')).toBe('Vídeo Histórico YouTube');
+  });
+
+  it('renderiza player iframe para links externos do Vimeo', () => {
+    const externalFiles = [
+      {
+        id: 'file-vimeo-1',
+        url: 'https://vimeo.com/76979871',
+        thumbnailUrl: null,
+        caption: 'Documentário Vimeo',
+        mimeType: 'video/vimeo',
+        fileName: null,
+      },
+    ];
+
+    const { container } = render(
+      <MediaViewer
+        files={externalFiles}
+        itemTitle="Documentário"
+        mediaType={MediaType.VIDEO}
+      />
+    );
+
+    const iframe = container.querySelector('iframe');
+    expect(iframe).toBeTruthy();
+    expect(iframe?.getAttribute('src')).toContain('https://player.vimeo.com/video/76979871');
+  });
+
+  it('quando um documento é do tipo LIVRO, é exibido apenas como livro sem botão de alternar para modo padrão', () => {
+    // Simula tela desktop (1280px)
+    window.innerWidth = 1280;
+    window.innerHeight = 800;
+
+    const bookFiles = [
+      {
+        id: 'livro-1',
+        url: '/api/media/acervos/livro.pdf',
+        thumbnailUrl: '/api/media/acervos/livro_capa.png',
+        caption: 'Livro Raro',
+        mimeType: 'application/pdf',
+        fileName: 'livro.pdf',
+      },
+    ];
+
+    render(
+      <MediaViewer
+        files={bookFiles}
+        itemTitle="Livro Raro Histórico"
+        mediaType={MediaType.LIVRO}
+      />
+    );
+
+    // Não deve exibir botão para alternar para "Modo Padrão"
+    expect(screen.queryByRole('button', { name: /Modo Padrão/i })).toBeNull();
+    // Nem o seletor de "Modo Livro"
+    expect(screen.queryByRole('button', { name: /Modo Livro/i })).toBeNull();
+  });
+
+  it('em telas mobile (< 768px), o livro é exibido como PDF normal (DocumentReader)', () => {
+    // Simula smartphone (375x667)
+    window.innerWidth = 375;
+    window.innerHeight = 667;
+
+    const bookFiles = [
+      {
+        id: 'livro-mobile-1',
+        url: '/api/media/acervos/livro.pdf',
+        thumbnailUrl: null,
+        caption: 'Livro no Mobile',
+        mimeType: 'application/pdf',
+        fileName: 'livro.pdf',
+      },
+    ];
+
+    const { container } = render(
+      <MediaViewer
+        files={bookFiles}
+        itemTitle="Livro no Mobile"
+        mediaType={MediaType.LIVRO}
+      />
+    );
+
+    // No mobile (< 768px) deve renderizar o DocumentReader (PDF normal)
+    expect(container.querySelector('header[aria-label="Barra de Ferramentas do Documento"]')).toBeInTheDocument();
+  });
+
+  it('em tablets no modo retrato (>= 768px em portrait), o livro é suportado como livro', () => {
+    // Simula tablet em modo retrato (768x1024)
+    window.innerWidth = 768;
+    window.innerHeight = 1024;
+
+    const bookFiles = [
+      {
+        id: 'livro-tablet-1',
+        url: '/api/media/acervos/livro.pdf',
+        thumbnailUrl: null,
+        caption: 'Livro no Tablet Retrato',
+        mimeType: 'application/pdf',
+        fileName: 'livro.pdf',
+      },
+    ];
+
+    const onViewModeChange = vi.fn();
+
+    render(
+      <MediaViewer
+        files={bookFiles}
+        itemTitle="Livro no Tablet Retrato"
+        mediaType={MediaType.LIVRO}
+        onViewModeChange={onViewModeChange}
+      />
+    );
+
+    // No tablet em modo retrato, o modo livro é ativado
+    expect(onViewModeChange).toHaveBeenCalledWith('book');
   });
 });
 

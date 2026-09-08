@@ -28,10 +28,12 @@ vi.mock('@/lib/system-settings', () => ({
   setSystemSetting: (...args: unknown[]) => mockSetSystemSetting(...args),
 }));
 
+const mockGetTenantConfig = vi.fn().mockResolvedValue({
+  institution: { name: 'Centro Cultural de Memória' },
+});
+
 vi.mock('@/lib/brand/tenant', () => ({
-  getTenantConfig: vi.fn().mockResolvedValue({
-    institution: { name: 'Centro Cultural de Memória' },
-  }),
+  getTenantConfig: () => mockGetTenantConfig(),
 }));
 
 vi.mock('@/lib/security/encryption', () => ({
@@ -58,6 +60,9 @@ import {
 describe('Admin Email Server Actions', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockGetTenantConfig.mockResolvedValue({
+      institution: { name: 'Centro Cultural de Memória' },
+    });
   });
 
   describe('getEmailSettingsAction', () => {
@@ -89,16 +94,24 @@ describe('Admin Email Server Actions', () => {
 
     it('deve retornar valores padrão quando não houver configuração salva', async () => {
       mockGetSystemSetting.mockResolvedValue(null);
+      const originalFromName = process.env.SMTP_FROM_NAME;
+      delete process.env.SMTP_FROM_NAME;
 
-      const result = await getEmailSettingsAction();
+      try {
+        const result = await getEmailSettingsAction();
 
-      expect(result.success).toBe(true);
-      if (result.success) {
-        expect(result.data.enabled).toBe(false);
-        expect(result.data.port).toBe(587);
-        expect(result.data.security).toBe('TLS');
-        expect(result.data.fromName).toBe('Centro Cultural de Memória');
-        expect(result.data.hasPassword).toBe(false);
+        expect(result.success).toBe(true);
+        if (result.success) {
+          expect(result.data.enabled).toBe(false);
+          expect(result.data.port).toBe(587);
+          expect(result.data.security).toBe('TLS');
+          expect(result.data.fromName).toBe('Centro Cultural de Memória');
+          expect(result.data.hasPassword).toBe(false);
+        }
+      } finally {
+        if (originalFromName !== undefined) {
+          process.env.SMTP_FROM_NAME = originalFromName;
+        }
       }
     });
 

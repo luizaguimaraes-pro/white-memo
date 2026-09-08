@@ -10,7 +10,6 @@ import {
   HiOutlineArrowLeft,
   HiOutlineEnvelope,
   HiOutlineUser,
-  HiOutlineShieldCheck,
   HiOutlineBriefcase,
   HiOutlineBuildingOffice2,
   HiOutlinePhone,

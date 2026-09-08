@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MediaList, type StoredMedia } from '../media-list';
@@ -355,6 +354,61 @@ describe('MediaList Component', () => {
     // Agora tanto a foto 1 quanto a foto 25 devem estar visíveis simultaneamente
     expect(screen.getByText('foto-1.jpg')).toBeInTheDocument();
     expect(screen.getByText('foto-25.jpg')).toBeInTheDocument();
+  });
+
+  it('permite adicionar vídeo externo por URL e serializa no input hidden externalMediaJson', () => {
+    const { container } = render(
+      <MediaList
+        items={mockItems}
+        orderName="ordemArquivos"
+        captionPrefix="legenda:"
+        removeName="removerArquivo"
+      />
+    );
+
+    const addUrlBtn = screen.getByRole('button', { name: /\+ Adicionar por URL/i });
+    fireEvent.click(addUrlBtn);
+
+    // O modal abre
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    const urlInput = screen.getByPlaceholderText(/youtube\.com/i);
+    fireEvent.change(urlInput, { target: { value: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' } });
+
+    const captionInput = screen.getByPlaceholderText(/Painel de Abertura/i);
+    fireEvent.change(captionInput, { target: { value: 'Vídeo do Painel' } });
+
+    const submitBtn = screen.getByRole('button', { name: /Adicionar Vídeo/i });
+    fireEvent.click(submitBtn);
+
+    // Deve aparecer na lista
+    expect(screen.getByText('Vídeo do Painel')).toBeInTheDocument();
+    expect(screen.getAllByText('YouTube').length).toBeGreaterThan(0);
+
+    // Input hidden externalMediaJson deve conter a nova mídia serializada
+    const jsonInput = container.querySelector('input[name="externalMediaJson"]') as HTMLInputElement;
+    expect(jsonInput).toBeInTheDocument();
+    const parsed = JSON.parse(jsonInput.value);
+    expect(parsed.length).toBe(1);
+    expect(parsed[0].url).toBe('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+    expect(parsed[0].caption).toBe('Vídeo do Painel');
+    expect(parsed[0].thumbnailUrl).toBe('https://img.youtube.com/vi/dQw4w9WgXcQ/hqdefault.jpg');
+  });
+
+  it('renderiza estado vazio convidativo quando items estiver vazio e permite adicionar vídeo', () => {
+    render(
+      <MediaList
+        items={[]}
+        orderName="ordemArquivos"
+        captionPrefix="legenda:"
+        removeName="removerArquivo"
+      />
+    );
+
+    expect(screen.getByText(/Você também pode anexar vídeos/i)).toBeInTheDocument();
+    const addBtn = screen.getByRole('button', { name: /\+ Adicionar por URL/i });
+    fireEvent.click(addBtn);
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 });
 

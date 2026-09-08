@@ -2,7 +2,7 @@ import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import type { MediaType } from '@/generated/prisma';
+import { MediaType } from '@/generated/prisma';
 import { getTenantSkin, getTenantVocabulary, getTenantConfig } from '@/lib/brand/tenant';
 import { getCollectionWithPaginatedItems } from '@/lib/queries';
 import { Breadcrumbs, EmptyState, Eyebrow, ItemCard, Pagination } from '@/components/acervo';
@@ -10,24 +10,29 @@ import { formatItemDate } from '@/lib/acervo';
 import { parseMediaFraming } from '@/lib/media/framing';
 import { CollectionSearchInput } from './collection-search';
 
-const TYPES: Array<{ value: MediaType; label: string }> = [
-  { value: 'IMAGEM', label: 'Imagens' },
-  { value: 'DOCUMENTO', label: 'Documentos' },
-  { value: 'VIDEO', label: 'Vídeos' },
-  { value: 'AUDIO', label: 'Áudios' },
-];
+const TYPES: readonly { readonly value: MediaType; readonly label: string }[] = [
+  { value: MediaType.IMAGEM, label: 'Imagens' },
+  { value: MediaType.DOCUMENTO, label: 'Documentos' },
+  { value: MediaType.VIDEO, label: 'Vídeos' },
+  { value: MediaType.AUDIO, label: 'Áudios' },
+] as const;
 
-const SORTS: Array<{ value: 'padrao' | 'recentes' | 'antigos' | 'titulo'; label: string }> = [
+const SORTS: readonly { readonly value: 'padrao' | 'recentes' | 'antigos' | 'titulo'; readonly label: string }[] = [
   { value: 'padrao', label: 'Ordem original' },
   { value: 'recentes', label: 'Mais recentes' },
   { value: 'antigos', label: 'Mais antigos' },
   { value: 'titulo', label: 'Título (A–Z)' },
-];
+] as const;
 
-type Props = {
-  params: Promise<{ slug: string }>;
-  searchParams: Promise<{ q?: string; tipo?: string; ordem?: string; pagina?: string }>;
-};
+interface CollectionPageProps {
+  readonly params: Promise<{ readonly slug: string }>;
+  readonly searchParams: Promise<{
+    readonly q?: string;
+    readonly tipo?: string;
+    readonly ordem?: string;
+    readonly pagina?: string;
+  }>;
+}
 
 /** Iniciais para quando a personalidade não tem retrato cadastrado. */
 function initials(name: string): string {
@@ -37,7 +42,7 @@ function initials(name: string): string {
   return (first + last).toUpperCase();
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params }: CollectionPageProps): Promise<Metadata> {
   const { slug } = await params;
   const result = await getCollectionWithPaginatedItems(slug, { perPage: 1 });
   if (!result) return {};
@@ -64,7 +69,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function CollectionPage({ params, searchParams }: Props) {
+export default async function CollectionPage({ params, searchParams }: CollectionPageProps) {
   const skin = await getTenantSkin();
   const vocabulary = await getTenantVocabulary();
   const { slug } = await params;

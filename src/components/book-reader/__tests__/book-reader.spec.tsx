@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
-import React from 'react';
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { BookReader } from '../book-reader';
 import { BookReaderToolbar } from '../book-reader-toolbar';
@@ -351,6 +350,43 @@ describe('BookReader', () => {
     const thumbImg = gridImages.find(img => img.getAttribute('alt')?.includes('Página 1'));
     expect(thumbImg).toBeDefined();
     expect(thumbImg?.getAttribute('src')).toBe(mockPages[0].dataUrl);
+  });
+
+  it('não renderiza sombras escuras artificiais de lombada no miolo do livro', () => {
+    const { container } = render(
+      <BookReader
+        title="Livro Limpo Sem Sombra Central"
+        initialPages={mockPages}
+        defaultLayoutMode="double"
+      />
+    );
+
+    // O meio do livro não deve conter divisores ou sombras escuras artificiais
+    expect(container.querySelector('.book-spine-shadow-right')).toBeNull();
+    expect(container.querySelector('.book-spine-shadow-left')).toBeNull();
+  });
+
+  it('não renderiza sobreposições escuras de gradiente na folha durante a virada de página', () => {
+    vi.useFakeTimers();
+    const { container } = render(
+      <BookReader
+        title="Livro Folha Sem Sombra"
+        initialPages={mockPages}
+        defaultLayoutMode="double"
+      />
+    );
+
+    // Dispara avanço e volta de página
+    const nextBtn = screen.getByTitle(/Próxima página/i);
+    act(() => {
+      fireEvent.click(nextBtn);
+    });
+
+    // Nenhuma folha deve ter overlay de gradiente com preto/sombra artificial
+    const shadowGradients = container.querySelectorAll('.bg-gradient-to-r, .bg-gradient-to-l');
+    expect(shadowGradients.length).toBe(0);
+
+    vi.useRealTimers();
   });
 });
 

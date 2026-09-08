@@ -2,22 +2,19 @@
 
 import { useState, useRef } from 'react';
 import {
-  Upload,
-  Trash2,
-  Image as ImageIcon,
-  Loader2,
-  AlignLeft,
-  AlignCenter,
-  ChevronDown,
-  Crosshair,
-  RotateCcw,
-  Link as LinkIcon,
-  Globe,
-  Check,
-} from 'lucide-react';
+  LuUpload as Upload,
+  LuTrash2 as Trash2,
+  LuImage as ImageIcon,
+  LuLoaderCircle as Loader2,
+  LuAlignLeft as AlignLeft,
+  LuAlignCenter as AlignCenter,
+  LuCrosshair as Crosshair,
+  LuRotateCcw as RotateCcw,
+  LuLink as LinkIcon,
+  LuCheck as Check,
+} from 'react-icons/lu';
 import { toast } from 'sonner';
 import { RichTextEditor } from '@/components/admin/rich-text-editor';
-import { SmartSelect } from '@/components/ui/smart-select';
 import {
   Select,
   SelectContent,

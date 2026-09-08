@@ -2,6 +2,26 @@ import { z } from 'zod';
 import { toEmbedUrl } from '@/lib/acervo';
 import { DatePrecision, MediaType, PublishStatus } from '@/generated/prisma';
 
+export const DATE_PERIOD_TYPE = {
+  ANO: 'ANO',
+  MES: 'MES',
+  DIA: 'DIA',
+} as const;
+
+export const DATE_PERIOD_TYPES = [
+  DATE_PERIOD_TYPE.ANO,
+  DATE_PERIOD_TYPE.MES,
+  DATE_PERIOD_TYPE.DIA,
+] as const;
+
+export type DatePeriodType = (typeof DATE_PERIOD_TYPES)[number];
+
+export const DATE_PERIOD_TYPE_LABELS = {
+  [DATE_PERIOD_TYPE.ANO]: 'Anos',
+  [DATE_PERIOD_TYPE.MES]: 'Meses',
+  [DATE_PERIOD_TYPE.DIA]: 'Dias',
+} as const satisfies Record<DatePeriodType, string>;
+
 export const itemFormSchema = z
   .object({
     id: z.string().optional(),
@@ -43,6 +63,26 @@ export const itemFormSchema = z
       .or(z.literal(''))
       .optional()
       .nullable(),
+    capaUrl: z
+      .string()
+      .trim()
+      .max(1000, 'A URL da capa é muito longa.')
+      .refine(
+        (val) => {
+          if (!val) return true;
+          try {
+            const withProto = /^https?:\/\//i.test(val) ? val : `https://${val}`;
+            const parsed = new URL(withProto);
+            return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+          } catch {
+            return false;
+          }
+        },
+        { message: 'URL de capa externa inválida. Insira um endereço web seguro (HTTP ou HTTPS).' }
+      )
+      .or(z.literal(''))
+      .optional()
+      .nullable(),
     locationState: z
       .string()
       .max(2, 'Sigla de estado inválida.')
@@ -75,7 +115,7 @@ export const itemFormSchema = z
       .optional()
       .nullable(),
     datePeriodType: z
-      .enum(['ANO', 'MES', 'DIA'])
+      .enum(DATE_PERIOD_TYPES)
       .or(z.literal(''))
       .optional()
       .nullable(),
@@ -94,12 +134,12 @@ export const itemFormSchema = z
       const periodType =
         data.datePeriodType ||
         (data.dateMonthStart || data.dateMonthEnd
-          ? 'MES'
+          ? DATE_PERIOD_TYPE.MES
           : data.dateDayStart || data.dateDayEnd
-            ? 'DIA'
-            : 'ANO');
+            ? DATE_PERIOD_TYPE.DIA
+            : DATE_PERIOD_TYPE.ANO);
 
-      if (periodType === 'ANO') {
+      if (periodType === DATE_PERIOD_TYPE.ANO) {
         const start = data.dateYearStart ? parseInt(data.dateYearStart, 10) : null;
         const end = data.dateYearEnd ? parseInt(data.dateYearEnd, 10) : null;
 
@@ -118,7 +158,7 @@ export const itemFormSchema = z
             path: ['dateYearEnd'],
           });
         }
-      } else if (periodType === 'MES') {
+      } else if (periodType === DATE_PERIOD_TYPE.MES) {
         const start = data.dateMonthStart?.trim();
         const end = data.dateMonthEnd?.trim();
 
@@ -137,7 +177,7 @@ export const itemFormSchema = z
             path: ['dateMonthEnd'],
           });
         }
-      } else if (periodType === 'DIA') {
+      } else if (periodType === DATE_PERIOD_TYPE.DIA) {
         const start = data.dateDayStart?.trim();
         const end = data.dateDayEnd?.trim();
 

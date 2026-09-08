@@ -2,18 +2,18 @@
 
 import React from 'react';
 import {
-  ChevronLeft,
-  ChevronRight,
-  Download,
-  Maximize2,
-  Minimize2,
-  BookOpen,
-  FileText,
-  ZoomIn,
-  ZoomOut,
-  LayoutGrid,
-  Share2,
-} from 'lucide-react';
+  LuChevronLeft as ChevronLeft,
+  LuChevronRight as ChevronRight,
+  LuDownload as Download,
+  LuMaximize2 as Maximize2,
+  LuMinimize2 as Minimize2,
+  LuBookOpen as BookOpen,
+  LuFileText as FileText,
+  LuZoomIn as ZoomIn,
+  LuZoomOut as ZoomOut,
+  LuLayoutGrid as LayoutGrid,
+  LuShare2 as Share2,
+} from 'react-icons/lu';
 
 export interface BookReaderToolbarProps {
   currentPage: number; // 0-based

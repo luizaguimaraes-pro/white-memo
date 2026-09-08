@@ -38,7 +38,7 @@ import {
   verifyDomainDnsAction,
 } from '@/app/admin/actions/email';
 import { extractDomain } from '@/lib/utils/domain';
-import type { DomainHealthResult, HostingGuide } from '@/lib/email/types';
+import type { DomainHealthResult } from '@/lib/email/types';
 import { Field, Select, Checkbox } from '@/components/admin/ui';
 import { cn } from '@/lib/utils';
 

@@ -15,6 +15,8 @@ const db = vi.hoisted(() => ({
 }));
 vi.mock('@/lib/db', () => ({ ...db }));
 
+import { PublishStatus, CollectionKind, MediaType, DatePrecision } from '@/generated/prisma';
+
 import {
   getFeaturedCollections,
   getFeaturedPeople,
@@ -35,18 +37,6 @@ import {
 
 const utc = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
 
-interface SqlLike { sql: string; values: unknown[] }
-
-/** Acha o fragmento `Prisma.sql` do WHERE entre os valores interpolados. */
-function sqlEntre(valores: unknown[]): SqlLike {
-  const encontrado = valores.find(
-    (v): v is SqlLike =>
-      typeof v === 'object' && v !== null && 'values' in v && 'sql' in v && Array.isArray((v as SqlLike).values),
-  );
-  if (!encontrado) throw new Error('nenhum fragmento SQL entre os valores interpolados');
-  return encontrado;
-}
-
 /** O último argumento passado a um método mockado do Prisma. */
 const ultimoArgumento = (fn: { mock: { calls: unknown[][] } }): Record<string, any> =>
   (fn.mock.calls.at(-1)?.[0] as Record<string, any>) ?? {};
@@ -64,14 +54,14 @@ describe('vitrines — só conteúdo publicado chega ao visitante', () => {
   it('coleções em destaque filtram por publicado, destaque e tipo listável', async () => {
     await getFeaturedCollections();
     const args = ultimoArgumento(db.prisma.collection.findMany);
-    expect(args.where).toEqual({ featured: true, status: 'PUBLICADO', kind: 'PADRAO' });
+    expect(args.where).toEqual({ featured: true, status: PublishStatus.PUBLICADO, kind: CollectionKind.PADRAO });
     expect(args.take).toBe(6);
   });
 
   it('com slugs explícitos, a configuração manda — inclusive coleção de personalidade', async () => {
     await getFeaturedCollections(3, ['memorial', 'retratos']);
     const args = ultimoArgumento(db.prisma.collection.findMany);
-    expect(args.where).toEqual({ slug: { in: ['memorial', 'retratos'] }, status: 'PUBLICADO' });
+    expect(args.where).toEqual({ slug: { in: ['memorial', 'retratos'] }, status: PublishStatus.PUBLICADO });
     expect(args.where).not.toHaveProperty('kind');
     expect(args.take).toBe(3);
   });
@@ -92,7 +82,7 @@ describe('vitrines — só conteúdo publicado chega ao visitante', () => {
   it('personalidades em destaque só saem publicadas, em ordem alfabética', async () => {
     await getFeaturedPeople();
     const args = ultimoArgumento(db.prisma.person.findMany);
-    expect(args.where).toEqual({ featured: true, status: 'PUBLICADO' });
+    expect(args.where).toEqual({ featured: true, status: PublishStatus.PUBLICADO });
     expect(args.orderBy).toEqual({ name: 'asc' });
     expect(args.take).toBe(12);
   });
@@ -100,7 +90,7 @@ describe('vitrines — só conteúdo publicado chega ao visitante', () => {
   it('a listagem de personalidades põe os destaques na frente', async () => {
     await getPublishedPeople();
     const args = ultimoArgumento(db.prisma.person.findMany);
-    expect(args.where).toEqual({ status: 'PUBLICADO' });
+    expect(args.where).toEqual({ status: PublishStatus.PUBLICADO });
     expect(args.orderBy).toEqual([{ featured: 'desc' }, { name: 'asc' }]);
   });
 });
@@ -112,15 +102,15 @@ describe('grupo e coleção', () => {
     const args = ultimoArgumento(db.prisma.group.findUnique);
     expect(args.where).toEqual({ slug: 'campanhas' });
     expect((args.include as Record<string, { where: unknown }>).collections.where).toEqual({
-      status: 'PUBLICADO',
-      kind: 'PADRAO',
+      status: PublishStatus.PUBLICADO,
+      kind: CollectionKind.PADRAO,
     });
   });
 
   it('as coleções de um grupo seguem a mesma regra de vitrine', async () => {
     await getCollectionsOfGroup('campanhas', 4);
     const args = ultimoArgumento(db.prisma.collection.findMany);
-    expect(args.where).toEqual({ group: { slug: 'campanhas' }, status: 'PUBLICADO', kind: 'PADRAO' });
+    expect(args.where).toEqual({ group: { slug: 'campanhas' }, status: PublishStatus.PUBLICADO, kind: CollectionKind.PADRAO });
     expect(args.take).toBe(4);
   });
 
@@ -132,7 +122,7 @@ describe('grupo e coleção', () => {
     expect(db.prisma.collection.findMany).toHaveBeenCalledTimes(1);
     expect(args.take).toBe(6);
     expect(include.items.take).toBe(12);
-    expect(include.items.where).toEqual({ item: { status: 'PUBLICADO' } });
+    expect(include.items.where).toEqual({ item: { status: PublishStatus.PUBLICADO } });
   });
 
   it('a página da coleção só cita personalidade já publicada', async () => {
@@ -142,8 +132,8 @@ describe('grupo e coleção', () => {
       string,
       Record<string, unknown>
     >;
-    expect(include.people.where).toEqual({ person: { status: 'PUBLICADO' } });
-    expect(include.items.where).toEqual({ item: { status: 'PUBLICADO' } });
+    expect(include.people.where).toEqual({ person: { status: PublishStatus.PUBLICADO } });
+    expect(include.items.where).toEqual({ item: { status: PublishStatus.PUBLICADO } });
   });
 
   it('getCollectionWithPaginatedItems filtra por tipo, busca textual e aplica paginação correta', async () => {
@@ -152,13 +142,13 @@ describe('grupo e coleção', () => {
     db.prisma.collectionOnItem.findMany.mockResolvedValue([]);
     db.prisma.collectionOnItem.count.mockResolvedValue(45);
     db.prisma.item.groupBy.mockResolvedValue([
-      { type: 'IMAGEM', _count: 40 },
-      { type: 'DOCUMENTO', _count: 5 },
+      { type: MediaType.IMAGEM, _count: 40 },
+      { type: MediaType.DOCUMENTO, _count: 5 },
     ]);
 
     const result = await getCollectionWithPaginatedItems('campanhas', {
       query: 'foto histórica',
-      type: 'IMAGEM',
+      type: MediaType.IMAGEM,
       sort: 'recentes',
       page: 2,
       perPage: 20,
@@ -173,8 +163,8 @@ describe('grupo e coleção', () => {
     expect(findArgs.skip).toBe(20);
     expect(findArgs.take).toBe(20);
     expect(findArgs.where.collectionId).toBe('col-1');
-    expect(findArgs.where.item.type).toBe('IMAGEM');
-    expect(findArgs.where.item.status).toBe('PUBLICADO');
+    expect(findArgs.where.item.type).toBe(MediaType.IMAGEM);
+    expect(findArgs.where.item.status).toBe(PublishStatus.PUBLICADO);
     expect(findArgs.orderBy).toEqual([{ item: { dateStart: 'desc' } }, { position: 'asc' }]);
   });
 
@@ -185,7 +175,7 @@ describe('grupo e coleção', () => {
       string,
       Record<string, unknown>
     >;
-    expect(include.collections.where).toEqual({ collection: { status: 'PUBLICADO' } });
+    expect(include.collections.where).toEqual({ collection: { status: PublishStatus.PUBLICADO } });
     expect(include.collections.where).not.toHaveProperty('kind');
   });
 
@@ -203,7 +193,7 @@ describe('getRecentItems', () => {
     const args = ultimoArgumento(db.prisma.item.findMany);
     // Item catalogado em janeiro e publicado em agosto é novidade de agosto.
     expect(args.orderBy).toEqual([{ publishedAt: 'desc' }, { createdAt: 'desc' }]);
-    expect(args.where).toEqual({ status: 'PUBLICADO' });
+    expect(args.where).toEqual({ status: PublishStatus.PUBLICADO });
     expect(args.take).toBe(8);
   });
 });
@@ -219,7 +209,7 @@ describe('getRelatedItems', () => {
     const args = ultimoArgumento(db.prisma.item.findMany);
     expect(args.where).toEqual({
       id: { not: 'i1' },
-      status: 'PUBLICADO',
+      status: PublishStatus.PUBLICADO,
       collections: { some: { collectionId: { in: ['c1', 'c2'] } } },
     });
     expect(args.take).toBe(4);
@@ -232,8 +222,8 @@ describe('searchItems — navegação sem termo', () => {
     slug: 'ata-1964',
     title: 'Ata de 1964',
     description: 'Registro',
-    type: 'DOCUMENTO',
-    datePrecision: 'ANO',
+    type: MediaType.DOCUMENTO,
+    datePrecision: DatePrecision.ANO,
     dateStart: utc('1964-01-01'),
     dateEnd: null,
     files: [{ url: '/api/media/a.png', thumbnailUrl: '/api/media/t.png' }],
@@ -253,8 +243,8 @@ describe('searchItems — navegação sem termo', () => {
       slug: 'ata-1964',
       title: 'Ata de 1964',
       description: 'Registro',
-      type: 'DOCUMENTO',
-      datePrecision: 'ANO',
+      type: MediaType.DOCUMENTO,
+      datePrecision: DatePrecision.ANO,
       dateStart: utc('1964-01-01'),
       dateEnd: null,
       coverUrl: '/api/media/t.png',
@@ -271,9 +261,9 @@ describe('searchItems — navegação sem termo', () => {
   });
 
   it('o filtro de tipo entra na listagem e na contagem', async () => {
-    await searchItems({ query: '', type: 'VIDEO' });
-    expect(ultimoArgumento(db.prisma.item.findMany).where).toEqual({ status: 'PUBLICADO', type: 'VIDEO' });
-    expect(ultimoArgumento(db.prisma.item.count).where).toEqual({ status: 'PUBLICADO', type: 'VIDEO' });
+    await searchItems({ query: '', type: MediaType.VIDEO });
+    expect(ultimoArgumento(db.prisma.item.findMany).where).toEqual({ status: PublishStatus.PUBLICADO, type: MediaType.VIDEO });
+    expect(ultimoArgumento(db.prisma.item.count).where).toEqual({ status: PublishStatus.PUBLICADO, type: MediaType.VIDEO });
   });
 
   it.each([
@@ -395,11 +385,11 @@ describe('searchItems — busca por termo', () => {
 describe('countByType', () => {
   it('devolve um mapa de tipo para contagem, só de publicados', async () => {
     db.prisma.item.groupBy.mockResolvedValue([
-      { type: 'DOCUMENTO', _count: { _all: 12 } },
-      { type: 'IMAGEM', _count: { _all: 30 } },
+      { type: MediaType.DOCUMENTO, _count: { _all: 12 } },
+      { type: MediaType.IMAGEM, _count: { _all: 30 } },
     ]);
     await expect(countByType()).resolves.toEqual({ DOCUMENTO: 12, IMAGEM: 30 });
-    expect(db.prisma.item.groupBy.mock.calls[0][0].where).toEqual({ status: 'PUBLICADO' });
+    expect(db.prisma.item.groupBy.mock.calls[0][0].where).toEqual({ status: PublishStatus.PUBLICADO });
   });
 
   it('acervo vazio devolve mapa vazio, não erro', async () => {

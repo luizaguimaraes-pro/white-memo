@@ -1,13 +1,24 @@
 import { z } from 'zod';
 
-export const EMAIL_SECURITY_MODES = ['TLS', 'SSL', 'NONE'] as const;
+export const EMAIL_SECURITY_MODE = {
+  TLS: 'TLS',
+  SSL: 'SSL',
+  NONE: 'NONE',
+} as const;
+
+export const EMAIL_SECURITY_MODES = [
+  EMAIL_SECURITY_MODE.TLS,
+  EMAIL_SECURITY_MODE.SSL,
+  EMAIL_SECURITY_MODE.NONE,
+] as const;
+
 export type EmailSecurityMode = (typeof EMAIL_SECURITY_MODES)[number];
 
-export const EMAIL_SECURITY_LABELS: Record<EmailSecurityMode, string> = {
-  TLS: 'STARTTLS (Recomendado — Porta 587)',
-  SSL: 'SSL Direto (Porta 465)',
-  NONE: 'Sem Criptografia (Porta 25 — Rede Interna)',
-};
+export const EMAIL_SECURITY_LABELS = {
+  [EMAIL_SECURITY_MODE.TLS]: 'STARTTLS (Recomendado — Porta 587)',
+  [EMAIL_SECURITY_MODE.SSL]: 'SSL Direto (Porta 465)',
+  [EMAIL_SECURITY_MODE.NONE]: 'Sem Criptografia (Porta 25 — Rede Interna)',
+} as const satisfies Record<EmailSecurityMode, string>;
 
 const NO_CRLF_REGEX = /^[^\r\n]+$/;
 
@@ -33,7 +44,7 @@ export const emailConfigSchema = z
       .min(1, 'A porta mínima é 1.')
       .max(65535, 'A porta máxima é 65535.')
       .default(587),
-    security: z.enum(EMAIL_SECURITY_MODES).default('TLS'),
+    security: z.enum(EMAIL_SECURITY_MODES).default(EMAIL_SECURITY_MODE.TLS),
     authRequired: z.boolean().default(true),
     user: z
       .string()

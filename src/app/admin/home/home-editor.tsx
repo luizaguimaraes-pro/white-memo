@@ -25,19 +25,18 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import {
-    Save,
-    ExternalLink,
-    Settings,
-    Trash2,
-    GripVertical,
-    ChevronLeft,
-    ChevronRight,
-    RotateCcw,
-    LayoutTemplate,
-    PlusCircle,
-    Blocks,
-    Search,
-} from "lucide-react";
+    LuSave as Save,
+    LuExternalLink as ExternalLink,
+    LuSettings as Settings,
+    LuTrash2 as Trash2,
+    LuGripVertical as GripVertical,
+    LuChevronLeft as ChevronLeft,
+    LuRotateCcw as RotateCcw,
+    LuLayoutTemplate as LayoutTemplate,
+    LuCirclePlus as PlusCircle,
+    LuBlocks as Blocks,
+    LuSearch as Search,
+} from "react-icons/lu";
 import { toast } from "sonner";
 
 import type { HomeSection, MemoriaConfig } from "@/lib/brand/contract";
@@ -247,7 +246,6 @@ function SortableSection({
     onDelete: () => void;
 }) {
     const mounted = useMounted();
-    const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
         id: section.uid,
     });
