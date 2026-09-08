@@ -363,7 +363,7 @@ export function UserModal({
                     }}
                     onBlur={() => setTouched((p) => ({ ...p, name: true }))}
                     required
-                    placeholder="Ex: Dra. Luiza Guimarães"
+                    placeholder="Informe o nome completo do usuário"
                     className={`h-11 w-full rounded-xl border bg-page pr-10 pl-11 text-sm text-ink outline-none transition-all placeholder:text-ink-muted/50 ${
                       touched.name && !isNameValid
                         ? "border-danger-ink/50 focus:ring-2 focus:ring-danger-ink/20"
@@ -380,8 +380,12 @@ export function UserModal({
                     </div>
                   )}
                 </div>
-                {fieldErrors.name && (
+                {fieldErrors.name ? (
                   <p className="mt-1 text-[11px] font-semibold text-danger-ink">{fieldErrors.name[0]}</p>
+                ) : (
+                  <p className="mt-1 text-[11px] text-ink-muted">
+                    Informe o nome completo para identificação no sistema e nos registros de auditoria.
+                  </p>
                 )}
               </div>
 
@@ -409,7 +413,7 @@ export function UserModal({
                     }}
                     onBlur={() => setTouched((p) => ({ ...p, email: true }))}
                     required
-                    placeholder="usuario@instituicao.org.br"
+                    placeholder="Informe o e-mail institucional"
                     className={`h-11 w-full rounded-xl border bg-page pr-10 pl-11 text-sm text-ink outline-none transition-all placeholder:text-ink-muted/50 ${
                       touched.email && !isEmailValid
                         ? "border-danger-ink/50 focus:ring-2 focus:ring-danger-ink/20"
@@ -426,8 +430,12 @@ export function UserModal({
                     </div>
                   )}
                 </div>
-                {fieldErrors.email && (
+                {fieldErrors.email ? (
                   <p className="mt-1 text-[11px] font-semibold text-danger-ink">{fieldErrors.email[0]}</p>
+                ) : (
+                  <p className="mt-1 text-[11px] text-ink-muted">
+                    Informe o e-mail corporativo utilizado para acesso à plataforma e notificações.
+                  </p>
                 )}
               </div>
 
@@ -442,10 +450,13 @@ export function UserModal({
                     id={phoneId}
                     value={phone}
                     onChange={handlePhoneChange}
-                    placeholder="Ex: (11) 98765-4321 ou ramal 204"
+                    placeholder="Informe o telefone ou ramal institucional"
                     className="h-11 w-full rounded-xl border border-line bg-page pr-3 pl-11 text-sm text-ink outline-none transition-all placeholder:text-ink-muted/50 focus:border-action focus:ring-2 focus:ring-action/15"
                   />
                 </div>
+                <p className="mt-1 text-[11px] text-ink-muted">
+                  Informe o número de telefone profissional ou ramal de contato da instituição.
+                </p>
               </div>
             </div>
           </div>
@@ -517,10 +528,13 @@ export function UserModal({
                     id={titleId}
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    placeholder="Ex: Curador-chefe"
+                    placeholder="Informe o cargo institucional"
                     className="h-11 w-full rounded-xl border border-line bg-page pr-3 pl-11 text-sm text-ink outline-none transition-all placeholder:text-ink-muted/50 focus:border-action focus:ring-2 focus:ring-action/15"
                   />
                 </div>
+                <p className="mt-1 text-[11px] text-ink-muted">
+                  Informe o cargo ou atribuição funcional exercida na instituição.
+                </p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {SUGGESTED_TITLES.map((t) => (
                     <button
@@ -546,10 +560,13 @@ export function UserModal({
                     id={deptId}
                     value={department}
                     onChange={(e) => setDepartment(e.target.value)}
-                    placeholder="Ex: Acervo Histórico"
+                    placeholder="Informe o departamento ou setor"
                     className="h-11 w-full rounded-xl border border-line bg-page pr-3 pl-11 text-sm text-ink outline-none transition-all placeholder:text-ink-muted/50 focus:border-action focus:ring-2 focus:ring-action/15"
                   />
                 </div>
+                <p className="mt-1 text-[11px] text-ink-muted">
+                  Informe a unidade organizacional ou departamento de lotação do usuário.
+                </p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {SUGGESTED_DEPARTMENTS.map((d) => (
                     <button
@@ -666,7 +683,7 @@ export function UserModal({
                           if (!touched.password) setTouched((p) => ({ ...p, password: true }));
                         }}
                         onBlur={() => setTouched((p) => ({ ...p, password: true }))}
-                        placeholder="Mínimo 8 caracteres, maiúscula, minúscula, número e símbolo"
+                        placeholder="Informe a senha inicial segura"
                         className="h-11 w-full rounded-xl border border-line bg-page pr-20 pl-11 text-sm font-mono text-ink outline-none transition-all placeholder:font-sans placeholder:text-ink-muted/50 focus:border-action focus:ring-2 focus:ring-action/15"
                       />
                       <button
@@ -678,6 +695,9 @@ export function UserModal({
                         {showPassword ? <HiEyeSlash size={20} /> : <HiEye size={20} />}
                       </button>
                     </div>
+                    <p className="text-[11px] text-ink-muted">
+                      Informe uma senha provisória contendo letras maiúsculas, minúsculas, números e símbolos.
+                    </p>
 
                     {/* Barra de Força da Senha */}
                     {password && (

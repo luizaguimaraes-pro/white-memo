@@ -72,7 +72,7 @@ function CleanHeader({
           <div className="ml-auto flex shrink-0 items-center gap-3">
             <div className="hidden w-56 xl:block">
               <Suspense fallback={null}>
-                <SearchBar size="sm" placeholder="Pesquisar…" />
+                <SearchBar size="sm" placeholder="Informe o termo para buscar" />
               </Suspense>
             </div>
             {user ? (
@@ -149,7 +149,7 @@ function BandHeader({
           {/* Busca — visível no desktop inline */}
           <div className="ml-auto hidden w-full max-w-sm md:block">
             <Suspense fallback={null}>
-              <SearchBar size="sm" placeholder="Pesquisar…" />
+              <SearchBar size="sm" placeholder="Informe o termo para buscar" />
             </Suspense>
           </div>
           <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3 md:ml-0">
@@ -195,7 +195,7 @@ function BandHeader({
         {/* Busca mobile — segunda faixa, visível apenas em mobile */}
         <div className="container-memo pb-2.5 md:hidden">
           <Suspense fallback={null}>
-            <SearchBar size="sm" placeholder="Pesquisar…" />
+            <SearchBar size="sm" placeholder="Informe o termo para buscar" />
           </Suspense>
         </div>
       </div>

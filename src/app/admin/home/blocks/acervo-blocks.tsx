@@ -456,22 +456,26 @@ function HighlightCardsEditor({
               <TextField
                 label="Título"
                 value={card.title}
+                placeholder="Informe o título do cartão"
+                help="Informe o nome ou rótulo de destaque deste cartão arquivístico."
                 onChange={(title) => patch(index, { title })}
               />
               <TextField
                 label="Destino"
                 value={card.href}
                 onChange={(href) => patch(index, { href })}
-                placeholder="/g/fundos, /busca?tipo=VIDEO ou https://…"
+                placeholder="Informe o link de destino"
                 help={
                   card.href?.startsWith('http')
-                    ? 'Endereço externo — abre em outra aba.'
-                    : undefined
+                    ? 'Informe o endereço externo (abrirá em nova aba).'
+                    : 'Informe a rota interna da aplicação para onde o cartão direciona.'
                 }
               />
               <TextField
                 label="Descrição"
                 value={card.description}
+                placeholder="Informe a descrição do cartão"
+                help="Informe um resumo explicativo sobre o conjunto referenciado pelo cartão."
                 onChange={(description) => patch(index, { description })}
               />
               <ImageUploadField

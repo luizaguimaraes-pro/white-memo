@@ -614,7 +614,7 @@ export function UserManagementView({
             type="text"
             value={search}
             onChange={(e) => handleSearchChange(e.target.value)}
-            placeholder="Buscar por nome, e-mail, cargo, departamento ou telefone..."
+            placeholder="Informe o nome, e-mail, cargo ou termo para buscar"
             className="h-10 w-full rounded-pill border border-line bg-page pr-9 pl-11 text-sm text-ink outline-none transition-all placeholder:text-ink-muted/60 focus:border-action focus:ring-1 focus:ring-action/20"
           />
           {search && (

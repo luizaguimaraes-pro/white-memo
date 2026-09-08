@@ -1051,11 +1051,14 @@ function SortableFile({
             type="text"
             value={chosen.caption}
             onChange={(e) => onCaptionChange(e.target.value)}
-            placeholder="Legenda explicativa (opcional) — ex.: Verso da folha 3 com carimbos e assinaturas"
+            placeholder="Informe a legenda explicativa do anexo"
             aria-label={`Legenda de ${chosen.file.name}`}
             className="w-full rounded-md border border-line bg-page px-3 py-1.5 text-xs text-ink placeholder:text-ink-muted focus:border-action focus:ring-1 focus:ring-action focus:outline-none transition-colors"
             style={{ borderWidth: 'var(--t-border-width)' }}
           />
+          <p className="mt-1 text-[11px] text-ink-muted">
+            Informe a legenda ou contexto deste arquivo para identificação e exibição no acervo.
+          </p>
         </div>
       )}
 

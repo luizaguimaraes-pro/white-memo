@@ -398,7 +398,7 @@ function SortableNavItemRow({
                 type="text"
                 value={item.label}
                 onChange={(e) => onUpdate({ label: e.target.value })}
-                placeholder="Ex: Galeria"
+                placeholder="Informe o rótulo do link"
                 className="flex h-9 w-full min-w-0 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs text-ink placeholder:text-ink-muted/60 transition-all focus:border-action focus:ring-2 focus:ring-action/20 focus:bg-surface focus:outline-none hover:border-line-strong"
               />
             </div>
@@ -412,7 +412,7 @@ function SortableNavItemRow({
               type="text"
               value={item.href || ''}
               onChange={(e) => onUpdate({ href: e.target.value })}
-              placeholder="/c/colecao ou #ancora"
+              placeholder="Informe o endereço ou âncora de destino"
               className="flex h-9 w-full min-w-0 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs text-ink placeholder:text-ink-muted/60 transition-all focus:border-action focus:ring-2 focus:ring-action/20 focus:bg-surface focus:outline-none hover:border-line-strong"
             />
           </div>
@@ -464,7 +464,7 @@ function SortableNavItemRow({
                         type="text"
                         value={sub.label}
                         onChange={(e) => onUpdateSubItem(sIdx, { label: e.target.value })}
-                        placeholder="Rótulo (ex: Destaques)"
+                        placeholder="Informe o rótulo do sub-link"
                         className="flex h-8 flex-1 min-w-0 rounded-lg border border-line bg-surface px-2.5 py-1 text-xs text-ink placeholder:text-ink-muted/60 transition-all focus:border-action focus:ring-1 focus:ring-action/20 focus:outline-none hover:border-line-strong"
                       />
                       <button
@@ -481,7 +481,7 @@ function SortableNavItemRow({
                       type="text"
                       value={sub.href}
                       onChange={(e) => onUpdateSubItem(sIdx, { href: e.target.value })}
-                      placeholder="Link de destino (ex: /c/destaques)"
+                      placeholder="Informe o endereço de destino"
                       className="flex h-8 w-full min-w-0 rounded-lg border border-line bg-surface px-2.5 py-1 text-xs text-ink placeholder:text-ink-muted/60 transition-all focus:border-action focus:ring-1 focus:ring-action/20 focus:outline-none hover:border-line-strong"
                     />
                   </div>

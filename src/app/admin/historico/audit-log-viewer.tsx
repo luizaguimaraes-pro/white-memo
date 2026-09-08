@@ -547,7 +547,7 @@ export function AuditLogViewer({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Pesquisar por ação, usuário ou recurso..."
+            placeholder="Informe a ação, usuário ou recurso para buscar"
             className="w-full rounded-pill border border-line-subtle bg-surface py-2.5 pl-10 pr-4 text-sm text-ink placeholder:text-ink-muted focus:border-action focus:ring-1 focus:ring-action focus:outline-none shadow-xs"
           />
           {search && (

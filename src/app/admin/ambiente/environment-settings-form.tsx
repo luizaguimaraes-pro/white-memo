@@ -34,8 +34,8 @@ import {
   createStorageBucketAction,
   checkPortAvailabilityAction,
 } from '@/app/admin/actions/environment';
-import { STORAGE_CONNECTION_STATUS } from '@/lib/storage/connectivity';
-import type { StorageConnectivityResult } from '@/lib/storage/connectivity';
+import { STORAGE_CONNECTION_STATUS } from '@/lib/storage/types';
+import type { StorageConnectivityResult } from '@/lib/storage/types';
 import type { PortCheckResult } from '@/lib/network/port-checker';
 import { Field, Select } from '@/components/admin/ui';
 import { cn } from '@/lib/utils';
@@ -256,11 +256,11 @@ function EnvironmentSettingsFormInner({
                 type="url"
                 label="Endereço Web Oficial do Portal (URL Canônica)"
                 required
-                placeholder="https://memoria.instituicao.gov.br"
+                placeholder="Informe o endereço web oficial do portal"
                 {...register('siteUrl')}
                 error={errors.siteUrl?.message}
                 valid={isFieldValid('siteUrl') && Boolean(watch('siteUrl'))}
-                help="Endereço público canônico utilizado para gerar links de convites institucionais, redefinição de senhas e indexação em mecanismos de busca (SEO)."
+                help="Informe o endereço público canônico utilizado para gerar links de convites institucionais, redefinição de senhas e indexação em mecanismos de busca (SEO)."
               />
             </div>
 
@@ -270,11 +270,11 @@ function EnvironmentSettingsFormInner({
                 type="number"
                 label="Porta de Comunicação do Serviço (HTTP)"
                 required
-                placeholder="3000"
+                placeholder="Informe a porta de comunicação do serviço"
                 {...register('port')}
                 error={errors.port?.message}
                 valid={isFieldValid('port') && Boolean(watch('port'))}
-                help="Porta TCP local em que a aplicação escuta e processa requisições de rede."
+                help="Informe a porta TCP local em que a aplicação escuta e processa requisições de rede."
                 action={
                   <button
                     type="button"
@@ -478,11 +478,11 @@ function EnvironmentSettingsFormInner({
                 type="url"
                 label="Ponto de Conexão do Armazenamento (Endpoint)"
                 required
-                placeholder="http://localhost:9000 ou https://s3.us-east-1.amazonaws.com"
+                placeholder="Informe o ponto de conexão do armazenamento"
                 {...register('s3Endpoint')}
                 error={errors.s3Endpoint?.message}
                 valid={isFieldValid('s3Endpoint') && Boolean(watch('s3Endpoint'))}
-                help="URL do serviço de armazenamento compatível com o protocolo S3 (para MinIO local use http://localhost:9000; para AWS S3 informe o endpoint oficial da região)."
+                help="Informe a URL do serviço de armazenamento compatível com o protocolo S3 (MinIO ou AWS S3)."
               />
             </div>
 
@@ -491,11 +491,11 @@ function EnvironmentSettingsFormInner({
                 id="s3BucketName"
                 label="Nome do Compartimento de Mídia (Bucket)"
                 required
-                placeholder="whitememo-local"
+                placeholder="Informe o nome do compartimento de mídia"
                 {...register('s3BucketName')}
                 error={errors.s3BucketName?.message}
                 valid={isFieldValid('s3BucketName') && Boolean(watch('s3BucketName'))}
-                help="Identificador do compartimento de armazenamento de arquivos digitais."
+                help="Informe o identificador exclusivo do bucket de armazenamento de arquivos digitais."
               />
             </div>
 
@@ -504,11 +504,11 @@ function EnvironmentSettingsFormInner({
                 id="s3Region"
                 label="Região de Hospedagem do Centro de Dados"
                 required
-                placeholder="us-east-1"
+                placeholder="Informe a região de hospedagem"
                 {...register('s3Region')}
                 error={errors.s3Region?.message}
                 valid={isFieldValid('s3Region') && Boolean(watch('s3Region'))}
-                help="Identificador geográfico do datacenter (ex: us-east-1, sa-east-1)."
+                help="Informe o identificador geográfico da região do centro de dados de armazenamento."
               />
             </div>
 
@@ -517,11 +517,11 @@ function EnvironmentSettingsFormInner({
                 id="s3AccessKey"
                 label="Chave de Identificação de Acesso (Access Key)"
                 required
-                placeholder="ex: admin ou AKIAIOSFODNN7EXAMPLE"
+                placeholder="Informe a chave de identificação de acesso"
                 {...register('s3AccessKey')}
                 error={errors.s3AccessKey?.message}
                 valid={isFieldValid('s3AccessKey') && Boolean(watch('s3AccessKey'))}
-                help="Identificador público de autenticação no serviço de armazenamento de objetos."
+                help="Informe o identificador público de autenticação no serviço de armazenamento de objetos."
               />
             </div>
 
@@ -530,11 +530,11 @@ function EnvironmentSettingsFormInner({
                 id="s3SecretKey"
                 type={showSecretKey ? 'text' : 'password'}
                 label="Chave Secreta de Segurança (Secret Key)"
-                placeholder={initialConfig.hasS3SecretKey ? '•••••••••••• (Preencha apenas para substituir a chave atual)' : 'Digite a chave secreta de segurança'}
+                placeholder={initialConfig.hasS3SecretKey ? 'Informe a nova chave secreta para substituir' : 'Informe a chave secreta de segurança'}
                 {...register('s3SecretKey')}
                 error={errors.s3SecretKey?.message}
                 valid={isFieldValid('s3SecretKey') && Boolean(watch('s3SecretKey'))}
-                help={initialConfig.hasS3SecretKey ? 'Deixe em branco para preservar a credencial criptografada atualmente em uso.' : undefined}
+                help={initialConfig.hasS3SecretKey ? 'Informe a nova credencial ou deixe em branco para preservar a chave criptografada atualmente em uso.' : 'Informe a credencial secreta de autenticação do serviço S3.'}
                 action={
                   <button
                     type="button"

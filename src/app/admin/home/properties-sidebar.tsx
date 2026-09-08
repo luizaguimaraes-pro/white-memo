@@ -91,8 +91,8 @@ export function PropertiesSidebar({
               label="ID da Seção (Âncora)"
               value={section.id}
               onChange={(val) => onChange({ ...section, id: val } as SectionWithUid)}
-              placeholder="Ex: sobre-nos"
-              help="Cria um link direto para este bloco na página (ex: /#sobre-nos)"
+              placeholder="Informe o identificador da seção"
+              help="Informe o identificador âncora para permitir navegação direta até este bloco na página inicial."
             />
           </FieldGroup>
         </div>

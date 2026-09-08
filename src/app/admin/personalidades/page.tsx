@@ -65,7 +65,7 @@ export default async function PersonalidadesPage({ searchParams }: Props) {
 
 
 
-      <AdminSearch placeholder="Filtrar por nome ou cargo…" defaultValue={term} />
+      <AdminSearch placeholder="Informe o nome ou cargo para filtrar" defaultValue={term} />
 
       {people.length === 0 ? (
         <p className="mt-8 rounded-card border border-dashed border-line bg-raised p-12 text-center text-sm text-ink-muted">

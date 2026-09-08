@@ -114,7 +114,7 @@ describe('GroupsClient', () => {
   it('navega ao submeter termo de busca no input', () => {
     render(<GroupsClient {...defaultProps} />);
 
-    const searchInput = screen.getByPlaceholderText(/filtrar por nome ou descrição/i);
+    const searchInput = screen.getByPlaceholderText(/informe o nome ou termo para filtrar/i);
     fireEvent.change(searchInput, { target: { value: 'ABIPEM' } });
     fireEvent.keyDown(searchInput, { key: 'Enter', code: 'Enter' });
 

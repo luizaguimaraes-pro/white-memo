@@ -81,20 +81,24 @@ export function LoginForm({ next }: { next?: string }) {
                         autoComplete="username"
                         autoFocus
                         disabled={isLoading}
-                        placeholder="curadoria@instituicao.org.br"
+                        placeholder="Informe seu e-mail institucional"
                         className="h-11 w-full bg-transparent px-3 text-sm text-ink placeholder:text-ink-muted/50 focus:outline-none disabled:opacity-50"
                         aria-invalid={!!errors.email}
                         aria-describedby={errors.email ? "email-error" : undefined}
                         {...register("email")}
                     />
                 </div>
-                {errors.email && (
+                {errors.email ? (
                     <p
                         id="email-error"
                         role="alert"
                         className="text-xs font-medium text-danger-ink flex items-center gap-1"
                     >
                         {errors.email.message}
+                    </p>
+                ) : (
+                    <p className="text-xs text-ink-muted">
+                        Informe seu e-mail corporativo cadastrado na instituição para acessar.
                     </p>
                 )}
             </div>
@@ -133,7 +137,7 @@ export function LoginForm({ next }: { next?: string }) {
                         type={showPassword ? "text" : "password"}
                         autoComplete="current-password"
                         disabled={isLoading}
-                        placeholder="••••••••"
+                        placeholder="Informe sua senha de acesso"
                         className="h-11 w-full bg-transparent px-3 pr-2 text-sm text-ink placeholder:text-ink-muted/50 focus:outline-none disabled:opacity-50"
                         aria-invalid={!!errors.senha}
                         aria-describedby={errors.senha ? "senha-error" : undefined}
@@ -156,13 +160,17 @@ export function LoginForm({ next }: { next?: string }) {
                         </button>
                     </div>
                 </div>
-                {errors.senha && (
+                {errors.senha ? (
                     <p
                         id="senha-error"
                         role="alert"
                         className="text-xs font-medium text-danger-ink flex items-center gap-1"
                     >
                         {errors.senha.message}
+                    </p>
+                ) : (
+                    <p className="text-xs text-ink-muted">
+                        Informe sua senha confidencial de acesso à plataforma.
                     </p>
                 )}
             </div>

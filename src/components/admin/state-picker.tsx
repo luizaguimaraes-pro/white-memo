@@ -20,6 +20,7 @@ export interface StatePickerProps {
   readonly name?: string;
   readonly className?: string;
   readonly label?: string;
+  readonly placeholder?: string;
   readonly help?: string;
 }
 
@@ -37,6 +38,7 @@ export function StatePicker({
   name = 'locationState',
   className,
   label = 'Estado',
+  placeholder = 'Informe seu estado',
   help,
 }: StatePickerProps): React.JSX.Element {
   const [isOpen, setIsOpen] = useState(false);
@@ -168,7 +170,7 @@ export function StatePicker({
               <span className="font-medium text-ink truncate">{chosen.nome}</span>
             </span>
           ) : (
-            <span className="text-ink-muted truncate">Selecione o estado...</span>
+            <span className="text-ink-muted truncate">{placeholder}</span>
           )}
         </div>
 
@@ -210,7 +212,7 @@ export function StatePicker({
               type="text"
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
-              placeholder="Buscar estado ou UF..."
+              placeholder="Informe o estado ou a sigla da UF"
               className="w-full bg-transparent text-sm text-ink placeholder:text-ink-muted focus:outline-none"
             />
             {filter && (
@@ -286,8 +288,8 @@ export function StatePicker({
         <p className="text-xs text-ink-muted leading-relaxed">
           {help ??
             (chosen
-              ? `Selecionado: ${chosen.nome} (${chosen.uf}).`
-              : 'Sem estado, a cidade também não é gravada.')}
+              ? `Unidade Federativa selecionada: ${chosen.nome} (${chosen.uf}).`
+              : 'Selecione a Unidade Federativa de origem do documento. Sem o estado, a cidade não é gravada no acervo.')}
         </p>
       )}
     </div>

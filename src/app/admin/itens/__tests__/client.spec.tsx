@@ -140,7 +140,7 @@ describe('ItemsClient', () => {
   it('navega ao submeter termo de busca no input', () => {
     render(<ItemsClient {...defaultProps} />);
 
-    const searchInput = screen.getByPlaceholderText(/buscar por título ou descrição/i);
+    const searchInput = screen.getByPlaceholderText(/informe o título ou termo para buscar no acervo/i);
     fireEvent.change(searchInput, { target: { value: 'Exclusividade' } });
     fireEvent.keyDown(searchInput, { key: 'Enter', code: 'Enter' });
 

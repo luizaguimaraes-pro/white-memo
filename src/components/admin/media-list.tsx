@@ -83,7 +83,7 @@ export function MediaList({
   captionPrefix,
   removeName,
   coverName = 'capaArquivo',
-  captionPlaceholder = 'Adicionar legenda...',
+  captionPlaceholder = 'Informe a legenda explicativa...',
 }: {
   items: StoredMedia[];
   /** Campo escondido que leva a ordem final, ids separados por vírgula. */
@@ -473,7 +473,7 @@ export function MediaList({
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Filtrar arquivos..."
+                placeholder="Informe o nome ou termo para filtrar"
                 className="h-full w-full rounded-xl border border-line-subtle bg-surface pl-8.5 pr-7 text-xs text-ink placeholder:text-ink-muted focus:border-action focus:outline-none transition-colors shadow-2xs"
                 aria-label="Filtrar arquivos deste acervo"
               />

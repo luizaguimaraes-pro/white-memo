@@ -507,7 +507,7 @@ export function ImageUploadField({
                       handleUrlSubmit();
                     }
                   }}
-                  placeholder="https://exemplo.com/imagem.png ou /api/media/..."
+                  placeholder="Informe a URL da imagem"
                   className="flex-1 rounded-lg border border-line bg-page px-3 py-2 text-xs text-ink placeholder:text-ink-muted/60 focus:border-action focus:ring-2 focus:ring-action/20 focus:outline-none"
                 />
                 <button
@@ -521,7 +521,7 @@ export function ImageUploadField({
                 </button>
               </div>
               <p className="text-[11px] text-ink-muted leading-tight">
-                Cole a URL de uma imagem da web ou do próprio acervo. O sistema importará automaticamente para o MinIO.
+                Informe o endereço HTTPS de uma imagem da web ou do acervo para importação no armazenamento.
               </p>
             </div>
           )}

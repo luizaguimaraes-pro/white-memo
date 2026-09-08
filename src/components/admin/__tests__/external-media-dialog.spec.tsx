@@ -46,7 +46,7 @@ describe('ExternalMediaDialog Component', () => {
 
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(screen.getByText('Adicionar Vídeo ou Transmissão')).toBeInTheDocument();
-    expect(screen.getByPlaceholderText(/youtube\.com/i)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/informe a url do vídeo ou transmissão/i)).toBeInTheDocument();
   });
 
   it('detecta YouTube e extrai miniatura HQ automaticamente', () => {
@@ -58,7 +58,7 @@ describe('ExternalMediaDialog Component', () => {
       />
     );
 
-    const urlInput = screen.getByPlaceholderText(/youtube\.com/i);
+    const urlInput = screen.getByPlaceholderText(/informe a url do vídeo ou transmissão/i);
     fireEvent.change(urlInput, { target: { value: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' } });
 
     expect(screen.getByText('YouTube')).toBeInTheDocument();
@@ -74,10 +74,10 @@ describe('ExternalMediaDialog Component', () => {
       />
     );
 
-    const urlInput = screen.getByPlaceholderText(/youtube\.com/i);
+    const urlInput = screen.getByPlaceholderText(/informe a url do vídeo ou transmissão/i);
     fireEvent.change(urlInput, { target: { value: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' } });
 
-    const captionInput = screen.getByPlaceholderText(/Painel de Abertura/i);
+    const captionInput = screen.getByPlaceholderText(/informe o título ou legenda explicativa do vídeo/i);
     fireEvent.change(captionInput, { target: { value: 'Vídeo institucional histórico' } });
 
     const submitBtn = screen.getByRole('button', { name: /Adicionar Vídeo/i });

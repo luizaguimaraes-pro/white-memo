@@ -61,7 +61,7 @@ export function MediaCaptionDialog({
   sizeBytes,
   checksum,
   initialCaption = '',
-  placeholder = 'Descreva o conteúdo do documento, datação aproximada, autoria ou referência de página...',
+  placeholder = 'Informe a descrição do documento, datação aproximada, autoria ou referência de folha...',
 }: MediaCaptionDialogProps): React.JSX.Element | null {
   useBodyScrollLock(isOpen);
 
@@ -325,7 +325,7 @@ export function MediaCaptionDialog({
                 {/* Contador e Indicador Visual */}
                 <div className="flex items-center justify-between text-xs pt-0.5">
                   <span className="text-ink-muted">
-                    Esta descrição será exibida no leitor público e na galeria de mídias.
+                    Informe uma legenda descritiva que será exibida para os cidadãos no leitor público e na galeria de mídias.
                   </span>
                   <span
                     className={cn(

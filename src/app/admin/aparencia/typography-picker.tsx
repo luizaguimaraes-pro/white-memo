@@ -286,9 +286,9 @@ export function TypographyPicker({
                   setSelectedPairingId('custom');
                   setValue('typography.stylesheet', e.target.value, { shouldDirty: true, shouldValidate: true });
                 }}
-                placeholder="https://fonts.googleapis.com/css2?family=..."
+                placeholder="Informe a URL da folha de estilos"
                 error={error}
-                help="Carrega famílias adicionais via @import ou link."
+                help="Informe o endereço da folha de estilos externa para carregamento de famílias tipográficas adicionais."
               />
             </div>
           </div>

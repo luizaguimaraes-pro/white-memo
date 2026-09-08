@@ -87,7 +87,8 @@ export const heroBlock: BlockDefinition<'hero'> = {
           <TextField
             label="Texto do Badge"
             value={section.badge}
-            placeholder="Texto do badge (opcional)"
+            placeholder="Informe o texto do badge"
+            help="Informe o texto da etiqueta institucional exibida acima do título."
             onChange={(badge) => onChange({ badge })}
           />
         )}
@@ -95,7 +96,8 @@ export const heroBlock: BlockDefinition<'hero'> = {
         <TextField
           label="Título Principal"
           value={section.title}
-          placeholder="Título principal (opcional)"
+          placeholder="Informe o título principal"
+          help="Informe o título de apresentação em destaque na página inicial."
           onChange={(title) => onChange({ title })}
         />
 
@@ -120,7 +122,8 @@ export const heroBlock: BlockDefinition<'hero'> = {
           <TextField
             label="Texto do Botão"
             value={section.cta?.label}
-            placeholder="Ex: Explorar Acervo"
+            placeholder="Informe o texto do botão principal"
+            help="Informe o rótulo da ação em destaque exibida no banner principal."
             onChange={(label) =>
               onChange({
                 cta: label ? { label, href: section.cta?.href || '/busca' } : undefined,
@@ -132,7 +135,8 @@ export const heroBlock: BlockDefinition<'hero'> = {
             <TextField
               label="Link de Destino"
               value={section.cta?.href}
-              placeholder="/busca ou /colecoes"
+              placeholder="Informe o link de destino"
+              help="Informe a rota interna ou endereço de destino do botão principal."
               onChange={(href) =>
                 onChange({
                   cta: { label: section.cta!.label, href: href || '/busca' },
@@ -154,7 +158,8 @@ export const heroBlock: BlockDefinition<'hero'> = {
           <TextField
             label="Texto do Botão"
             value={section.secondaryCta?.label}
-            placeholder="Ex: Ver Coleções"
+            placeholder="Informe o texto do botão secundário"
+            help="Informe o rótulo da ação secundária opcional."
             onChange={(label) =>
               onChange({
                 secondaryCta: label
@@ -168,7 +173,8 @@ export const heroBlock: BlockDefinition<'hero'> = {
             <TextField
               label="Link de Destino"
               value={section.secondaryCta?.href}
-              placeholder="/colecoes"
+              placeholder="Informe o link de destino"
+              help="Informe a rota interna ou endereço de destino do botão secundário."
               onChange={(href) =>
                 onChange({
                   secondaryCta: {

@@ -167,13 +167,13 @@ export function ExternalMediaDialog({
               type="url"
               value={url}
               onChange={(e) => setUrl(e.target.value)}
-              placeholder="https://www.youtube.com/watch?v=... ou https://vimeo.com/..."
+              placeholder="Informe a URL do vídeo ou transmissão"
               className="w-full px-3.5 py-2.5 rounded-lg text-sm border border-line bg-surface text-ink placeholder:text-ink-muted focus:outline-hidden focus:ring-2 focus:ring-action/20 focus:border-action transition-all"
               required
             />
             <p className="text-[11px] text-ink-muted flex items-center gap-1">
               <HiOutlineInformationCircle className="w-3.5 h-3.5 shrink-0" />
-              Formatos aceitos: links do YouTube (padrão, shorts ou embed), Vimeo, IPTVMax ou reprodutores compatíveis.
+              Informe o endereço completo do vídeo ou transmissão (formatos aceitos: YouTube, Vimeo, IPTVMax).
             </p>
           </div>
 
@@ -187,12 +187,12 @@ export function ExternalMediaDialog({
               type="text"
               value={caption}
               onChange={(e) => setCaption(e.target.value)}
-              placeholder="Ex.: Painel de Abertura do Congresso — Sessão Plenária"
+              placeholder="Informe o título ou legenda explicativa do vídeo"
               className="w-full px-3.5 py-2.5 rounded-lg text-sm border border-line bg-surface text-ink placeholder:text-ink-muted focus:outline-hidden focus:ring-2 focus:ring-action/20 focus:border-action transition-all"
               maxLength={500}
             />
             <div className="flex justify-between text-[11px] text-ink-muted">
-              <span>Rótulo explicativo exibido para o visitante abaixo do reprodutor.</span>
+              <span>Informe o texto explicativo ou identificação da transmissão exibida para os cidadãos.</span>
               <span>{caption.length}/500</span>
             </div>
           </div>
@@ -208,7 +208,7 @@ export function ExternalMediaDialog({
                 type="url"
                 value={customThumbnailUrl}
                 onChange={(e) => setCustomThumbnailUrl(e.target.value)}
-                placeholder={autoThumb || 'https://.../capa-do-video.jpg'}
+                placeholder={autoThumb || 'Informe a URL da imagem de capa'}
                 className="flex-1 px-3.5 py-2.5 rounded-lg text-sm border border-line bg-surface text-ink placeholder:text-ink-muted focus:outline-hidden focus:ring-2 focus:ring-action/20 focus:border-action transition-all"
               />
               {autoThumb && !customThumbnailUrl && (
@@ -220,7 +220,7 @@ export function ExternalMediaDialog({
             <p className="text-[11px] text-ink-muted">
               {autoThumb
                 ? 'Miniatura oficial em alta resolução extraída automaticamente. Você pode sobrescrever colando outro link de imagem.'
-                : 'Insira a URL de uma imagem para ser usada como capa no acervo e na listagem.'}
+                : 'Informe o endereço direto de uma imagem HTTPS para ser usada como capa deste vídeo no acervo.'}
             </p>
           </div>
 

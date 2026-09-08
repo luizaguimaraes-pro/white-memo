@@ -11,14 +11,14 @@ describe('Admin Custom Form Components (Field, Select, Checkbox)', () => {
         label="Servidor de Saída"
         required
         help="Informe o host SMTP da instituição."
-        placeholder="smtp.exemplo.gov.br"
+        placeholder="Informe o servidor SMTP"
       />
     );
 
     expect(screen.getByText(/Servidor de Saída/)).toBeDefined();
     expect(screen.getByText('*')).toBeDefined();
     expect(screen.getByText('Informe o host SMTP da instituição.')).toBeDefined();
-    expect(screen.getByPlaceholderText('smtp.exemplo.gov.br')).toBeDefined();
+    expect(screen.getByPlaceholderText('Informe o servidor SMTP')).toBeDefined();
   });
 
   it('renderiza Field com estado de erro e ícone de alerta acessível', () => {
@@ -45,12 +45,12 @@ describe('Admin Custom Form Components (Field, Select, Checkbox)', () => {
         id="port"
         type="number"
         label="Porta"
-        placeholder="587"
+        placeholder="Informe o número da porta"
         onChange={handleChange}
       />
     );
 
-    const input = screen.getByPlaceholderText('587') as HTMLInputElement;
+    const input = screen.getByPlaceholderText('Informe o número da porta') as HTMLInputElement;
     expect(input.type).toBe('text');
     expect(input.getAttribute('inputmode')).toBe('numeric');
 

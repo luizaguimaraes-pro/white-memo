@@ -62,14 +62,16 @@ export const bannerBlock: BlockDefinition<"banner"> = {
             <TextField
                 label="Texto alternativo"
                 value={section.image?.alt}
-                placeholder="Descrição acessível da imagem..."
+                placeholder="Informe a descrição acessível da imagem"
                 onChange={(alt) => onChange({ image: { src: section.image?.src ?? "", alt } })}
+                help="Informe o texto alternativo acessível (alt) para leitores de tela e acessibilidade."
             />
             <TextField
                 label="Link de destino"
                 value={section.href}
-                placeholder="Ex: /colecoes ou https://..."
+                placeholder="Informe o link de destino"
                 onChange={(href) => onChange({ href: href || undefined })}
+                help="Informe o endereço interno ou URL externa de destino ao clicar na imagem."
             />
         </div>
     ),

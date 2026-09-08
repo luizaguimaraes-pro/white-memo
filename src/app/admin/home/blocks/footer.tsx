@@ -143,9 +143,12 @@ export const footerBlock: BlockDefinition<'footer'> = {
                 type="email"
                 value={contact.email || ''}
                 onChange={(e) => updateContact('email', e.target.value)}
-                placeholder="contato@instituicao.org"
+                placeholder="Informe o e-mail de contato"
                 className="w-full rounded-md border border-line-subtle bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-muted/60 transition-colors focus:border-action focus:ring-1 focus:ring-action/20"
               />
+              <p className="mt-1 text-[11px] text-ink-muted">
+                Informe o endereço de e-mail institucional para atendimento ao público.
+              </p>
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-ink-2">Telefone</label>
@@ -153,9 +156,12 @@ export const footerBlock: BlockDefinition<'footer'> = {
                 type="text"
                 value={contact.phone || ''}
                 onChange={(e) => updateContact('phone', e.target.value)}
-                placeholder="(11) 99999-9999"
+                placeholder="Informe o telefone de contato"
                 className="w-full rounded-md border border-line-subtle bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-muted/60 transition-colors focus:border-action focus:ring-1 focus:ring-action/20"
               />
+              <p className="mt-1 text-[11px] text-ink-muted">
+                Informe o número de telefone ou ramal para atendimento ao público.
+              </p>
             </div>
             <div className="sm:col-span-2">
               <label className="mb-1 block text-xs font-semibold text-ink-2">Endereço</label>
@@ -163,9 +169,12 @@ export const footerBlock: BlockDefinition<'footer'> = {
                 type="text"
                 value={contact.address || ''}
                 onChange={(e) => updateContact('address', e.target.value)}
-                placeholder="Rua da Memória, 123"
+                placeholder="Informe o endereço institucional"
                 className="w-full rounded-md border border-line-subtle bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-muted/60 transition-colors focus:border-action focus:ring-1 focus:ring-action/20"
               />
+              <p className="mt-1 text-[11px] text-ink-muted">
+                Informe a localização física da instituição sede do centro de memória.
+              </p>
             </div>
           </div>
         </FieldGroup>
@@ -178,9 +187,12 @@ export const footerBlock: BlockDefinition<'footer'> = {
                 type="text"
                 value={getSocialLink('Instagram')}
                 onChange={(e) => updateSocial('Instagram', e.target.value)}
-                placeholder="https://instagram.com/seu-perfil"
+                placeholder="Informe a URL do perfil no Instagram"
                 className="w-full rounded-md border border-line-subtle bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-muted/60 transition-colors focus:border-action focus:ring-1 focus:ring-action/20"
               />
+              <p className="mt-1 text-[11px] text-ink-muted">
+                Informe o link direto para a página institucional no Instagram.
+              </p>
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-ink-2">Facebook</label>
@@ -188,9 +200,12 @@ export const footerBlock: BlockDefinition<'footer'> = {
                 type="text"
                 value={getSocialLink('Facebook')}
                 onChange={(e) => updateSocial('Facebook', e.target.value)}
-                placeholder="https://facebook.com/seu-perfil"
+                placeholder="Informe a URL da página no Facebook"
                 className="w-full rounded-md border border-line-subtle bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-muted/60 transition-colors focus:border-action focus:ring-1 focus:ring-action/20"
               />
+              <p className="mt-1 text-[11px] text-ink-muted">
+                Informe o link direto para a página institucional no Facebook.
+              </p>
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-ink-2">X (Twitter)</label>
@@ -198,9 +213,12 @@ export const footerBlock: BlockDefinition<'footer'> = {
                 type="text"
                 value={getSocialLink('X')}
                 onChange={(e) => updateSocial('X', e.target.value)}
-                placeholder="https://x.com/seu-perfil"
+                placeholder="Informe a URL do perfil no X (Twitter)"
                 className="w-full rounded-md border border-line-subtle bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-muted/60 transition-colors focus:border-action focus:ring-1 focus:ring-action/20"
               />
+              <p className="mt-1 text-[11px] text-ink-muted">
+                Informe o link direto para a conta institucional no X (Twitter).
+              </p>
             </div>
           </div>
         </FieldGroup>
@@ -355,7 +373,7 @@ function SortableNavItemRow({
                 type="text"
                 value={item.label}
                 onChange={(e) => onUpdate({ label: e.target.value })}
-                placeholder="Ex: Contato"
+                placeholder="Informe o rótulo do link"
                 className="flex h-9 w-full min-w-0 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs text-ink placeholder:text-ink-muted/60 transition-all focus:border-action focus:ring-2 focus:ring-action/20 focus:bg-surface focus:outline-none hover:border-line-strong"
               />
             </div>
@@ -367,7 +385,7 @@ function SortableNavItemRow({
                 type="text"
                 value={item.href || ''}
                 onChange={(e) => onUpdate({ href: e.target.value })}
-                placeholder="/c/colecao ou #ancora"
+                placeholder="Informe o endereço ou âncora de destino"
                 className="flex h-9 w-full min-w-0 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs text-ink placeholder:text-ink-muted/60 transition-all focus:border-action focus:ring-2 focus:ring-action/20 focus:bg-surface focus:outline-none hover:border-line-strong"
               />
             </div>

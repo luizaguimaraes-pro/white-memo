@@ -170,53 +170,56 @@ export function AparenciaForm({ initialConfig, vocabulary }: AparenciaFormProps)
           <Field
             label="Nome do Centro de Memória"
             required
-            placeholder="Ex.: Centro de Memória e Documentação"
+            placeholder="Informe o nome oficial do centro de memória"
             {...register('institution.name')}
             error={errors.institution?.name?.message}
+            help="Informe a denominação completa e oficial do centro de memória da instituição."
           />
           <Field
             label="Nome curto"
-            placeholder="Ex.: Centro de Memória"
+            placeholder="Informe o nome curto"
             {...register('institution.shortName')}
             error={errors.institution?.shortName?.message}
-            help="Forma abreviada para navegação e breadcrumbs."
+            help="Informe a denominação abreviada para exibição em menus, navegação e breadcrumbs."
           />
           <Field
             label="Organização mantenedora"
-            placeholder="Ex.: Fundação Cultural / Instituto Histórico"
+            placeholder="Informe a organização mantenedora"
             {...register('institution.organization')}
             error={errors.institution?.organization?.message}
+            help="Informe o nome da entidade ou instituição responsável pela manutenção do acervo."
           />
           <Field
             label="Razão social"
-            placeholder="Ex.: Instituto de Preservação e Memória..."
+            placeholder="Informe a razão social"
             {...register('institution.legalName')}
             error={errors.institution?.legalName?.message}
-            help="Utilizada em termos legais e rodapé formal."
+            help="Informe a razão social jurídica utilizada em termos legais e no rodapé formal."
           />
           <Field
             label="Assinatura (tagline)"
-            placeholder="Ex.: Documentos, imagens e registros que preservam nossa trajetória."
+            placeholder="Informe a assinatura ou tagline"
             className="sm:col-span-2"
             {...register('institution.tagline')}
             error={errors.institution?.tagline?.message}
+            help="Informe o lema ou frase síntese que define o propósito do centro de memória."
           />
           <TextArea
             label="Descrição"
             rows={3}
             className="sm:col-span-2"
-            placeholder="Acervo histórico oficial: documentos, fotografias, publicações e registros audiovisuais..."
+            placeholder="Informe a apresentação do centro de memória"
             {...register('institution.description')}
             error={errors.institution?.description?.message}
-            help="Texto de apresentação do centro de memória para visitantes e buscadores."
+            help="Informe o texto de apresentação do centro de memória para visitantes e mecanismos de busca."
           />
           <Field
             label="URL do site"
             type="url"
-            placeholder="https://www.instituicao.org.br"
+            placeholder="Informe a URL do site institucional"
             {...register('institution.url')}
             error={errors.institution?.url?.message}
-            help="Link oficial da instituição mantenedora."
+            help="Informe o link oficial da instituição mantenedora na internet."
           />
           <Controller
             control={control}
@@ -491,16 +494,18 @@ export function AparenciaForm({ initialConfig, vocabulary }: AparenciaFormProps)
 
               <Field
                 label="Singular"
-                placeholder="Ex.: Fundo"
+                placeholder="Informe o termo no singular"
                 {...register(`vocabulary.${key}.one` as const)}
                 error={errors.vocabulary?.[key]?.one?.message}
+                help="Informe o termo institucional no singular para este conceito arquivístico."
               />
 
               <Field
                 label="Plural"
-                placeholder="Ex.: Fundos"
+                placeholder="Informe o termo no plural"
                 {...register(`vocabulary.${key}.many` as const)}
                 error={errors.vocabulary?.[key]?.many?.message}
+                help="Informe o termo institucional no plural para este conceito arquivístico."
               />
 
               <Controller
@@ -516,6 +521,7 @@ export function AparenciaForm({ initialConfig, vocabulary }: AparenciaFormProps)
                       { value: 'm', label: 'Masculino (o / os)' },
                       { value: 'f', label: 'Feminino (a / as)' },
                     ]}
+                    help="Informe o gênero gramatical para concordância correta de artigos e pronomes."
                     error={errors.vocabulary?.[key]?.gender?.message}
                   />
                 )}

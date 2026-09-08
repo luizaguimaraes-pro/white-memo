@@ -124,7 +124,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
             autoComplete="new-password"
             autoFocus
             disabled={isLoading}
-            placeholder="••••••••"
+            placeholder="Informe sua nova senha"
             className="h-11 w-full bg-transparent px-3 pr-10 text-sm text-ink placeholder:text-ink-muted/50 focus:outline-none disabled:opacity-50"
             {...register("senha")}
           />
@@ -174,9 +174,13 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
           </div>
         )}
 
-        {errors.senha && (
+        {errors.senha ? (
           <p role="alert" className="text-xs font-medium text-danger-ink flex items-center gap-1">
             {errors.senha.message}
+          </p>
+        ) : (
+          <p className="text-xs text-ink-muted">
+            Informe uma senha forte contendo no mínimo 8 caracteres com letras maiúsculas, números e caracteres especiais.
           </p>
         )}
       </div>
@@ -201,14 +205,18 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
             type={showPassword ? "text" : "password"}
             autoComplete="new-password"
             disabled={isLoading}
-            placeholder="••••••••"
+            placeholder="Informe a confirmação da nova senha"
             className="h-11 w-full bg-transparent px-3 text-sm text-ink placeholder:text-ink-muted/50 focus:outline-none disabled:opacity-50"
             {...register("confirmar")}
           />
         </div>
-        {errors.confirmar && (
+        {errors.confirmar ? (
           <p role="alert" className="text-xs font-medium text-danger-ink flex items-center gap-1">
             {errors.confirmar.message}
+          </p>
+        ) : (
+          <p className="text-xs text-ink-muted">
+            Informe novamente a mesma senha digitada acima para confirmação de segurança.
           </p>
         )}
       </div>

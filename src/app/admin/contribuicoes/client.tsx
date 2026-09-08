@@ -344,7 +344,7 @@ export function ContributionsClient({
                   updateFilters("q", searchQuery.trim());
                 }
               }}
-              placeholder="Buscar por relato, autor, e-mail ou item..."
+              placeholder="Informe o relato, autor, e-mail ou termo para buscar"
               className="w-full rounded-lg border border-line-subtle bg-surface pl-9 pr-8 py-2 text-sm text-ink placeholder:text-ink-muted/70 focus:border-action focus:outline-none focus:ring-1 focus:ring-action/20 transition-colors"
             />
             {searchQuery && (

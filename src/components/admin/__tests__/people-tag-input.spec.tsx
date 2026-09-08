@@ -8,7 +8,7 @@ describe('PeopleTagInput Component', () => {
     render(<PeopleTagInput defaultValue="" />);
 
     expect(screen.getByText('Pessoas relacionadas')).toBeInTheDocument();
-    expect(screen.getByPlaceholderText(/digite um nome e pressione enter ou vírgula\.\.\./i)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/informe o nome de uma pessoa e pressione enter ou vírgula/i)).toBeInTheDocument();
   });
 
   it('renderiza chips para valores iniciais passados por vírgula', () => {

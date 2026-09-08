@@ -10,7 +10,7 @@ import { useState, useEffect, useRef } from 'react';
  * Inclui botão de submit visível e badge de atalho ⌘K (Ctrl+K no Windows/Linux).
  */
 export function SearchBar({
-  placeholder = 'Buscar no acervo…',
+  placeholder = 'Informe o termo para buscar no acervo',
   size = 'md',
   autoFocus = false,
 }: {

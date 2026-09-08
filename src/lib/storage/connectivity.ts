@@ -1,33 +1,16 @@
 import { S3Client, HeadBucketCommand, CreateBucketCommand } from '@aws-sdk/client-s3';
 import { probeTcpPort } from '@/lib/network/port-checker';
+import {
+  STORAGE_CONNECTION_STATUS,
+  type StorageConnectionStatus,
+  type StorageConnectivityResult,
+} from './types';
 
-export const STORAGE_CONNECTION_STATUS = {
-  CONNECTED: 'CONNECTED',
-  BUCKET_NOT_FOUND: 'BUCKET_NOT_FOUND',
-  AUTH_FAILED: 'AUTH_FAILED',
-  PORT_CLOSED: 'PORT_CLOSED',
-  NETWORK_TIMEOUT: 'NETWORK_TIMEOUT',
-  NON_S3_SERVICE: 'NON_S3_SERVICE',
-  INVALID_ENDPOINT: 'INVALID_ENDPOINT',
-  ERROR: 'ERROR',
-} as const;
-
-export type StorageConnectionStatus =
-  (typeof STORAGE_CONNECTION_STATUS)[keyof typeof STORAGE_CONNECTION_STATUS];
-
-export interface StorageConnectivityResult {
-  readonly success: boolean;
-  readonly status: StorageConnectionStatus;
-  readonly message: string;
-  readonly endpoint: string;
-  readonly bucketName: string;
-  readonly host: string;
-  readonly port: number;
-  readonly latencyMs?: number;
-  readonly canCreateBucket?: boolean;
-  readonly suggestedAction?: string;
-  readonly suggestedCommand?: string;
-}
+export {
+  STORAGE_CONNECTION_STATUS,
+  type StorageConnectionStatus,
+  type StorageConnectivityResult,
+};
 
 export interface TestStorageConnectionParams {
   readonly s3Endpoint: string;

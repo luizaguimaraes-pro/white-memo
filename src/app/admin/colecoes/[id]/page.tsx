@@ -47,7 +47,7 @@ export default async function CollectionEditorPage({ params }: Props) {
     // antes do verbete da pessoa estar pronto para o público.
     prisma.person.findMany({
       orderBy: { name: 'asc' },
-      select: { id: true, name: true, role: true },
+      select: { id: true, name: true, role: true, coverUrl: true },
     }),
   ]);
 

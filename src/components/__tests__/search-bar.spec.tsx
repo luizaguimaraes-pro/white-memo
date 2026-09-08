@@ -67,11 +67,11 @@ describe('SearchBar — estado inicial', () => {
 
   it('usa o texto de espera padrão e aceita o da configuração', () => {
     const { unmount } = render(<SearchBar />);
-    expect(screen.getByPlaceholderText('Buscar no acervo…')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Informe o termo para buscar no acervo')).toBeInTheDocument();
     unmount();
 
-    render(<SearchBar placeholder="Pesquise por títulos, datas, locais…" />);
-    expect(screen.getByPlaceholderText('Pesquise por títulos, datas, locais…')).toBeInTheDocument();
+    render(<SearchBar placeholder="Informe palavras-chave do documento" />);
+    expect(screen.getByPlaceholderText('Informe palavras-chave do documento')).toBeInTheDocument();
   });
 });
 

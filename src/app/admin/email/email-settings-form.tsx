@@ -415,10 +415,11 @@ export function EmailSettingsForm({
                 id="host"
                 label="Servidor de Saída (Host)"
                 required
-                placeholder="ex: smtp.instituicao.gov.br"
+                placeholder="Informe o servidor de saída (host)"
                 {...register('host')}
                 error={errors.host?.message}
                 valid={isFieldValid('host') && Boolean(watch('host'))}
+                help="Informe o endereço do servidor SMTP para tráfego de e-mails da instituição."
               />
             </div>
 
@@ -429,11 +430,11 @@ export function EmailSettingsForm({
                 type="number"
                 label="Porta"
                 required
-                placeholder="587"
+                placeholder="Informe a porta de conexão"
                 {...register('port')}
                 error={errors.port?.message}
                 valid={isFieldValid('port') && Boolean(watch('port'))}
-                help="Padrão: 587 (TLS), 465 (SSL) ou 25 (Rede interna)"
+                help="Informe a porta de comunicação do servidor SMTP (portas habituais: 587 para TLS ou 465 para SSL)."
               />
             </div>
 
@@ -516,10 +517,11 @@ export function EmailSettingsForm({
                     id="user"
                     label="Usuário / E-mail de Envio"
                     required
-                    placeholder="ex: comunicacao@instituicao.gov.br"
+                    placeholder="Informe o usuário de envio"
                     {...register('user')}
                     error={errors.user?.message}
                     valid={isFieldValid('user') && Boolean(watch('user'))}
+                    help="Informe o usuário ou endereço de e-mail institucional utilizado na autenticação SMTP."
                   />
                 </div>
 
@@ -529,11 +531,11 @@ export function EmailSettingsForm({
                     id="pass"
                     type={showPassword ? 'text' : 'password'}
                     label="Senha ou Chave de Acesso"
-                    placeholder={hasStoredPassword ? '•••••••••••• (Preencha apenas para alterar)' : 'Digite a senha do e-mail'}
+                    placeholder={hasStoredPassword ? 'Informe a nova senha para substituir' : 'Informe a senha ou chave de acesso'}
                     {...register('pass')}
                     error={errors.pass?.message}
                     valid={isFieldValid('pass') && Boolean(watch('pass'))}
-                    help={hasStoredPassword ? 'Deixe em branco para manter a senha já cadastrada e protegida.' : undefined}
+                    help={hasStoredPassword ? 'Informe a nova credencial ou deixe em branco para manter a senha já configurada e protegida.' : 'Informe a credencial ou senha de aplicativo do provedor SMTP.'}
                     action={
                       <button
                         type="button"
@@ -576,10 +578,11 @@ export function EmailSettingsForm({
                 id="fromName"
                 label="Nome de Exibição"
                 required
-                placeholder="ex: Centro de Memória Cultural"
+                placeholder="Informe o nome de exibição"
                 {...register('fromName')}
                 error={errors.fromName?.message}
                 valid={isFieldValid('fromName') && Boolean(watch('fromName'))}
+                help="Informe o nome oficial ou departamento exibido como remetente nas mensagens enviadas."
               />
             </div>
 
@@ -590,10 +593,11 @@ export function EmailSettingsForm({
                 type="email"
                 label="E-mail do Remetente"
                 required
-                placeholder="ex: contato@instituicao.gov.br"
+                placeholder="Informe o e-mail do remetente"
                 {...register('fromEmail')}
                 error={errors.fromEmail?.message}
                 valid={isFieldValid('fromEmail') && Boolean(watch('fromEmail'))}
+                help="Informe o endereço de e-mail institucional associado ao remetente das mensagens."
               />
             </div>
 
@@ -603,11 +607,11 @@ export function EmailSettingsForm({
                 id="replyTo"
                 type="email"
                 label="E-mail para Respostas (opcional)"
-                placeholder="ex: atendimento@instituicao.gov.br"
+                placeholder="Informe o e-mail para respostas"
                 {...register('replyTo')}
                 error={errors.replyTo?.message}
                 valid={isFieldValid('replyTo') && Boolean(watch('replyTo'))}
-                help="Caso alguém responda ao e-mail, a mensagem será direcionada para este endereço."
+                help="Informe o endereço de e-mail que receberá as respostas enviadas pelos destinatários."
               />
             </div>
 
@@ -617,11 +621,11 @@ export function EmailSettingsForm({
                 id="customAppUrl"
                 type="url"
                 label="Endereço do Sistema na Web (URL)"
-                placeholder="ex: https://memoria.instituicao.gov.br"
+                placeholder="Informe o endereço web do sistema"
                 {...register('customAppUrl')}
                 error={errors.customAppUrl?.message}
                 valid={isFieldValid('customAppUrl') && Boolean(watch('customAppUrl'))}
-                help="Endereço público utilizado para criar os links de acesso enviados por e-mail."
+                help="Informe o endereço público canônico da aplicação para composição dos links nos e-mails."
               />
             </div>
           </div>
@@ -693,8 +697,9 @@ export function EmailSettingsForm({
               label="Domínio da Instituição para Verificação"
               value={domainQuery}
               onChange={(e) => setDomainQuery(e.target.value)}
-              placeholder="ex: instituicao.gov.br"
+              placeholder="Informe o domínio da instituição"
               valid={Boolean(domainQuery && domainQuery.trim().length >= 3 && extractDomain(domainQuery))}
+              help="Informe o domínio institucional para consulta e validação dos registros SPF, DKIM e DMARC."
             />
           </div>
 
@@ -865,8 +870,9 @@ export function EmailSettingsForm({
               label="E-mail de Destino para o Teste"
               value={testEmail}
               onChange={(e) => setTestEmail(e.target.value)}
-              placeholder="seu.email@instituicao.gov.br"
+              placeholder="Informe o e-mail de destino para o teste"
               valid={Boolean(testEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(testEmail))}
+              help="Informe o endereço de e-mail que receberá a mensagem de teste de conectividade."
             />
           </div>
 

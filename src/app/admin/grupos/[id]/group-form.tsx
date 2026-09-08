@@ -12,11 +12,16 @@ import {
   Field,
   TextArea,
   Checkbox,
-  Fieldset,
   SubmitButton,
   FormError,
   SlugField,
+  Card,
 } from '@/components/admin/ui';
+import {
+  HiOutlinePhoto,
+  HiOutlineIdentification,
+  HiOutlineFolder,
+} from 'react-icons/hi2';
 import { CoverField } from '@/components/admin/cover-field';
 import { DraftBanner } from '@/components/admin/draft-banner';
 import {
@@ -132,90 +137,120 @@ function GroupFormFields({
       ref={formRef}
       noValidate
       onSubmit={handleSubmit(onSubmit, onError)}
+      className="pb-24"
     >
       {group.id && <input type="hidden" name="id" value={group.id} />}
 
-      <Fieldset legend="Grupo">
-        <Field
-          label="Nome"
-          required
-          placeholder="Nome do grupo ou fundo documental"
-          {...nameProps}
-          onChange={(e) => {
-            nameProps.onChange(e);
-            const val = e.target.value;
-            if (!isCustomSlug) {
-              setValue('slug', slugify(val), { shouldValidate: true });
-            }
-          }}
-          error={errors.name?.message}
-        />
-        <SlugField
-          value={slugValue}
-          onChange={(e) => setValue('slug', e.target.value, { shouldValidate: true })}
-          isManual={isCustomSlug}
-          onManualChange={(manual) => {
-            setIsCustomSlug(manual);
-            if (!manual) {
-              setValue('slug', slugify(getValues('name')), { shouldValidate: true });
-            }
-          }}
-          error={errors.slug?.message}
-          placeholder="Gerado automaticamente a partir do nome"
-          manualPlaceholder="ex.: fundo-institucional"
-          help="Identificador na URL usado na navegação do acervo."
-        />
-        <Field
-          label="Rótulo curto"
-          {...register('eyebrow')}
-          error={errors.eyebrow?.message}
-          placeholder="ex.: FUNDO, SEÇÃO, NÚCLEO, DIRETORIA"
-        />
-        <TextArea
-          label="Descrição"
-          placeholder="Descrição do escopo, finalidade e conteúdo deste grupo..."
-          rows={4}
-          {...register('description')}
-          error={errors.description?.message}
-        />
-        <Field
-          label="Ordem"
-          type="number"
-          {...register('position')}
-          error={errors.position?.message}
-          help="Ordem de exibição (valores menores aparecem primeiro)."
-        />
-        <Checkbox
-          label="Exibir em destaque"
-          name="featured"
-          defaultChecked={draftChecked(saved, 'featured', group.featured)}
-        />
-      </Fieldset>
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+        {/* Coluna Principal: Identificação e Capa */}
+        <div className="flex flex-col gap-8 lg:col-span-2">
+          <Card
+            title="Identificação Principal"
+            hint="Informe a denominação oficial, endereço amigável permanente na URL e descrição contextual deste grupo ou fundo arquivístico."
+            icon={<HiOutlineIdentification className="size-4 text-action" />}
+          >
+            <Field
+              label="Nome"
+              required
+              placeholder="Informe o nome do grupo ou fundo documental"
+              {...nameProps}
+              onChange={(e) => {
+                nameProps.onChange(e);
+                const val = e.target.value;
+                if (!isCustomSlug) {
+                  setValue('slug', slugify(val), { shouldValidate: true });
+                }
+              }}
+              error={errors.name?.message}
+              help="Informe a denominação oficial deste grupo ou fundo no primeiro nível da estrutura do acervo."
+            />
+            <SlugField
+              prefix="/g/"
+              value={slugValue}
+              onChange={(e) => setValue('slug', e.target.value, { shouldValidate: true })}
+              isManual={isCustomSlug}
+              onManualChange={(manual) => {
+                setIsCustomSlug(manual);
+                if (!manual) {
+                  setValue('slug', slugify(getValues('name')), { shouldValidate: true });
+                }
+              }}
+              error={errors.slug?.message}
+              placeholder="Informe o identificador gerado automaticamente do nome"
+              manualPlaceholder="Informe o identificador exclusivo do grupo na URL"
+              help="Informe o identificador único na URL usado na navegação das coleções deste grupo."
+            />
+            <Field
+              label="Rótulo curto"
+              {...register('eyebrow')}
+              error={errors.eyebrow?.message}
+              placeholder="Informe o rótulo institucional curto (ex: CONGRESSO NACIONAL)"
+              help="Informe a categoria arquivística exibida no cabeçalho e nos cartões do grupo."
+            />
+            <TextArea
+              label="Descrição"
+              placeholder="Informe a descrição detalhada do grupo"
+              rows={5}
+              {...register('description')}
+              error={errors.description?.message}
+              help="Informe a descrição explicativa que contextualiza este conjunto documental de primeiro nível."
+            />
+          </Card>
 
-      <div className="mt-6">
-        <Fieldset legend="Capa">
-          <CoverField
-            name="capa"
-            currentUrl={group.coverUrl ?? null}
-            initialFile={saved?.files.capa}
-            accept={accept}
-            maxBytes={maxBytes}
-          />
-        </Fieldset>
+          <Card
+            title="Capa Institucional"
+            hint="Defina a imagem de apresentação e destaque do grupo na listagem geral e na vitrine do acervo."
+            icon={<HiOutlinePhoto className="size-4 text-action" />}
+          >
+            <CoverField
+              name="capa"
+              currentUrl={group.coverUrl ?? null}
+              initialFile={saved?.files.capa}
+              accept={accept}
+              maxBytes={maxBytes}
+            />
+          </Card>
+        </div>
+
+        {/* Coluna Lateral: Organização & Exibição */}
+        <div className="flex flex-col gap-8">
+          <Card
+            title="Organização & Exibição"
+            hint="Defina a ordem numérica e a visibilidade de destaque deste fundo na vitrine do acervo."
+            icon={<HiOutlineFolder className="size-4 text-action" />}
+          >
+            <Field
+              label="Ordem"
+              type="number"
+              placeholder="Informe a ordem numérica de exibição"
+              {...register('position')}
+              error={errors.position?.message}
+              help="Informe a ordem numérica de apresentação deste grupo na listagem geral do acervo (valores menores aparecem antes)."
+            />
+            <Checkbox
+              label="Exibir em destaque"
+              name="featured"
+              defaultChecked={draftChecked(saved, 'featured', group.featured)}
+              help="Marque esta opção para evidenciar o grupo na página inicial do centro de memória."
+            />
+          </Card>
+        </div>
       </div>
 
-      <div className="mt-6 flex flex-col gap-4">
-        <FormError message={serverError ?? undefined} />
-        <div className="flex flex-wrap items-center gap-3">
-          <SubmitButton disabled={isSubmitting || isPending}>
-            {group.id ? 'Salvar alterações' : 'Criar grupo'}
-          </SubmitButton>
-          <Link
-            href="/admin/grupos"
-            className="rounded-pill border border-line px-5 py-2.5 text-sm font-semibold text-ink-2 hover:bg-surface-2-hover"
-          >
-            Cancelar
-          </Link>
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line-subtle bg-raised/95 backdrop-blur-xl">
+        <div className="container-memo flex flex-wrap items-center gap-4 py-3">
+          <FormError message={serverError ?? undefined} />
+          <div className="ml-auto flex items-center gap-3">
+            <Link
+              href="/admin/grupos"
+              className="rounded-pill border border-line px-5 py-2.5 text-sm font-semibold text-ink-2 hover:bg-surface-2-hover transition-colors"
+            >
+              Cancelar
+            </Link>
+            <SubmitButton loading={isPending || isSubmitting}>
+              {group.id ? 'Salvar alterações' : 'Criar grupo'}
+            </SubmitButton>
+          </div>
         </div>
       </div>
     </form>
@@ -247,7 +282,7 @@ export function GroupForm({
     draftValue(saved, name, fallback);
 
   return (
-    <div className="mt-8 max-w-2xl">
+    <div className="mt-8">
       <div className="mb-6">
         <DraftBanner
           savedAt={draft.offered?.savedAt ?? null}

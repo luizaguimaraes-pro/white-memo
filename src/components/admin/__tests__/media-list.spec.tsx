@@ -371,10 +371,10 @@ describe('MediaList Component', () => {
 
     // O modal abre
     expect(screen.getByRole('dialog')).toBeInTheDocument();
-    const urlInput = screen.getByPlaceholderText(/youtube\.com/i);
+    const urlInput = screen.getByPlaceholderText(/informe a url do vídeo ou transmissão/i);
     fireEvent.change(urlInput, { target: { value: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' } });
 
-    const captionInput = screen.getByPlaceholderText(/Painel de Abertura/i);
+    const captionInput = screen.getByPlaceholderText(/informe o título ou legenda explicativa do vídeo/i);
     fireEvent.change(captionInput, { target: { value: 'Vídeo do Painel' } });
 
     const submitBtn = screen.getByRole('button', { name: /Adicionar Vídeo/i });

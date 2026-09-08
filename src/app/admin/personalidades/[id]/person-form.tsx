@@ -14,11 +14,16 @@ import {
   TextArea,
   Select,
   Checkbox,
-  Fieldset,
   SubmitButton,
   FormError,
   SlugField,
+  Card,
 } from '@/components/admin/ui';
+import {
+  HiOutlinePhoto,
+  HiOutlineIdentification,
+  HiOutlineFolder,
+} from 'react-icons/hi2';
 import { CoverField } from '@/components/admin/cover-field';
 import { FileDrop } from '@/components/admin/file-drop';
 import { MediaList } from '@/components/admin/media-list';
@@ -156,161 +161,190 @@ function PersonFormFields({
       ref={formRef}
       noValidate
       onSubmit={handleSubmit(onSubmit, onError)}
-      className="grid grid-cols-1 gap-8 lg:grid-cols-3"
+      className="pb-24"
     >
       {person.id && <input type="hidden" name="id" value={person.id} />}
 
-      <div className="flex flex-col gap-6 lg:col-span-2">
-        <Fieldset legend="Identificação">
-          <Field
-            label="Nome"
-            required
-            placeholder="Nome completo"
-            {...nameProps}
-            onChange={(e) => {
-              nameProps.onChange(e);
-              const val = e.target.value;
-              if (!isCustomSlug) {
-                setValue('slug', slugify(val), { shouldValidate: true });
-              }
-            }}
-            error={errors.name?.message}
-            help="Nome público da personalidade."
-          />
-          <SlugField
-            value={slugValue}
-            onChange={(e) => setValue('slug', e.target.value, { shouldValidate: true })}
-            isManual={isCustomSlug}
-            onManualChange={(manual) => {
-              setIsCustomSlug(manual);
-              if (!manual) {
-                setValue('slug', slugify(getValues('name')), { shouldValidate: true });
-              }
-            }}
-            error={errors.slug?.message}
-            placeholder="Gerado automaticamente a partir do nome"
-            manualPlaceholder="ex.: nome-da-personalidade"
-            help="Identificador único na URL (ex.: 'nome-da-personalidade')."
-          />
-          <Field
-            label="Cargo ou atuação principal"
-            placeholder="ex.: Presidente, Diretor, Conselheiro, Pesquisador"
-            {...register('role')}
-            error={errors.role?.message}
-            help="Cargo, função ou atuação de destaque na instituição."
-          />
-          <TextArea
-            label="Biografia"
-            placeholder="Trajetória, marcos históricos e realizações..."
-            rows={8}
-            {...register('biography')}
-            error={errors.biography?.message}
-            help="Biografia descritiva e trajetória da personalidade."
-          />
-        </Fieldset>
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+        {/* Coluna Principal: Identificação, Retrato Oficial e Álbum */}
+        <div className="flex flex-col gap-8 lg:col-span-2">
+          <Card
+            title="Identificação Principal"
+            hint="Informe o nome oficial, identificador permanente na URL, cargo ou atuação destacada e a biografia da personalidade."
+            icon={<HiOutlineIdentification className="size-4 text-action" />}
+          >
+            <Field
+              label="Nome"
+              required
+              placeholder="Informe o nome completo da personalidade"
+              {...nameProps}
+              onChange={(e) => {
+                nameProps.onChange(e);
+                const val = e.target.value;
+                if (!isCustomSlug) {
+                  setValue('slug', slugify(val), { shouldValidate: true });
+                }
+              }}
+              error={errors.name?.message}
+              help="Informe o nome oficial e público da personalidade para exibição no acervo e nas citações."
+            />
+            <SlugField
+              prefix="/p/"
+              value={slugValue}
+              onChange={(e) => setValue('slug', e.target.value, { shouldValidate: true })}
+              isManual={isCustomSlug}
+              onManualChange={(manual) => {
+                setIsCustomSlug(manual);
+                if (!manual) {
+                  setValue('slug', slugify(getValues('name')), { shouldValidate: true });
+                }
+              }}
+              error={errors.slug?.message}
+              placeholder="Informe o identificador gerado automaticamente do nome"
+              manualPlaceholder="Informe o identificador exclusivo da personalidade na URL"
+              help="Informe o identificador exclusivo permanente na URL para acesso direto à página da personalidade."
+            />
+            <Field
+              label="Cargo ou função de destaque"
+              placeholder="Informe o cargo ou função de destaque (ex: PRESIDENTE)"
+              {...register('role')}
+              error={errors.role?.message}
+              help="Informe o cargo, função pública ou papel histórico desempenhado com destaque na instituição."
+            />
+            <TextArea
+              label="Biografia"
+              placeholder="Informe a biografia detalhada da personalidade"
+              rows={8}
+              {...register('biography')}
+              error={errors.biography?.message}
+              help="Informe a narrativa biográfica completa com os fatos históricos e contribuições da personalidade."
+            />
+          </Card>
 
-        <Fieldset legend="Álbum pessoal" description="Arraste para definir a ordem das imagens.">
-          <MediaList
-            items={(person.albumImages ?? []).map((image) => ({
-              id: image.id,
-              url: image.url,
-              fileName: image.fileName ?? 'Foto do álbum',
-              originalName: image.originalName,
-              mimeType: image.mimeType ?? 'image/*',
-              sizeBytes: image.sizeBytes ?? null,
-              checksum: image.checksum,
-              caption: image.caption,
-            }))}
-            orderName="ordemAlbum"
-            captionPrefix="albumLegenda:"
-            removeName="removerAlbum"
-            captionPlaceholder="Legenda (opcional) — ex.: posse oficial, reunião de diretoria"
-          />
+          <Card
+            title="Retrato Oficial"
+            hint="Fotografia oficial ou retrato que identifica a personalidade na vitrine biográfica, citações e cartões do centro de memória."
+            icon={<HiOutlinePhoto className="size-4 text-action" />}
+          >
+            <CoverField
+              name="capa"
+              currentUrl={person.coverUrl ?? null}
+              initialFile={saved?.files.capa}
+              accept={accept}
+              maxBytes={maxBytes}
+            />
+          </Card>
 
-          <FileDrop
-            name="albumFiles"
-            accept={accept}
-            maxBytes={maxBytes}
-            captionName="albumLegendasNovas"
-            initialFiles={draftMediaList(saved, 'albumFiles')}
-          />
-        </Fieldset>
+          <Card
+            title="Álbum Pessoal"
+            hint="Fotografias históricas, documentos e registros arquivísticos que compõem a trajetória da personalidade. Arraste para reordenar."
+            icon={<HiOutlinePhoto className="size-4 text-action" />}
+          >
+            <MediaList
+              items={(person.albumImages ?? []).map((image) => ({
+                id: image.id,
+                url: image.url,
+                fileName: image.fileName ?? 'Foto do álbum',
+                originalName: image.originalName,
+                mimeType: image.mimeType ?? 'image/*',
+                sizeBytes: image.sizeBytes ?? null,
+                checksum: image.checksum,
+                caption: image.caption,
+              }))}
+              orderName="ordemAlbum"
+              captionPrefix="albumLegenda:"
+              removeName="removerAlbum"
+              captionPlaceholder="Informe a legenda explicativa"
+            />
+
+            <FileDrop
+              name="albumFiles"
+              accept={accept}
+              maxBytes={maxBytes}
+              captionName="albumLegendasNovas"
+              initialFiles={draftMediaList(saved, 'albumFiles')}
+            />
+          </Card>
+        </div>
+
+        {/* Coluna Lateral: Organização & Publicação */}
+        <div className="flex flex-col gap-8">
+          <Card
+            title="Organização & Publicação"
+            hint="Defina a situação de visibilidade, marcos cronológicos de nascimento e falecimento, e o destaque deste perfil."
+            icon={<HiOutlineFolder className="size-4 text-action" />}
+          >
+            <Controller
+              control={control}
+              name="status"
+              render={({ field }) => (
+                <Select
+                  label="Situação"
+                  name="status"
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  options={[
+                    { value: PublishStatus.RASCUNHO, label: 'Incompletos' },
+                    { value: PublishStatus.EM_REVISAO, label: 'Em revisão' },
+                    ...(canPublish
+                      ? [
+                          { value: PublishStatus.APROVADO, label: 'Aprovado' },
+                          { value: PublishStatus.PUBLICADO, label: 'Publicado' },
+                          { value: PublishStatus.ARQUIVADO, label: 'Arquivado' },
+                        ]
+                      : []),
+                  ]}
+                  help="Informe a situação de visibilidade. Apenas perfis marcados como 'Publicado' são exibidos na vitrine de personalidades."
+                  error={errors.status?.message}
+                />
+              )}
+            />
+            <Field
+              label="Data de nascimento"
+              type="date"
+              placeholder="Informe a data de nascimento"
+              {...register('birthDate')}
+              error={errors.birthDate?.message}
+              help="Informe a data em que a personalidade nasceu para fins de catalogação e linha do tempo."
+            />
+            <Field
+              label="Data de falecimento"
+              type="date"
+              placeholder="Informe a data de falecimento"
+              {...register('deathDate')}
+              error={errors.deathDate?.message}
+              help="Informe a data de falecimento da personalidade. Deixe este campo em branco para personalidades vivas."
+            />
+            <Checkbox
+              label="Exibir em destaque"
+              name="featured"
+              defaultChecked={draftChecked(saved, 'featured', person.featured)}
+              help="Marque esta opção para destacar a personalidade na galeria principal e na página inicial."
+            />
+            <Checkbox
+              label="Aparecer Coleções Vinculadas?"
+              name="showCollections"
+              defaultChecked={draftChecked(saved, 'showCollections', person.showCollections ?? true)}
+              help="Marque esta opção para exibir as coleções e registros vinculados a esta personalidade em seu perfil público."
+            />
+          </Card>
+        </div>
       </div>
 
-      <div className="flex flex-col gap-6">
-        <Fieldset legend="Foto (Retrato)">
-          <CoverField
-            name="capa"
-            currentUrl={person.coverUrl ?? null}
-            initialFile={saved?.files.capa}
-            accept={accept}
-            maxBytes={maxBytes}
-          />
-        </Fieldset>
-
-        <Fieldset legend="Organização">
-          <Controller
-            control={control}
-            name="status"
-            render={({ field }) => (
-              <Select
-                label="Situação"
-                name="status"
-                value={field.value}
-                onValueChange={field.onChange}
-                options={[
-                  { value: PublishStatus.RASCUNHO, label: 'Incompletos' },
-                  { value: PublishStatus.EM_REVISAO, label: 'Em revisão' },
-                  ...(canPublish
-                    ? [
-                        { value: PublishStatus.APROVADO, label: 'Aprovado' },
-                        { value: PublishStatus.PUBLICADO, label: 'Publicado' },
-                        { value: PublishStatus.ARQUIVADO, label: 'Arquivado' },
-                      ]
-                    : []),
-                ]}
-                error={errors.status?.message}
-              />
-            )}
-          />
-          <Field
-            label="Data de nascimento"
-            type="date"
-            {...register('birthDate')}
-            error={errors.birthDate?.message}
-          />
-          <Field
-            label="Data de falecimento"
-            type="date"
-            {...register('deathDate')}
-            error={errors.deathDate?.message}
-          />
-          <Checkbox
-            label="Exibir em destaque"
-            name="featured"
-            defaultChecked={draftChecked(saved, 'featured', person.featured)}
-            help="Aparecer na vitrine de personalidades do acervo."
-          />
-          <Checkbox
-            label="Aparecer Coleções Vinculadas?"
-            name="showCollections"
-            defaultChecked={draftChecked(saved, 'showCollections', person.showCollections ?? true)}
-            help="Exibir ou ocultar a seção de coleções no perfil público desta personalidade."
-          />
-        </Fieldset>
-
-        <FormError message={serverError ?? undefined} />
-
-        <div className="flex flex-wrap items-center gap-3">
-          <SubmitButton disabled={isSubmitting || isPending}>
-            {person.id ? 'Salvar alterações' : 'Criar personalidade'}
-          </SubmitButton>
-          <Link
-            href="/admin/personalidades"
-            className="rounded-pill border border-line px-5 py-2.5 text-sm font-semibold text-ink-2 hover:bg-surface-2-hover"
-          >
-            Cancelar
-          </Link>
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line-subtle bg-raised/95 backdrop-blur-xl">
+        <div className="container-memo flex flex-wrap items-center gap-4 py-3">
+          <FormError message={serverError ?? undefined} />
+          <div className="ml-auto flex items-center gap-3">
+            <Link
+              href="/admin/personalidades"
+              className="rounded-pill border border-line px-5 py-2.5 text-sm font-semibold text-ink-2 hover:bg-surface-2-hover transition-colors"
+            >
+              Cancelar
+            </Link>
+            <SubmitButton loading={isSubmitting || isPending}>
+              {person.id ? 'Salvar alterações' : 'Criar personalidade'}
+            </SubmitButton>
+          </div>
         </div>
       </div>
     </form>

@@ -323,7 +323,7 @@ export function CollectionsClient({
                   handleSearchSubmit();
                 }
               }}
-              placeholder={`Buscar por título, descrição ou ${vocabulary.group.one.toLowerCase()}...`}
+              placeholder="Informe o título ou termo para buscar"
               className="w-full rounded-lg border border-line-subtle bg-surface pl-9 pr-8 py-2 text-sm text-ink placeholder:text-ink-muted/70 focus:border-action focus:outline-none focus:ring-1 focus:ring-action/20 transition-colors"
             />
             {searchQuery && (

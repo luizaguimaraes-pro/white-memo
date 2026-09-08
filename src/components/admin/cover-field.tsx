@@ -1,10 +1,20 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ImagePrepError, PREPARABLE_ACCEPT, prepareImage } from '@/lib/admin/image-prep';
 import { formatBytes } from '@/components/admin/ui';
 import { Checkbox as RadixCheckbox } from '@/components/ui/checkbox';
 import { parseMediaFraming } from '@/lib/media/framing';
+import { cn } from '@/lib/utils';
+import {
+  HiOutlinePhoto,
+  HiOutlineArrowUpTray,
+  HiOutlineLink,
+  HiOutlineTrash,
+  HiOutlineArrowTopRightOnSquare,
+  HiOutlineCheckCircle,
+  HiOutlineGlobeAlt,
+} from 'react-icons/hi2';
 import {
   LuArrowUpLeft as ArrowUpLeft,
   LuArrowUp as ArrowUp,
@@ -32,8 +42,19 @@ const PRESETS = [
   { icon: ArrowDownRight, x: 100, y: 100, title: 'Inferior Direito' },
 ];
 
+export interface CoverFieldProps {
+  readonly name: string;
+  readonly currentUrl: string | null;
+  readonly accept: string;
+  readonly maxBytes: number;
+  /** Capa vinda de um rascunho restaurado. */
+  readonly initialFile?: File | null;
+  readonly className?: string;
+}
+
 /**
- * Capa de grupo, coleção ou personalidade com seletor de ponto focal e enquadramento.
+ * Capa de grupo, coleção ou personalidade com seletor de ponto focal e enquadramento
+ * projetada no padrão de excelência e consistência visual do módulo de Acervo.
  */
 export function CoverField({
   name,
@@ -41,14 +62,8 @@ export function CoverField({
   accept,
   maxBytes,
   initialFile = null,
-}: {
-  name: string;
-  currentUrl: string | null;
-  accept: string;
-  maxBytes: number;
-  /** Capa vinda de um rascunho restaurado. */
-  initialFile?: File | null;
-}) {
+  className,
+}: CoverFieldProps): React.JSX.Element {
   const inputRef = useRef<HTMLInputElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
   const [file, setFile] = useState<File | null>(initialFile);
@@ -90,7 +105,7 @@ export function CoverField({
     if (initialFile) write(inputRef.current, initialFile);
   }, [initialFile]);
 
-  async function choose(incoming: File | null | undefined) {
+  async function choose(incoming: File | null | undefined): Promise<void> {
     if (isChoosingRef.current) return;
     isChoosingRef.current = true;
     setError(null);
@@ -130,7 +145,7 @@ export function CoverField({
     }
   }
 
-  function handleCanvasClick(e: React.MouseEvent<HTMLDivElement>) {
+  function handleCanvasClick(e: React.MouseEvent<HTMLDivElement>): void {
     if (!canvasRef.current) return;
     const rect = canvasRef.current.getBoundingClientRect();
     const clickX = e.clientX - rect.left;
@@ -144,349 +159,459 @@ export function CoverField({
     preview ??
     (imageUrl.trim() ? imageUrl.trim() : (remove ? null : initialFraming.cleanUrl || currentUrl));
 
+  const handleRemoveCover = (): void => {
+    write(inputRef.current, null);
+    setFile(null);
+    setImageUrl('');
+    setNote(null);
+    setError(null);
+    setRemove(true);
+    setShowFocalPicker(false);
+  };
+
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-semibold text-ink-2">Capa e Enquadramento</span>
-          <div className="inline-flex rounded-lg bg-sunken p-0.5 border border-line-subtle text-xs">
-            <button
-              type="button"
-              onClick={() => {
-                setMode('upload');
-                if (file) setRemove(false);
-              }}
-              className={`px-2.5 py-1 rounded-md font-semibold transition-all ${
-                mode === 'upload'
-                  ? 'bg-action text-on-action shadow-xs'
-                  : 'text-ink-muted hover:text-ink'
-              }`}
-            >
-              Upload de arquivo
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode('url');
-                if (imageUrl.trim()) setRemove(false);
-              }}
-              className={`px-2.5 py-1 rounded-md font-semibold transition-all ${
-                mode === 'url'
-                  ? 'bg-action text-on-action shadow-xs'
-                  : 'text-ink-muted hover:text-ink'
-              }`}
-            >
-              Link de imagem (URL)
-            </button>
+    <div className={cn('flex flex-col gap-6', className)}>
+      {/* ── Cabeçalho de Controle e Seleção de Origem ── */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-xl border border-line-subtle bg-surface-1/50 p-4">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="flex size-9 items-center justify-center rounded-lg bg-action/10 text-action shrink-0">
+            <HiOutlinePhoto className="size-5" />
+          </div>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-bold text-ink tracking-tight">Origem da Capa</span>
+              {/* Badge de Status Dinâmico */}
+              {file ? (
+                <span className="inline-flex items-center gap-1 rounded-pill bg-action/10 px-2 py-0.5 text-[11px] font-semibold text-action border border-action/20">
+                  <HiOutlinePhoto className="size-3" />
+                  <span>Upload Local</span>
+                </span>
+              ) : mode === 'url' && imageUrl.trim() ? (
+                <span className="inline-flex items-center gap-1 rounded-pill bg-surface-2 px-2 py-0.5 text-[11px] font-semibold text-ink-2 border border-line-subtle">
+                  <HiOutlineGlobeAlt className="size-3 text-action" />
+                  <span>Link Externo</span>
+                </span>
+              ) : currentUrl && !remove ? (
+                <span className="inline-flex items-center gap-1 rounded-pill bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                  <HiOutlineCheckCircle className="size-3" />
+                  <span>Capa Ativa</span>
+                </span>
+              ) : (
+                <span className="rounded-pill bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-ink-muted">
+                  Sem Capa
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-ink-muted leading-relaxed">
+              Defina a imagem de capa por envio de arquivo local ou informe um link direto na internet.
+            </p>
           </div>
         </div>
 
-        {showing && (
+        {/* Segmented Control / Alternador de Modo */}
+        <div className="flex flex-wrap sm:flex-nowrap rounded-xl bg-surface-2 p-1 border border-line-subtle text-xs font-semibold shrink-0 self-start md:self-center">
           <button
             type="button"
-            onClick={() => setShowFocalPicker(!showFocalPicker)}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-link hover:underline"
+            onClick={() => {
+              setMode('upload');
+              if (file) setRemove(false);
+            }}
+            className={cn(
+              'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all',
+              mode === 'upload'
+                ? 'bg-action text-on-action shadow-xs'
+                : 'text-ink-muted hover:text-ink hover:bg-page/40'
+            )}
           >
-            <Crosshair size={14} />
-            {showFocalPicker ? 'Ocultar ajuste de foco' : 'Ajustar área de visualização'}
+            <HiOutlineArrowUpTray className="size-3.5" />
+            <span>Upload de arquivo</span>
           </button>
-        )}
+          <button
+            type="button"
+            onClick={() => {
+              setMode('url');
+              if (imageUrl.trim()) setRemove(false);
+            }}
+            className={cn(
+              'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all',
+              mode === 'url'
+                ? 'bg-action text-on-action shadow-xs'
+                : 'text-ink-muted hover:text-ink hover:bg-page/40'
+            )}
+          >
+            <HiOutlineLink className="size-3.5" />
+            <span>Link de imagem (URL)</span>
+          </button>
+        </div>
       </div>
 
-      <div
-        onDragOver={(event) => {
-          if (mode === 'upload') {
-            event.preventDefault();
-            setDragging(true);
-          }
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={(event) => {
-          if (mode === 'upload') {
-            event.preventDefault();
-            setDragging(false);
-            void choose(event.dataTransfer.files?.[0]);
-          }
-        }}
-        className={`flex flex-col sm:flex-row items-start sm:items-center gap-4 rounded-card border-2 border-dashed p-4 transition-colors ${
-          dragging ? 'border-focus bg-brand-soft' : 'border-line bg-page'
-        }`}
-      >
-        {/* Preview com o enquadramento e ponto focal em tempo real */}
-        <div className="relative grid aspect-[4/3] w-full sm:w-36 shrink-0 place-items-center overflow-hidden rounded-sm border border-line-subtle bg-sunken">
-          {showing ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={showing}
-              alt="Prévia da capa"
-              onError={() => {
-                if (mode === 'url' && imageUrl.trim()) {
-                  setError('Não foi possível carregar a imagem desta URL.');
-                }
-              }}
-              style={{
-                objectPosition: `${focalPoint.x}% ${focalPoint.y}%`,
-                objectFit: fitMode,
-              }}
-              className="size-full transition-all"
-            />
-          ) : (
-            <span className="px-2 text-center text-[11px] leading-tight text-ink-muted">
-              Sem capa — o sistema gera uma na marca do cliente
-            </span>
-          )}
+      {/* ── Modo Upload: Zona de Envio / Arquivo Selecionado ── */}
+      {mode === 'upload' && (
+        <div className="space-y-3">
+          <input
+            ref={inputRef}
+            type="file"
+            name={name}
+            accept={`${accept},${PREPARABLE_ACCEPT}`}
+            onChange={(event) => void choose(event.target.files?.[0])}
+            className="sr-only"
+          />
 
-          {busy && (
-            <span className="absolute inset-0 grid place-items-center bg-page/80 text-[11px] font-semibold text-ink-2">
-              Preparando…
-            </span>
-          )}
-        </div>
+          {file ? (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-line-subtle bg-surface-1 p-4 shadow-2xs">
+              <div className="flex items-center gap-3">
+                <div className="flex size-10 items-center justify-center rounded-lg bg-action/10 text-action shrink-0">
+                  <HiOutlinePhoto className="size-5" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-ink truncate max-w-sm" title={file.name}>
+                    {file.name}
+                  </p>
+                  <div className="flex items-center gap-2 text-[11px] text-ink-muted font-mono mt-0.5">
+                    <span>{formatBytes(file.size)}</span>
+                    <span>•</span>
+                    <span className="text-action font-semibold">Pronto para salvar</span>
+                  </div>
+                </div>
+              </div>
 
-        <div className="flex min-w-0 flex-1 flex-col gap-2">
-          {mode === 'upload' ? (
-            <>
-              <p className="text-sm font-semibold text-ink">
-                Arraste a imagem ou{' '}
+              <div className="flex items-center gap-3 self-end sm:self-center">
                 <button
                   type="button"
                   onClick={() => inputRef.current?.click()}
-                  className="text-link underline underline-offset-4 hover:opacity-80"
+                  className="text-xs font-semibold text-action hover:underline"
                 >
-                  escolha do computador
+                  Substituir
                 </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    write(inputRef.current, null);
+                    setFile(null);
+                    setNote(null);
+                    setError(null);
+                  }}
+                  className="text-xs font-semibold text-danger-ink hover:underline"
+                >
+                  Descartar
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div
+              onClick={() => inputRef.current?.click()}
+              onDragOver={(event) => {
+                event.preventDefault();
+                setDragging(true);
+              }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={(event) => {
+                event.preventDefault();
+                setDragging(false);
+                void choose(event.dataTransfer.files?.[0]);
+              }}
+              className={cn(
+                'group relative flex flex-col items-center justify-center rounded-2xl border-2 border-dashed p-8 text-center transition-all cursor-pointer select-none',
+                dragging
+                  ? 'border-action bg-action/10 scale-[0.99]'
+                  : 'border-line bg-page hover:border-action/60 hover:bg-surface-1/40'
+              )}
+            >
+              <div className="mb-3 flex size-12 items-center justify-center rounded-2xl bg-action/10 text-action transition-transform duration-200 group-hover:scale-110 shadow-2xs">
+                <HiOutlineArrowUpTray className="size-6" />
+              </div>
+              <p className="text-sm font-bold text-ink">
+                Arraste a imagem de capa aqui ou{' '}
+                <span className="text-action underline underline-offset-4">escolha do computador</span>
               </p>
+              <p className="mt-1 text-xs text-ink-muted">
+                Suporta JPEG, PNG, WebP ou HEIC · até {Math.round(maxBytes / 1024 / 1024)} MB
+              </p>
+            </div>
+          )}
+        </div>
+      )}
 
+      {/* ── Modo URL: Campo de Link Direto com Pré-visualização ── */}
+      {mode === 'url' && (
+        <div className="rounded-xl border border-line-subtle bg-surface-1/50 p-4 space-y-3">
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="cover-url-input" className="text-sm font-semibold text-ink-2">
+              Endereço da imagem na internet (URL)
+            </label>
+            <div className="relative flex items-center rounded-lg border border-line bg-page overflow-hidden transition-colors focus-within:border-action focus-within:ring-2 focus-within:ring-action/20">
+              <span className="pl-3 text-ink-muted shrink-0">
+                <HiOutlineLink className="size-4" />
+              </span>
               <input
-                ref={inputRef}
-                type="file"
-                name={name}
-                accept={`${accept},${PREPARABLE_ACCEPT}`}
-                onChange={(event) => void choose(event.target.files?.[0])}
-                className="sr-only"
+                id="cover-url-input"
+                type="url"
+                value={imageUrl}
+                placeholder="Informe o link público direto HTTPS da imagem de capa"
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setImageUrl(val);
+                  setError(null);
+                  setRemove(false);
+                  if (val.trim()) {
+                    setShowFocalPicker(true);
+                  }
+                }}
+                className="w-full bg-transparent px-3 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:outline-none font-mono text-xs sm:text-sm"
               />
+              {imageUrl && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setImageUrl('');
+                    setError(null);
+                  }}
+                  className="pr-3 text-xs font-semibold text-danger-ink hover:underline shrink-0"
+                >
+                  Limpar
+                </button>
+              )}
+            </div>
+            <p className="text-xs text-ink-muted leading-relaxed">
+              Informe o link público direto HTTPS da imagem que servirá de capa para este registro no acervo.
+            </p>
+          </div>
+        </div>
+      )}
 
-              {file ? (
-                <div className="flex flex-col gap-1.5 rounded-sm border border-line-subtle bg-sunken/40 p-2.5">
-                  <span className="break-all text-xs font-medium text-ink-2" title={file.name}>
-                    {file.name}
+      {/* Mensagens de Nota / Erro de Processamento */}
+      {note && <p className="text-xs font-medium text-ink-2">{note}</p>}
+      {error && (
+        <p role="alert" className="text-xs font-semibold text-danger-ink">
+          {error}
+        </p>
+      )}
+
+      {/* ── Painel de Pré-visualização & Ajuste de Foco (Padrão Acervo) ── */}
+      {showing ? (
+        <div className="rounded-xl border border-line-subtle bg-surface-1/60 p-4 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-subtle pb-3">
+            <div className="flex items-center gap-2">
+              <HiOutlinePhoto className="size-4 text-action" />
+              <span className="text-xs font-bold uppercase tracking-wider text-ink-muted">
+                Pré-visualização da Capa & Enquadramento
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowFocalPicker(!showFocalPicker)}
+                className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold text-action bg-action/10 hover:bg-action/20 transition-colors"
+              >
+                <Crosshair size={13} />
+                <span>{showFocalPicker ? 'Ocultar ajuste de foco' : 'Ajustar área de foco'}</span>
+              </button>
+
+              {mode === 'url' && imageUrl.trim() && (
+                <a
+                  href={imageUrl.startsWith('http') ? imageUrl : `https://${imageUrl}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-action hover:underline"
+                >
+                  <HiOutlineArrowTopRightOnSquare className="size-3.5" />
+                  <span>Abrir link</span>
+                </a>
+              )}
+
+              <button
+                type="button"
+                onClick={handleRemoveCover}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-danger-ink hover:underline"
+                title="Remover capa"
+              >
+                <HiOutlineTrash className="size-3.5" />
+                <span>Remover</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Pré-visualização Principal com Suporte a Enquadramento Interativo */}
+          <div className="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-6 items-start">
+            {/* Canvas / Imagem */}
+            <div className="space-y-2">
+              <div
+                ref={canvasRef}
+                onClick={showFocalPicker ? handleCanvasClick : undefined}
+                className={cn(
+                  'group relative h-56 sm:h-64 w-full overflow-hidden rounded-xl border border-line bg-sunken/80 select-none shadow-inner',
+                  showFocalPicker ? 'cursor-crosshair' : 'cursor-default'
+                )}
+                title={showFocalPicker ? 'Clique em qualquer lugar da imagem para reposicionar o ponto focal' : undefined}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={showing}
+                  alt="Prévia da capa"
+                  onError={() => {
+                    if (mode === 'url' && imageUrl.trim()) {
+                      setError('Não foi possível carregar a imagem desta URL.');
+                    }
+                  }}
+                  style={{
+                    objectPosition: `${focalPoint.x}% ${focalPoint.y}%`,
+                    objectFit: fitMode,
+                  }}
+                  className="size-full transition-all duration-150 pointer-events-none"
+                />
+
+                {/* Mira / Crosshair indicador de ponto focal */}
+                {showFocalPicker && (
+                  <div
+                    style={{
+                      left: `${focalPoint.x}%`,
+                      top: `${focalPoint.y}%`,
+                    }}
+                    className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center transition-all duration-75"
+                  >
+                    <span className="absolute size-9 rounded-full border-2 border-white bg-action/40 shadow-lg animate-pulse ring-2 ring-black/20" />
+                    <span className="size-2.5 rounded-full bg-white shadow-sm ring-1 ring-black/30" />
+                  </div>
+                )}
+
+                {busy && (
+                  <span className="absolute inset-0 grid place-items-center bg-page/80 text-xs font-semibold text-ink-2 backdrop-blur-xs">
+                    Preparando imagem…
                   </span>
-                  <div className="flex items-center gap-3 text-xs text-ink-muted">
-                    <span className="tabular-nums font-mono text-[11px]">{formatBytes(file.size)}</span>
+                )}
+              </div>
+
+              {showFocalPicker && (
+                <p className="text-[11px] text-ink-muted text-center">
+                  Clique diretamente na imagem para definir a área focal que nunca será cortada em telas menores.
+                </p>
+              )}
+            </div>
+
+            {/* Painel Lateral de Ajustes: Modo de Ajuste & Presets 3x3 */}
+            {showFocalPicker && (
+              <div className="flex flex-col gap-4 shrink-0 bg-page/80 p-4 rounded-xl border border-line-subtle shadow-2xs w-full md:w-60">
+                <div className="space-y-1.5">
+                  <span className="text-[10px] font-bold text-ink-muted uppercase tracking-wider">
+                    Modo de Ajuste
+                  </span>
+                  <div className="grid grid-cols-2 gap-1 rounded-lg bg-sunken p-1 border border-line-subtle">
                     <button
                       type="button"
-                      onClick={() => {
-                        write(inputRef.current, null);
-                        setFile(null);
-                        setNote(null);
-                      }}
-                      className="font-semibold text-danger-ink hover:underline"
+                      onClick={() => setFitMode('cover')}
+                      className={cn(
+                        'inline-flex items-center justify-center gap-1 rounded-md py-1 text-xs font-semibold transition-all',
+                        fitMode === 'cover'
+                          ? 'bg-action text-on-action shadow-xs'
+                          : 'text-ink-muted hover:text-ink'
+                      )}
                     >
-                      Descartar
+                      <Maximize2 size={12} />
+                      <span>Preencher</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFitMode('contain')}
+                      className={cn(
+                        'inline-flex items-center justify-center gap-1 rounded-md py-1 text-xs font-semibold transition-all',
+                        fitMode === 'contain'
+                          ? 'bg-action text-on-action shadow-xs'
+                          : 'text-ink-muted hover:text-ink'
+                      )}
+                    >
+                      <Minimize2 size={12} />
+                      <span>Conter</span>
                     </button>
                   </div>
                 </div>
-              ) : (
-                <p className="text-xs text-ink-muted">
-                  JPEG, PNG, WebP ou HEIC · até {Math.round(maxBytes / 1024 / 1024)} MB. Enviar uma nova
-                  substitui a atual.
-                </p>
-              )}
-            </>
-          ) : (
-            <div className="flex flex-col gap-2">
-              <label htmlFor="cover-url-input" className="text-sm font-semibold text-ink">
-                Endereço da imagem na internet (URL)
-              </label>
-              <div className="flex items-center gap-2">
-                <input
-                  id="cover-url-input"
-                  type="url"
-                  value={imageUrl}
-                  placeholder="https://exemplo.com/imagem-de-capa.jpg"
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setImageUrl(val);
-                    setError(null);
-                    setRemove(false);
-                    if (val.trim()) {
-                      setShowFocalPicker(true);
-                    }
-                  }}
-                  className="flex-1 rounded-md border border-line bg-surface px-3 py-1.5 text-xs text-ink placeholder:text-ink-muted focus:border-focus focus:outline-none"
-                />
-                {imageUrl && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setImageUrl('');
-                      setError(null);
-                    }}
-                    className="shrink-0 text-xs font-semibold text-danger-ink hover:underline"
-                  >
-                    Limpar
-                  </button>
-                )}
+
+                <div className="space-y-1.5">
+                  <span className="text-[10px] font-bold text-ink-muted uppercase tracking-wider">
+                    Posições Rápidas (3×3)
+                  </span>
+                  <div className="grid grid-cols-3 gap-1.5 rounded-lg border border-line bg-sunken/60 p-1.5 place-items-center">
+                    {PRESETS.map((preset, idx) => {
+                      const Icon = preset.icon;
+                      const isSelected =
+                        Math.abs(focalPoint.x - preset.x) <= 5 && Math.abs(focalPoint.y - preset.y) <= 5;
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          title={preset.title}
+                          onClick={() => setFocalPoint({ x: preset.x, y: preset.y })}
+                          className={cn(
+                            'flex size-8 items-center justify-center rounded-md text-xs font-bold transition-all',
+                            isSelected
+                              ? 'bg-action text-on-action shadow-sm scale-105 ring-2 ring-action/30'
+                              : 'text-ink-muted bg-page hover:text-ink hover:bg-surface-2 border border-transparent shadow-2xs'
+                          )}
+                        >
+                          <Icon size={14} strokeWidth={isSelected ? 2.5 : 2} />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-center gap-1 text-[11px] font-mono font-semibold text-ink-2 bg-sunken py-1 px-2 rounded-lg border border-line-subtle">
+                  <span>X: {focalPoint.x}%</span>
+                  <span className="text-ink-muted">·</span>
+                  <span>Y: {focalPoint.y}%</span>
+                </div>
               </div>
-              <p className="text-xs text-ink-muted">
-                Insira o link direto de uma imagem (HTTPS). A imagem será usada como capa e exibida nos cartões.
-              </p>
-            </div>
-          )}
-
-          {/* Hidden inputs para persistir capaUrl e diretivas de enquadramento */}
-          <input
-            type="hidden"
-            name={`${name}Url`}
-            value={mode === 'url' ? imageUrl.trim() : ''}
-          />
-          <input
-            type="hidden"
-            name="capaFocalPoint"
-            value={`${focalPoint.x},${focalPoint.y}`}
-          />
-          <input
-            type="hidden"
-            name="capaFitMode"
-            value={fitMode}
-          />
-
-          {note && <p className="text-xs font-medium text-ink-2">{note}</p>}
-          {error && (
-            <p role="alert" className="text-xs font-semibold text-danger-ink">
-              {error}
-            </p>
-          )}
-
-          {currentUrl && !file && !imageUrl.trim() && (
-            <label className="flex items-center gap-2 text-xs font-semibold text-danger-ink">
-              <RadixCheckbox
-                name="removerCapa"
-                value="1"
-                checked={remove}
-                onCheckedChange={(checked) => setRemove(checked as boolean)}
-                className="!text-danger-ink !border-danger-ink data-[state=checked]:!bg-danger-ink"
-              />
-              Remover a capa atual
-            </label>
-          )}
-        </div>
-      </div>
-
-      {/* Painel Interativo de Ponto Focal e Enquadramento */}
-      {showing && (showFocalPicker || file) && (
-        <div className="flex flex-col gap-4 rounded-card border border-line-subtle bg-raised p-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-line-subtle pb-3">
-            <div>
-              <h4 className="text-xs font-bold text-ink uppercase tracking-wider">
-                Área de Foco e Enquadramento
-              </h4>
-              <p className="text-[11px] text-ink-muted">
-                Clique na imagem abaixo para definir o detalhe principal que nunca será cortado.
-              </p>
-            </div>
-
-            {/* Segmented Control Moderno e Espaçoso */}
-            <div className="inline-flex items-center shrink-0 rounded-xl bg-sunken p-1 border border-line-subtle">
-              <button
-                type="button"
-                onClick={() => setFitMode('cover')}
-                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all ${
-                  fitMode === 'cover'
-                    ? 'bg-action text-on-action shadow-sm'
-                    : 'text-ink-muted hover:text-ink hover:bg-page/50'
-                }`}
-              >
-                <Maximize2 size={13} strokeWidth={2.2} />
-                <span>Preencher (Cover)</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setFitMode('contain')}
-                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all ${
-                  fitMode === 'contain'
-                    ? 'bg-action text-on-action shadow-sm'
-                    : 'text-ink-muted hover:text-ink hover:bg-page/50'
-                }`}
-              >
-                <Minimize2 size={13} strokeWidth={2.2} />
-                <span>Conter Inteira</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-4 items-center">
-            {/* Canvas interativo com mira de ponto focal */}
-            <div
-              ref={canvasRef}
-              onClick={handleCanvasClick}
-              className="group relative h-52 w-full cursor-crosshair overflow-hidden rounded-lg border border-line bg-sunken/80 select-none shadow-inner"
-              title="Clique em qualquer lugar da imagem para reposicionar o ponto focal"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={showing}
-                alt=""
-                className="size-full object-contain pointer-events-none"
-              />
-
-              {/* Mira / Crosshair indicador de ponto focal */}
-              <div
-                style={{
-                  left: `${focalPoint.x}%`,
-                  top: `${focalPoint.y}%`,
-                }}
-                className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center transition-all duration-75"
-              >
-                <span className="absolute size-9 rounded-full border-2 border-white bg-action/40 shadow-lg animate-pulse ring-2 ring-black/20" />
-                <span className="size-2.5 rounded-full bg-white shadow-sm ring-1 ring-black/30" />
-              </div>
-            </div>
-
-            {/* Presets Rápidos 3x3 Modernizados */}
-            <div className="flex flex-col items-center gap-2 shrink-0 bg-page/60 p-2.5 rounded-xl border border-line-subtle">
-              <span className="text-[10px] font-bold text-ink-muted uppercase tracking-wider">
-                Posições Rápidas
-              </span>
-              <div className="grid grid-cols-3 gap-1.5 rounded-lg border border-line bg-sunken/60 p-1.5">
-                {PRESETS.map((preset, idx) => {
-                  const Icon = preset.icon;
-                  const isSelected =
-                    Math.abs(focalPoint.x - preset.x) <= 5 && Math.abs(focalPoint.y - preset.y) <= 5;
-                  return (
-                    <button
-                      key={idx}
-                      type="button"
-                      title={preset.title}
-                      onClick={() => setFocalPoint({ x: preset.x, y: preset.y })}
-                      className={`flex size-9 items-center justify-center rounded-md text-xs font-bold transition-all ${
-                        isSelected
-                          ? 'bg-action text-on-action shadow-md scale-105 ring-2 ring-action/30'
-                          : 'text-ink-muted bg-page hover:text-ink hover:bg-surface-2-hover hover:border-line border border-transparent shadow-2xs'
-                      }`}
-                    >
-                      <Icon size={16} strokeWidth={isSelected ? 2.5 : 2} />
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="flex items-center gap-1 text-[11px] font-mono font-semibold text-ink-2 bg-sunken px-2.5 py-0.5 rounded-pill border border-line-subtle">
-                <span>X: {focalPoint.x}%</span>
-                <span className="text-ink-muted">·</span>
-                <span>Y: {focalPoint.y}%</span>
-              </div>
-            </div>
+            )}
           </div>
         </div>
+      ) : (
+        <div className="flex items-center gap-3.5 rounded-xl border border-dashed border-line bg-surface-1/40 p-4 text-xs text-ink-muted">
+          <div className="flex size-9 items-center justify-center rounded-lg bg-surface-2 text-ink-muted shrink-0">
+            <HiOutlinePhoto className="size-5 opacity-60" />
+          </div>
+          <span>
+            Nenhuma capa definida no momento. Caso não seja enviada uma imagem, o centro de memória gerará automaticamente uma capa padronizada com a identidade visual da instituição.
+          </span>
+        </div>
+      )}
+
+      {/* Hidden inputs para compatibilidade estrita com Server Actions e banco de dados */}
+      <input
+        type="hidden"
+        name={`${name}Url`}
+        value={mode === 'url' ? imageUrl.trim() : ''}
+      />
+      <input
+        type="hidden"
+        name="capaFocalPoint"
+        value={`${focalPoint.x},${focalPoint.y}`}
+      />
+      <input
+        type="hidden"
+        name="capaFitMode"
+        value={fitMode}
+      />
+      {remove && <input type="hidden" name="removerCapa" value="1" />}
+
+      {currentUrl && !file && !imageUrl.trim() && !remove && (
+        <label className="flex items-center gap-2 text-xs font-semibold text-danger-ink cursor-pointer self-start">
+          <RadixCheckbox
+            name="removerCapa"
+            value="1"
+            checked={remove}
+            onCheckedChange={(checked) => setRemove(checked as boolean)}
+            className="!text-danger-ink !border-danger-ink data-[state=checked]:!bg-danger-ink"
+          />
+          Remover a capa atual
+        </label>
       )}
     </div>
   );
 }
 
-function write(input: HTMLInputElement | null, file: File | null) {
+function write(input: HTMLInputElement | null, file: File | null): void {
   if (!input) return;
   const transfer = new DataTransfer();
   if (file) transfer.items.add(file);
   input.files = transfer.files;
 }
-

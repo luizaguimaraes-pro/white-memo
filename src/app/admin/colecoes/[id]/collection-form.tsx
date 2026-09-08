@@ -14,7 +14,7 @@ import {
   TextArea,
   Select,
   Checkbox,
-  Fieldset,
+  Card,
   SubmitButton,
   FormError,
   SlugField,
@@ -28,6 +28,13 @@ import {
   draftValues,
   useFormDraft,
 } from '@/lib/admin/use-form-draft';
+import {
+  HiOutlinePhoto,
+  HiOutlineIdentification,
+  HiOutlineDocumentText,
+  HiOutlineUsers,
+  HiOutlineFolder,
+} from 'react-icons/hi2';
 
 export interface CollectionFormData {
   id?: string;
@@ -62,7 +69,7 @@ function CollectionFormFields({
   accept: string;
   maxBytes: number;
   saved: ReturnType<typeof useFormDraft>['restored'];
-  people: Array<{ id: string; name: string; role: string | null }>;
+  people: Array<{ id: string; name: string; role: string | null; coverUrl?: string | null }>;
   groups: Array<{ id: string; name: string }>;
   canPublish: boolean;
   serverError: string | null;
@@ -106,12 +113,22 @@ function CollectionFormFields({
 
   return (
     <>
-      <div className="flex flex-col gap-6 lg:col-span-2">
-        <Fieldset legend="Identificação">
+      <div className="flex flex-col gap-8 lg:col-span-2">
+        <Card
+          title="Identificação da Coleção"
+          hint="Título oficial, identificador permanente na URL e contextualização documental para orientação dos pesquisadores."
+          icon={<HiOutlineIdentification className="size-4 text-action" />}
+          badge={
+            <span className="text-xs font-mono text-ink-muted">
+              {(watch('title') ?? '').length}/255
+            </span>
+          }
+        >
           <Field
             label="Título"
             required
-            placeholder="Título da coleção ou conjunto documental"
+            icon={<HiOutlineDocumentText className="size-4" />}
+            placeholder="Informe o título oficial da coleção"
             {...titleProps}
             onChange={(e) => {
               titleProps.onChange(e);
@@ -121,8 +138,10 @@ function CollectionFormFields({
               }
             }}
             error={errors.title?.message}
+            help="Informe o nome oficial da coleção exibido no acervo, nas listagens e na navegação temática."
           />
           <SlugField
+            prefix="/c/"
             value={slugValue}
             onChange={(e) => setValue('slug', e.target.value, { shouldValidate: true })}
             isManual={isCustomSlug}
@@ -133,27 +152,44 @@ function CollectionFormFields({
               }
             }}
             error={errors.slug?.message}
-            placeholder="Gerado automaticamente a partir do título"
-            manualPlaceholder="ex.: atas-e-resolucoes"
-            help="Identificador único na URL para acesso direto à coleção."
+            placeholder="Informe o identificador gerado automaticamente do título"
+            manualPlaceholder="Informe o identificador exclusivo da coleção na URL"
+            help="Informe o identificador permanente na URL para acesso direto a esta coleção."
           />
           <Field
             label="Rótulo curto"
             {...register('eyebrow')}
             error={errors.eyebrow?.message}
-            placeholder="ex.: COLEÇÃO, SÉRIE, DOSSIÊ, REGISTROS"
-            help="Classificação exibida no topo do cartão de acervo."
+            placeholder="Informe o rótulo de categoria"
+            help="Informe a classificação ou categoria exibida no topo do cartão e no cabeçalho da coleção."
           />
           <TextArea
             label="Descrição"
-            placeholder="Apresentação da coleção, período abrangido e relevância do conjunto..."
+            placeholder="Informe a descrição detalhada da coleção"
             rows={6}
+            badge={
+              <span className="text-xs font-mono text-ink-muted">
+                {(watch('description') ?? '').length}/5000
+              </span>
+            }
             {...register('description')}
             error={errors.description?.message}
+            help="Informe a contextualização histórica e o escopo documental deste conjunto para orientação dos pesquisadores."
           />
-        </Fieldset>
+        </Card>
 
-        <Fieldset legend="Capa">
+        <Card
+          title="Capa & Identidade Visual"
+          hint="Defina a imagem de capa e ajuste a área de visualização e ponto focal para exibição harmônica no catálogo e destaques."
+          icon={<HiOutlinePhoto className="size-4 text-action" />}
+          badge={
+            collection.coverUrl ? (
+              <span className="inline-flex items-center gap-1.5 rounded-pill bg-action/10 px-2.5 py-0.5 text-[11px] font-semibold text-action border border-action/20">
+                Capa configurada
+              </span>
+            ) : undefined
+          }
+        >
           <CoverField
             name="capa"
             currentUrl={collection.coverUrl ?? null}
@@ -161,21 +197,33 @@ function CollectionFormFields({
             maxBytes={maxBytes}
             initialFile={saved?.files.capa ?? null}
           />
-        </Fieldset>
+        </Card>
 
-        <Fieldset
-          legend="Personalidades"
-          description="A quem este conjunto se refere."
+        <Card
+          title="Personalidades Relacionadas"
+          hint="Vincule as figuras históricas ou personalidades a quem este conjunto documental se refere."
+          icon={<HiOutlineUsers className="size-4 text-action" />}
+          badge={
+            draftValues(saved, 'personIds', collection.personIds ?? []).length > 0 ? (
+              <span className="inline-flex items-center gap-1 rounded-pill bg-action/10 px-2.5 py-0.5 text-[11px] font-semibold text-action border border-action/20">
+                {draftValues(saved, 'personIds', collection.personIds ?? []).length} selecionada(s)
+              </span>
+            ) : undefined
+          }
         >
           <PersonPicker
             people={people}
             selected={draftValues(saved, 'personIds', collection.personIds ?? [])}
           />
-        </Fieldset>
+        </Card>
       </div>
 
-      <div className="flex flex-col gap-6">
-        <Fieldset legend="Organização">
+      <div className="flex flex-col gap-8">
+        <Card
+          title="Organização & Publicação"
+          hint="Defina a tipologia, fundo documental, situação de publicação e ordem de apresentação."
+          icon={<HiOutlineFolder className="size-4 text-action" />}
+        >
           <Controller
             control={control}
             name="kind"
@@ -189,7 +237,7 @@ function CollectionFormFields({
                   { value: CollectionKind.PADRAO, label: 'Coleção comum' },
                   { value: CollectionKind.PERSONALIDADE, label: 'Acervo de personalidade' },
                 ]}
-                help="Coleção padrão aparece nas listagens gerais. Acervo de personalidade vincula-se ao perfil da pessoa."
+                help="Informe se esta coleção é um conjunto documental temático padrão ou se constitui o acervo biográfico de uma personalidade."
                 error={errors.kind?.message}
               />
             )}
@@ -214,6 +262,7 @@ function CollectionFormFields({
                       ]
                     : []),
                 ]}
+                help="Informe a situação de visibilidade. Apenas coleções marcadas como 'Publicado' ficam acessíveis aos cidadãos no acervo."
                 error={errors.status?.message}
               />
             )}
@@ -231,6 +280,7 @@ function CollectionFormFields({
                   { value: '', label: 'Sem grupo' },
                   ...groups.map((group) => ({ value: group.id, label: group.name })),
                 ]}
+                help="Informe o grupo institucional ou fundo arquivístico do 1º nível ao qual esta coleção pertence."
                 error={errors.groupId?.message}
               />
             )}
@@ -238,37 +288,42 @@ function CollectionFormFields({
           <Field
             label="Data de referência"
             type="date"
+            placeholder="Informe a data de referência"
             {...register('referenceDate')}
             error={errors.referenceDate?.message}
-            help="Data de referência ou marco cronológico principal."
+            help="Informe a data de referência ou marco cronológico inaugural dos registros desta coleção."
           />
           <Field
             label="Ordem"
             type="number"
+            placeholder="Informe a ordem numérica de exibição"
             {...register('position')}
             error={errors.position?.message}
-            help="Ordem de exibição dentro do grupo (menor número aparece primeiro)."
+            help="Informe o número de ordenação desta coleção no grupo (valores menores aparecem primeiro)."
           />
           <Checkbox
             label="Exibir em destaque"
             name="featured"
             defaultChecked={draftChecked(saved, 'featured', collection.featured)}
-            help="Destaca a coleção na página inicial do acervo."
+            help="Marque esta opção para destacar a coleção na página inicial do centro de memória."
           />
-        </Fieldset>
+        </Card>
+      </div>
 
-        <FormError message={serverError ?? undefined} />
-
-        <div className="flex flex-wrap items-center gap-3">
-          <SubmitButton disabled={isSubmitting || isPending}>
-            {collection.id ? 'Salvar alterações' : 'Criar coleção'}
-          </SubmitButton>
-          <Link
-            href="/admin/colecoes"
-            className="rounded-pill border border-line px-5 py-2.5 text-sm font-semibold text-ink-2 hover:bg-surface-2-hover"
-          >
-            Cancelar
-          </Link>
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line-subtle bg-raised/95 backdrop-blur-xl">
+        <div className="container-memo flex flex-wrap items-center gap-4 py-3">
+          <FormError message={serverError ?? undefined} />
+          <div className="ml-auto flex items-center gap-3">
+            <Link
+              href="/admin/colecoes"
+              className="rounded-pill border border-line px-5 py-2.5 text-sm font-semibold text-ink-2 hover:bg-surface-2-hover transition-colors"
+            >
+              Cancelar
+            </Link>
+            <SubmitButton loading={isPending || isSubmitting}>
+              {collection.id ? 'Salvar alterações' : 'Criar coleção'}
+            </SubmitButton>
+          </div>
         </div>
       </div>
     </>
@@ -285,7 +340,7 @@ export function CollectionForm({
 }: {
   collection: CollectionFormData;
   groups: Array<{ id: string; name: string }>;
-  people: Array<{ id: string; name: string; role: string | null }>;
+  people: Array<{ id: string; name: string; role: string | null; coverUrl?: string | null }>;
   canPublish: boolean;
   accept: string;
   maxBytes: number;
@@ -361,7 +416,7 @@ export function CollectionForm({
         ref={formRef}
         noValidate
         onSubmit={onSubmit}
-        className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-3"
+        className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-3 pb-24"
       >
         {collection.id && <input type="hidden" name="id" value={collection.id} />}
 

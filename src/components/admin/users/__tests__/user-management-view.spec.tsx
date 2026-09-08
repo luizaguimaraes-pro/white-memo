@@ -105,7 +105,7 @@ describe('UserManagementView URL State', () => {
     );
 
     const searchInput = screen.getByPlaceholderText(
-      'Buscar por nome, e-mail, cargo, departamento ou telefone...'
+      'Informe o nome, e-mail, cargo ou termo para buscar'
     );
 
     fireEvent.change(searchInput, { target: { value: 'Carlos' } });

@@ -116,8 +116,9 @@ export default function CreateUserPage(): React.JSX.Element {
                   id="name"
                   label="Nome Completo"
                   required
-                  placeholder="Nome completo do usuário"
+                  placeholder="Informe o nome completo do usuário"
                   icon={<HiOutlineUser className="size-4" />}
+                  help="Informe o nome completo para identificação no sistema e nos registros de auditoria."
                   {...register("name")}
                   error={errors.name?.message}
                 />
@@ -130,8 +131,9 @@ export default function CreateUserPage(): React.JSX.Element {
                   type="email"
                   label="E-mail Institucional"
                   required
-                  placeholder="usuario@instituicao.org.br"
+                  placeholder="Informe o e-mail institucional"
                   icon={<HiOutlineEnvelope className="size-4" />}
+                  help="Informe o e-mail corporativo utilizado para acesso à plataforma e notificações."
                   {...register("email")}
                   error={errors.email?.message}
                 />
@@ -153,6 +155,7 @@ export default function CreateUserPage(): React.JSX.Element {
                         value: r.value,
                         label: `${ROLE_MAP[r.value] ?? r.value} — ${r.description}`,
                       }))}
+                      help="Informe a função institucional com o perfil de permissões de acesso do usuário."
                       error={errors.role?.message}
                     />
                   )}
@@ -164,8 +167,9 @@ export default function CreateUserPage(): React.JSX.Element {
                 <Field
                   id="title"
                   label="Cargo / Função"
-                  placeholder="Ex: Curadora-chefe, Arquivista"
+                  placeholder="Informe o cargo institucional"
                   icon={<HiOutlineBriefcase className="size-4" />}
+                  help="Informe o cargo ou função exercida na instituição."
                   {...register("title")}
                   error={errors.title?.message}
                 />
@@ -176,8 +180,9 @@ export default function CreateUserPage(): React.JSX.Element {
                 <Field
                   id="department"
                   label="Departamento / Setor"
-                  placeholder="Ex: Acervo Histórico, Presidência"
+                  placeholder="Informe o departamento ou setor"
                   icon={<HiOutlineBuildingOffice2 className="size-4" />}
+                  help="Informe o departamento, setor ou núcleo institucional de atuação."
                   {...register("department")}
                   error={errors.department?.message}
                 />
@@ -188,8 +193,9 @@ export default function CreateUserPage(): React.JSX.Element {
                 <Field
                   id="phone"
                   label="Telefone / Ramal"
-                  placeholder="Ex: (11) 3456-7890 ramal 204"
+                  placeholder="Informe o telefone ou ramal institucional"
                   icon={<HiOutlinePhone className="size-4" />}
+                  help="Informe o número de telefone de contato ou ramal interno."
                   {...register("phone")}
                   error={errors.phone?.message}
                 />
@@ -243,8 +249,9 @@ export default function CreateUserPage(): React.JSX.Element {
                       type={showPassword ? "text" : "password"}
                       label="Senha Provisória Forte"
                       required
-                      placeholder="Mín. 8 caracteres, maiúscula, número e símbolo"
+                      placeholder="Informe a senha provisória segura"
                       icon={<HiOutlineLockClosed className="size-4" />}
+                      help="Informe uma senha inicial contendo letras maiúsculas, minúsculas, números e símbolos."
                       {...register("password")}
                       error={errors.password?.message}
                       action={

@@ -90,14 +90,18 @@ export function ForgotPasswordForm() {
             autoComplete="email"
             autoFocus
             disabled={isLoading}
-            placeholder="usuario@instituicao.org.br"
+            placeholder="Informe seu e-mail institucional"
             className="h-11 w-full bg-transparent px-3 text-sm text-ink placeholder:text-ink-muted/50 focus:outline-none disabled:opacity-50"
             {...register("email")}
           />
         </div>
-        {errors.email && (
+        {errors.email ? (
           <p role="alert" className="text-xs font-medium text-danger-ink flex items-center gap-1">
             {errors.email.message}
+          </p>
+        ) : (
+          <p className="text-xs text-ink-muted">
+            Informe o e-mail associado à sua conta para receber as instruções de recuperação de acesso.
           </p>
         )}
       </div>

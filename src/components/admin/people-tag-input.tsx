@@ -32,8 +32,8 @@ export function PeopleTagInput({
   onChange,
   disabled = false,
   error,
-  placeholder = 'Digite um nome e pressione Enter ou vírgula...',
-  help = 'Adicione nomes de personalidades, autoridades ou participantes citados no registro.',
+  placeholder = 'Informe o nome de uma pessoa e pressione Enter ou vírgula',
+  help = 'Informe os nomes de personalidades, autoridades ou participantes citados no registro. Pressione Enter ou vírgula após cada nome.',
   className,
 }: PeopleTagInputProps): React.JSX.Element {
   const isControlled = controlledValue !== undefined;
@@ -134,7 +134,7 @@ export function PeopleTagInput({
             onKeyDown={handleKeyDown}
             onBlur={handleBlur}
             disabled={disabled}
-            placeholder={tags.length === 0 ? placeholder : 'Adicionar outra pessoa...'}
+            placeholder={tags.length === 0 ? placeholder : 'Informe outra pessoa e pressione Enter'}
             className="w-full bg-transparent text-sm text-ink placeholder:text-ink-muted focus:outline-none disabled:cursor-not-allowed"
           />
 

@@ -51,12 +51,13 @@ export function RegisterForm() {
       <Field
         label="Nome completo"
         id="nome"
-        placeholder="Nome completo"
+        placeholder="Informe seu nome completo"
         autoComplete="name"
         autoFocus
         required
         disabled={isLoading}
         error={errors.nome?.message}
+        help="Informe seu nome completo para identificação no sistema."
         {...register('nome')}
       />
 
@@ -64,11 +65,12 @@ export function RegisterForm() {
         label="E-mail"
         id="email"
         type="email"
-        placeholder="usuario@instituicao.org.br"
+        placeholder="Informe seu e-mail institucional"
         autoComplete="email"
         required
         disabled={isLoading}
         error={errors.email?.message}
+        help="Informe seu endereço de e-mail institucional válido para ativação da conta."
         {...register('email')}
       />
 
@@ -76,11 +78,12 @@ export function RegisterForm() {
         label="Senha"
         id="senha"
         type="password"
-        placeholder="••••••••"
+        placeholder="Informe sua senha segura"
         autoComplete="new-password"
         required
         disabled={isLoading}
         error={errors.senha?.message}
+        help="Informe uma senha com letras maiúsculas, minúsculas, números e símbolos."
         {...register('senha')}
       />
 
@@ -88,11 +91,12 @@ export function RegisterForm() {
         label="Confirmar senha"
         id="confirmar"
         type="password"
-        placeholder="••••••••"
+        placeholder="Informe a confirmação de sua senha"
         autoComplete="new-password"
         required
         disabled={isLoading}
         error={errors.confirmar?.message}
+        help="Repita exatamente a mesma senha informada no campo anterior."
         {...register('confirmar')}
       />
 

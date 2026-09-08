@@ -114,7 +114,7 @@ describe('CollectionsClient', () => {
   it('navega ao submeter termo de busca no input', () => {
     render(<CollectionsClient {...defaultProps} />);
 
-    const searchInput = screen.getByPlaceholderText(/buscar por título, descrição ou grupo/i);
+    const searchInput = screen.getByPlaceholderText(/informe o título ou termo para buscar/i);
     fireEvent.change(searchInput, { target: { value: 'ABIPEM' } });
     fireEvent.keyDown(searchInput, { key: 'Enter', code: 'Enter' });
 

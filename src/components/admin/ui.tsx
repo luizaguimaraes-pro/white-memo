@@ -514,6 +514,59 @@ export function Fieldset({
   );
 }
 
+export function Card({
+  title,
+  hint,
+  icon,
+  badge,
+  collapsible,
+  children,
+  className,
+}: {
+  title: string;
+  hint?: string;
+  icon?: React.ReactNode;
+  badge?: React.ReactNode;
+  collapsible?: boolean;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  const body = (
+    <div className="flex flex-col gap-4 px-6 pb-6">
+      {hint && <p className="text-sm text-ink-muted leading-relaxed">{hint}</p>}
+      {children}
+    </div>
+  );
+
+  if (collapsible) {
+    return (
+      <details className={cn("overflow-hidden rounded-card border border-line-subtle bg-raised", className)}>
+        <summary className="flex items-center justify-between cursor-pointer list-none px-6 py-4 text-sm font-bold tracking-wide text-ink-2 uppercase marker:content-none border-b border-line/30">
+          <span className="flex items-center gap-2">
+            {icon}
+            <span>{title}</span>
+          </span>
+          <span className="ml-1 font-normal text-xs text-ink-muted">(abrir)</span>
+        </summary>
+        <div className="pt-4">{body}</div>
+      </details>
+    );
+  }
+
+  return (
+    <section className={cn("overflow-hidden rounded-card border border-line-subtle bg-raised", className)}>
+      <div className="flex items-center justify-between px-6 py-4 border-b border-line/30 mb-2">
+        <h2 className="flex items-center gap-2 text-sm font-bold tracking-wide text-ink-2 uppercase">
+          {icon}
+          <span>{title}</span>
+        </h2>
+        {badge}
+      </div>
+      {body}
+    </section>
+  );
+}
+
 export function AdminLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
     <Link href={href} className="font-medium text-link underline-offset-4 hover:underline">

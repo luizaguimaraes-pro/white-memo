@@ -44,7 +44,7 @@ export function CollectionPicker({
           type="text"
           value={filter}
           onChange={(event) => setFilter(event.target.value)}
-          placeholder="Filtrar coleções…"
+          placeholder="Informe o nome da coleção para filtrar"
           className="w-full rounded-sm border border-line bg-page px-3 py-2 text-sm"
           style={{ borderWidth: 'var(--t-border-width)' }}
         />

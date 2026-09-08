@@ -298,7 +298,7 @@ export function CollectionsPicker({
       {/* Campo de Busca para Fixar */}
       <div className="space-y-1.5 pt-1">
         <label className="block text-[11px] font-medium text-ink-2">Adicionar coleção à lista</label>
-        <SearchBox placeholder="Digite o nome da coleção para buscar…" value={term} onChange={setTerm} />
+        <SearchBox placeholder="Informe o nome da coleção para buscar" value={term} onChange={setTerm} />
 
         {loading && <p className="text-[11px] text-ink-muted animate-pulse">Buscando coleções…</p>}
 
@@ -392,7 +392,7 @@ export function GroupPicker({
 
       <div className="space-y-1.5 pt-1">
         <label className="block text-[11px] font-medium text-ink-2">Buscar grupo</label>
-        <SearchBox placeholder="Digite o nome do grupo…" value={term} onChange={setTerm} />
+        <SearchBox placeholder="Informe o nome do grupo para buscar" value={term} onChange={setTerm} />
 
         {loading && <p className="text-[11px] text-ink-muted animate-pulse">Buscando grupos…</p>}
 

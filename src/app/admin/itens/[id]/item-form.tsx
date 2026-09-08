@@ -290,7 +290,7 @@ function ItemFormFields({
                 captionPrefix="legenda:"
                 removeName="removerArquivo"
                 coverName="capaArquivo"
-                captionPlaceholder="Legenda explicativa (opcional) — ex.: Verso da folha 3 com carimbos e assinaturas"
+                captionPlaceholder="Informe a legenda do arquivo"
               />
               <FileDrop
                 name="arquivos"
@@ -337,8 +337,8 @@ function ItemFormFields({
                     {...register('embedUrl')}
                     error={errors.embedUrl?.message}
                     valid={Boolean(embedUrlValue) && !errors.embedUrl && Boolean(detectedVideo)}
-                    placeholder="https://www.youtube.com/watch?v=... ou https://app.iptvmax.com/s/embed?v=..."
-                    help="Link de incorporação (YouTube, Vimeo, IPTVMax, etc.)."
+                    placeholder="Informe a URL do vídeo ou transmissão"
+                    help="Informe o endereço de reprodução ou incorporação de vídeo externo (compatível com YouTube, Vimeo, IPTVMax)."
                   />
 
                   {/* Player de teste / Pré-visualização */}
@@ -394,8 +394,8 @@ function ItemFormFields({
                     }}
                     error={errors.capaUrl?.message}
                     valid={Boolean(capaUrlValue) && !errors.capaUrl}
-                    placeholder="https://exemplo.com/imagem-de-capa.jpg (URL direta HTTPS)"
-                    help="Link direto de imagem para a capa do item (ideal para vídeos)."
+                    placeholder="Informe a URL da imagem de capa"
+                    help="Informe o link público HTTPS da imagem que servirá como capa de exibição deste registro no acervo."
                   />
 
                   {/* Pré-visualização da Capa Externa */}
@@ -486,8 +486,8 @@ function ItemFormFields({
                   }
                 }}
                 error={errors.title?.message}
-                placeholder="ex.: Ata de Fundação do Instituto e Posse da Diretoria Executiva (1974)"
-                help="Nome principal exibido nos cartões do acervo, resultados de busca e páginas públicas."
+                placeholder="Informe o título oficial do item"
+                help="Informe o nome oficial e identificador principal do item exibido nas páginas públicas e no catálogo."
               />
 
               <SlugField
@@ -502,9 +502,9 @@ function ItemFormFields({
                   }
                 }}
                 error={errors.slug?.message}
-                placeholder="Gerado automaticamente a partir do título (ex.: ata-fundacao-diretoria-1974)"
-                manualPlaceholder="ex.: ata-fundacao-diretoria-1974"
-                help="Identificador único na URL pública do item."
+                placeholder="Informe o identificador exclusivo gerado automaticamente"
+                manualPlaceholder="Informe o identificador exclusivo do item"
+                help="Informe o identificador permanente na URL para acesso direto a este registro no acervo."
               />
 
               <TextArea
@@ -515,10 +515,10 @@ function ItemFormFields({
                     {(watch('description') ?? '').length}/5000
                   </span>
                 }
-                placeholder="Descreva o contexto histórico, os temas abordados, a relevância institucional e os detalhes deste registro..."
+                placeholder="Informe a descrição detalhada do item"
                 {...register('description')}
                 error={errors.description?.message}
-                help="Descrição informativa exibida nos resultados de busca, cartões e página detalhada."
+                help="Informe o resumo e a contextualização histórica que orientará os pesquisadores e cidadãos visitantes."
               />
             </div>
           </Card>
@@ -553,6 +553,8 @@ function ItemFormFields({
                         selected={field.value ?? null}
                         onValueChange={field.onChange}
                         error={errors.locationState?.message}
+                        placeholder="Informe seu estado"
+                        help="Informe a Unidade Federativa correspondente à origem ou produção do documento."
                       />
                     )}
                   />
@@ -562,10 +564,10 @@ function ItemFormFields({
                     icon={<HiOutlineBuildingOffice2 className="size-4" />}
                     {...register('locationCity')}
                     error={errors.locationCity?.message}
-                    placeholder="ex.: Brasília, Belo Horizonte, Salvador"
+                    placeholder="Informe sua cidade"
                     help={
                       watch('locationState')
-                        ? 'Cidade onde o registro ou documento foi produzido.'
+                        ? 'Informe o município onde o documento ou registro histórico foi produzido.'
                         : 'Sem estado selecionado, a cidade não é gravada no acervo.'
                     }
                   />
@@ -588,8 +590,8 @@ function ItemFormFields({
                       value={field.value ?? ''}
                       onChange={field.onChange}
                       error={errors.people?.message}
-                      placeholder="ex.: Dr. Juscelino Kubitschek, Maria da Silva, Carlos Drummond"
-                      help="Pressione Enter ou vírgula para adicionar cada pessoa. Nomes indexados alimentam a busca e filtros do acervo."
+                      placeholder="Informe o nome da pessoa e pressione Enter"
+                      help="Informe os nomes das personalidades, autoridades ou participantes citados no registro. Pressione Enter para adicionar cada um."
                     />
                   )}
                 />
@@ -607,8 +609,8 @@ function ItemFormFields({
                   icon={<HiOutlineCalendarDays className="size-4" />}
                   {...register('event')}
                   error={errors.event?.message}
-                  placeholder="ex.: 4º Congresso Brasileiro de RPPS, Posse Solene da Diretoria, Reunião Extraordinária de 1982"
-                  help="Evento, solenidade, comemoração ou ocasião associada ao registro."
+                  placeholder="Informe o evento relacionado"
+                  help="Informe o evento, cerimônia, encontro ou comemoração histórica associada a este documento."
                 />
               </div>
             </div>
@@ -640,8 +642,8 @@ function ItemFormFields({
                   ]}
                   help={
                     canPublish
-                      ? 'Só itens publicados aparecem no acervo público.'
-                      : 'Seu papel permite catalogar e enviar para revisão. A publicação é da curadoria.'
+                      ? 'Informe a situação de publicação. Apenas registros na situação "Publicado" ficam visíveis para os cidadãos no acervo público.'
+                      : 'Informe a etapa de tramitação. Seu papel permite catalogar e enviar para revisão da curadoria.'
                   }
                 />
               )}
@@ -678,8 +680,8 @@ function ItemFormFields({
                   options={MEDIA_OPTIONS}
                   help={
                     mediaComposition.isMixed
-                      ? 'Para acervos com formatos múltiplos, selecione "Multimídia" ou o tipo principal de catálogo.'
-                      : 'Classificação principal do item no acervo e na busca pública.'
+                      ? 'Informe a classificação principal. Para registros com formatos mistos, selecione "Multimídia" ou o suporte principal.'
+                      : 'Informe a tipologia de mídia predominante para habilitar a experiência de visualização ideal no leitor do acervo.'
                   }
                 />
               )}
@@ -716,10 +718,10 @@ function ItemFormFields({
             <TextArea
               label="Direitos autorais"
               rows={3}
-              placeholder="ex.: Acervo Histórico Institucional, Domínio Público, Cedido por [Autor/Fotógrafo], Licença CC BY 4.0"
+              placeholder="Informe os direitos autorais"
               {...register('rights')}
               error={errors.rights?.message}
-              help="Titularidade, licença, créditos ou condições de uso."
+              help="Informe os termos de direitos autorais, cessão de imagem, autoria ou licença jurídica aplicável a este registro."
             />
           </Card>
         </div>

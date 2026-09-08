@@ -266,7 +266,8 @@ export const introBlock: BlockDefinition<'intro'> = {
                   image: { src: section.image!.src, alt },
                 })
               }
-              placeholder="Descrição da imagem para acessibilidade"
+              placeholder="Informe a descrição da imagem para acessibilidade"
+              help="Informe o texto descritivo alternativo (alt) para leitores de tela e acessibilidade."
             />
           </div>
         )}

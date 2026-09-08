@@ -86,7 +86,7 @@ export function ContributionForm({ itemId, userId, onSuccess }: ContributionForm
                 aria-invalid={Boolean(errors.authorName)}
                 aria-describedby={errors.authorName ? 'contribution-authorName-error' : undefined}
                 aria-required="true"
-                placeholder="Nome completo"
+                placeholder="Informe seu nome completo"
                 className={`w-full rounded-lg border px-3.5 py-2.5 text-sm text-ink transition-all placeholder:text-ink-muted/70 focus:outline-none focus:ring-2 ${
                   errors.authorName
                     ? 'border-danger-ink/80 bg-danger/25 focus:border-danger-ink focus:ring-danger-ink/20'
@@ -94,7 +94,7 @@ export function ContributionForm({ itemId, userId, onSuccess }: ContributionForm
                 }`}
                 {...register('authorName')}
               />
-              {errors.authorName && (
+              {errors.authorName ? (
                 <p
                   id="contribution-authorName-error"
                   role="alert"
@@ -102,6 +102,10 @@ export function ContributionForm({ itemId, userId, onSuccess }: ContributionForm
                 >
                   <AlertCircle className="size-3.5 shrink-0 text-danger-ink" aria-hidden="true" />
                   <span>{errors.authorName.message}</span>
+                </p>
+              ) : (
+                <p className="mt-1.5 text-xs text-ink-muted leading-relaxed">
+                  Informe o seu nome completo para registro de autoria da contribuição.
                 </p>
               )}
             </div>
@@ -120,7 +124,7 @@ export function ContributionForm({ itemId, userId, onSuccess }: ContributionForm
                 aria-invalid={Boolean(errors.authorEmail)}
                 aria-describedby={errors.authorEmail ? 'contribution-authorEmail-error' : undefined}
                 aria-required="true"
-                placeholder="seu.email@exemplo.com"
+                placeholder="Informe seu e-mail"
                 className={`w-full rounded-lg border px-3.5 py-2.5 text-sm text-ink transition-all placeholder:text-ink-muted/70 focus:outline-none focus:ring-2 ${
                   errors.authorEmail
                     ? 'border-danger-ink/80 bg-danger/25 focus:border-danger-ink focus:ring-danger-ink/20'
@@ -128,7 +132,7 @@ export function ContributionForm({ itemId, userId, onSuccess }: ContributionForm
                 }`}
                 {...register('authorEmail')}
               />
-              {errors.authorEmail && (
+              {errors.authorEmail ? (
                 <p
                   id="contribution-authorEmail-error"
                   role="alert"
@@ -136,6 +140,10 @@ export function ContributionForm({ itemId, userId, onSuccess }: ContributionForm
                 >
                   <AlertCircle className="size-3.5 shrink-0 text-danger-ink" aria-hidden="true" />
                   <span>{errors.authorEmail.message}</span>
+                </p>
+              ) : (
+                <p className="mt-1.5 text-xs text-ink-muted leading-relaxed">
+                  Informe o seu e-mail para contato da equipe de curadoria sobre o material.
                 </p>
               )}
             </div>
@@ -155,7 +163,7 @@ export function ContributionForm({ itemId, userId, onSuccess }: ContributionForm
             aria-invalid={Boolean(errors.content)}
             aria-describedby={errors.content ? 'contribution-content-error' : undefined}
             aria-required="true"
-            placeholder="Descreva aqui os detalhes históricos, correções, datas, nomes identificados..."
+            placeholder="Informe os detalhes históricos da contribuição"
             className={`w-full min-h-[120px] rounded-lg border p-3.5 text-sm text-ink transition-all placeholder:text-ink-muted/70 focus:outline-none focus:ring-2 ${
               errors.content
                 ? 'border-danger-ink/80 bg-danger/25 focus:border-danger-ink focus:ring-danger-ink/20'
@@ -163,7 +171,7 @@ export function ContributionForm({ itemId, userId, onSuccess }: ContributionForm
             }`}
             {...register('content')}
           />
-          {errors.content && (
+          {errors.content ? (
             <p
               id="contribution-content-error"
               role="alert"
@@ -171,6 +179,10 @@ export function ContributionForm({ itemId, userId, onSuccess }: ContributionForm
             >
               <AlertCircle className="size-3.5 shrink-0 text-danger-ink" aria-hidden="true" />
               <span>{errors.content.message}</span>
+            </p>
+          ) : (
+            <p className="mt-1.5 text-xs text-ink-muted leading-relaxed">
+              Informe as informações históricas, correções factuais, contexto, datas ou nomes relacionados a este item.
             </p>
           )}
         </div>

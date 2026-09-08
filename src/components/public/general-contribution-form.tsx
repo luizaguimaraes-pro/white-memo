@@ -136,7 +136,7 @@ export function GeneralContributionForm({
                 aria-invalid={Boolean(errors.authorName)}
                 aria-describedby={errors.authorName ? 'gen-contrib-name-error' : undefined}
                 aria-required="true"
-                placeholder="Ex.: Carlos Drummond"
+                placeholder="Informe seu nome completo"
                 className={`w-full rounded-lg border px-3.5 py-2.5 text-sm text-ink transition-all placeholder:text-ink-muted/70 focus:outline-none focus:ring-2 ${
                   errors.authorName
                     ? 'border-danger-ink/80 bg-danger/20 focus:border-danger-ink focus:ring-danger-ink/20'
@@ -144,7 +144,7 @@ export function GeneralContributionForm({
                 }`}
                 {...register('authorName')}
               />
-              {errors.authorName && (
+              {errors.authorName ? (
                 <p
                   id="gen-contrib-name-error"
                   role="alert"
@@ -152,6 +152,10 @@ export function GeneralContributionForm({
                 >
                   <AlertCircle className="size-3.5 shrink-0 text-danger-ink" aria-hidden="true" />
                   <span>{errors.authorName.message}</span>
+                </p>
+              ) : (
+                <p className="mt-1.5 text-xs text-ink-muted leading-relaxed">
+                  Informe o seu nome completo para fins de registro e catalogação.
                 </p>
               )}
             </div>
@@ -170,7 +174,7 @@ export function GeneralContributionForm({
                 aria-invalid={Boolean(errors.authorEmail)}
                 aria-describedby={errors.authorEmail ? 'gen-contrib-email-error' : undefined}
                 aria-required="true"
-                placeholder="nome@exemplo.com.br"
+                placeholder="Informe seu e-mail"
                 className={`w-full rounded-lg border px-3.5 py-2.5 text-sm text-ink transition-all placeholder:text-ink-muted/70 focus:outline-none focus:ring-2 ${
                   errors.authorEmail
                     ? 'border-danger-ink/80 bg-danger/20 focus:border-danger-ink focus:ring-danger-ink/20'
@@ -178,7 +182,7 @@ export function GeneralContributionForm({
                 }`}
                 {...register('authorEmail')}
               />
-              {errors.authorEmail && (
+              {errors.authorEmail ? (
                 <p
                   id="gen-contrib-email-error"
                   role="alert"
@@ -186,6 +190,10 @@ export function GeneralContributionForm({
                 >
                   <AlertCircle className="size-3.5 shrink-0 text-danger-ink" aria-hidden="true" />
                   <span>{errors.authorEmail.message}</span>
+                </p>
+              ) : (
+                <p className="mt-1.5 text-xs text-ink-muted leading-relaxed">
+                  Informe o seu e-mail para receber retorno da instituição sobre a proposta de contribuição.
                 </p>
               )}
             </div>
@@ -216,7 +224,7 @@ export function GeneralContributionForm({
             aria-invalid={Boolean(errors.content)}
             aria-describedby={errors.content ? 'gen-contrib-content-error' : 'gen-contrib-content-help'}
             aria-required="true"
-            placeholder="Conte-nos o que você sabe, vivenciou ou deseja doar (fotos de eventos, documentos antigos, identificação de pessoas em fotografias, depoimentos históricos)..."
+            placeholder="Informe o relato ou descrição do material"
             className={`w-full rounded-lg border px-3.5 py-2.5 text-sm text-ink transition-all placeholder:text-ink-muted/70 focus:outline-none focus:ring-2 resize-y ${
               errors.content
                 ? 'border-danger-ink/80 bg-danger/20 focus:border-danger-ink focus:ring-danger-ink/20'
@@ -236,7 +244,7 @@ export function GeneralContributionForm({
             </p>
           ) : (
             <p id="gen-contrib-content-help" className="mt-1.5 text-xs text-ink-muted">
-              Sua contribuição será revisada pelos curadores antes de ser publicada ou indexada ao acervo.
+              Informe o relato histórico ou descrição detalhada do material a ser doado ou catalogado. Sua contribuição será analisada pela equipe de curadoria.
             </p>
           )}
         </div>

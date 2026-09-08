@@ -91,7 +91,7 @@ describe('ItemForm (React Hook Form + Zod)', () => {
       />
     );
 
-    const embedInput = screen.getByPlaceholderText(/https:\/\/www\.youtube\.com/i);
+    const embedInput = screen.getByPlaceholderText(/informe a url do vídeo ou transmissão/i);
     fireEvent.change(embedInput, { target: { value: 'javascript:alert(1)' } });
     fireEvent.blur(embedInput);
 
@@ -192,7 +192,7 @@ describe('ItemForm (React Hook Form + Zod)', () => {
       />
     );
 
-    const capaInput = screen.getByPlaceholderText(/https:\/\/exemplo\.com\/imagem-de-capa\.jpg/i);
+    const capaInput = screen.getByPlaceholderText(/informe a url da imagem de capa/i);
     fireEvent.change(capaInput, { target: { value: 'javascript:alert(1)' } });
     fireEvent.blur(capaInput);
 
@@ -218,7 +218,7 @@ describe('ItemForm (React Hook Form + Zod)', () => {
       />
     );
 
-    const capaInput = screen.getByPlaceholderText(/https:\/\/exemplo\.com\/imagem-de-capa\.jpg/i);
+    const capaInput = screen.getByPlaceholderText(/informe a url da imagem de capa/i);
     fireEvent.change(capaInput, { target: { value: 'https://cdn.exemplo.com/acervos/capa-oficial.jpg' } });
 
     await waitFor(() => {
@@ -240,7 +240,7 @@ describe('ItemForm (React Hook Form + Zod)', () => {
       />
     );
 
-    const embedInput = screen.getByPlaceholderText(/https:\/\/www\.youtube\.com/i);
+    const embedInput = screen.getByPlaceholderText(/informe a url do vídeo ou transmissão/i);
     fireEvent.change(embedInput, { target: { value: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' } });
 
     await waitFor(() => {

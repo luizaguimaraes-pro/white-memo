@@ -26,14 +26,16 @@ export const timelineBlock: BlockDefinition<'timeline'> = {
           label="Título da seção"
           value={section.title ?? ''}
           onChange={(title) => onChange({ ...section, title })}
-          placeholder="Ex.: Linha do Tempo, Trajetória Histórica"
+          placeholder="Informe o título da seção"
+          help="Informe o título exibido no cabeçalho deste bloco na página inicial."
         />
 
         <TextField
           label="Descrição ou subtítulo"
           value={section.description ?? ''}
           onChange={(description) => onChange({ ...section, description })}
-          placeholder="Subtítulo contextual para o visitante"
+          placeholder="Informe o subtítulo contextual"
+          help="Informe um texto descritivo breve para contextualizar a linha do tempo para os visitantes."
         />
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
