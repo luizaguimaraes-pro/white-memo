@@ -179,12 +179,12 @@ export function Carousel({
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
     >
-      {/* Container invisível de medição natural unconstrained */}
+      {/* Container invisível de medição natural unconstrained com altura zero para não expandir o scroll da página */}
       <div
         ref={measureContainerRef}
         aria-hidden="true"
-        className="pointer-events-none invisible absolute left-0 top-0 -z-50 opacity-0 select-none overflow-hidden"
-        style={{ width: `${cardWidth}px` }}
+        className="pointer-events-none invisible absolute left-0 top-0 h-0 max-h-0 -z-50 opacity-0 select-none overflow-hidden"
+        style={{ width: `${cardWidth}px`, height: 0, maxHeight: 0 }}
       >
         {rawChildren.map((child, idx) => (
           <div

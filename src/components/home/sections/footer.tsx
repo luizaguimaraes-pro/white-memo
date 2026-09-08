@@ -8,8 +8,8 @@ export const Footer: SectionComponent<'footer'> = ({ section }) => {
   const { navigation = [], contact } = section;
 
   return (
-    <footer className="border-t border-line py-12 bg-sunken/40" id={section.id}>
-      <div className="container-memo flex flex-col md:flex-row justify-between items-center gap-6">
+    <footer className="mt-auto border-t border-line py-6 sm:py-8 bg-sunken/40" id={section.id}>
+      <div className="container-memo flex flex-col md:flex-row justify-between items-center gap-4 sm:gap-6">
         {navigation.length > 0 && (
           <nav className="flex flex-wrap gap-4 text-sm font-medium text-ink-2" aria-label="Navegação do rodapé">
             {navigation.map((item, i) => (

@@ -34,106 +34,120 @@ export async function SiteFooter() {
         : (dynamicNav.length > 0 ? dynamicNav : config.navigation);
         
     const { institution } = config;
-    const contact = footerBlock?.contact || config.contact;
+    const contact = {
+        email: footerBlock?.contact?.email?.trim() || config.contact?.email?.trim() || "",
+        phone: footerBlock?.contact?.phone?.trim() || config.contact?.phone?.trim() || "",
+        address: footerBlock?.contact?.address?.trim() || config.contact?.address?.trim() || "",
+        social: (footerBlock?.contact?.social && footerBlock.contact.social.length > 0)
+            ? footerBlock.contact.social
+            : (config.contact?.social && config.contact.social.length > 0 ? config.contact.social : []),
+    };
+    const hasContact = Boolean(contact.email || contact.phone || contact.address || contact.social.length > 0);
     const year = new Date().getFullYear();
 
     return (
-        <footer className="mt-section border-t border-line bg-sunken/80 relative">
+        <footer className="mt-auto border-t border-line bg-sunken/80 relative">
             {/* Linha superior de acento com gradiente da marca */}
             <div
                 aria-hidden
-                className="h-[4px] w-full"
+                className="h-[2px] sm:h-[3px] w-full"
                 style={{
                     background:
                         "linear-gradient(90deg, var(--t-action-primary-bg) 0%, var(--t-accent-500, var(--t-action-primary-bg)) 50%, var(--t-action-primary-bg) 100%)",
                 }}
             />
 
-            <div className="container-memo grid gap-8 py-14 md:grid-cols-[1.5fr_1fr_1fr]">
-                <div className="space-y-4">
-                    <Logo />
-                    <p className="max-w-sm text-sm leading-relaxed text-ink-2 font-medium">
-                        {institution.tagline}
-                    </p>
+            <div className="container-memo grid grid-cols-1 gap-8 py-8 sm:py-10 md:grid-cols-12 md:gap-8 items-start">
+                <div className="space-y-3 md:col-span-5 lg:col-span-5">
+                    <Logo compact className="!h-8 sm:!h-9 !max-h-9 !max-w-[200px]" />
+                    {institution.tagline && (
+                        <p className="max-w-sm text-xs sm:text-sm leading-relaxed text-ink-2 font-normal">
+                            {institution.tagline}
+                        </p>
+                    )}
                     {institution.organization && (
-                        <p className="text-xs text-ink-muted uppercase tracking-wider font-semibold">
+                        <p className="text-[11px] text-ink-muted uppercase tracking-wider font-semibold">
                             {institution.organization}
                         </p>
                     )}
                 </div>
 
-                <nav aria-label="Navegação do rodapé">
-                    <h2 className="text-xs font-bold tracking-wider text-action uppercase mb-3 flex items-center gap-2">
-                        <span className="size-1.5 rounded-full bg-action" />
-                        {vocabulary.archive.one}
-                    </h2>
-                    <ul className="space-y-2.5 text-sm">
-                        {navigation.slice(0, 6).map((item) => (
-                            <li key={item.href + item.label}>
-                                <Link
-                                    href={normalizeHref(item.href)}
-                                    className="text-ink-2 font-medium transition-colors hover:text-link"
-                                >
-                                    {item.label}
-                                </Link>
-                            </li>
-                        ))}
-                    </ul>
-                </nav>
-
-                <div>
-                    <h2 className="text-xs font-bold tracking-wider text-action uppercase mb-3 flex items-center gap-2">
-                        <span className="size-1.5 rounded-full bg-action" />
-                        Contato & Endereço
-                    </h2>
-                    <ul className="space-y-2.5 text-sm text-ink-2 font-medium">
-                        {contact.email && (
-                            <li>
-                                <a
-                                    href={`mailto:${contact.email}`}
-                                    className="transition-colors hover:text-link underline-offset-4 hover:underline"
-                                >
-                                    {contact.email}
-                                </a>
-                            </li>
-                        )}
-                        {contact.phone && <li>{contact.phone}</li>}
-                        {contact.address && (
-                            <li className="text-xs text-ink-muted leading-relaxed">
-                                {contact.address}
-                            </li>
-                        )}
-                    </ul>
-                    {contact.social && contact.social.length > 0 && (
-                        <ul className="mt-4 flex flex-wrap gap-2.5 text-xs">
-                            {contact.social.map((network) => {
-                                const labelLower = network.label.toLowerCase();
-                                let Icon = null;
-                                if (labelLower.includes('facebook')) Icon = Facebook;
-                                else if (labelLower.includes('instagram')) Icon = Instagram;
-                                else if (labelLower.includes('x') || labelLower.includes('twitter')) Icon = Twitter;
-
-                                return (
-                                    <li key={network.href}>
-                                        <a
-                                            href={network.href}
-                                            target="_blank"
-                                            rel="noreferrer"
-                                            aria-label={network.label}
-                                            className="flex items-center justify-center rounded-full bg-surface-2 p-2.5 text-ink-2 transition-colors hover:bg-action hover:text-on-action shadow-2xs"
-                                        >
-                                            {Icon ? <Icon size={18} /> : network.label}
-                                        </a>
-                                    </li>
-                                );
-                            })}
+                {navigation.length > 0 && (
+                    <nav aria-label="Navegação do rodapé" className="md:col-span-3 lg:col-span-3">
+                        <h2 className="text-xs font-bold tracking-wider text-action uppercase mb-2.5 flex items-center gap-2">
+                            <span className="size-1.5 rounded-full bg-action" />
+                            {vocabulary.archive.one}
+                        </h2>
+                        <ul className="space-y-2 text-xs sm:text-sm">
+                            {navigation.slice(0, 6).map((item) => (
+                                <li key={item.href + item.label}>
+                                    <Link
+                                        href={normalizeHref(item.href)}
+                                        className="text-ink-2 font-medium transition-colors hover:text-link"
+                                    >
+                                        {item.label}
+                                    </Link>
+                                </li>
+                            ))}
                         </ul>
-                    )}
-                </div>
+                    </nav>
+                )}
+
+                {hasContact && (
+                    <div className="md:col-span-4 lg:col-span-4">
+                        <h2 className="text-xs font-bold tracking-wider text-action uppercase mb-2.5 flex items-center gap-2">
+                            <span className="size-1.5 rounded-full bg-action" />
+                            Contato & Endereço
+                        </h2>
+                        <ul className="space-y-2 text-xs sm:text-sm text-ink-2 font-medium">
+                            {contact.email && (
+                                <li>
+                                    <a
+                                        href={`mailto:${contact.email}`}
+                                        className="transition-colors hover:text-link underline-offset-4 hover:underline"
+                                    >
+                                        {contact.email}
+                                    </a>
+                                </li>
+                            )}
+                            {contact.phone && <li>{contact.phone}</li>}
+                            {contact.address && (
+                                <li className="text-[11px] sm:text-xs text-ink-muted leading-relaxed font-normal">
+                                    {contact.address}
+                                </li>
+                            )}
+                        </ul>
+                        {contact.social.length > 0 && (
+                            <ul className="mt-3 flex flex-wrap gap-2 text-xs">
+                                {contact.social.map((network) => {
+                                    const labelLower = network.label.toLowerCase();
+                                    let Icon = null;
+                                    if (labelLower.includes('facebook')) Icon = Facebook;
+                                    else if (labelLower.includes('instagram')) Icon = Instagram;
+                                    else if (labelLower.includes('x') || labelLower.includes('twitter')) Icon = Twitter;
+
+                                    return (
+                                        <li key={network.href}>
+                                            <a
+                                                href={network.href}
+                                                target="_blank"
+                                                rel="noreferrer"
+                                                aria-label={network.label}
+                                                className="flex items-center justify-center rounded-full bg-surface-2 p-2 text-ink-2 transition-colors hover:bg-action hover:text-on-action shadow-2xs"
+                                            >
+                                                {Icon ? <Icon size={16} /> : network.label}
+                                            </a>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        )}
+                    </div>
+                )}
             </div>
 
             <div className="border-t border-line-subtle bg-raised/50">
-                <div className="container-memo flex flex-wrap items-center justify-between gap-3 py-5 text-xs text-ink-muted">
+                <div className="container-memo flex flex-wrap items-center justify-between gap-3 py-3.5 sm:py-4 text-xs text-ink-muted">
                     <p>
                         © {year}{" "}
                         {institution.legalName ?? institution.organization ?? institution.name}.
