@@ -1,7 +1,11 @@
 import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { logger } from '@/lib/logger';
-import { verifySmtpConnectionAndSendTest } from '@/lib/email/dispatcher';
+import {
+  verifySmtpConnectionAndSendTest,
+  sendPasswordResetEmail,
+  sendAccountConfirmationEmail,
+} from '@/lib/email/dispatcher';
 import { checkDomainDnsHealth, type DomainHealthResult } from '@/lib/email/dns-verifier';
 import { audit } from '@/lib/auth';
 import { AuditAction, AuditEntity, EMAIL_CONFIG_KEY } from '@/lib/constants';
@@ -12,6 +16,8 @@ import {
   EmailTaskStatus,
   type TestEmailTaskData,
   type VerifyDnsTaskData,
+  type PasswordResetTaskData,
+  type AccountConfirmationTaskData,
   type EmailTaskJob,
   type SafeEmailTaskJob,
   type EmailQueueDetailedStatus,
@@ -131,6 +137,66 @@ export class EmailTaskQueue {
           job.status = EmailTaskStatus.COMPLETED;
           job.result = health;
           this.completedCount++;
+          break;
+        }
+
+        case EmailTaskType.PASSWORD_RESET: {
+          const payload = job.data as PasswordResetTaskData;
+          const result = await sendPasswordResetEmail({
+            to: payload.to,
+            name: payload.name,
+            resetUrl: payload.resetUrl,
+          });
+
+          if (payload.userId) {
+            try {
+              await audit({
+                userId: payload.userId,
+                action: AuditAction.RECUPERACAO_SENHA_SOLICITADA,
+                entity: AuditEntity.User,
+                entityId: payload.userId,
+                after: {
+                  to: payload.to,
+                  queuedJobId: job.id,
+                  sent: result.sent,
+                  timestamp: new Date().toISOString(),
+                },
+              });
+            } catch (auditErr) {
+              logger.warn({ auditErr, jobId: job.id }, '[EmailTaskQueue] Falha não impeditiva ao registrar auditoria de redefinição');
+            }
+          }
+
+          if (result.error) {
+            job.status = EmailTaskStatus.FAILED;
+            job.error = result.error;
+            this.failedCount++;
+          } else {
+            job.status = EmailTaskStatus.COMPLETED;
+            job.result = result;
+            this.completedCount++;
+          }
+          break;
+        }
+
+        case EmailTaskType.ACCOUNT_CONFIRMATION: {
+          const payload = job.data as AccountConfirmationTaskData;
+          const result = await sendAccountConfirmationEmail({
+            to: payload.to,
+            name: payload.name,
+            confirmUrl: payload.confirmUrl,
+            isInvite: payload.isInvite,
+          });
+
+          if (result.error) {
+            job.status = EmailTaskStatus.FAILED;
+            job.error = result.error;
+            this.failedCount++;
+          } else {
+            job.status = EmailTaskStatus.COMPLETED;
+            job.result = result;
+            this.completedCount++;
+          }
           break;
         }
       }

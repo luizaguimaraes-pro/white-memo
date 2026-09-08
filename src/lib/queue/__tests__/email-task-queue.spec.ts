@@ -3,8 +3,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 vi.mock('server-only', () => ({}));
 
 const mockVerifySmtp = vi.fn();
+const mockSendReset = vi.fn();
+const mockSendConfirmation = vi.fn();
 vi.mock('@/lib/email/dispatcher', () => ({
   verifySmtpConnectionAndSendTest: (...args: unknown[]) => mockVerifySmtp(...args),
+  sendPasswordResetEmail: (...args: unknown[]) => mockSendReset(...args),
+  sendAccountConfirmationEmail: (...args: unknown[]) => mockSendConfirmation(...args),
 }));
 
 const mockCheckDns = vi.fn();
@@ -125,6 +129,56 @@ describe('EmailTaskQueue', () => {
     const completed = queue.getJob(job.id);
     expect(completed?.status).toBe(EmailTaskStatus.COMPLETED);
     expect(completed?.result).toEqual(mockHealthResult);
+  });
+
+  it('deve processar tarefa PASSWORD_RESET e registrar auditoria quando userId informado', async () => {
+    mockSendReset.mockResolvedValue({
+      sent: true,
+      url: 'http://localhost:3000/redefinir-senha?token=xyz',
+    });
+
+    const job = queue.enqueue(EmailTaskType.PASSWORD_RESET, {
+      to: 'usuario@instituicao.gov.br',
+      name: 'Nome do Usuário',
+      resetUrl: '/redefinir-senha?token=xyz',
+      userId: 'user_123',
+    });
+
+    await queue.processNext();
+
+    const completed = queue.getJob(job.id);
+    expect(completed?.status).toBe(EmailTaskStatus.COMPLETED);
+    expect(mockSendReset).toHaveBeenCalledWith({
+      to: 'usuario@instituicao.gov.br',
+      name: 'Nome do Usuário',
+      resetUrl: '/redefinir-senha?token=xyz',
+    });
+    expect(mockAudit).toHaveBeenCalledTimes(1);
+  });
+
+  it('deve processar tarefa ACCOUNT_CONFIRMATION com sucesso', async () => {
+    mockSendConfirmation.mockResolvedValue({
+      sent: true,
+      url: 'http://localhost:3000/confirmar-conta?token=abc',
+    });
+
+    const job = queue.enqueue(EmailTaskType.ACCOUNT_CONFIRMATION, {
+      to: 'novo@instituicao.gov.br',
+      name: 'Novo Membro',
+      confirmUrl: '/confirmar-conta?token=abc',
+      isInvite: true,
+    });
+
+    await queue.processNext();
+
+    const completed = queue.getJob(job.id);
+    expect(completed?.status).toBe(EmailTaskStatus.COMPLETED);
+    expect(mockSendConfirmation).toHaveBeenCalledWith({
+      to: 'novo@instituicao.gov.br',
+      name: 'Novo Membro',
+      confirmUrl: '/confirmar-conta?token=abc',
+      isInvite: true,
+    });
   });
 
   it('deve capturar exceções não tratadas e marcar o job como FAILED', async () => {

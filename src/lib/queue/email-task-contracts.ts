@@ -3,6 +3,8 @@ import type { DomainHealthResult } from '@/lib/email/types';
 export enum EmailTaskType {
   TEST_EMAIL = 'TEST_EMAIL',
   VERIFY_DNS = 'VERIFY_DNS',
+  PASSWORD_RESET = 'PASSWORD_RESET',
+  ACCOUNT_CONFIRMATION = 'ACCOUNT_CONFIRMATION',
 }
 
 export enum EmailTaskStatus {
@@ -24,12 +26,39 @@ export interface VerifyDnsTaskData {
   readonly domainOrEmail: string;
 }
 
+export interface PasswordResetTaskData {
+  readonly to: string;
+  readonly name: string;
+  readonly resetUrl: string;
+  readonly userId?: string;
+}
+
+export interface AccountConfirmationTaskData {
+  readonly to: string;
+  readonly name: string;
+  readonly confirmUrl: string;
+  readonly isInvite?: boolean;
+  readonly userId?: string;
+}
+
 export interface TestEmailTaskResult {
   readonly message: string;
   readonly details?: Record<string, unknown>;
 }
 
 export type VerifyDnsTaskResult = DomainHealthResult;
+
+export interface PasswordResetTaskResult {
+  readonly sent: boolean;
+  readonly url: string;
+  readonly error?: string;
+}
+
+export interface AccountConfirmationTaskResult {
+  readonly sent: boolean;
+  readonly url: string;
+  readonly error?: string;
+}
 
 export interface EmailTaskJob<TData = unknown, TResult = unknown> {
   readonly id: string;

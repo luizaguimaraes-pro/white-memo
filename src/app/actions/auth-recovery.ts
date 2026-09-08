@@ -10,7 +10,7 @@ import {
   resetPasswordSchema,
   confirmAccountSchema,
 } from '@/lib/schemas/auth';
-import { sendPasswordResetEmail } from '@/lib/email/dispatcher';
+import { emailTaskQueue, EmailTaskType } from '@/lib/queue/email-task-queue';
 
 export type ActionResult<T = void> =
   | { success: true; data: T }
@@ -53,18 +53,11 @@ export async function requestPasswordResetAction(
       });
 
       const resetUrl = `/redefinir-senha?token=${rawToken}`;
-      await sendPasswordResetEmail({
+      emailTaskQueue.enqueue(EmailTaskType.PASSWORD_RESET, {
         to: user.email,
         name: user.name,
         resetUrl,
-      });
-
-      await audit({
         userId: user.id,
-        action: AuditAction.RECUPERACAO_SENHA_SOLICITADA,
-        entity: AuditEntity.User,
-        entityId: user.id,
-        after: { expiresAt },
       });
     }
 

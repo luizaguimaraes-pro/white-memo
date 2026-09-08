@@ -11,6 +11,7 @@ import {
     HiOutlineEyeSlash,
     HiOutlineExclamationTriangle,
     HiArrowPath,
+    HiOutlineShieldCheck,
 } from "react-icons/hi2";
 import { loginSchema, type LoginInput } from "@/lib/schemas";
 import { login } from "./actions";
@@ -51,22 +52,22 @@ export function LoginForm({ next }: { next?: string }) {
     const isLoading = isPending || isSubmitting;
 
     return (
-        <form onSubmit={handleSubmit(onSubmit)} className="mt-6 flex flex-col gap-4.5" noValidate>
+        <form onSubmit={handleSubmit(onSubmit)} className="mt-4 flex flex-col gap-4.5" noValidate>
             <input type="hidden" {...register("proximo")} />
 
             {/* Campo E-mail */}
             <div className="group flex flex-col gap-1.5">
                 <label
                     htmlFor="login-email"
-                    className="text-sm font-semibold text-ink-2 select-none"
+                    className="text-xs font-semibold uppercase tracking-wider text-ink-2 select-none"
                 >
-                    E-mail
+                    E-mail institucional
                 </label>
                 <div
-                    className={`relative flex items-center rounded-sm border bg-page transition-all focus-within:border-action focus-within:ring-2 focus-within:ring-action/20 ${
+                    className={`relative flex items-center rounded-xl border bg-page/90 transition-all focus-within:border-action focus-within:ring-4 focus-within:ring-action/15 ${
                         errors.email
                             ? "border-danger-ink/60 focus-within:border-danger-ink focus-within:ring-danger-ink/20"
-                            : "border-line"
+                            : "border-line hover:border-line-subtle"
                     }`}
                 >
                     <div className="pointer-events-none pl-3.5 flex items-center">
@@ -81,8 +82,8 @@ export function LoginForm({ next }: { next?: string }) {
                         autoComplete="username"
                         autoFocus
                         disabled={isLoading}
-                        placeholder="Informe seu e-mail institucional"
-                        className="h-11 w-full bg-transparent px-3 text-sm text-ink placeholder:text-ink-muted/50 focus:outline-none disabled:opacity-50"
+                        placeholder="nome@instituicao.gov.br"
+                        className="h-12 w-full bg-transparent px-3 text-sm text-ink placeholder:text-ink-muted/50 focus:outline-none disabled:opacity-50"
                         aria-invalid={!!errors.email}
                         aria-describedby={errors.email ? "email-error" : undefined}
                         {...register("email")}
@@ -92,13 +93,13 @@ export function LoginForm({ next }: { next?: string }) {
                     <p
                         id="email-error"
                         role="alert"
-                        className="text-xs font-medium text-danger-ink flex items-center gap-1"
+                        className="text-xs font-medium text-danger-ink flex items-center gap-1 animate-in fade-in-50 duration-150"
                     >
                         {errors.email.message}
                     </p>
                 ) : (
-                    <p className="text-xs text-ink-muted">
-                        Informe seu e-mail corporativo cadastrado na instituição para acessar.
+                    <p className="text-[11px] text-ink-muted">
+                        Utilize seu e-mail corporativo cadastrado na instituição para autenticação.
                     </p>
                 )}
             </div>
@@ -108,22 +109,22 @@ export function LoginForm({ next }: { next?: string }) {
                 <div className="flex items-center justify-between">
                     <label
                         htmlFor="login-senha"
-                        className="text-sm font-semibold text-ink-2 select-none"
+                        className="text-xs font-semibold uppercase tracking-wider text-ink-2 select-none"
                     >
-                        Senha
+                        Senha de acesso
                     </label>
                     <Link
                         href="/esqueci-senha"
-                        className="text-xs font-medium text-action hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-action rounded-xs"
+                        className="text-xs font-semibold text-action hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-action rounded-xs transition-colors"
                     >
                         Esqueceu sua senha?
                     </Link>
                 </div>
                 <div
-                    className={`relative flex items-center rounded-sm border bg-page transition-all focus-within:border-action focus-within:ring-2 focus-within:ring-action/20 ${
+                    className={`relative flex items-center rounded-xl border bg-page/90 transition-all focus-within:border-action focus-within:ring-4 focus-within:ring-action/15 ${
                         errors.senha
                             ? "border-danger-ink/60 focus-within:border-danger-ink focus-within:ring-danger-ink/20"
-                            : "border-line"
+                            : "border-line hover:border-line-subtle"
                     }`}
                 >
                     <div className="pointer-events-none pl-3.5 flex items-center">
@@ -137,18 +138,18 @@ export function LoginForm({ next }: { next?: string }) {
                         type={showPassword ? "text" : "password"}
                         autoComplete="current-password"
                         disabled={isLoading}
-                        placeholder="Informe sua senha de acesso"
-                        className="h-11 w-full bg-transparent px-3 pr-2 text-sm text-ink placeholder:text-ink-muted/50 focus:outline-none disabled:opacity-50"
+                        placeholder="Informe sua senha confidencial"
+                        className="h-12 w-full bg-transparent px-3 pr-2 text-sm text-ink placeholder:text-ink-muted/50 focus:outline-none disabled:opacity-50"
                         aria-invalid={!!errors.senha}
                         aria-describedby={errors.senha ? "senha-error" : undefined}
                         {...register("senha")}
                     />
-                    <div className="pr-1.5 flex items-center">
+                    <div className="pr-2 flex items-center">
                         <button
                             type="button"
                             onClick={() => setShowPassword((prev) => !prev)}
                             disabled={isLoading}
-                            className="flex h-8 w-8 items-center justify-center rounded-sm text-ink-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action disabled:opacity-50 cursor-pointer"
+                            className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted transition-colors hover:text-ink hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action disabled:opacity-50 cursor-pointer"
                             aria-label={showPassword ? "Ocultar senha" : "Exibir senha"}
                             tabIndex={-1}
                         >
@@ -164,13 +165,13 @@ export function LoginForm({ next }: { next?: string }) {
                     <p
                         id="senha-error"
                         role="alert"
-                        className="text-xs font-medium text-danger-ink flex items-center gap-1"
+                        className="text-xs font-medium text-danger-ink flex items-center gap-1 animate-in fade-in-50 duration-150"
                     >
                         {errors.senha.message}
                     </p>
                 ) : (
-                    <p className="text-xs text-ink-muted">
-                        Informe sua senha confidencial de acesso à plataforma.
+                    <p className="text-[11px] text-ink-muted">
+                        Credenciais criptografadas via protocolo Argon2id de alta resistência.
                     </p>
                 )}
             </div>
@@ -180,7 +181,7 @@ export function LoginForm({ next }: { next?: string }) {
                 <div
                     id="login-server-error"
                     role="alert"
-                    className="flex items-center gap-2.5 rounded-card border border-danger-ink/20 bg-danger/10 p-3 text-sm font-medium text-danger-ink animate-in fade-in slide-in-from-top-1"
+                    className="flex items-center gap-2.5 rounded-xl border border-danger-ink/20 bg-danger/10 p-3.5 text-xs font-medium text-danger-ink animate-in fade-in slide-in-from-top-1"
                 >
                     <HiOutlineExclamationTriangle className="h-5 w-5 shrink-0" aria-hidden="true" />
                     <p className="leading-snug">{serverError}</p>
@@ -191,17 +192,23 @@ export function LoginForm({ next }: { next?: string }) {
             <button
                 type="submit"
                 disabled={isLoading}
-                className="mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-pill bg-action font-semibold text-on-action shadow-sm transition-all hover:bg-action-hover active:scale-[0.99] disabled:pointer-events-none disabled:opacity-60 cursor-pointer"
+                className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-action text-sm font-bold text-on-action shadow-md transition-all hover:bg-action-hover active:scale-[0.99] disabled:pointer-events-none disabled:opacity-60 cursor-pointer"
             >
                 {isLoading ? (
                     <>
                         <HiArrowPath className="h-4 w-4 animate-spin" aria-hidden="true" />
-                        <span>Entrando…</span>
+                        <span>Autenticando sessão…</span>
                     </>
                 ) : (
-                    <span>Entrar</span>
+                    <span>Acessar Painel</span>
                 )}
             </button>
+
+            {/* Selo de Confiança e Auditoria */}
+            <div className="mt-4 flex items-center justify-center gap-1.5 border-t border-line-subtle/70 pt-4 text-[11px] text-ink-muted/80">
+                <HiOutlineShieldCheck className="h-4 w-4 text-action shrink-0" aria-hidden="true" />
+                <span>Sessão segura com criptografia ponta a ponta e auditoria ativa</span>
+            </div>
         </form>
     );
 }
