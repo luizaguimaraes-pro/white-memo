@@ -690,37 +690,56 @@ export function EmailSettingsForm({
         </div>
 
         {/* Campo de Consulta de Domínio */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-3">
-          <div className="flex-1">
-            <Field
-              id="domainQuery"
-              label="Domínio da Instituição para Verificação"
-              value={domainQuery}
-              onChange={(e) => setDomainQuery(e.target.value)}
-              placeholder="Informe o domínio da instituição"
-              valid={Boolean(domainQuery && domainQuery.trim().length >= 3 && extractDomain(domainQuery))}
-              help="Informe o domínio institucional para consulta e validação dos registros SPF, DKIM e DMARC."
-            />
+        <div className="space-y-1.5">
+          <label htmlFor="domainQuery" className="block text-sm font-semibold text-ink-2">
+            Domínio da Instituição para Verificação
+          </label>
+
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <div className="relative flex-1">
+              <input
+                id="domainQuery"
+                type="text"
+                value={domainQuery}
+                onChange={(e) => setDomainQuery(e.target.value)}
+                placeholder="Informe o domínio da instituição"
+                className={cn(
+                  'w-full h-10 rounded-lg border border-line bg-page px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-action focus:ring-1 focus:ring-action/20 disabled:cursor-not-allowed disabled:opacity-50 transition-colors',
+                  Boolean(domainQuery && domainQuery.trim().length >= 3 && extractDomain(domainQuery)) &&
+                    'border-success-ink/60 focus:border-success-ink focus:ring-success-ink/20 pr-10'
+                )}
+                style={{ borderWidth: 'var(--t-border-width)' }}
+              />
+              {Boolean(domainQuery && domainQuery.trim().length >= 3 && extractDomain(domainQuery)) && (
+                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-success-ink">
+                  <HiOutlineCheckCircle className="size-4" />
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleVerifyDns}
+              disabled={isPendingDns || !domainQuery}
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-surface-2 border border-line px-5 text-sm font-bold text-ink transition-colors hover:border-action hover:text-action focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action disabled:opacity-50 disabled:cursor-not-allowed shrink-0 cursor-pointer"
+            >
+              {isPendingDns ? (
+                <>
+                  <HiOutlineArrowPath className="size-4 animate-spin" />
+                  Consultando DNS...
+                </>
+              ) : (
+                <>
+                  <HiOutlineGlobeAlt className="size-4" />
+                  Verificar Apontamentos (DNS)
+                </>
+              )}
+            </button>
           </div>
 
-          <button
-            type="button"
-            onClick={handleVerifyDns}
-            disabled={isPendingDns || !domainQuery}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-surface-2 border border-line px-5 py-2.5 text-sm font-bold text-ink transition-colors hover:border-action hover:text-action focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
-          >
-            {isPendingDns ? (
-              <>
-                <HiOutlineArrowPath className="size-4 animate-spin" />
-                Consultando DNS...
-              </>
-            ) : (
-              <>
-                <HiOutlineGlobeAlt className="size-4" />
-                Verificar Apontamentos (DNS)
-              </>
-            )}
-          </button>
+          <p className="text-xs text-ink-muted">
+            Informe o domínio institucional para consulta e validação dos registros SPF, DKIM e DMARC.
+          </p>
         </div>
 
         {/* Resultados dos Registros de DNS */}
@@ -862,61 +881,87 @@ export function EmailSettingsForm({
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-3">
-          <div className="flex-1">
-            <Field
-              id="testEmail"
-              type="email"
-              label="E-mail de Destino para o Teste"
-              value={testEmail}
-              onChange={(e) => setTestEmail(e.target.value)}
-              placeholder="Informe o e-mail de destino para o teste"
-              valid={Boolean(testEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(testEmail))}
-              help="Informe o endereço de e-mail que receberá a mensagem de teste de conectividade."
-            />
+        <div className="space-y-1.5">
+          <label htmlFor="testEmail" className="block text-sm font-semibold text-ink-2">
+            E-mail de Destino para o Teste
+          </label>
+
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <div className="relative flex-1">
+              <input
+                id="testEmail"
+                type="email"
+                value={testEmail}
+                onChange={(e) => setTestEmail(e.target.value)}
+                placeholder="Informe o e-mail de destino para o teste"
+                className={cn(
+                  'w-full h-10 rounded-lg border border-line bg-page px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-action focus:ring-1 focus:ring-action/20 disabled:cursor-not-allowed disabled:opacity-50 transition-colors',
+                  Boolean(testEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(testEmail)) &&
+                    'border-success-ink/60 focus:border-success-ink focus:ring-success-ink/20 pr-10'
+                )}
+                style={{ borderWidth: 'var(--t-border-width)' }}
+              />
+              {Boolean(testEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(testEmail)) && (
+                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-success-ink">
+                  <HiOutlineCheckCircle className="size-4" />
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleTestConnection}
+              disabled={isPendingTest || !testEmail}
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-line px-5 text-sm font-bold text-ink transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action disabled:opacity-50 disabled:cursor-not-allowed shrink-0 cursor-pointer"
+            >
+              {isPendingTest ? (
+                <>
+                  <HiOutlineArrowPath className="size-4 animate-spin" />
+                  Enviando teste...
+                </>
+              ) : (
+                <>
+                  <HiOutlinePaperAirplane className="size-4" />
+                  Enviar E-mail de Teste
+                </>
+              )}
+            </button>
           </div>
 
-          <button
-            type="button"
-            onClick={handleTestConnection}
-            disabled={isPendingTest || !testEmail}
-            className="inline-flex items-center justify-center gap-2 rounded-lg border border-line px-5 py-2.5 text-sm font-bold text-ink transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
-          >
-            {isPendingTest ? (
-              <>
-                <HiOutlineArrowPath className="size-4 animate-spin" />
-                Enviando teste...
-              </>
-            ) : (
-              <>
-                <HiOutlinePaperAirplane className="size-4" />
-                Enviar E-mail de Teste
-              </>
-            )}
-          </button>
+          <p className="text-xs text-ink-muted">
+            Informe o endereço de e-mail que receberá a mensagem de teste de conectividade.
+          </p>
         </div>
 
         {/* Feedback do Teste */}
         {testResult.status === 'success' && (
-          <div className="rounded-xl border border-success-ink/25 bg-success/20 p-4 text-xs text-success-ink flex items-start gap-3.5 shadow-2xs transition-all animate-in fade-in-50 duration-200">
-            <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-success-ink/15 text-success-ink mt-0.5">
-              <HiOutlineCheckCircle className="size-4.5" />
+          <div className="rounded-xl border border-emerald-300 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 p-4.5 text-xs flex items-start gap-3.5 shadow-xs transition-all animate-in fade-in-50 duration-200">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white shadow-xs mt-0.5">
+              <HiOutlineCheckCircle className="size-5" />
             </div>
             <div className="space-y-1 min-w-0">
-              <p className="font-bold text-sm text-success-ink">E-mail enviado com sucesso!</p>
-              <p className="leading-relaxed text-success-ink/90 font-medium">{testResult.message}</p>
+              <p className="font-bold text-sm sm:text-base text-emerald-950 dark:text-emerald-100">
+                E-mail enviado com sucesso!
+              </p>
+              <p className="leading-relaxed text-xs sm:text-sm text-emerald-900 dark:text-emerald-200 font-medium">
+                {testResult.message}
+              </p>
             </div>
           </div>
         )}
 
         {testResult.status === 'error' && (
-          <div className="rounded-xl border border-danger-ink/25 bg-danger/20 p-4 text-xs text-danger-ink flex items-start gap-3.5 shadow-2xs transition-all animate-in fade-in-50 duration-200">
-            <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-danger-ink/15 text-danger-ink mt-0.5">
-              <HiOutlineExclamationTriangle className="size-4.5" />
+          <div className="rounded-xl border border-rose-300 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 p-4.5 text-xs flex items-start gap-3.5 shadow-xs transition-all animate-in fade-in-50 duration-200">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-rose-600 text-white shadow-xs mt-0.5">
+              <HiOutlineExclamationTriangle className="size-5" />
             </div>
             <div className="space-y-1 min-w-0">
-              <p className="font-bold text-sm text-danger-ink">Não foi possível enviar o e-mail</p>
-              <p className="leading-relaxed text-danger-ink/90 font-medium">{testResult.message}</p>
+              <p className="font-bold text-sm sm:text-base text-rose-950 dark:text-rose-100">
+                Não foi possível enviar o e-mail
+              </p>
+              <p className="leading-relaxed text-xs sm:text-sm text-rose-900 dark:text-rose-200 font-medium">
+                {testResult.message}
+              </p>
             </div>
           </div>
         )}
