@@ -364,7 +364,7 @@ export function ImageUploadField({
     }
   };
 
-  const handleUrlSubmit = async (e?: React.FormEvent) => {
+  const handleUrlSubmit = async (e?: React.SyntheticEvent) => {
     if (e) e.preventDefault();
     const trimmed = urlInput.trim();
     if (!trimmed) return;

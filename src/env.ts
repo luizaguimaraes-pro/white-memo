@@ -8,7 +8,7 @@ const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   PORT: z.coerce.number().default(3000),
   LOG_LEVEL: z.enum(['trace', 'debug', 'info', 'warn', 'error', 'fatal']).default('info'),
-  DATABASE_URL: z.string().url('A DATABASE_URL deve ser uma string de conexão válida (URL).'),
+  DATABASE_URL: z.url('A DATABASE_URL deve ser uma string de conexão válida (URL).'),
 
   // Segurança & Criptografia (mínimo 256 bits)
   AUTH_SECRET: z.string().min(32, 'A AUTH_SECRET deve possuir no mínimo 32 caracteres (256 bits).'),
@@ -20,11 +20,11 @@ const envSchema = z.object({
   ),
 
   // URLs Canônicas
-  APP_URL: optionalEnv(z.string().url('A APP_URL deve ser uma URL válida.')),
-  NEXT_PUBLIC_SITE_URL: optionalEnv(z.string().url('A NEXT_PUBLIC_SITE_URL deve ser uma URL válida.')),
+  APP_URL: optionalEnv(z.url('A APP_URL deve ser uma URL válida.')),
+  NEXT_PUBLIC_SITE_URL: optionalEnv(z.url('A NEXT_PUBLIC_SITE_URL deve ser uma URL válida.')),
 
   // Armazenamento S3 / MinIO
-  S3_ENDPOINT: z.string().url().default('http://localhost:9000'),
+  S3_ENDPOINT: z.url().default('http://localhost:9000'),
   S3_REGION: z.string().default('us-east-1'),
   S3_ACCESS_KEY: z.string().default('admin'),
   S3_SECRET_KEY: z.string().default('admin123'),
@@ -60,7 +60,7 @@ const envSchema = z.object({
   READ_ONLY_MODE: optionalEnv(z.enum(['true', 'false']).transform((v) => v === 'true')).default(false),
 
   // Alertas SIEM
-  SECURITY_ALERT_WEBHOOK_URL: optionalEnv(z.string().url()),
+  SECURITY_ALERT_WEBHOOK_URL: optionalEnv(z.url()),
   CORS_ALLOWED_ORIGINS: optionalEnv(z.string()),
 
   // Mensageria SMTP
@@ -83,7 +83,7 @@ const envSchema = z.object({
     ];
     if (weakSecrets.includes(data.AUTH_SECRET)) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['AUTH_SECRET'],
         message: 'Em produção, AUTH_SECRET não pode utilizar segredos de exemplo.',
       });
@@ -91,7 +91,7 @@ const envSchema = z.object({
 
     if (data.S3_ACCESS_KEY === 'admin' || data.S3_SECRET_KEY === 'admin123') {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['S3_ACCESS_KEY'],
         message: 'Em produção, credenciais padrão do S3/MinIO (admin/admin123) são proibidas.',
       });
@@ -103,7 +103,7 @@ const isServer = typeof window === 'undefined';
 const _env = isServer ? envSchema.safeParse(process.env) : { success: true as const, data: process.env as unknown as z.infer<typeof envSchema> };
 
 if (!_env.success) {
-  logger.fatal({ errors: _env.error.format() }, '❌ [Config] Variáveis de ambiente inválidas ou ausentes');
+  logger.fatal({ errors: z.formatError(_env.error) }, '❌ [Config] Variáveis de ambiente inválidas ou ausentes');
   process.exit(1);
 }
 

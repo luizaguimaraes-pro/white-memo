@@ -17,7 +17,7 @@ export function CollectionSearchInput({
   const [query, setQuery] = useState(defaultValue);
   const [, startTransition] = useTransition();
 
-  function handleSubmit(e: React.FormEvent) {
+  function handleSubmit(e: React.SyntheticEvent) {
     e.preventDefault();
     const nextParams = new URLSearchParams(searchParams.toString());
     const trimmed = query.trim();

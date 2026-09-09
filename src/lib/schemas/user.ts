@@ -161,7 +161,7 @@ export const createUserSchema = z
       .toLowerCase()
       .min(1, 'E-mail é obrigatório.')
       .pipe(z.email('Informe um endereço de e-mail institucional válido.')),
-    role: z.nativeEnum(Role, {
+    role: z.enum(Role, {
       message: 'Selecione uma função de governança válida.',
     }),
     title: z.string().trim().max(100, 'Cargo muito longo.').optional().nullable(),
@@ -176,7 +176,7 @@ export const createUserSchema = z
     if (data.initialPasswordMode === INITIAL_PASSWORD_MODE.PASSWORD) {
       if (!data.password) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           message: 'Informe a senha inicial ao escolher definição manual.',
           path: ['password'],
         });
@@ -185,7 +185,7 @@ export const createUserSchema = z
         if (!result.success) {
           for (const issue of result.error.issues) {
             ctx.addIssue({
-              code: z.ZodIssueCode.custom,
+              code: 'custom',
               message: issue.message,
               path: ['password'],
             });
@@ -213,7 +213,7 @@ export const updateUserSchema = z.object({
     .toLowerCase()
     .min(1, 'E-mail é obrigatório.')
     .pipe(z.email('Informe um endereço de e-mail válido.')),
-  role: z.nativeEnum(Role, {
+  role: z.enum(Role, {
     message: 'Selecione uma função válida.',
   }),
   title: z.string().trim().max(100, 'Cargo muito longo.').optional().nullable(),
@@ -241,7 +241,7 @@ export const userFormSchema = z.object({
     .toLowerCase()
     .min(1, 'E-mail é obrigatório.')
     .pipe(z.email('Informe um e-mail válido.')),
-  role: z.nativeEnum(Role, {
+  role: z.enum(Role, {
     message: 'Selecione uma função válida.',
   }),
 });

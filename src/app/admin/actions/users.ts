@@ -6,6 +6,7 @@ import { requireRole, CAN_MANAGE_USERS, audit, hashPassword } from '@/lib/auth';
 import { AuditAction, AuditEntity } from '@/lib/constants';
 import { logger } from '@/lib/logger';
 import { generateSecureToken, hashToken } from '@/lib/security/tokens';
+import { z } from 'zod';
 import {
   createUserSchema,
   updateUserSchema,
@@ -87,7 +88,7 @@ export async function createUserAction(
     return {
       success: false,
       error: 'Dados de usuário inválidos.',
-      fieldErrors: parsed.error.flatten().fieldErrors,
+      fieldErrors: z.flattenError(parsed.error).fieldErrors,
     };
   }
 
@@ -210,7 +211,7 @@ export async function updateUserAction(
     return {
       success: false,
       error: 'Dados de atualização inválidos.',
-      fieldErrors: parsed.error.flatten().fieldErrors,
+      fieldErrors: z.flattenError(parsed.error).fieldErrors,
     };
   }
 

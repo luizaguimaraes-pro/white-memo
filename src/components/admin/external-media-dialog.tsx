@@ -95,7 +95,7 @@ export function ExternalMediaDialog({
   const embedUrl = toEmbedUrl(url);
   const isValidUrl = Boolean(detected && embedUrl);
 
-  const handleSubmit = (e?: React.FormEvent | React.MouseEvent) => {
+  const handleSubmit = (e?: React.SyntheticEvent) => {
     e?.preventDefault();
     if (!isValidUrl || !embedUrl) {
       toast.error('Informe um endereço de vídeo ou transmissão válido (YouTube, Vimeo, IPTVMax, etc.).');

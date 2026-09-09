@@ -3,7 +3,6 @@
 import {
   PieChart,
   Pie,
-  Cell,
   BarChart,
   Bar,
   XAxis,
@@ -31,11 +30,7 @@ export function DistribuicaoTipoChart({ data }: { data: DistribucaoType[] }) {
             paddingAngle={2}
             dataKey="value"
             stroke="none"
-          >
-            {data.map((entry, index) => (
-              <Cell key={`cell-${index}`} fill={entry.fill} />
-            ))}
-          </Pie>
+          />
           <Tooltip 
             contentStyle={{ borderRadius: '8px', border: '1px solid #e2e8f0', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} 
             itemStyle={{ color: '#0f172a', fontWeight: 'bold' }} 
@@ -62,11 +57,7 @@ export function StatusAcervoChart({ data }: { data: StatusType[] }) {
             paddingAngle={2}
             dataKey="value"
             stroke="none"
-          >
-            {data.map((entry, index) => (
-              <Cell key={`cell-${index}`} fill={entry.fill} />
-            ))}
-          </Pie>
+          />
           <Tooltip 
             contentStyle={{ borderRadius: '8px', border: '1px solid #e2e8f0', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} 
             itemStyle={{ color: '#0f172a', fontWeight: 'bold' }} 

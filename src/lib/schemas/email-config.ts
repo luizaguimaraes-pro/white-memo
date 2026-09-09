@@ -64,19 +64,25 @@ export const emailConfigSchema = z
       .string()
       .trim()
       .min(1, 'O e-mail do remetente é obrigatório.')
-      .email('Informe um endereço de e-mail de remetente válido.')
-      .regex(NO_CRLF_REGEX, 'O e-mail não pode conter quebras de linha.'),
+      .pipe(
+        z
+          .email('Informe um endereço de e-mail de remetente válido.')
+          .regex(NO_CRLF_REGEX, 'O e-mail não pode conter quebras de linha.')
+      ),
     replyTo: z
       .string()
       .trim()
-      .regex(NO_CRLF_REGEX, 'O e-mail não pode conter quebras de linha.')
-      .email('O e-mail para respostas informado é inválido.')
+      .pipe(
+        z
+          .email('O e-mail para respostas informado é inválido.')
+          .regex(NO_CRLF_REGEX, 'O e-mail não pode conter quebras de linha.')
+      )
       .or(z.literal(''))
       .optional(),
     customAppUrl: z
       .string()
       .trim()
-      .url('O endereço do sistema deve ser uma URL válida (ex: https://memoria.instituicao.gov.br).')
+      .pipe(z.url('O endereço do sistema deve ser uma URL válida (ex: https://memoria.instituicao.gov.br).'))
       .or(z.literal(''))
       .optional(),
   })
@@ -84,7 +90,7 @@ export const emailConfigSchema = z
     if (data.enabled && data.authRequired) {
       if (!data.user || data.user.trim().length === 0) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           path: ['user'],
           message: 'O usuário de autenticação é obrigatório quando a autenticação está ativa.',
         });
@@ -142,8 +148,11 @@ export const testEmailSchema = z.object({
     .string()
     .trim()
     .min(1, 'Informe o e-mail de destino para o teste.')
-    .email('O e-mail de destino deve ser um endereço válido.')
-    .regex(NO_CRLF_REGEX, 'O e-mail de destino não pode conter quebras de linha.'),
+    .pipe(
+      z
+        .email('O e-mail de destino deve ser um endereço válido.')
+        .regex(NO_CRLF_REGEX, 'O e-mail de destino não pode conter quebras de linha.')
+    ),
 });
 
 export type TestEmailInput = z.input<typeof testEmailSchema>;

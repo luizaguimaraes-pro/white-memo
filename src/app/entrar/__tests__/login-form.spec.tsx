@@ -18,15 +18,15 @@ describe('LoginForm (React Hook Form + Zod)', () => {
   it('renderiza os campos de e-mail e senha com acessibilidade', () => {
     render(<LoginForm />);
 
-    const emailInput = screen.getByLabelText('E-mail');
+    const emailInput = screen.getByLabelText('E-mail institucional');
     expect(emailInput).toBeInTheDocument();
     expect(emailInput).toHaveAttribute('type', 'email');
 
-    const passwordInput = screen.getByLabelText('Senha');
+    const passwordInput = screen.getByLabelText('Senha de acesso');
     expect(passwordInput).toBeInTheDocument();
     expect(passwordInput).toHaveAttribute('type', 'password');
 
-    expect(screen.getByRole('button', { name: 'Entrar' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /acessar painel|entrar/i })).toBeInTheDocument();
   });
 
   it('renderiza o input hidden com o destino padrão (/admin) se não informado', () => {
@@ -49,7 +49,7 @@ describe('LoginForm (React Hook Form + Zod)', () => {
     const user = userEvent.setup();
     render(<LoginForm />);
 
-    const passwordInput = screen.getByLabelText('Senha');
+    const passwordInput = screen.getByLabelText('Senha de acesso');
     const toggleButton = screen.getByRole('button', { name: 'Exibir senha' });
 
     expect(passwordInput).toHaveAttribute('type', 'password');
@@ -66,11 +66,11 @@ describe('LoginForm (React Hook Form + Zod)', () => {
     const user = userEvent.setup();
     render(<LoginForm />);
 
-    const submitButton = screen.getByRole('button', { name: 'Entrar' });
+    const submitButton = screen.getByRole('button', { name: /acessar painel|entrar/i });
     await user.click(submitButton);
 
     await waitFor(() => {
-      const emailInput = screen.getByLabelText('E-mail');
+      const emailInput = screen.getByLabelText('E-mail institucional');
       expect(emailInput).toHaveAttribute('aria-invalid', 'true');
     });
 
@@ -83,9 +83,9 @@ describe('LoginForm (React Hook Form + Zod)', () => {
 
     render(<LoginForm />);
 
-    await user.type(screen.getByLabelText('E-mail'), 'admin@memo.local');
-    await user.type(screen.getByLabelText('Senha'), 'memo-admin');
-    await user.click(screen.getByRole('button', { name: 'Entrar' }));
+    await user.type(screen.getByLabelText('E-mail institucional'), 'admin@memo.local');
+    await user.type(screen.getByLabelText('Senha de acesso'), 'memo-admin');
+    await user.click(screen.getByRole('button', { name: /acessar painel|entrar/i }));
 
     await waitFor(() => {
       expect(login).toHaveBeenCalledTimes(1);

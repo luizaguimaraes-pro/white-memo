@@ -40,7 +40,7 @@ export function createContributionSchema(isAnonymous: boolean) {
     if (isAnonymous) {
       if (!data.authorName || data.authorName.trim().length < 2) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           message: 'Por favor, informe seu nome (mínimo de 2 caracteres).',
           path: ['authorName'],
         });
@@ -48,7 +48,7 @@ export function createContributionSchema(isAnonymous: boolean) {
 
       if (!data.authorEmail || !EMAIL_REGEX.test(data.authorEmail.trim())) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           message: 'Por favor, informe um endereço de e-mail válido.',
           path: ['authorEmail'],
         });
@@ -56,7 +56,7 @@ export function createContributionSchema(isAnonymous: boolean) {
     } else if (data.authorEmail && data.authorEmail.trim().length > 0) {
       if (!EMAIL_REGEX.test(data.authorEmail.trim())) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           message: 'Por favor, informe um endereço de e-mail válido.',
           path: ['authorEmail'],
         });

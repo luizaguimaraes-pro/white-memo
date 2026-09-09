@@ -46,10 +46,10 @@ export const itemFormSchema = z
       .max(5000, 'A descrição deve ter no máximo 5.000 caracteres.')
       .optional()
       .nullable(),
-    type: z.nativeEnum(MediaType, {
+    type: z.enum(MediaType, {
       message: 'Selecione o tipo de mídia.',
     }),
-    status: z.nativeEnum(PublishStatus, {
+    status: z.enum(PublishStatus, {
       message: 'Selecione a situação do item.',
     }),
     embedUrl: z
@@ -110,7 +110,7 @@ export const itemFormSchema = z
       .nullable(),
     collectionIds: z.array(z.string()).optional().default([]),
     datePrecision: z
-      .nativeEnum(DatePrecision)
+      .enum(DatePrecision)
       .or(z.literal(''))
       .optional()
       .nullable(),
@@ -145,7 +145,7 @@ export const itemFormSchema = z
 
         if (!start) {
           ctx.addIssue({
-            code: z.ZodIssueCode.custom,
+            code: 'custom',
             message: 'Informe o ano inicial do período.',
             path: ['dateYearStart'],
           });
@@ -153,7 +153,7 @@ export const itemFormSchema = z
 
         if (start && end && end < start) {
           ctx.addIssue({
-            code: z.ZodIssueCode.custom,
+            code: 'custom',
             message: 'O ano final não pode ser anterior ao ano inicial.',
             path: ['dateYearEnd'],
           });
@@ -164,7 +164,7 @@ export const itemFormSchema = z
 
         if (!start) {
           ctx.addIssue({
-            code: z.ZodIssueCode.custom,
+            code: 'custom',
             message: 'Informe o mês inicial do período.',
             path: ['dateMonthStart'],
           });
@@ -172,7 +172,7 @@ export const itemFormSchema = z
 
         if (start && end && end < start) {
           ctx.addIssue({
-            code: z.ZodIssueCode.custom,
+            code: 'custom',
             message: 'O mês final não pode ser anterior ao mês inicial.',
             path: ['dateMonthEnd'],
           });
@@ -183,7 +183,7 @@ export const itemFormSchema = z
 
         if (!start) {
           ctx.addIssue({
-            code: z.ZodIssueCode.custom,
+            code: 'custom',
             message: 'Informe a data inicial do período.',
             path: ['dateDayStart'],
           });
@@ -191,7 +191,7 @@ export const itemFormSchema = z
 
         if (start && end && end < start) {
           ctx.addIssue({
-            code: z.ZodIssueCode.custom,
+            code: 'custom',
             message: 'A data final não pode ser anterior à data inicial.',
             path: ['dateDayEnd'],
           });

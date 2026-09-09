@@ -361,7 +361,7 @@ export function CollectionForm({
   const value = (name: string, fallback: string | null | undefined) =>
     draftValue(saved, name, fallback);
 
-  const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const onSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!formRef.current) return;
 

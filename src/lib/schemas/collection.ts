@@ -29,8 +29,8 @@ export const collectionFormSchema = z.object({
     .max(5000, 'A descrição deve ter no máximo 5.000 caracteres.')
     .optional()
     .nullable(),
-  kind: z.nativeEnum(CollectionKind).default(CollectionKind.PADRAO),
-  status: z.nativeEnum(PublishStatus, {
+  kind: z.enum(CollectionKind).default(CollectionKind.PADRAO),
+  status: z.enum(PublishStatus, {
     message: 'Selecione a situação da coleção.',
   }).default(PublishStatus.RASCUNHO),
   groupId: z.string().optional().nullable(),

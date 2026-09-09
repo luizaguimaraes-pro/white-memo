@@ -559,7 +559,7 @@ export async function downloadExternalImage(url: string): Promise<File | null> {
       buffer[8] === 0x57 && buffer[9] === 0x45 && buffer[10] === 0x42 && buffer[11] === 0x50
     ) {
       mime = 'image/webp';
-    } else if (buffer.slice(0, 512).toString('utf-8').trim().toLowerCase().includes('<svg')) {
+    } else if (buffer.subarray(0, 512).toString('utf-8').trim().toLowerCase().includes('<svg')) {
       mime = 'image/svg+xml';
     } else if (!mime.startsWith('image/')) {
       if (/\.png$/i.test(fileName)) mime = 'image/png';

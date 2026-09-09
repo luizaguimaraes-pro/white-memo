@@ -324,7 +324,7 @@ function PageGrid({
     return () => clearTimeout(t);
   }, []);
 
-  const handleJump = (e: React.FormEvent): void => {
+  const handleJump = (e: React.SyntheticEvent): void => {
     e.preventDefault();
     const pageNum = parseInt(jumpPage, 10);
     if (!isNaN(pageNum) && pageNum >= 1 && pageNum <= totalCount) {

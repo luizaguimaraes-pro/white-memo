@@ -9,6 +9,7 @@ import type { MemoriaConfig, NavItem } from '@/lib/brand/contract';
 import { tenantFormSchema, type TenantFormInput } from '@/lib/schemas/tenant';
 import { storeFiles, deleteStoredFile } from '@/lib/uploads';
 import { logger } from '@/lib/logger';
+import { z } from 'zod';
 
 const ALLOWED_LOGO_MIME_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'];
 const MAX_LOGO_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
@@ -97,7 +98,7 @@ export async function saveTenantConfig(
       return {
         success: false,
         message: 'Dados inválidos. Por favor, verifique os campos destacados.',
-        fieldErrors: parsed.error.flatten().fieldErrors,
+        fieldErrors: z.flattenError(parsed.error).fieldErrors,
       };
     }
 

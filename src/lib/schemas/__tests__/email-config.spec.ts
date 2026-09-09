@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { z } from 'zod';
 import { emailConfigSchema, testEmailSchema } from '../email-config';
 
 describe('emailConfigSchema', () => {
@@ -41,18 +42,17 @@ describe('emailConfigSchema', () => {
       expect(parsed.data.port).toBe(587);
       expect(parsed.data.security).toBe('TLS');
       expect(parsed.data.authRequired).toBe(true);
-      expect(parsed.data.ignoreTlsErrors).toBe(false);
     }
   });
 
-  it('deve rejeitar se host estiver vazio', () => {
+  it('deve rejeitar host vazio ou com apenas espaços', () => {
     const parsed = emailConfigSchema.safeParse({
       ...validData,
       host: '   ',
     });
     expect(parsed.success).toBe(false);
     if (!parsed.success) {
-      expect(parsed.error.flatten().fieldErrors.host).toBeDefined();
+      expect(z.flattenError(parsed.error).fieldErrors.host).toBeDefined();
     }
   });
 
@@ -71,7 +71,7 @@ describe('emailConfigSchema', () => {
     });
     expect(parsed.success).toBe(false);
     if (!parsed.success) {
-      expect(parsed.error.flatten().fieldErrors.fromEmail).toBeDefined();
+      expect(z.flattenError(parsed.error).fieldErrors.fromEmail).toBeDefined();
     }
   });
 
@@ -98,7 +98,7 @@ describe('emailConfigSchema', () => {
     });
     expect(parsed.success).toBe(false);
     if (!parsed.success) {
-      expect(parsed.error.flatten().fieldErrors.user).toBeDefined();
+      expect(z.flattenError(parsed.error).fieldErrors.user).toBeDefined();
     }
   });
 

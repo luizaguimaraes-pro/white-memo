@@ -39,8 +39,11 @@ export const environmentSettingsSchema = z.object({
   siteUrl: z
     .string()
     .trim()
-    .url('O endereço canônico da aplicação deve ser uma URL válida (ex: https://memoria.instituicao.gov.br).')
-    .regex(NO_CRLF_REGEX, 'A URL não pode conter quebras de linha.'),
+    .pipe(
+      z
+        .url('O endereço canônico da aplicação deve ser uma URL válida (ex: https://memoria.instituicao.gov.br).')
+        .regex(NO_CRLF_REGEX, 'A URL não pode conter quebras de linha.')
+    ),
   port: z.coerce
     .number({ message: 'A porta de serviço deve ser um número inteiro válido.' })
     .int('A porta de serviço deve ser um número inteiro.')
@@ -51,8 +54,11 @@ export const environmentSettingsSchema = z.object({
   s3Endpoint: z
     .string()
     .trim()
-    .url('O ponto de conexão do armazenamento deve ser uma URL válida (ex: http://localhost:9000 ou https://s3.us-east-1.amazonaws.com).')
-    .regex(NO_CRLF_REGEX, 'O endpoint não pode conter quebras de linha.'),
+    .pipe(
+      z
+        .url('O ponto de conexão do armazenamento deve ser uma URL válida (ex: http://localhost:9000 ou https://s3.us-east-1.amazonaws.com).')
+        .regex(NO_CRLF_REGEX, 'O endpoint não pode conter quebras de linha.')
+    ),
   s3Region: z
     .string()
     .trim()

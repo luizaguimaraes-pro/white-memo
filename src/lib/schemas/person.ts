@@ -30,7 +30,7 @@ export const personFormSchema = z.object({
     .max(10000, 'A biografia deve ter no máximo 10.000 caracteres.')
     .optional()
     .nullable(),
-  status: z.nativeEnum(PublishStatus, {
+  status: z.enum(PublishStatus, {
     message: 'Selecione a situação da personalidade.',
   }).default(PublishStatus.RASCUNHO),
   birthDate: z.string().optional().nullable(),

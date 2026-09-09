@@ -7,6 +7,7 @@ import { logger } from '@/lib/logger';
 import { getSystemSetting, setSystemSetting } from '@/lib/system-settings';
 import { getTenantConfig } from '@/lib/brand/tenant';
 import { encryptSecret } from '@/lib/security/encryption';
+import { z } from 'zod';
 import {
   emailConfigSchema,
   testEmailSchema,
@@ -159,7 +160,7 @@ export async function saveEmailSettingsAction(
     return {
       success: false,
       error: 'Dados de configuração de e-mail inválidos.',
-      fieldErrors: parsed.error.flatten().fieldErrors,
+      fieldErrors: z.flattenError(parsed.error).fieldErrors,
     };
   }
 
@@ -301,7 +302,7 @@ export async function testEmailSettingsAction(
     return {
       success: false,
       error: parsed.error.issues[0]?.message ?? 'Informe um e-mail válido para o teste.',
-      fieldErrors: parsed.error.flatten().fieldErrors,
+      fieldErrors: z.flattenError(parsed.error).fieldErrors,
     };
   }
 
@@ -359,7 +360,7 @@ export async function verifyDomainDnsAction(
     return {
       success: false,
       error: parsed.error.issues[0]?.message ?? 'Domínio ou e-mail inválido para verificação.',
-      fieldErrors: parsed.error.flatten().fieldErrors,
+      fieldErrors: z.flattenError(parsed.error).fieldErrors,
     };
   }
 
@@ -401,7 +402,7 @@ export async function enqueueTestEmailAction(
     return {
       success: false,
       error: parsed.error.issues[0]?.message ?? 'Informe um e-mail válido para o teste.',
-      fieldErrors: parsed.error.flatten().fieldErrors,
+      fieldErrors: z.flattenError(parsed.error).fieldErrors,
     };
   }
 
@@ -443,7 +444,7 @@ export async function enqueueVerifyDnsAction(
     return {
       success: false,
       error: parsed.error.issues[0]?.message ?? 'Domínio ou e-mail inválido para verificação.',
-      fieldErrors: parsed.error.flatten().fieldErrors,
+      fieldErrors: z.flattenError(parsed.error).fieldErrors,
     };
   }
 

@@ -126,8 +126,8 @@ function publicationDate(status: PublishStatus, current: Date | null | undefined
 
 const itemSchema = z.object({
   title: z.string().min(2, 'O título precisa de pelo menos 2 caracteres.'),
-  type: z.nativeEnum(MediaType),
-  status: z.nativeEnum(PublishStatus),
+  type: z.enum(MediaType),
+  status: z.enum(PublishStatus),
 });
 
 /** Meia-noite UTC: sem isso a data recua um dia em fuso negativo. */

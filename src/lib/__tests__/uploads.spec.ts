@@ -19,6 +19,7 @@ import {
   deleteStoredFile,
   downloadExternalImage,
 } from '@/lib/uploads';
+import { logger } from '@/lib/logger';
 
 const s3 = mockClient(S3Client);
 
@@ -339,7 +340,7 @@ describe('deleteStoredFile', () => {
 
   it('falha do storage não derruba a exclusão do registro', async () => {
     s3.on(DeleteObjectCommand).rejects(new Error('NoSuchKey'));
-    const aviso = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const aviso = vi.spyOn(logger, 'warn').mockImplementation(() => {});
     await expect(deleteStoredFile('/api/media/acervos/x.png')).resolves.toBeUndefined();
     expect(aviso).toHaveBeenCalled();
     aviso.mockRestore();

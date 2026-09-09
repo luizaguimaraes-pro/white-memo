@@ -53,7 +53,7 @@ export function SearchBar({
     lg: 'px-4 sm:px-5 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold',
   }[size];
 
-  function submit(event: React.FormEvent) {
+  function submit(event: React.SyntheticEvent) {
     event.preventDefault();
     const query = term.trim();
     router.push(query ? `/busca?q=${encodeURIComponent(query)}` : '/busca');

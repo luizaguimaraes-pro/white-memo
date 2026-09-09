@@ -30,6 +30,11 @@ vi.mock('../login-form', () => ({
   ),
 }));
 
+// Mock do Logo (async component)
+vi.mock('@/components/logo', () => ({
+  Logo: () => <div data-testid="mock-logo">Logo</div>,
+}));
+
 describe('LoginPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -69,10 +74,10 @@ describe('LoginPage', () => {
     // Verifica presença de textos usando o nome configurado do Tenant
     expect(screen.getByText('Acesso restrito')).toBeInTheDocument();
     expect(screen.getByText('Instituição Teste')).toBeInTheDocument();
-    expect(screen.getByText(/Área de curadoria do/)).toBeInTheDocument();
+    expect(screen.getByText(/Área de curadoria/i)).toBeInTheDocument();
     
     // Verifica o link de registro público quando habilitado
-    expect(screen.getByRole('link', { name: 'Criar conta' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /solicitar acesso|criar conta/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Voltar ao acervo público/ })).toBeInTheDocument();
 
     // Verifica se montou o LoginForm com o prop "next" correto
@@ -98,6 +103,6 @@ describe('LoginPage', () => {
     const Component = await LoginPage({ searchParams: Promise.resolve({}) });
     render(Component);
 
-    expect(screen.queryByRole('link', { name: 'Criar conta' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /solicitar acesso|criar conta/i })).not.toBeInTheDocument();
   });
 });

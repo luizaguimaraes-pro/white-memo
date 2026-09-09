@@ -7,6 +7,7 @@ import { AuditAction, AuditEntity } from '@/lib/constants';
 import { logger } from '@/lib/logger';
 import { generateSecureToken, hashToken } from '@/lib/security/tokens';
 import { checkRateLimit } from '@/lib/security/rate-limiter';
+import { z } from 'zod';
 import {
   forgotPasswordSchema,
   resetPasswordSchema,
@@ -163,7 +164,7 @@ export async function resetPasswordAction(
     return {
       success: false,
       error: parsed.error.issues[0]?.message ?? 'Dados inválidos.',
-      fieldErrors: parsed.error.flatten().fieldErrors,
+      fieldErrors: z.flattenError(parsed.error).fieldErrors,
     };
   }
 

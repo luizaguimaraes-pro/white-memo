@@ -124,7 +124,7 @@ export async function updateEnvironmentSettingsAction(
     return {
       success: false,
       error: 'Dados de configuração de ambiente inválidos.',
-      fieldErrors: parsed.error.flatten().fieldErrors,
+      fieldErrors: z.flattenError(parsed.error).fieldErrors,
     };
   }
 
@@ -239,7 +239,11 @@ export async function updateEnvironmentSettingsAction(
 }
 
 const testStorageInputSchema = z.object({
-  s3Endpoint: z.string().min(1, 'Endpoint do S3 é obrigatório.').url('Endpoint deve ser uma URL válida.'),
+  s3Endpoint: z
+    .string()
+    .trim()
+    .min(1, 'Endpoint do S3 é obrigatório.')
+    .pipe(z.url('Endpoint deve ser uma URL válida.')),
   s3BucketName: z.string().min(1, 'Nome do bucket é obrigatório.'),
   s3Region: z.string().min(1, 'Região do datacenter é obrigatória.'),
   s3AccessKey: z.string().min(1, 'Chave de acesso (Access Key) é obrigatória.'),
@@ -263,7 +267,7 @@ export async function testStorageConnectionAction(
     return {
       success: false,
       error: 'Parâmetros de teste de armazenamento inválidos.',
-      fieldErrors: parsed.error.flatten().fieldErrors,
+      fieldErrors: z.flattenError(parsed.error).fieldErrors,
     };
   }
 
@@ -295,7 +299,7 @@ export async function createStorageBucketAction(
     return {
       success: false,
       error: 'Parâmetros para criação de bucket inválidos.',
-      fieldErrors: parsed.error.flatten().fieldErrors,
+      fieldErrors: z.flattenError(parsed.error).fieldErrors,
     };
   }
 

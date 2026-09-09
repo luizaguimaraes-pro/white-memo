@@ -208,7 +208,7 @@ export function UserModal({
     }
   };
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     setTouched({ name: true, email: true, password: true });
     setServerError(null);
