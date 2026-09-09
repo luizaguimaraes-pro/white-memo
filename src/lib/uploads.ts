@@ -69,10 +69,11 @@ const EXTENSION: Record<string, string> = {
   'audio/mp4': 'm4a',
 };
 
-import { PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
+import { PutObjectCommand, DeleteObjectCommand, DeleteObjectsCommand } from '@aws-sdk/client-s3';
 import { s3Client, BUCKET_NAME } from '@/lib/storage/s3-client';
 import { logger } from '@/lib/logger';
 import { mediaQueue } from '@/lib/queue/media-queue';
+import { validateSafeExternalUrl } from '@/lib/security/ssrf-guard';
 import {
   StorageFolder,
   MediaVariant,
@@ -116,9 +117,31 @@ const SIGNATURES: Array<{ mimeType: string; matches: (bytes: Uint8Array) => bool
 ];
 
 /**
- * Confere o conteúdo contra o tipo declarado.
+ * Confere o conteúdo contra o tipo declarado e aplica sanitização preventiva anti-XSS.
  */
 function signatureMismatch(declared: string, bytes: Uint8Array): string | null {
+  if (declared === 'image/svg+xml') {
+    const text = Buffer.from(bytes).toString('utf-8', 0, Math.min(bytes.length, 65536));
+    if (!text.toLowerCase().includes('<svg')) {
+      return 'o conteúdo não é um arquivo SVG válido';
+    }
+    const dangerousPatterns = [
+      /<script[\s>]/i,
+      /javascript:/i,
+      /\bon\w+\s*=/i,
+      /<foreignObject[\s>]/i,
+      /<iframe[\s>]/i,
+      /<embed[\s>]/i,
+      /<object[\s>]/i,
+    ];
+    for (const pattern of dangerousPatterns) {
+      if (pattern.test(text)) {
+        return 'o arquivo SVG contém scripts ou elementos executáveis proibidos por segurança';
+      }
+    }
+    return null;
+  }
+
   const expected = SIGNATURES.find((s) => s.mimeType === declared);
   if (!expected) return null;
   if (expected.matches(bytes)) return null;
@@ -418,75 +441,72 @@ export async function deleteStoredFile(url: string) {
   if (cleanUrl.startsWith('/api/media/')) {
     const key = cleanUrl.replace(/^\/api\/media\//, '');
     try {
-      // 1. Excluir o arquivo principal especificado
-      await s3Client.send(
-        new DeleteObjectCommand({
-          Bucket: BUCKET_NAME,
-          Key: key,
-        }),
-      );
+      const keysToDelete = new Set<string>();
+      keysToDelete.add(key);
 
-      // 2. Se for um master em originals/, excluir suas derivadas diretas (thumbs e webp)
+      // 1. Se for um master em originals/, excluir suas derivadas diretas (thumbs e webp)
       if (key.includes('/originals/')) {
-        const thumbKey = key.replace('/originals/', '/thumbs/').replace(/\.[^.]+$/, '.webp');
-        const webpKey = key.replace('/originals/', '/webp/').replace(/\.[^.]+$/, '.webp');
-        await Promise.allSettled([
-          s3Client.send(new DeleteObjectCommand({ Bucket: BUCKET_NAME, Key: thumbKey })),
-          s3Client.send(new DeleteObjectCommand({ Bucket: BUCKET_NAME, Key: webpKey })),
-        ]);
+        keysToDelete.add(key.replace('/originals/', '/thumbs/').replace(/\.[^.]+$/, '.webp'));
+        keysToDelete.add(key.replace('/originals/', '/webp/').replace(/\.[^.]+$/, '.webp'));
       }
 
-      // 3. Se for um thumbnail em /thumbs/, excluir também em /originals/ e /webp/
+      // 2. Se for um thumbnail em /thumbs/, excluir também em /originals/ e /webp/
       if (key.includes('/thumbs/')) {
-        const baseWebp = key.replace('/thumbs/', '/webp/');
+        keysToDelete.add(key.replace('/thumbs/', '/webp/'));
         const origPrefix = key.replace('/thumbs/', '/originals/').replace(/\.webp$/, '');
-        await s3Client.send(new DeleteObjectCommand({ Bucket: BUCKET_NAME, Key: baseWebp })).catch(() => {});
         for (const ext of ['.jpg', '.jpeg', '.png', '.webp', '.pdf', '.tif', '.tiff', '.mp4', '.mov']) {
-          s3Client.send(new DeleteObjectCommand({ Bucket: BUCKET_NAME, Key: `${origPrefix}${ext}` })).catch(() => {});
+          keysToDelete.add(`${origPrefix}${ext}`);
         }
       }
 
-      // 4. Se for documento com capa em /capa/, excluir derivados da capa
+      // 3. Se for documento com capa em /capa/, excluir derivados da capa
       if (key.includes('/capa/')) {
-        const coverThumbKey = key.replace('/capa/originals/', '/capa/thumbs/').replace(/\.[^.]+$/, '.webp');
-        const coverWebpKey = key.replace('/capa/originals/', '/capa/webp/').replace(/\.[^.]+$/, '.webp');
-        await Promise.allSettled([
-          s3Client.send(new DeleteObjectCommand({ Bucket: BUCKET_NAME, Key: coverThumbKey })),
-          s3Client.send(new DeleteObjectCommand({ Bucket: BUCKET_NAME, Key: coverWebpKey })),
-        ]);
+        keysToDelete.add(key.replace('/capa/originals/', '/capa/thumbs/').replace(/\.[^.]+$/, '.webp'));
+        keysToDelete.add(key.replace('/capa/originals/', '/capa/webp/').replace(/\.[^.]+$/, '.webp'));
       }
 
-      // 5. Se for imagem da home em home/banners/ ou marca/logos/
+      // 4. Se for imagem da home em home/banners/ ou marca/logos/
       if (key.startsWith('home/banners/')) {
         const fileName = key.replace('home/banners/', '');
-        const thumbKey = `home/banners/thumbs/${fileName.replace(/\.[^.]+$/, '.webp')}`;
-        const webpKey = `home/banners/webp/${fileName.replace(/\.[^.]+$/, '.webp')}`;
-        await Promise.allSettled([
-          s3Client.send(new DeleteObjectCommand({ Bucket: BUCKET_NAME, Key: thumbKey })),
-          s3Client.send(new DeleteObjectCommand({ Bucket: BUCKET_NAME, Key: webpKey })),
-        ]);
+        keysToDelete.add(`home/banners/thumbs/${fileName.replace(/\.[^.]+$/, '.webp')}`);
+        keysToDelete.add(`home/banners/webp/${fileName.replace(/\.[^.]+$/, '.webp')}`);
       }
       if (key.startsWith('marca/logos/')) {
         const fileName = key.replace('marca/logos/', '');
-        const thumbKey = `marca/logos/thumbs/${fileName.replace(/\.[^.]+$/, '.webp')}`;
-        const webpKey = `marca/logos/webp/${fileName.replace(/\.[^.]+$/, '.webp')}`;
-        await Promise.allSettled([
-          s3Client.send(new DeleteObjectCommand({ Bucket: BUCKET_NAME, Key: thumbKey })),
-          s3Client.send(new DeleteObjectCommand({ Bucket: BUCKET_NAME, Key: webpKey })),
-        ]);
+        keysToDelete.add(`marca/logos/thumbs/${fileName.replace(/\.[^.]+$/, '.webp')}`);
+        keysToDelete.add(`marca/logos/webp/${fileName.replace(/\.[^.]+$/, '.webp')}`);
       }
 
-      // 6. Se for capa geral legada como colecoes/geral/... ou grupos/geral/...
+      // 5. Se for capa geral legada como colecoes/geral/... ou grupos/geral/...
       if (key.includes('/geral/')) {
-        const thumbKey = key.replace('/geral/', '/geral/thumbs/').replace(/\.[^.]+$/, '.webp');
-        const webpKey = key.replace('/geral/', '/geral/webp/').replace(/\.[^.]+$/, '.webp');
-        await Promise.allSettled([
-          s3Client.send(new DeleteObjectCommand({ Bucket: BUCKET_NAME, Key: thumbKey })),
-          s3Client.send(new DeleteObjectCommand({ Bucket: BUCKET_NAME, Key: webpKey })),
-        ]);
+        keysToDelete.add(key.replace('/geral/', '/geral/thumbs/').replace(/\.[^.]+$/, '.webp'));
+        keysToDelete.add(key.replace('/geral/', '/geral/webp/').replace(/\.[^.]+$/, '.webp'));
       }
 
-      logger.info({ key }, '[Storage] Objeto e derivadas removidos do MinIO com sucesso');
+      if (keysToDelete.size === 1) {
+        await s3Client.send(
+          new DeleteObjectCommand({
+            Bucket: BUCKET_NAME,
+            Key: key,
+          }),
+        );
+      } else {
+        const objects = Array.from(keysToDelete).map((Key) => ({ Key }));
+        await s3Client.send(
+          new DeleteObjectsCommand({
+            Bucket: BUCKET_NAME,
+            Delete: {
+              Objects: objects,
+              Quiet: true,
+            },
+          }),
+        );
+      }
+
+      logger.info(
+        { key, totalKeys: keysToDelete.size },
+        '[Storage] Objeto e derivadas removidos do MinIO com sucesso',
+      );
     } catch (err: unknown) {
       const errMsg = err instanceof Error ? err.message : String(err);
       logger.warn({ err: errMsg, key }, '[Storage] Não foi possível remover o objeto do MinIO');
@@ -506,16 +526,24 @@ export async function deleteStoredFile(url: string) {
 }
 
 /**
- * Baixa uma imagem a partir de uma URL externa HTTP/HTTPS e a converte em File/Blob
- * para ser persistida diretamente no Bucket de armazenamento.
+ * Baixa uma imagem a partir de uma URL externa HTTP/HTTPS com proteção ativa contra SSRF
+ * e a converte em File/Blob para ser persistida diretamente no Bucket de armazenamento.
  */
 export async function downloadExternalImage(url: string): Promise<File | null> {
   try {
     const trimmed = url.trim();
     if (!trimmed) return null;
-    const withProto = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
-    const parsed = new URL(withProto);
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+
+    const safeCheck = await validateSafeExternalUrl(trimmed);
+    if (!safeCheck.safe || !safeCheck.url) {
+      logger.warn(
+        { url: trimmed, reason: safeCheck.error },
+        '[Uploads] Download externo bloqueado por política de segurança SSRF',
+      );
+      return null;
+    }
+
+    const parsed = safeCheck.url;
 
     const res = await fetch(parsed.toString(), {
       headers: {
@@ -561,6 +589,11 @@ export async function downloadExternalImage(url: string): Promise<File | null> {
       mime = 'image/webp';
     } else if (buffer.subarray(0, 512).toString('utf-8').trim().toLowerCase().includes('<svg')) {
       mime = 'image/svg+xml';
+      const svgText = buffer.toString('utf-8', 0, Math.min(buffer.length, 65536));
+      if (/<script[\s>]|javascript:|\bon\w+\s*=|foreignObject/i.test(svgText)) {
+        logger.warn({ url: trimmed }, '[Uploads] Imagem externa SVG continha scripts executáveis — descartada');
+        return null;
+      }
     } else if (!mime.startsWith('image/')) {
       if (/\.png$/i.test(fileName)) mime = 'image/png';
       else if (/\.webp$/i.test(fileName)) mime = 'image/webp';

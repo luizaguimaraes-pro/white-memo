@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { mockClient } from 'aws-sdk-client-mock';
-import { S3Client, PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, DeleteObjectCommand, DeleteObjectsCommand } from '@aws-sdk/client-s3';
 
 const fsMock = vi.hoisted(() => ({
   mkdir: vi.fn().mockResolvedValue(undefined),
@@ -259,6 +259,27 @@ describe('storeFiles — recusas', () => {
     expect(stored).toHaveLength(2);
   });
 
+  it('recusa arquivo SVG contendo scripts ou vetores executáveis (anti-XSS)', async () => {
+    const maliciousSvg = '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>';
+    const bytes = Array.from(Buffer.from(maliciousSvg));
+    const { stored, rejected } = await storeFiles([
+      file('malicioso.svg', 'image/svg+xml', bytes, bytes.length),
+    ]);
+    expect(stored).toHaveLength(0);
+    expect(rejected).toHaveLength(1);
+    expect(rejected[0].reason).toContain('proibidos por segurança');
+  });
+
+  it('aceita arquivo SVG limpo e válido', async () => {
+    const cleanSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="red"/></svg>';
+    const bytes = Array.from(Buffer.from(cleanSvg));
+    const { stored, rejected } = await storeFiles([
+      file('vetor.svg', 'image/svg+xml', bytes, bytes.length),
+    ]);
+    expect(rejected).toHaveLength(0);
+    expect(stored).toHaveLength(1);
+  });
+
   it('nunca grava no storage o que foi recusado', async () => {
     await storeFiles([
       file('vírus.exe', 'application/x-msdownload', [], 16),
@@ -346,6 +367,16 @@ describe('deleteStoredFile', () => {
     aviso.mockRestore();
   });
 
+  it('remove objeto e derivadas em lote (DeleteObjectsCommand) quando há múltiplas derivadas', async () => {
+    await deleteStoredFile('/api/media/acervos/2026/03/c123/originals/foto.jpg');
+    const loteChamadas = s3.commandCalls(DeleteObjectsCommand);
+    expect(loteChamadas).toHaveLength(1);
+    const keys = loteChamadas[0].args[0].input.Delete?.Objects?.map((o) => o.Key);
+    expect(keys).toContain('acervos/2026/03/c123/originals/foto.jpg');
+    expect(keys).toContain('acervos/2026/03/c123/thumbs/foto.webp');
+    expect(keys).toContain('acervos/2026/03/c123/webp/foto.webp');
+  });
+
   it('arquivo local já removido não é erro', async () => {
     fsMock.unlink.mockRejectedValueOnce(new Error('ENOENT'));
     await expect(deleteStoredFile('/uploads/acervos/sumido.png')).resolves.toBeUndefined();
@@ -356,6 +387,11 @@ describe('downloadExternalImage', () => {
   it('retorna null para URL vazia ou protocolo inválido', async () => {
     expect(await downloadExternalImage('')).toBeNull();
     expect(await downloadExternalImage('ftp://exemplo.com/foto.jpg')).toBeNull();
+  });
+
+  it('bloqueia URLs com destino a rede local ou metadados de nuvem via SSRF Guard', async () => {
+    const result = await downloadExternalImage('http://169.254.169.254/latest/meta-data');
+    expect(result).toBeNull();
   });
 
   it('baixa imagem com sucesso e converte em File', async () => {

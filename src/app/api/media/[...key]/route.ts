@@ -191,11 +191,17 @@ export async function GET(
       return new NextResponse('Arquivo não encontrado no storage.', { status: 404 });
     }
 
-    // 2. Montar headers HTTP com suporte a Cache, Streaming e Range Requests
+    // 2. Montar headers HTTP com suporte a Cache, Streaming, Range Requests e Segurança
     const headers = new Headers();
     const contentType = getContentType(fileKey, s3Response.ContentType);
     if (contentType) {
       headers.set('Content-Type', contentType);
+    }
+
+    // Blindagem de segurança de borda contra MIME-sniffing e Stored XSS
+    headers.set('X-Content-Type-Options', 'nosniff');
+    if (contentType?.includes('image/svg+xml')) {
+      headers.set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox");
     }
 
     if (s3Response.ContentLength !== undefined) {
@@ -279,6 +285,12 @@ export async function HEAD(
     const contentType = getContentType(fileKey, s3Response.ContentType);
     if (contentType) {
       headers.set('Content-Type', contentType);
+    }
+
+    // Blindagem de segurança de borda contra MIME-sniffing e Stored XSS
+    headers.set('X-Content-Type-Options', 'nosniff');
+    if (contentType?.includes('image/svg+xml')) {
+      headers.set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox");
     }
     if (s3Response.ContentLength !== undefined) {
       headers.set('Content-Length', s3Response.ContentLength.toString());

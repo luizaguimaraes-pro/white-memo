@@ -62,6 +62,19 @@ describe('GET /api/media/[...key]', () => {
     await expect(resposta.text()).resolves.toBe('conteúdo do arquivo');
   });
 
+  it('injeta cabeçalho X-Content-Type-Options: nosniff para prevenir MIME-sniffing', async () => {
+    s3.on(GetObjectCommand).resolves({ Body: corpo() as never, ContentType: 'image/png' });
+    const resposta = await GET(requisicao(), contexto(['acervos', 'foto.png']));
+    expect(resposta.headers.get('X-Content-Type-Options')).toBe('nosniff');
+  });
+
+  it('injeta Content-Security-Policy sandbox para arquivos SVG (anti-XSS)', async () => {
+    s3.on(GetObjectCommand).resolves({ Body: corpo() as never, ContentType: 'image/svg+xml' });
+    const resposta = await GET(requisicao('acervos/logo.svg'), contexto(['acervos', 'logo.svg']));
+    expect(resposta.headers.get('Content-Security-Policy')).toContain("default-src 'none'");
+    expect(resposta.headers.get('Content-Security-Policy')).toContain('sandbox');
+  });
+
   it('transmite corretamente streams nativas Node.js com createSafeWebStream', async () => {
     s3.on(GetObjectCommand).resolves({
       Body: corpoNode('transmissao-node') as never,
@@ -194,5 +207,12 @@ describe('HEAD /api/media/[...key]', () => {
 
     const resposta = await HEAD(requisicao(), contexto(['acervos', 'nao-existe.mp4']));
     expect(resposta.status).toBe(404);
+  });
+
+  it('injeta cabeçalhos de segurança nosniff e CSP para SVG em requisições HEAD', async () => {
+    s3.on(HeadObjectCommand).resolves({ ContentType: 'image/svg+xml' });
+    const resposta = await HEAD(requisicao('acervos/logo.svg'), contexto(['acervos', 'logo.svg']));
+    expect(resposta.headers.get('X-Content-Type-Options')).toBe('nosniff');
+    expect(resposta.headers.get('Content-Security-Policy')).toContain('sandbox');
   });
 });
