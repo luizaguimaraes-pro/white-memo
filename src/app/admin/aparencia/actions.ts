@@ -8,6 +8,7 @@ import { skinOf } from '@/lib/brand/skins';
 import type { MemoriaConfig, NavItem } from '@/lib/brand/contract';
 import { tenantFormSchema, type TenantFormInput } from '@/lib/schemas/tenant';
 import { storeFiles, deleteStoredFile } from '@/lib/uploads';
+import { logger } from '@/lib/logger';
 
 const ALLOWED_LOGO_MIME_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'];
 const MAX_LOGO_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
@@ -272,7 +273,7 @@ export async function saveTenantConfig(
 
     return { success: true, message: 'Configurações salvas com sucesso!' };
   } catch (err) {
-    console.error('Erro ao salvar configuração:', err);
+    logger.error({ error: err, context: 'saveTenantConfig' }, 'Erro ao salvar configuração de aparência');
     return {
       success: false,
       message: 'Ocorreu um erro ao salvar as configurações. Tente novamente.',

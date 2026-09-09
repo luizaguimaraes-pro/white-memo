@@ -48,6 +48,7 @@ import { setHeroBlockContext } from "./blocks/hero";
 import { setNavigationBarBlockContext } from "./blocks/navigation-bar";
 import { MockHomeSections } from "./visual-builder-preview";
 import { PropertiesSidebar } from "./properties-sidebar";
+import { logger } from "@/lib/logger";
 import {
     HOME_BLOCKS,
     PALETTE_ORDER,
@@ -464,7 +465,7 @@ export function HomeEditor({
                 await saveHomeSections(JSON.stringify(clean));
                 toast.success("Página inicial salva com sucesso!", { id: toastId });
             } catch (error) {
-                console.error(error);
+                logger.error({ error, context: "homeEditorSave" }, "Erro ao salvar página inicial");
                 toast.error("Erro ao salvar página inicial.", { id: toastId });
             }
         });

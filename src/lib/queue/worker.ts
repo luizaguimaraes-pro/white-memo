@@ -3,6 +3,7 @@ import { GetObjectCommand } from '@aws-sdk/client-s3';
 import { getS3Client, getBucketName } from '@/lib/storage/s3-client';
 import { extractTextFromBuffer, type ExtractionResult } from '@/lib/ocr/extractor';
 import { claimNextOcrJob, completeOcrJob, failOcrJob, type OcrJobWithMedia } from './ocr-queue';
+import { logger } from '@/lib/logger';
 
 import { normalizeUrlToKey } from '@/lib/storage/path-builder';
 
@@ -94,7 +95,7 @@ export async function processOcrJob(job: OcrJobWithMedia): Promise<ProcessJobRes
     };
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
-    console.error(`[OCR Worker] Falha ao processar job ${job.id}:`, message);
+    logger.error({ jobId: job.id, error: message }, '[OCR Worker] Falha ao processar job');
     await failOcrJob(job.id, message);
 
     return {

@@ -489,7 +489,6 @@ export async function deleteStoredFile(url: string) {
       logger.info({ key }, '[Storage] Objeto e derivadas removidos do MinIO com sucesso');
     } catch (err: unknown) {
       const errMsg = err instanceof Error ? err.message : String(err);
-      console.warn(`[Storage] Não foi possível remover o objeto do MinIO (${key}):`, err);
       logger.warn({ err: errMsg, key }, '[Storage] Não foi possível remover o objeto do MinIO');
     }
     return;

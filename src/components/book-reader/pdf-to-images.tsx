@@ -5,6 +5,7 @@ import { LuTriangleAlert as AlertTriangle, LuFileText as FileText } from 'react-
 import { getCachedDocument, getCachedPageSpread, saveCachedPage } from './document-cache';
 import { getSharedPDFDocument } from './pdf-loader';
 import { PDFRenderStatus } from './types';
+import { logger } from '@/lib/logger';
 
 export interface PDFPage {
   pageNumber: number;
@@ -92,7 +93,7 @@ export function PDFToImages({
         }
       }
     } catch (cacheErr) {
-      console.debug('[PDFToImages] Cache miss ou erro ao ler cache:', cacheErr);
+      logger.debug({ error: cacheErr }, '[PDFToImages] Cache miss ou erro ao ler cache');
     }
 
     try {
@@ -272,7 +273,7 @@ export function PDFToImages({
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Erro ao processar o documento PDF.';
-      console.error('[BookReader/PDFToImages]', err);
+      logger.error({ error: err }, '[BookReader/PDFToImages] Falha ao processar PDF');
 
       if (pages.length > 0) {
         pages.sort((a, b) => a.pageNumber - b.pageNumber);

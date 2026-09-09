@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { logger } from '@/lib/logger';
 
 const optionalEnv = <T extends z.ZodTypeAny>(schema: T) =>
   z.preprocess((val) => (typeof val === 'string' && val.trim() === '' ? undefined : val), schema.optional());
@@ -102,7 +103,7 @@ const isServer = typeof window === 'undefined';
 const _env = isServer ? envSchema.safeParse(process.env) : { success: true as const, data: process.env as unknown as z.infer<typeof envSchema> };
 
 if (!_env.success) {
-  console.error('❌ [Config] Variáveis de ambiente inválidas ou ausentes:', _env.error.format());
+  logger.fatal({ errors: _env.error.format() }, '❌ [Config] Variáveis de ambiente inválidas ou ausentes');
   process.exit(1);
 }
 

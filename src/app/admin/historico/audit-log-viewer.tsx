@@ -54,6 +54,7 @@ import {
 } from './export-utils';
 import { FormattedDataView } from './formatted-data-view';
 import { rollbackAuditAction } from './actions';
+import { logger } from '@/lib/logger';
 
 export interface SerializedAuditEntry {
   id: string;
@@ -400,7 +401,7 @@ export function AuditLogViewer({
       setInspectingEntry(null);
       router.refresh();
     } catch (err) {
-      console.error(err);
+      logger.error({ error: err, context: 'rollbackAuditAction' }, 'Falha ao restaurar versão do sistema');
       toast.error(err instanceof Error ? err.message : 'Falha ao restaurar a versão', { id: toastId });
     } finally {
       setIsRestoring(false);

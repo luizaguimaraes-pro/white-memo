@@ -9,6 +9,8 @@
  * - Tolerância a falhas: se IndexedDB for bloqueado (navegação anônima rígida), degrada silenciosamente para L1.
  */
 
+import { logger } from '@/lib/logger';
+
 export interface CachedPage {
   readonly pageNumber: number;
   readonly dataUrl: string;
@@ -120,11 +122,11 @@ function getDB(): Promise<IDBDatabase> {
 
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => {
-        console.warn('[DocumentCache] Erro ao abrir IndexedDB:', request.error);
+        logger.warn({ error: request.error }, '[DocumentCache] Erro ao abrir IndexedDB');
         reject(request.error);
       };
       request.onblocked = () => {
-        console.warn('[DocumentCache] IndexedDB bloqueado por outra aba');
+        logger.warn('[DocumentCache] IndexedDB bloqueado por outra aba');
       };
     } catch (err) {
       reject(err);
@@ -385,7 +387,7 @@ export async function saveCachedPage(
     }
   } catch (err) {
     // Falha silenciosa de IndexedDB não deve quebrar a experiência do usuário
-    console.debug('[DocumentCache] Falha ao persistir página no IndexedDB:', err);
+    logger.debug({ error: err }, '[DocumentCache] Falha ao persistir página no IndexedDB');
   }
 }
 

@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
 import { LuLoaderCircle as Loader2 } from 'react-icons/lu';
+import { logger } from '@/lib/logger';
 
 export interface PDFPageCanvasProps {
   readonly pdfDocument: Pick<PDFDocumentProxy, 'getPage'>;
@@ -296,7 +297,7 @@ export function PDFPageCanvas({
         const isCancelledError =
           typeof err === 'object' && err !== null && 'name' in err && err.name === 'RenderingCancelledException';
         if (!isCancelledError) {
-          console.error(`[PDFPageCanvas] Erro ao renderizar página ${pageNumber}:`, err);
+          logger.error({ error: err, pageNumber }, '[PDFPageCanvas] Erro ao renderizar página');
           setIsRendering(false);
           onRenderError?.(err instanceof Error ? err.message : 'Erro ao pintar página');
         }

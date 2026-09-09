@@ -7,6 +7,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { logger } from "@/lib/logger";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -226,7 +227,7 @@ class AudioQueue {
 
     audio.onerror = () => {
       if (gen !== this.generation) return;
-      console.warn("[VoiceReading] Erro no chunk, avançando:", chunk.substring(0, 30));
+      logger.warn({ chunk: chunk.substring(0, 30) }, "[VoiceReading] Erro no chunk, avançando");
       this.current = null;
       setTimeout(() => this.next(gen), INTER_CHUNK_DELAY_MS + 100);
     };

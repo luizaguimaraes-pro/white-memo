@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { prisma } from '@/lib/db';
 import { getTenantConfig } from '@/lib/brand/tenant';
 import { PublishStatus } from '@/generated/prisma';
+import { logger } from '@/lib/logger';
 
 /**
  * Geração dinâmica de `sitemap.xml` para indexação em motores de busca.
@@ -96,7 +97,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     return [...staticRoutes, ...groupRoutes, ...collectionRoutes, ...personRoutes, ...itemRoutes];
   } catch (error) {
-    console.error('[Sitemap] Falha ao consultar entidades dinâmicas para sitemap:', error);
+    logger.error({ error, context: 'sitemap' }, '[Sitemap] Falha ao consultar entidades dinâmicas para sitemap');
     return staticRoutes;
   }
 }

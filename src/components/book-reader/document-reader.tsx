@@ -21,6 +21,7 @@ import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock';
 import type { PDFPage } from './pdf-to-images';
 import { PDFPageCanvas } from './pdf-page-canvas';
 import { getSharedPDFDocument } from './pdf-loader';
+import { logger } from '@/lib/logger';
 
 export interface DocumentReaderProps {
   readonly pages: readonly PDFPage[];
@@ -105,7 +106,7 @@ export function DocumentReader({
         if (!isCancelled) setPdfDocument(doc);
       })
       .catch((err) => {
-        console.warn('[DocumentReader] Falha ao carregar pdfDocument para canvas/OCR:', err);
+        logger.warn({ error: err }, '[DocumentReader] Falha ao carregar pdfDocument para canvas/OCR');
       });
     return () => {
       isCancelled = true;

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { PublishStatus } from '@/generated/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { prisma } from '@/lib/db';
+import { logger } from '@/lib/logger';
 
 export async function GET(req: Request) {
   const user = await getCurrentUser();
@@ -111,7 +112,7 @@ export async function GET(req: Request) {
 
     return NextResponse.json({ items: allRecords });
   } catch (error) {
-    console.error('Erro na exportação da visão geral:', error);
+    logger.error({ error, context: 'exportActivity' }, 'Erro na exportação da visão geral');
     return NextResponse.json({ error: 'Erro interno ao exportar' }, { status: 500 });
   }
 }

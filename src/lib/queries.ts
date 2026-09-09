@@ -6,6 +6,7 @@ import {
   type DatePrecision,
 } from '@/generated/prisma';
 import { prisma } from '@/lib/db';
+import { logger } from '@/lib/logger';
 import type { NavItem } from '@/lib/brand/contract';
 
 /** Só conteúdo publicado chega ao visitante. Rascunho é assunto da curadoria. */
@@ -409,7 +410,9 @@ export async function searchItems(options: SearchOptions) {
 
   if (term) {
     // Registra a busca de forma assíncrona para não travar a resposta
-    prisma.searchLog.create({ data: { term: term.toLowerCase() } }).catch(console.error);
+    prisma.searchLog
+      .create({ data: { term: term.toLowerCase() } })
+      .catch((err) => logger.warn({ err, term }, '[Queries] Falha não impeditiva ao registrar searchLog'));
   }
 
   if (!term) {

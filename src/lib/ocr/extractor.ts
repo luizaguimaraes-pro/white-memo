@@ -1,3 +1,5 @@
+import { logger } from '@/lib/logger';
+
 export interface WordBox {
   readonly text: string;
   /** Coordenadas [x, y, width, height] no espaço da página */
@@ -80,7 +82,7 @@ export async function extractTextFromBuffer(
         };
       }
     } catch (err) {
-      console.warn('[OCR Extractor] Falha ao extrair texto nativo do PDF, tentando fallback:', err);
+      logger.warn({ err }, '[OCR Extractor] Falha ao extrair texto nativo do PDF, tentando fallback');
     }
   }
 

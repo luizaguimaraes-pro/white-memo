@@ -15,6 +15,7 @@ import {
   generateDashboardPDFReport,
 } from '@/lib/dashboard-report';
 import { toast } from 'sonner';
+import { logger } from '@/lib/logger';
 
 interface ExportMenuProps {
   stats: DashboardStatsData;
@@ -60,7 +61,7 @@ export default function ExportMenu({ stats }: ExportMenuProps) {
       });
       toast.success('Relatório PDF gerado com sucesso!', { id: toastId });
     } catch (e) {
-      console.error(e);
+      logger.error({ error: e, context: 'generateDashboardPDFReport' }, 'Erro ao gerar relatório PDF');
       toast.error('Erro ao gerar relatório PDF', { id: toastId });
     } finally {
       setIsExporting(false);
@@ -88,7 +89,7 @@ export default function ExportMenu({ stats }: ExportMenuProps) {
       });
       toast.success(`Exportação ${formatName} concluída! (${items.length} registros)`, { id: toastId });
     } catch (error) {
-      console.error('Export failed', error);
+      logger.error({ error, format, context: 'handleDataExport' }, 'Falha ao exportar dados');
       toast.error(`Falha ao exportar em ${formatName}`, { id: toastId });
     } finally {
       setIsExporting(false);

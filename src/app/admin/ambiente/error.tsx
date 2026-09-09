@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { useEffect } from 'react';
 import { HiOutlineExclamationTriangle, HiOutlineArrowPath } from 'react-icons/hi2';
+import { logger } from '@/lib/logger';
 
 export default function AdminAmbienteError({
   error,
@@ -12,7 +13,7 @@ export default function AdminAmbienteError({
   readonly reset: () => void;
 }): React.JSX.Element {
   useEffect(() => {
-    console.error('Falha ao carregar painel de infraestrutura e ambiente:', error);
+    logger.error({ error, context: 'AdminAmbienteError' }, 'Falha ao carregar painel de infraestrutura e ambiente');
   }, [error]);
 
   return (
