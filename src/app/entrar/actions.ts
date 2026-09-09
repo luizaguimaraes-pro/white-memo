@@ -2,7 +2,8 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { createSession, destroySession, verifyCredentials, audit } from "@/lib/auth";
+import { headers } from "next/headers";
+import { createSession, destroySession, authenticateWithBruteForceProtection, audit } from "@/lib/auth";
 import { Role } from "@/generated/prisma";
 import { AuditAction, AuditEntity } from "@/lib/constants";
 import { loginSchema } from "@/lib/schemas";
@@ -33,10 +34,23 @@ export async function login(_state: LoginState, formData: FormData): Promise<Log
 
     const { email, senha, proximo } = parsed.data;
 
-    const user = await verifyCredentials(email, senha);
-    if (!user) {
-        return { error: "E-mail ou senha incorretos." };
+    let clientIp: string | undefined;
+    try {
+        const headerList = await headers();
+        clientIp =
+            headerList.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+            headerList.get("x-real-ip") ||
+            undefined;
+    } catch {
+        // Headers indisponíveis em ambiente isolado de teste
     }
+
+    const authResult = await authenticateWithBruteForceProtection(email, senha, clientIp);
+    if (!authResult.success) {
+        return { error: authResult.error };
+    }
+
+    const user = authResult.user;
 
     await createSession(user.id);
     await audit({
@@ -44,6 +58,10 @@ export async function login(_state: LoginState, formData: FormData): Promise<Log
         action: AuditAction.LOGIN,
         entity: AuditEntity.User,
         entityId: user.id,
+        after: {
+            ip: clientIp,
+            timestamp: new Date().toISOString(),
+        },
     });
 
     revalidatePath("/", "layout");

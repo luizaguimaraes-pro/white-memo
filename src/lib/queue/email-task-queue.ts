@@ -37,15 +37,20 @@ export class EmailTaskQueue {
    */
   public enqueue<TData, TResult>(
     type: EmailTaskType,
-    data: TData
+    data: TData,
+    options?: { maxAttempts?: number }
   ): EmailTaskJob<TData, TResult> {
+    const defaultMax =
+      type === EmailTaskType.TEST_EMAIL || type === EmailTaskType.VERIFY_DNS ? 1 : 3;
+    const maxAttempts = options?.maxAttempts ?? defaultMax;
+
     const job: EmailTaskJob<TData, TResult> = {
       id: randomUUID(),
       type,
       status: EmailTaskStatus.QUEUED,
       data,
       attempts: 0,
-      maxAttempts: 1,
+      maxAttempts,
       createdAt: new Date(),
     };
 
@@ -55,6 +60,7 @@ export class EmailTaskQueue {
         jobId: job.id,
         type: job.type,
         pendingCount: this.queue.length,
+        maxAttempts: job.maxAttempts,
       },
       '[EmailTaskQueue] Tarefa enfileirada para processamento em segundo plano'
     );
@@ -101,7 +107,6 @@ export class EmailTaskQueue {
           if (!testResult.success) {
             job.status = EmailTaskStatus.FAILED;
             job.error = testResult.message;
-            this.failedCount++;
           } else {
             if (payload.adminId) {
               try {
@@ -170,7 +175,6 @@ export class EmailTaskQueue {
           if (result.error) {
             job.status = EmailTaskStatus.FAILED;
             job.error = result.error;
-            this.failedCount++;
           } else {
             job.status = EmailTaskStatus.COMPLETED;
             job.result = result;
@@ -191,7 +195,6 @@ export class EmailTaskQueue {
           if (result.error) {
             job.status = EmailTaskStatus.FAILED;
             job.error = result.error;
-            this.failedCount++;
           } else {
             job.status = EmailTaskStatus.COMPLETED;
             job.result = result;
@@ -205,15 +208,40 @@ export class EmailTaskQueue {
       logger.error({ err: message, jobId: job.id, type: job.type }, '[EmailTaskQueue] Erro inesperado ao processar job');
       job.status = EmailTaskStatus.FAILED;
       job.error = message;
-      this.failedCount++;
     } finally {
-      job.completedAt = new Date();
-      job.durationMs = Math.round(performance.now() - startTime);
       this.activeJobs.delete(job.id);
-      this.history.unshift(job);
 
-      if (this.history.length > this.maxHistorySize) {
-        this.history.pop();
+      const isFailed = job.status === EmailTaskStatus.FAILED;
+      const shouldRetry = isFailed && job.attempts < job.maxAttempts;
+
+      if (shouldRetry) {
+        const backoffDelay = Math.min(1000 * Math.pow(2, job.attempts - 1), 8000);
+        logger.warn(
+          {
+            jobId: job.id,
+            type: job.type,
+            attempt: job.attempts,
+            maxAttempts: job.maxAttempts,
+            retryInMs: backoffDelay,
+          },
+          '[EmailTaskQueue] Falha temporária no processamento. Agendando retry com backoff exponencial'
+        );
+        job.status = EmailTaskStatus.QUEUED;
+        setTimeout(() => {
+          this.queue.push(job);
+          void this.processNext();
+        }, backoffDelay);
+      } else {
+        if (isFailed) {
+          this.failedCount++;
+        }
+        job.completedAt = new Date();
+        job.durationMs = Math.round(performance.now() - startTime);
+        this.history.unshift(job);
+
+        if (this.history.length > this.maxHistorySize) {
+          this.history.pop();
+        }
       }
 
       // Processa a próxima tarefa caso haja pendências na fila

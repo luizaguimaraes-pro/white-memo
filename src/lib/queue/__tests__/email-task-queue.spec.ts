@@ -198,4 +198,35 @@ describe('EmailTaskQueue', () => {
   it('deve retornar null para tarefas inexistentes', () => {
     expect(queue.getJob('id_inexistente')).toBeNull();
   });
+
+  it('deve agendar retry quando a tentativa falhar e attempts < maxAttempts', async () => {
+    vi.useFakeTimers();
+
+    mockSendReset.mockResolvedValueOnce({
+      sent: false,
+      url: '/redefinir-senha?token=retry',
+      error: 'Conexão SMTP temporariamente recusada',
+    });
+
+    const job = queue.enqueue(
+      EmailTaskType.PASSWORD_RESET,
+      {
+        to: 'retry@instituicao.gov.br',
+        name: 'Retry User',
+        resetUrl: '/redefinir-senha?token=retry',
+      },
+      { maxAttempts: 2 }
+    );
+
+    expect(job.maxAttempts).toBe(2);
+
+    // Primeira tentativa falha
+    await queue.processNext();
+
+    // Como attempts (1) < maxAttempts (2), o job deve ser requeued para retry
+    expect(job.status).toBe(EmailTaskStatus.QUEUED);
+    expect(job.attempts).toBe(1);
+
+    vi.useRealTimers();
+  });
 });

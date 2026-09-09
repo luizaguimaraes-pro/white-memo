@@ -16,9 +16,11 @@ vi.mock('@/lib/db', () => db);
 const authMock = vi.hoisted(() => ({
   audit: vi.fn(),
   hashPassword: vi.fn(async (p: string) => `$argon2id$mock_${p}`),
+  verifyPassword: vi.fn(async (p: string, h: string) => h === `$argon2id$mock_${p}`),
 }));
 vi.mock('@/lib/auth', () => authMock);
 
+import { resetRateLimit } from '@/lib/security/rate-limiter';
 import {
   requestPasswordResetAction,
   validateResetTokenAction,
@@ -29,6 +31,7 @@ import {
 describe('Auth Recovery & Account Confirmation (Nível NSA)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    resetRateLimit();
     db.prisma.auditLog.create.mockResolvedValue({});
     db.prisma.user.update.mockResolvedValue({});
   });
@@ -68,6 +71,26 @@ describe('Auth Recovery & Account Confirmation (Nível NSA)', () => {
           }),
         })
       );
+    });
+
+    it('bloqueia requisições em excesso por rate limit após 5 tentativas na janela', async () => {
+      db.prisma.user.findUnique.mockResolvedValue(null);
+
+      for (let i = 0; i < 5; i++) {
+        const form = new FormData();
+        form.append('email', `spam-${i}@exemplo.org`);
+        const res = await requestPasswordResetAction(form);
+        expect(res.success).toBe(true);
+      }
+
+      // 6ª requisição deve ser barrada pelo rate limiter
+      const form6 = new FormData();
+      form6.append('email', 'spam-6@exemplo.org');
+      const blocked = await requestPasswordResetAction(form6);
+      expect(blocked.success).toBe(false);
+      if (!blocked.success) {
+        expect(blocked.error).toContain('Muitas solicitações');
+      }
     });
   });
 
@@ -134,6 +157,27 @@ describe('Auth Recovery & Account Confirmation (Nível NSA)', () => {
           forcePasswordChange: false,
         }),
       });
+    });
+
+    it('rejeita redefinição quando a nova senha é idêntica à senha atual', async () => {
+      db.prisma.user.findUnique.mockResolvedValue({
+        id: 'usr-1',
+        active: true,
+        passwordHash: '$argon2id$mock_MesmaSenha@2026',
+        resetPasswordExpiresAt: new Date(Date.now() + 30 * 60 * 1000),
+      });
+
+      const form = new FormData();
+      form.append('token', rawToken);
+      form.append('senha', 'MesmaSenha@2026');
+      form.append('confirmar', 'MesmaSenha@2026');
+
+      const res = await resetPasswordAction(form);
+      expect(res.success).toBe(false);
+      if (!res.success) {
+        expect(res.error).toContain('A nova senha não pode ser idêntica à senha anterior');
+      }
+      expect(db.prisma.user.update).not.toHaveBeenCalled();
     });
   });
 

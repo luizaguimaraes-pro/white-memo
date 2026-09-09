@@ -155,24 +155,28 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
           <button
             type="button"
             onClick={() => setShowPassword((p) => !p)}
-            className="absolute right-3 flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:text-ink hover:bg-surface-2 transition-colors cursor-pointer"
-            tabIndex={-1}
+            className="absolute right-3 flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:text-ink hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action transition-colors cursor-pointer"
             aria-label={showPassword ? "Ocultar senha" : "Exibir senha"}
           >
             {showPassword ? <HiOutlineEyeSlash size={18} /> : <HiOutlineEye size={18} />}
           </button>
         </div>
 
-        {/* Medidor dinâmico de força da senha */}
+        {/* Medidor dinâmico de força da senha com anúncio para leitores de tela */}
         {senha.length > 0 && (
-          <div className="mt-1.5 space-y-2.5 rounded-2xl border border-line-subtle bg-surface-2/60 p-3.5 backdrop-blur-sm animate-in fade-in-50 duration-200">
+          <div
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+            className="mt-1.5 space-y-2.5 rounded-2xl border border-line-subtle bg-surface-2/60 p-3.5 backdrop-blur-sm animate-in fade-in-50 duration-200"
+          >
             <div className="flex items-center justify-between text-xs">
               <span className="font-semibold text-ink-2">Entropia da senha:</span>
               <span className="text-ink-muted font-medium text-[11px]">
                 {strengthLabel}
               </span>
             </div>
-            <div className="grid grid-cols-5 gap-1.5 h-1.5">
+            <div className="grid grid-cols-5 gap-1.5 h-1.5" aria-hidden="true">
               {[1, 2, 3, 4, 5].map((idx) => (
                 <div
                   key={idx}
@@ -240,8 +244,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
           <button
             type="button"
             onClick={() => setShowConfirmPassword((p) => !p)}
-            className="absolute right-3 flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:text-ink hover:bg-surface-2 transition-colors cursor-pointer"
-            tabIndex={-1}
+            className="absolute right-3 flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:text-ink hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action transition-colors cursor-pointer"
             aria-label={showConfirmPassword ? "Ocultar confirmação" : "Exibir confirmação"}
           >
             {showConfirmPassword ? <HiOutlineEyeSlash size={18} /> : <HiOutlineEye size={18} />}

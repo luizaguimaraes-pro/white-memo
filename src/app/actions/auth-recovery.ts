@@ -1,10 +1,12 @@
 'use server';
 
+import { headers } from 'next/headers';
 import { prisma } from '@/lib/db';
-import { audit, hashPassword } from '@/lib/auth';
+import { audit, hashPassword, verifyPassword } from '@/lib/auth';
 import { AuditAction, AuditEntity } from '@/lib/constants';
 import { logger } from '@/lib/logger';
 import { generateSecureToken, hashToken } from '@/lib/security/tokens';
+import { checkRateLimit } from '@/lib/security/rate-limiter';
 import {
   forgotPasswordSchema,
   resetPasswordSchema,
@@ -35,6 +37,31 @@ export async function requestPasswordResetAction(
   const { email } = parsed.data;
   const genericSuccessMessage =
     'Se este endereço de e-mail estiver cadastrado, as instruções para redefinição de senha foram enviadas.';
+
+  // Rate Limiting por IP para mitigação de spam e abuso de conexões SMTP
+  let clientIp = '127.0.0.1';
+  try {
+    const headerList = await headers();
+    clientIp =
+      headerList.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+      headerList.get('x-real-ip') ||
+      '127.0.0.1';
+  } catch {
+    // Headers indisponíveis em ambiente de testes unitários isolados
+  }
+
+  const rateCheck = checkRateLimit(`pwd-reset:ip:${clientIp}`, {
+    maxRequests: 5,
+    windowSeconds: 15 * 60,
+  });
+
+  if (!rateCheck.success) {
+    const minutes = Math.max(1, Math.ceil(rateCheck.resetMs / 60000));
+    return {
+      success: false,
+      error: `Muitas solicitações a partir deste endereço de rede. Aguarde ${minutes} minuto(s) antes de tentar novamente.`,
+    };
+  }
 
   try {
     const user = await prisma.user.findUnique({ where: { email } });
@@ -160,6 +187,17 @@ export async function resetPasswordAction(
         success: false,
         error: 'Este link de redefinição expirou. Por favor, solicite um novo link.',
       };
+    }
+
+    // Prevenção de reutilização da senha atual
+    if (user.passwordHash) {
+      const isSamePassword = await verifyPassword(senha, user.passwordHash);
+      if (isSamePassword) {
+        return {
+          success: false,
+          error: 'A nova senha não pode ser idêntica à senha anterior. Escolha uma senha diferente.',
+        };
+      }
     }
 
     const newPasswordHash = await hashPassword(senha);

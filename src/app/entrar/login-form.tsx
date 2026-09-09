@@ -151,7 +151,6 @@ export function LoginForm({ next }: { next?: string }) {
                             disabled={isLoading}
                             className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted transition-colors hover:text-ink hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action disabled:opacity-50 cursor-pointer"
                             aria-label={showPassword ? "Ocultar senha" : "Exibir senha"}
-                            tabIndex={-1}
                         >
                             {showPassword ? (
                                 <HiOutlineEyeSlash className="h-5 w-5" />
