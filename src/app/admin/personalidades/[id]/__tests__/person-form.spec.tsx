@@ -90,4 +90,33 @@ describe('PersonForm (React Hook Form + Zod + SlugField)', () => {
       expect(screen.getByText('O nome é obrigatório.')).toBeDefined();
     });
   });
+
+  it('preenche corretamente as datas de nascimento e falecimento ao editar uma personalidade', () => {
+    render(
+      <PersonForm
+        person={{
+          id: 'p1',
+          name: 'Carlos Siqueira',
+          slug: 'carlos-siqueira',
+          birthDate: '1940-05-12',
+          deathDate: '2015-10-20',
+        }}
+        canPublish={true}
+        accept="image/*"
+        maxBytes={10485760}
+      />
+    );
+
+    const hiddenBirth = document.querySelector('input[type="hidden"][name="birthDate"]') as HTMLInputElement;
+    const hiddenDeath = document.querySelector('input[type="hidden"][name="deathDate"]') as HTMLInputElement;
+    expect(hiddenBirth.value).toBe('1940-05-12');
+    expect(hiddenDeath.value).toBe('2015-10-20');
+
+    // Verifica que os inputs visíveis têm a data formatada
+    const birthInput = screen.getByPlaceholderText('Informe a data de nascimento') as HTMLInputElement;
+    const deathInput = screen.getByPlaceholderText('Informe a data de falecimento') as HTMLInputElement;
+    expect(birthInput.value).toBe('12/05/1940');
+    expect(deathInput.value).toBe('20/10/2015');
+  });
 });
+

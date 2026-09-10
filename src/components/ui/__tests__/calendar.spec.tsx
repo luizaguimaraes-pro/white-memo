@@ -13,8 +13,19 @@ describe('Calendar & DatePicker Component', () => {
   });
 
   it('renderiza o DatePicker com valor inicial formatado', () => {
-    render(<DatePicker defaultValue="1892-01-01" />);
+    render(<DatePicker name="birthDate" defaultValue="1892-01-01" />);
     const input = screen.getByRole('textbox') as HTMLInputElement;
     expect(input.value).toBe('01/01/1892');
+    const hidden = document.querySelector('input[type="hidden"][name="birthDate"]') as HTMLInputElement;
+    expect(hidden.value).toBe('1892-01-01');
+  });
+
+  it('renderiza o DatePicker com string ISO sem distorcer fuso horário', () => {
+    render(<DatePicker name="deathDate" defaultValue="2005-02-10T14:00:00.000Z" />);
+    const input = screen.getByRole('textbox') as HTMLInputElement;
+    expect(input.value).toBe('10/02/2005');
+    const hidden = document.querySelector('input[type="hidden"][name="deathDate"]') as HTMLInputElement;
+    expect(hidden.value).toBe('2005-02-10');
   });
 });
+

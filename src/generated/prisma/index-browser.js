@@ -201,6 +201,15 @@ exports.Prisma.PersonScalarFieldEnum = {
   updatedAt: 'updatedAt'
 };
 
+exports.Prisma.PersonRoleScalarFieldEnum = {
+  id: 'id',
+  personId: 'personId',
+  title: 'title',
+  period: 'period',
+  position: 'position',
+  createdAt: 'createdAt'
+};
+
 exports.Prisma.PersonAlbumImageScalarFieldEnum = {
   id: 'id',
   personId: 'personId',
@@ -432,6 +441,7 @@ exports.Prisma.ModelName = {
   Item: 'Item',
   CollectionOnItem: 'CollectionOnItem',
   Person: 'Person',
+  PersonRole: 'PersonRole',
   PersonAlbumImage: 'PersonAlbumImage',
   PersonOnItem: 'PersonOnItem',
   Event: 'Event',

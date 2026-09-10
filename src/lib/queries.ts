@@ -300,6 +300,7 @@ export async function getPerson(slug: string) {
     where: { slug },
     include: {
       albumImages: { orderBy: { position: 'asc' } },
+      roles: { orderBy: { position: 'asc' } },
       items: {
         where: { item: PUBLICADO },
         include: { item: { include: { files: { orderBy: { position: 'asc' }, take: 1 } } } },

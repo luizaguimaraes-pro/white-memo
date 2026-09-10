@@ -1206,11 +1206,31 @@ export async function savePerson(_state: FormState, form: FormData): Promise<For
   const birth = text(form, 'birthDate');
   const death = text(form, 'deathDate');
 
+  /* ── Cargos / Períodos (PersonRole) ── */
+  const rolesJsonStr = text(form, 'rolesJson');
+  let parsedRolesList: Array<{ id?: string; title: string; period: string | null }> | null = null;
+  if (rolesJsonStr !== null && rolesJsonStr !== undefined) {
+    try {
+      const parsed = JSON.parse(rolesJsonStr);
+      if (Array.isArray(parsed)) {
+        parsedRolesList = parsed
+          .map((r) => ({
+            id: typeof r.id === 'string' && r.id.trim() ? r.id.trim() : undefined,
+            title: typeof r.title === 'string' ? r.title.trim() : '',
+            period: typeof r.period === 'string' && r.period.trim() ? r.period.trim() : null,
+          }))
+          .filter((r) => r.title.length > 0);
+      }
+    } catch {
+      parsedRolesList = null;
+    }
+  }
+
   const data = {
     name,
     slug,
     biography: text(form, 'biography'),
-    role: text(form, 'role'),
+    role: parsedRolesList !== null ? (parsedRolesList[0]?.title ?? null) : text(form, 'role'),
     // Meio-dia UTC: a data de nascimento não pode recuar um dia em fuso negativo.
     birthDate: birth ? new Date(`${birth}T12:00:00.000Z`) : null,
     deathDate: death ? new Date(`${death}T12:00:00.000Z`) : null,
@@ -1232,6 +1252,42 @@ export async function savePerson(_state: FormState, form: FormData): Promise<For
       return { error: 'Este endereço (slug) já está em uso por outra personalidade.' };
     }
     throw failure;
+  }
+
+  /* ── Sincronizar PersonRole ── */
+  if (parsedRolesList !== null) {
+    const keptIds = parsedRolesList.map((r) => r.id).filter(Boolean) as string[];
+    // Apagar os que não estão mais na lista
+    await prisma.personRole.deleteMany({
+      where: {
+        personId: saved.id,
+        ...(keptIds.length > 0 ? { id: { notIn: keptIds } } : {}),
+      },
+    });
+
+    // Atualizar existentes ou inserir novos
+    for (let i = 0; i < parsedRolesList.length; i++) {
+      const r = parsedRolesList[i];
+      if (r.id) {
+        await prisma.personRole.updateMany({
+          where: { id: r.id, personId: saved.id },
+          data: {
+            title: r.title,
+            period: r.period,
+            position: i,
+          },
+        });
+      } else {
+        await prisma.personRole.create({
+          data: {
+            personId: saved.id,
+            title: r.title,
+            period: r.period,
+            position: i,
+          },
+        });
+      }
+    }
   }
 
   /* ── Álbum ── */

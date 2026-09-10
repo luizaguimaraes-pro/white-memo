@@ -25,6 +25,15 @@ export const personFormSchema = z.object({
     .max(255, 'O cargo deve ter no máximo 255 caracteres.')
     .optional()
     .nullable(),
+  roles: z
+    .array(
+      z.object({
+        id: z.string().optional(),
+        title: z.string().trim().min(1, 'Informe o nome do cargo.'),
+        period: z.string().trim().optional().nullable(),
+      })
+    )
+    .optional(),
   biography: z
     .string()
     .max(10000, 'A biografia deve ter no máximo 10.000 caracteres.')

@@ -30,12 +30,10 @@ function parseInitialDate(val?: string | Date): Date | undefined {
   if (!val) return undefined;
   if (val instanceof Date) return isNaN(val.getTime()) ? undefined : val;
   if (typeof val === 'string') {
-    if (val.includes('T')) {
-      const parsed = new Date(val);
-      return isNaN(parsed.getTime()) ? undefined : parsed;
-    }
+    // Se vier ISO como '2005-02-10T14:00:00.000Z', pega a parte da data '2005-02-10'
+    const datePart = val.includes('T') ? val.split('T')[0].trim() : val.trim();
     // Formato 'YYYY-MM-DD'
-    const parts = val.split('-');
+    const parts = datePart.split('-');
     if (parts.length === 3) {
       const year = parseInt(parts[0], 10);
       const month = parseInt(parts[1], 10) - 1;
@@ -43,6 +41,8 @@ function parseInitialDate(val?: string | Date): Date | undefined {
       const d = new Date(year, month, day);
       return isNaN(d.getTime()) ? undefined : d;
     }
+    const parsed = new Date(val);
+    return isNaN(parsed.getTime()) ? undefined : parsed;
   }
   return undefined;
 }
@@ -132,6 +132,15 @@ export function DatePicker({
     setPrevDate(date);
     setInputValue(formatDateToInput(date));
   }
+
+  // Sincronizar defaultValue quando mudar externamente em modo descontrolado
+  React.useEffect(() => {
+    if (!isControlled && defaultValue !== undefined) {
+      const parsed = parseInitialDate(defaultValue);
+      setUncontrolledDate(parsed);
+      setInputValue(formatDateToInput(parsed));
+    }
+  }, [defaultValue, isControlled]);
 
   // Tratar digitação do usuário
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {

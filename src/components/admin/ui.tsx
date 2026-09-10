@@ -169,7 +169,11 @@ export const Field = React.forwardRef<HTMLInputElement, FieldProps>(
           <DatePicker
             id={inputId}
             name={fieldName}
-            defaultValue={typeof defaultValue === 'string' ? defaultValue : undefined}
+            defaultValue={
+              (defaultValue as string | Date | undefined) ??
+              (props.value as string | Date | undefined) ??
+              undefined
+            }
             placeholder={placeholder}
             disabled={props.disabled}
           />

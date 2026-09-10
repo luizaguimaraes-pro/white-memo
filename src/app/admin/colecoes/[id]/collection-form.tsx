@@ -290,6 +290,7 @@ function CollectionFormFields({
             type="date"
             placeholder="Informe a data de referência"
             {...register('referenceDate')}
+            defaultValue={value('referenceDate', collection.referenceDate) || undefined}
             error={errors.referenceDate?.message}
             help="Informe a data de referência ou marco cronológico inaugural dos registros desta coleção."
           />

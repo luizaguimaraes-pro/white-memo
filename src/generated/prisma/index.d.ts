@@ -59,6 +59,11 @@ export type CollectionOnItem = $Result.DefaultSelection<Prisma.$CollectionOnItem
  */
 export type Person = $Result.DefaultSelection<Prisma.$PersonPayload>
 /**
+ * Model PersonRole
+ * Cargo ou função histórica ocupada pela personalidade com seu período.
+ */
+export type PersonRole = $Result.DefaultSelection<Prisma.$PersonRolePayload>
+/**
  * Model PersonAlbumImage
  * Imagem que compõe o álbum pessoal curado de uma personalidade.
  */
@@ -425,6 +430,16 @@ export class PrismaClient<
     * ```
     */
   get person(): Prisma.PersonDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.personRole`: Exposes CRUD operations for the **PersonRole** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more PersonRoles
+    * const personRoles = await prisma.personRole.findMany()
+    * ```
+    */
+  get personRole(): Prisma.PersonRoleDelegate<ExtArgs, ClientOptions>;
 
   /**
    * `prisma.personAlbumImage`: Exposes CRUD operations for the **PersonAlbumImage** model.
@@ -1008,6 +1023,7 @@ export namespace Prisma {
     Item: 'Item',
     CollectionOnItem: 'CollectionOnItem',
     Person: 'Person',
+    PersonRole: 'PersonRole',
     PersonAlbumImage: 'PersonAlbumImage',
     PersonOnItem: 'PersonOnItem',
     Event: 'Event',
@@ -1036,7 +1052,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "group" | "collection" | "collectionOnPerson" | "item" | "collectionOnItem" | "person" | "personAlbumImage" | "personOnItem" | "event" | "mediaFile" | "mediaPage" | "ocrJob" | "tag" | "tagOnItem" | "user" | "auditLog" | "systemSetting" | "contribution" | "searchLog"
+      modelProps: "group" | "collection" | "collectionOnPerson" | "item" | "collectionOnItem" | "person" | "personRole" | "personAlbumImage" | "personOnItem" | "event" | "mediaFile" | "mediaPage" | "ocrJob" | "tag" | "tagOnItem" | "user" | "auditLog" | "systemSetting" | "contribution" | "searchLog"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -1481,6 +1497,80 @@ export namespace Prisma {
           count: {
             args: Prisma.PersonCountArgs<ExtArgs>
             result: $Utils.Optional<PersonCountAggregateOutputType> | number
+          }
+        }
+      }
+      PersonRole: {
+        payload: Prisma.$PersonRolePayload<ExtArgs>
+        fields: Prisma.PersonRoleFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.PersonRoleFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PersonRolePayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.PersonRoleFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PersonRolePayload>
+          }
+          findFirst: {
+            args: Prisma.PersonRoleFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PersonRolePayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.PersonRoleFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PersonRolePayload>
+          }
+          findMany: {
+            args: Prisma.PersonRoleFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PersonRolePayload>[]
+          }
+          create: {
+            args: Prisma.PersonRoleCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PersonRolePayload>
+          }
+          createMany: {
+            args: Prisma.PersonRoleCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.PersonRoleCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PersonRolePayload>[]
+          }
+          delete: {
+            args: Prisma.PersonRoleDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PersonRolePayload>
+          }
+          update: {
+            args: Prisma.PersonRoleUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PersonRolePayload>
+          }
+          deleteMany: {
+            args: Prisma.PersonRoleDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.PersonRoleUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.PersonRoleUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PersonRolePayload>[]
+          }
+          upsert: {
+            args: Prisma.PersonRoleUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PersonRolePayload>
+          }
+          aggregate: {
+            args: Prisma.PersonRoleAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregatePersonRole>
+          }
+          groupBy: {
+            args: Prisma.PersonRoleGroupByArgs<ExtArgs>
+            result: $Utils.Optional<PersonRoleGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.PersonRoleCountArgs<ExtArgs>
+            result: $Utils.Optional<PersonRoleCountAggregateOutputType> | number
           }
         }
       }
@@ -2575,6 +2665,7 @@ export namespace Prisma {
     item?: ItemOmit
     collectionOnItem?: CollectionOnItemOmit
     person?: PersonOmit
+    personRole?: PersonRoleOmit
     personAlbumImage?: PersonAlbumImageOmit
     personOnItem?: PersonOnItemOmit
     event?: EventOmit
@@ -2818,12 +2909,14 @@ export namespace Prisma {
     items: number
     albumImages: number
     collections: number
+    roles: number
   }
 
   export type PersonCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     items?: boolean | PersonCountOutputTypeCountItemsArgs
     albumImages?: boolean | PersonCountOutputTypeCountAlbumImagesArgs
     collections?: boolean | PersonCountOutputTypeCountCollectionsArgs
+    roles?: boolean | PersonCountOutputTypeCountRolesArgs
   }
 
   // Custom InputTypes
@@ -2856,6 +2949,13 @@ export namespace Prisma {
    */
   export type PersonCountOutputTypeCountCollectionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: CollectionOnPersonWhereInput
+  }
+
+  /**
+   * PersonCountOutputType without action
+   */
+  export type PersonCountOutputTypeCountRolesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: PersonRoleWhereInput
   }
 
 
@@ -9358,6 +9458,7 @@ export namespace Prisma {
     items?: boolean | Person$itemsArgs<ExtArgs>
     albumImages?: boolean | Person$albumImagesArgs<ExtArgs>
     collections?: boolean | Person$collectionsArgs<ExtArgs>
+    roles?: boolean | Person$rolesArgs<ExtArgs>
     _count?: boolean | PersonCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["person"]>
 
@@ -9414,6 +9515,7 @@ export namespace Prisma {
     items?: boolean | Person$itemsArgs<ExtArgs>
     albumImages?: boolean | Person$albumImagesArgs<ExtArgs>
     collections?: boolean | Person$collectionsArgs<ExtArgs>
+    roles?: boolean | Person$rolesArgs<ExtArgs>
     _count?: boolean | PersonCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type PersonIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
@@ -9425,6 +9527,7 @@ export namespace Prisma {
       items: Prisma.$PersonOnItemPayload<ExtArgs>[]
       albumImages: Prisma.$PersonAlbumImagePayload<ExtArgs>[]
       collections: Prisma.$CollectionOnPersonPayload<ExtArgs>[]
+      roles: Prisma.$PersonRolePayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -9837,6 +9940,7 @@ export namespace Prisma {
     items<T extends Person$itemsArgs<ExtArgs> = {}>(args?: Subset<T, Person$itemsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PersonOnItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     albumImages<T extends Person$albumImagesArgs<ExtArgs> = {}>(args?: Subset<T, Person$albumImagesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PersonAlbumImagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     collections<T extends Person$collectionsArgs<ExtArgs> = {}>(args?: Subset<T, Person$collectionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CollectionOnPersonPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    roles<T extends Person$rolesArgs<ExtArgs> = {}>(args?: Subset<T, Person$rolesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PersonRolePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -10344,6 +10448,30 @@ export namespace Prisma {
   }
 
   /**
+   * Person.roles
+   */
+  export type Person$rolesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PersonRole
+     */
+    select?: PersonRoleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PersonRole
+     */
+    omit?: PersonRoleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PersonRoleInclude<ExtArgs> | null
+    where?: PersonRoleWhereInput
+    orderBy?: PersonRoleOrderByWithRelationInput | PersonRoleOrderByWithRelationInput[]
+    cursor?: PersonRoleWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: PersonRoleScalarFieldEnum | PersonRoleScalarFieldEnum[]
+  }
+
+  /**
    * Person without action
    */
   export type PersonDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -10359,6 +10487,1116 @@ export namespace Prisma {
      * Choose, which related nodes to fetch as well
      */
     include?: PersonInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model PersonRole
+   */
+
+  export type AggregatePersonRole = {
+    _count: PersonRoleCountAggregateOutputType | null
+    _avg: PersonRoleAvgAggregateOutputType | null
+    _sum: PersonRoleSumAggregateOutputType | null
+    _min: PersonRoleMinAggregateOutputType | null
+    _max: PersonRoleMaxAggregateOutputType | null
+  }
+
+  export type PersonRoleAvgAggregateOutputType = {
+    position: number | null
+  }
+
+  export type PersonRoleSumAggregateOutputType = {
+    position: number | null
+  }
+
+  export type PersonRoleMinAggregateOutputType = {
+    id: string | null
+    personId: string | null
+    title: string | null
+    period: string | null
+    position: number | null
+    createdAt: Date | null
+  }
+
+  export type PersonRoleMaxAggregateOutputType = {
+    id: string | null
+    personId: string | null
+    title: string | null
+    period: string | null
+    position: number | null
+    createdAt: Date | null
+  }
+
+  export type PersonRoleCountAggregateOutputType = {
+    id: number
+    personId: number
+    title: number
+    period: number
+    position: number
+    createdAt: number
+    _all: number
+  }
+
+
+  export type PersonRoleAvgAggregateInputType = {
+    position?: true
+  }
+
+  export type PersonRoleSumAggregateInputType = {
+    position?: true
+  }
+
+  export type PersonRoleMinAggregateInputType = {
+    id?: true
+    personId?: true
+    title?: true
+    period?: true
+    position?: true
+    createdAt?: true
+  }
+
+  export type PersonRoleMaxAggregateInputType = {
+    id?: true
+    personId?: true
+    title?: true
+    period?: true
+    position?: true
+    createdAt?: true
+  }
+
+  export type PersonRoleCountAggregateInputType = {
+    id?: true
+    personId?: true
+    title?: true
+    period?: true
+    position?: true
+    createdAt?: true
+    _all?: true
+  }
+
+  export type PersonRoleAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which PersonRole to aggregate.
+     */
+    where?: PersonRoleWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PersonRoles to fetch.
+     */
+    orderBy?: PersonRoleOrderByWithRelationInput | PersonRoleOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: PersonRoleWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PersonRoles from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PersonRoles.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned PersonRoles
+    **/
+    _count?: true | PersonRoleCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: PersonRoleAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: PersonRoleSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: PersonRoleMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: PersonRoleMaxAggregateInputType
+  }
+
+  export type GetPersonRoleAggregateType<T extends PersonRoleAggregateArgs> = {
+        [P in keyof T & keyof AggregatePersonRole]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregatePersonRole[P]>
+      : GetScalarType<T[P], AggregatePersonRole[P]>
+  }
+
+
+
+
+  export type PersonRoleGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: PersonRoleWhereInput
+    orderBy?: PersonRoleOrderByWithAggregationInput | PersonRoleOrderByWithAggregationInput[]
+    by: PersonRoleScalarFieldEnum[] | PersonRoleScalarFieldEnum
+    having?: PersonRoleScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: PersonRoleCountAggregateInputType | true
+    _avg?: PersonRoleAvgAggregateInputType
+    _sum?: PersonRoleSumAggregateInputType
+    _min?: PersonRoleMinAggregateInputType
+    _max?: PersonRoleMaxAggregateInputType
+  }
+
+  export type PersonRoleGroupByOutputType = {
+    id: string
+    personId: string
+    title: string
+    period: string | null
+    position: number
+    createdAt: Date
+    _count: PersonRoleCountAggregateOutputType | null
+    _avg: PersonRoleAvgAggregateOutputType | null
+    _sum: PersonRoleSumAggregateOutputType | null
+    _min: PersonRoleMinAggregateOutputType | null
+    _max: PersonRoleMaxAggregateOutputType | null
+  }
+
+  type GetPersonRoleGroupByPayload<T extends PersonRoleGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<PersonRoleGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof PersonRoleGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], PersonRoleGroupByOutputType[P]>
+            : GetScalarType<T[P], PersonRoleGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type PersonRoleSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    personId?: boolean
+    title?: boolean
+    period?: boolean
+    position?: boolean
+    createdAt?: boolean
+    person?: boolean | PersonDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["personRole"]>
+
+  export type PersonRoleSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    personId?: boolean
+    title?: boolean
+    period?: boolean
+    position?: boolean
+    createdAt?: boolean
+    person?: boolean | PersonDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["personRole"]>
+
+  export type PersonRoleSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    personId?: boolean
+    title?: boolean
+    period?: boolean
+    position?: boolean
+    createdAt?: boolean
+    person?: boolean | PersonDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["personRole"]>
+
+  export type PersonRoleSelectScalar = {
+    id?: boolean
+    personId?: boolean
+    title?: boolean
+    period?: boolean
+    position?: boolean
+    createdAt?: boolean
+  }
+
+  export type PersonRoleOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "personId" | "title" | "period" | "position" | "createdAt", ExtArgs["result"]["personRole"]>
+  export type PersonRoleInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    person?: boolean | PersonDefaultArgs<ExtArgs>
+  }
+  export type PersonRoleIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    person?: boolean | PersonDefaultArgs<ExtArgs>
+  }
+  export type PersonRoleIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    person?: boolean | PersonDefaultArgs<ExtArgs>
+  }
+
+  export type $PersonRolePayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "PersonRole"
+    objects: {
+      person: Prisma.$PersonPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      personId: string
+      title: string
+      period: string | null
+      position: number
+      createdAt: Date
+    }, ExtArgs["result"]["personRole"]>
+    composites: {}
+  }
+
+  type PersonRoleGetPayload<S extends boolean | null | undefined | PersonRoleDefaultArgs> = $Result.GetResult<Prisma.$PersonRolePayload, S>
+
+  type PersonRoleCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<PersonRoleFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: PersonRoleCountAggregateInputType | true
+    }
+
+  export interface PersonRoleDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['PersonRole'], meta: { name: 'PersonRole' } }
+    /**
+     * Find zero or one PersonRole that matches the filter.
+     * @param {PersonRoleFindUniqueArgs} args - Arguments to find a PersonRole
+     * @example
+     * // Get one PersonRole
+     * const personRole = await prisma.personRole.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends PersonRoleFindUniqueArgs>(args: SelectSubset<T, PersonRoleFindUniqueArgs<ExtArgs>>): Prisma__PersonRoleClient<$Result.GetResult<Prisma.$PersonRolePayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one PersonRole that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {PersonRoleFindUniqueOrThrowArgs} args - Arguments to find a PersonRole
+     * @example
+     * // Get one PersonRole
+     * const personRole = await prisma.personRole.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends PersonRoleFindUniqueOrThrowArgs>(args: SelectSubset<T, PersonRoleFindUniqueOrThrowArgs<ExtArgs>>): Prisma__PersonRoleClient<$Result.GetResult<Prisma.$PersonRolePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first PersonRole that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PersonRoleFindFirstArgs} args - Arguments to find a PersonRole
+     * @example
+     * // Get one PersonRole
+     * const personRole = await prisma.personRole.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends PersonRoleFindFirstArgs>(args?: SelectSubset<T, PersonRoleFindFirstArgs<ExtArgs>>): Prisma__PersonRoleClient<$Result.GetResult<Prisma.$PersonRolePayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first PersonRole that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PersonRoleFindFirstOrThrowArgs} args - Arguments to find a PersonRole
+     * @example
+     * // Get one PersonRole
+     * const personRole = await prisma.personRole.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends PersonRoleFindFirstOrThrowArgs>(args?: SelectSubset<T, PersonRoleFindFirstOrThrowArgs<ExtArgs>>): Prisma__PersonRoleClient<$Result.GetResult<Prisma.$PersonRolePayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more PersonRoles that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PersonRoleFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all PersonRoles
+     * const personRoles = await prisma.personRole.findMany()
+     * 
+     * // Get first 10 PersonRoles
+     * const personRoles = await prisma.personRole.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const personRoleWithIdOnly = await prisma.personRole.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends PersonRoleFindManyArgs>(args?: SelectSubset<T, PersonRoleFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PersonRolePayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a PersonRole.
+     * @param {PersonRoleCreateArgs} args - Arguments to create a PersonRole.
+     * @example
+     * // Create one PersonRole
+     * const PersonRole = await prisma.personRole.create({
+     *   data: {
+     *     // ... data to create a PersonRole
+     *   }
+     * })
+     * 
+     */
+    create<T extends PersonRoleCreateArgs>(args: SelectSubset<T, PersonRoleCreateArgs<ExtArgs>>): Prisma__PersonRoleClient<$Result.GetResult<Prisma.$PersonRolePayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many PersonRoles.
+     * @param {PersonRoleCreateManyArgs} args - Arguments to create many PersonRoles.
+     * @example
+     * // Create many PersonRoles
+     * const personRole = await prisma.personRole.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends PersonRoleCreateManyArgs>(args?: SelectSubset<T, PersonRoleCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many PersonRoles and returns the data saved in the database.
+     * @param {PersonRoleCreateManyAndReturnArgs} args - Arguments to create many PersonRoles.
+     * @example
+     * // Create many PersonRoles
+     * const personRole = await prisma.personRole.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many PersonRoles and only return the `id`
+     * const personRoleWithIdOnly = await prisma.personRole.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends PersonRoleCreateManyAndReturnArgs>(args?: SelectSubset<T, PersonRoleCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PersonRolePayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a PersonRole.
+     * @param {PersonRoleDeleteArgs} args - Arguments to delete one PersonRole.
+     * @example
+     * // Delete one PersonRole
+     * const PersonRole = await prisma.personRole.delete({
+     *   where: {
+     *     // ... filter to delete one PersonRole
+     *   }
+     * })
+     * 
+     */
+    delete<T extends PersonRoleDeleteArgs>(args: SelectSubset<T, PersonRoleDeleteArgs<ExtArgs>>): Prisma__PersonRoleClient<$Result.GetResult<Prisma.$PersonRolePayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one PersonRole.
+     * @param {PersonRoleUpdateArgs} args - Arguments to update one PersonRole.
+     * @example
+     * // Update one PersonRole
+     * const personRole = await prisma.personRole.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends PersonRoleUpdateArgs>(args: SelectSubset<T, PersonRoleUpdateArgs<ExtArgs>>): Prisma__PersonRoleClient<$Result.GetResult<Prisma.$PersonRolePayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more PersonRoles.
+     * @param {PersonRoleDeleteManyArgs} args - Arguments to filter PersonRoles to delete.
+     * @example
+     * // Delete a few PersonRoles
+     * const { count } = await prisma.personRole.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends PersonRoleDeleteManyArgs>(args?: SelectSubset<T, PersonRoleDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more PersonRoles.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PersonRoleUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many PersonRoles
+     * const personRole = await prisma.personRole.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends PersonRoleUpdateManyArgs>(args: SelectSubset<T, PersonRoleUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more PersonRoles and returns the data updated in the database.
+     * @param {PersonRoleUpdateManyAndReturnArgs} args - Arguments to update many PersonRoles.
+     * @example
+     * // Update many PersonRoles
+     * const personRole = await prisma.personRole.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more PersonRoles and only return the `id`
+     * const personRoleWithIdOnly = await prisma.personRole.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends PersonRoleUpdateManyAndReturnArgs>(args: SelectSubset<T, PersonRoleUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PersonRolePayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one PersonRole.
+     * @param {PersonRoleUpsertArgs} args - Arguments to update or create a PersonRole.
+     * @example
+     * // Update or create a PersonRole
+     * const personRole = await prisma.personRole.upsert({
+     *   create: {
+     *     // ... data to create a PersonRole
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the PersonRole we want to update
+     *   }
+     * })
+     */
+    upsert<T extends PersonRoleUpsertArgs>(args: SelectSubset<T, PersonRoleUpsertArgs<ExtArgs>>): Prisma__PersonRoleClient<$Result.GetResult<Prisma.$PersonRolePayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of PersonRoles.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PersonRoleCountArgs} args - Arguments to filter PersonRoles to count.
+     * @example
+     * // Count the number of PersonRoles
+     * const count = await prisma.personRole.count({
+     *   where: {
+     *     // ... the filter for the PersonRoles we want to count
+     *   }
+     * })
+    **/
+    count<T extends PersonRoleCountArgs>(
+      args?: Subset<T, PersonRoleCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], PersonRoleCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a PersonRole.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PersonRoleAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends PersonRoleAggregateArgs>(args: Subset<T, PersonRoleAggregateArgs>): Prisma.PrismaPromise<GetPersonRoleAggregateType<T>>
+
+    /**
+     * Group by PersonRole.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PersonRoleGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends PersonRoleGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: PersonRoleGroupByArgs['orderBy'] }
+        : { orderBy?: PersonRoleGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, PersonRoleGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetPersonRoleGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the PersonRole model
+   */
+  readonly fields: PersonRoleFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for PersonRole.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__PersonRoleClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    person<T extends PersonDefaultArgs<ExtArgs> = {}>(args?: Subset<T, PersonDefaultArgs<ExtArgs>>): Prisma__PersonClient<$Result.GetResult<Prisma.$PersonPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the PersonRole model
+   */
+  interface PersonRoleFieldRefs {
+    readonly id: FieldRef<"PersonRole", 'String'>
+    readonly personId: FieldRef<"PersonRole", 'String'>
+    readonly title: FieldRef<"PersonRole", 'String'>
+    readonly period: FieldRef<"PersonRole", 'String'>
+    readonly position: FieldRef<"PersonRole", 'Int'>
+    readonly createdAt: FieldRef<"PersonRole", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * PersonRole findUnique
+   */
+  export type PersonRoleFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PersonRole
+     */
+    select?: PersonRoleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PersonRole
+     */
+    omit?: PersonRoleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PersonRoleInclude<ExtArgs> | null
+    /**
+     * Filter, which PersonRole to fetch.
+     */
+    where: PersonRoleWhereUniqueInput
+  }
+
+  /**
+   * PersonRole findUniqueOrThrow
+   */
+  export type PersonRoleFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PersonRole
+     */
+    select?: PersonRoleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PersonRole
+     */
+    omit?: PersonRoleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PersonRoleInclude<ExtArgs> | null
+    /**
+     * Filter, which PersonRole to fetch.
+     */
+    where: PersonRoleWhereUniqueInput
+  }
+
+  /**
+   * PersonRole findFirst
+   */
+  export type PersonRoleFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PersonRole
+     */
+    select?: PersonRoleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PersonRole
+     */
+    omit?: PersonRoleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PersonRoleInclude<ExtArgs> | null
+    /**
+     * Filter, which PersonRole to fetch.
+     */
+    where?: PersonRoleWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PersonRoles to fetch.
+     */
+    orderBy?: PersonRoleOrderByWithRelationInput | PersonRoleOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for PersonRoles.
+     */
+    cursor?: PersonRoleWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PersonRoles from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PersonRoles.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of PersonRoles.
+     */
+    distinct?: PersonRoleScalarFieldEnum | PersonRoleScalarFieldEnum[]
+  }
+
+  /**
+   * PersonRole findFirstOrThrow
+   */
+  export type PersonRoleFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PersonRole
+     */
+    select?: PersonRoleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PersonRole
+     */
+    omit?: PersonRoleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PersonRoleInclude<ExtArgs> | null
+    /**
+     * Filter, which PersonRole to fetch.
+     */
+    where?: PersonRoleWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PersonRoles to fetch.
+     */
+    orderBy?: PersonRoleOrderByWithRelationInput | PersonRoleOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for PersonRoles.
+     */
+    cursor?: PersonRoleWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PersonRoles from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PersonRoles.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of PersonRoles.
+     */
+    distinct?: PersonRoleScalarFieldEnum | PersonRoleScalarFieldEnum[]
+  }
+
+  /**
+   * PersonRole findMany
+   */
+  export type PersonRoleFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PersonRole
+     */
+    select?: PersonRoleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PersonRole
+     */
+    omit?: PersonRoleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PersonRoleInclude<ExtArgs> | null
+    /**
+     * Filter, which PersonRoles to fetch.
+     */
+    where?: PersonRoleWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PersonRoles to fetch.
+     */
+    orderBy?: PersonRoleOrderByWithRelationInput | PersonRoleOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing PersonRoles.
+     */
+    cursor?: PersonRoleWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PersonRoles from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PersonRoles.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of PersonRoles.
+     */
+    distinct?: PersonRoleScalarFieldEnum | PersonRoleScalarFieldEnum[]
+  }
+
+  /**
+   * PersonRole create
+   */
+  export type PersonRoleCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PersonRole
+     */
+    select?: PersonRoleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PersonRole
+     */
+    omit?: PersonRoleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PersonRoleInclude<ExtArgs> | null
+    /**
+     * The data needed to create a PersonRole.
+     */
+    data: XOR<PersonRoleCreateInput, PersonRoleUncheckedCreateInput>
+  }
+
+  /**
+   * PersonRole createMany
+   */
+  export type PersonRoleCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many PersonRoles.
+     */
+    data: PersonRoleCreateManyInput | PersonRoleCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * PersonRole createManyAndReturn
+   */
+  export type PersonRoleCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PersonRole
+     */
+    select?: PersonRoleSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the PersonRole
+     */
+    omit?: PersonRoleOmit<ExtArgs> | null
+    /**
+     * The data used to create many PersonRoles.
+     */
+    data: PersonRoleCreateManyInput | PersonRoleCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PersonRoleIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * PersonRole update
+   */
+  export type PersonRoleUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PersonRole
+     */
+    select?: PersonRoleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PersonRole
+     */
+    omit?: PersonRoleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PersonRoleInclude<ExtArgs> | null
+    /**
+     * The data needed to update a PersonRole.
+     */
+    data: XOR<PersonRoleUpdateInput, PersonRoleUncheckedUpdateInput>
+    /**
+     * Choose, which PersonRole to update.
+     */
+    where: PersonRoleWhereUniqueInput
+  }
+
+  /**
+   * PersonRole updateMany
+   */
+  export type PersonRoleUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update PersonRoles.
+     */
+    data: XOR<PersonRoleUpdateManyMutationInput, PersonRoleUncheckedUpdateManyInput>
+    /**
+     * Filter which PersonRoles to update
+     */
+    where?: PersonRoleWhereInput
+    /**
+     * Limit how many PersonRoles to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * PersonRole updateManyAndReturn
+   */
+  export type PersonRoleUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PersonRole
+     */
+    select?: PersonRoleSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the PersonRole
+     */
+    omit?: PersonRoleOmit<ExtArgs> | null
+    /**
+     * The data used to update PersonRoles.
+     */
+    data: XOR<PersonRoleUpdateManyMutationInput, PersonRoleUncheckedUpdateManyInput>
+    /**
+     * Filter which PersonRoles to update
+     */
+    where?: PersonRoleWhereInput
+    /**
+     * Limit how many PersonRoles to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PersonRoleIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * PersonRole upsert
+   */
+  export type PersonRoleUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PersonRole
+     */
+    select?: PersonRoleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PersonRole
+     */
+    omit?: PersonRoleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PersonRoleInclude<ExtArgs> | null
+    /**
+     * The filter to search for the PersonRole to update in case it exists.
+     */
+    where: PersonRoleWhereUniqueInput
+    /**
+     * In case the PersonRole found by the `where` argument doesn't exist, create a new PersonRole with this data.
+     */
+    create: XOR<PersonRoleCreateInput, PersonRoleUncheckedCreateInput>
+    /**
+     * In case the PersonRole was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<PersonRoleUpdateInput, PersonRoleUncheckedUpdateInput>
+  }
+
+  /**
+   * PersonRole delete
+   */
+  export type PersonRoleDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PersonRole
+     */
+    select?: PersonRoleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PersonRole
+     */
+    omit?: PersonRoleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PersonRoleInclude<ExtArgs> | null
+    /**
+     * Filter which PersonRole to delete.
+     */
+    where: PersonRoleWhereUniqueInput
+  }
+
+  /**
+   * PersonRole deleteMany
+   */
+  export type PersonRoleDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which PersonRoles to delete
+     */
+    where?: PersonRoleWhereInput
+    /**
+     * Limit how many PersonRoles to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * PersonRole without action
+   */
+  export type PersonRoleDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PersonRole
+     */
+    select?: PersonRoleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PersonRole
+     */
+    omit?: PersonRoleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PersonRoleInclude<ExtArgs> | null
   }
 
 
@@ -24995,6 +26233,18 @@ export namespace Prisma {
   export type PersonScalarFieldEnum = (typeof PersonScalarFieldEnum)[keyof typeof PersonScalarFieldEnum]
 
 
+  export const PersonRoleScalarFieldEnum: {
+    id: 'id',
+    personId: 'personId',
+    title: 'title',
+    period: 'period',
+    position: 'position',
+    createdAt: 'createdAt'
+  };
+
+  export type PersonRoleScalarFieldEnum = (typeof PersonRoleScalarFieldEnum)[keyof typeof PersonRoleScalarFieldEnum]
+
+
   export const PersonAlbumImageScalarFieldEnum: {
     id: 'id',
     personId: 'personId',
@@ -25876,6 +27126,7 @@ export namespace Prisma {
     items?: PersonOnItemListRelationFilter
     albumImages?: PersonAlbumImageListRelationFilter
     collections?: CollectionOnPersonListRelationFilter
+    roles?: PersonRoleListRelationFilter
   }
 
   export type PersonOrderByWithRelationInput = {
@@ -25895,6 +27146,7 @@ export namespace Prisma {
     items?: PersonOnItemOrderByRelationAggregateInput
     albumImages?: PersonAlbumImageOrderByRelationAggregateInput
     collections?: CollectionOnPersonOrderByRelationAggregateInput
+    roles?: PersonRoleOrderByRelationAggregateInput
   }
 
   export type PersonWhereUniqueInput = Prisma.AtLeast<{
@@ -25917,6 +27169,7 @@ export namespace Prisma {
     items?: PersonOnItemListRelationFilter
     albumImages?: PersonAlbumImageListRelationFilter
     collections?: CollectionOnPersonListRelationFilter
+    roles?: PersonRoleListRelationFilter
   }, "id" | "slug">
 
   export type PersonOrderByWithAggregationInput = {
@@ -25955,6 +27208,68 @@ export namespace Prisma {
     showCollections?: BoolWithAggregatesFilter<"Person"> | boolean
     createdAt?: DateTimeWithAggregatesFilter<"Person"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"Person"> | Date | string
+  }
+
+  export type PersonRoleWhereInput = {
+    AND?: PersonRoleWhereInput | PersonRoleWhereInput[]
+    OR?: PersonRoleWhereInput[]
+    NOT?: PersonRoleWhereInput | PersonRoleWhereInput[]
+    id?: StringFilter<"PersonRole"> | string
+    personId?: StringFilter<"PersonRole"> | string
+    title?: StringFilter<"PersonRole"> | string
+    period?: StringNullableFilter<"PersonRole"> | string | null
+    position?: IntFilter<"PersonRole"> | number
+    createdAt?: DateTimeFilter<"PersonRole"> | Date | string
+    person?: XOR<PersonScalarRelationFilter, PersonWhereInput>
+  }
+
+  export type PersonRoleOrderByWithRelationInput = {
+    id?: SortOrder
+    personId?: SortOrder
+    title?: SortOrder
+    period?: SortOrderInput | SortOrder
+    position?: SortOrder
+    createdAt?: SortOrder
+    person?: PersonOrderByWithRelationInput
+  }
+
+  export type PersonRoleWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: PersonRoleWhereInput | PersonRoleWhereInput[]
+    OR?: PersonRoleWhereInput[]
+    NOT?: PersonRoleWhereInput | PersonRoleWhereInput[]
+    personId?: StringFilter<"PersonRole"> | string
+    title?: StringFilter<"PersonRole"> | string
+    period?: StringNullableFilter<"PersonRole"> | string | null
+    position?: IntFilter<"PersonRole"> | number
+    createdAt?: DateTimeFilter<"PersonRole"> | Date | string
+    person?: XOR<PersonScalarRelationFilter, PersonWhereInput>
+  }, "id">
+
+  export type PersonRoleOrderByWithAggregationInput = {
+    id?: SortOrder
+    personId?: SortOrder
+    title?: SortOrder
+    period?: SortOrderInput | SortOrder
+    position?: SortOrder
+    createdAt?: SortOrder
+    _count?: PersonRoleCountOrderByAggregateInput
+    _avg?: PersonRoleAvgOrderByAggregateInput
+    _max?: PersonRoleMaxOrderByAggregateInput
+    _min?: PersonRoleMinOrderByAggregateInput
+    _sum?: PersonRoleSumOrderByAggregateInput
+  }
+
+  export type PersonRoleScalarWhereWithAggregatesInput = {
+    AND?: PersonRoleScalarWhereWithAggregatesInput | PersonRoleScalarWhereWithAggregatesInput[]
+    OR?: PersonRoleScalarWhereWithAggregatesInput[]
+    NOT?: PersonRoleScalarWhereWithAggregatesInput | PersonRoleScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"PersonRole"> | string
+    personId?: StringWithAggregatesFilter<"PersonRole"> | string
+    title?: StringWithAggregatesFilter<"PersonRole"> | string
+    period?: StringNullableWithAggregatesFilter<"PersonRole"> | string | null
+    position?: IntWithAggregatesFilter<"PersonRole"> | number
+    createdAt?: DateTimeWithAggregatesFilter<"PersonRole"> | Date | string
   }
 
   export type PersonAlbumImageWhereInput = {
@@ -27368,6 +28683,7 @@ export namespace Prisma {
     items?: PersonOnItemCreateNestedManyWithoutPersonInput
     albumImages?: PersonAlbumImageCreateNestedManyWithoutPersonInput
     collections?: CollectionOnPersonCreateNestedManyWithoutPersonInput
+    roles?: PersonRoleCreateNestedManyWithoutPersonInput
   }
 
   export type PersonUncheckedCreateInput = {
@@ -27387,6 +28703,7 @@ export namespace Prisma {
     items?: PersonOnItemUncheckedCreateNestedManyWithoutPersonInput
     albumImages?: PersonAlbumImageUncheckedCreateNestedManyWithoutPersonInput
     collections?: CollectionOnPersonUncheckedCreateNestedManyWithoutPersonInput
+    roles?: PersonRoleUncheckedCreateNestedManyWithoutPersonInput
   }
 
   export type PersonUpdateInput = {
@@ -27406,6 +28723,7 @@ export namespace Prisma {
     items?: PersonOnItemUpdateManyWithoutPersonNestedInput
     albumImages?: PersonAlbumImageUpdateManyWithoutPersonNestedInput
     collections?: CollectionOnPersonUpdateManyWithoutPersonNestedInput
+    roles?: PersonRoleUpdateManyWithoutPersonNestedInput
   }
 
   export type PersonUncheckedUpdateInput = {
@@ -27425,6 +28743,7 @@ export namespace Prisma {
     items?: PersonOnItemUncheckedUpdateManyWithoutPersonNestedInput
     albumImages?: PersonAlbumImageUncheckedUpdateManyWithoutPersonNestedInput
     collections?: CollectionOnPersonUncheckedUpdateManyWithoutPersonNestedInput
+    roles?: PersonRoleUncheckedUpdateManyWithoutPersonNestedInput
   }
 
   export type PersonCreateManyInput = {
@@ -27473,6 +28792,68 @@ export namespace Prisma {
     showCollections?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PersonRoleCreateInput = {
+    id?: string
+    title: string
+    period?: string | null
+    position?: number
+    createdAt?: Date | string
+    person: PersonCreateNestedOneWithoutRolesInput
+  }
+
+  export type PersonRoleUncheckedCreateInput = {
+    id?: string
+    personId: string
+    title: string
+    period?: string | null
+    position?: number
+    createdAt?: Date | string
+  }
+
+  export type PersonRoleUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    period?: NullableStringFieldUpdateOperationsInput | string | null
+    position?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    person?: PersonUpdateOneRequiredWithoutRolesNestedInput
+  }
+
+  export type PersonRoleUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    personId?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    period?: NullableStringFieldUpdateOperationsInput | string | null
+    position?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PersonRoleCreateManyInput = {
+    id?: string
+    personId: string
+    title: string
+    period?: string | null
+    position?: number
+    createdAt?: Date | string
+  }
+
+  export type PersonRoleUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    period?: NullableStringFieldUpdateOperationsInput | string | null
+    position?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PersonRoleUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    personId?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    period?: NullableStringFieldUpdateOperationsInput | string | null
+    position?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type PersonAlbumImageCreateInput = {
@@ -29025,7 +30406,17 @@ export namespace Prisma {
     none?: PersonAlbumImageWhereInput
   }
 
+  export type PersonRoleListRelationFilter = {
+    every?: PersonRoleWhereInput
+    some?: PersonRoleWhereInput
+    none?: PersonRoleWhereInput
+  }
+
   export type PersonAlbumImageOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type PersonRoleOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -29075,6 +30466,41 @@ export namespace Prisma {
     showCollections?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
+  }
+
+  export type PersonRoleCountOrderByAggregateInput = {
+    id?: SortOrder
+    personId?: SortOrder
+    title?: SortOrder
+    period?: SortOrder
+    position?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type PersonRoleAvgOrderByAggregateInput = {
+    position?: SortOrder
+  }
+
+  export type PersonRoleMaxOrderByAggregateInput = {
+    id?: SortOrder
+    personId?: SortOrder
+    title?: SortOrder
+    period?: SortOrder
+    position?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type PersonRoleMinOrderByAggregateInput = {
+    id?: SortOrder
+    personId?: SortOrder
+    title?: SortOrder
+    period?: SortOrder
+    position?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type PersonRoleSumOrderByAggregateInput = {
+    position?: SortOrder
   }
 
   export type IntNullableFilter<$PrismaModel = never> = {
@@ -30315,6 +31741,13 @@ export namespace Prisma {
     connect?: CollectionOnPersonWhereUniqueInput | CollectionOnPersonWhereUniqueInput[]
   }
 
+  export type PersonRoleCreateNestedManyWithoutPersonInput = {
+    create?: XOR<PersonRoleCreateWithoutPersonInput, PersonRoleUncheckedCreateWithoutPersonInput> | PersonRoleCreateWithoutPersonInput[] | PersonRoleUncheckedCreateWithoutPersonInput[]
+    connectOrCreate?: PersonRoleCreateOrConnectWithoutPersonInput | PersonRoleCreateOrConnectWithoutPersonInput[]
+    createMany?: PersonRoleCreateManyPersonInputEnvelope
+    connect?: PersonRoleWhereUniqueInput | PersonRoleWhereUniqueInput[]
+  }
+
   export type PersonOnItemUncheckedCreateNestedManyWithoutPersonInput = {
     create?: XOR<PersonOnItemCreateWithoutPersonInput, PersonOnItemUncheckedCreateWithoutPersonInput> | PersonOnItemCreateWithoutPersonInput[] | PersonOnItemUncheckedCreateWithoutPersonInput[]
     connectOrCreate?: PersonOnItemCreateOrConnectWithoutPersonInput | PersonOnItemCreateOrConnectWithoutPersonInput[]
@@ -30334,6 +31767,13 @@ export namespace Prisma {
     connectOrCreate?: CollectionOnPersonCreateOrConnectWithoutPersonInput | CollectionOnPersonCreateOrConnectWithoutPersonInput[]
     createMany?: CollectionOnPersonCreateManyPersonInputEnvelope
     connect?: CollectionOnPersonWhereUniqueInput | CollectionOnPersonWhereUniqueInput[]
+  }
+
+  export type PersonRoleUncheckedCreateNestedManyWithoutPersonInput = {
+    create?: XOR<PersonRoleCreateWithoutPersonInput, PersonRoleUncheckedCreateWithoutPersonInput> | PersonRoleCreateWithoutPersonInput[] | PersonRoleUncheckedCreateWithoutPersonInput[]
+    connectOrCreate?: PersonRoleCreateOrConnectWithoutPersonInput | PersonRoleCreateOrConnectWithoutPersonInput[]
+    createMany?: PersonRoleCreateManyPersonInputEnvelope
+    connect?: PersonRoleWhereUniqueInput | PersonRoleWhereUniqueInput[]
   }
 
   export type PersonOnItemUpdateManyWithoutPersonNestedInput = {
@@ -30378,6 +31818,20 @@ export namespace Prisma {
     deleteMany?: CollectionOnPersonScalarWhereInput | CollectionOnPersonScalarWhereInput[]
   }
 
+  export type PersonRoleUpdateManyWithoutPersonNestedInput = {
+    create?: XOR<PersonRoleCreateWithoutPersonInput, PersonRoleUncheckedCreateWithoutPersonInput> | PersonRoleCreateWithoutPersonInput[] | PersonRoleUncheckedCreateWithoutPersonInput[]
+    connectOrCreate?: PersonRoleCreateOrConnectWithoutPersonInput | PersonRoleCreateOrConnectWithoutPersonInput[]
+    upsert?: PersonRoleUpsertWithWhereUniqueWithoutPersonInput | PersonRoleUpsertWithWhereUniqueWithoutPersonInput[]
+    createMany?: PersonRoleCreateManyPersonInputEnvelope
+    set?: PersonRoleWhereUniqueInput | PersonRoleWhereUniqueInput[]
+    disconnect?: PersonRoleWhereUniqueInput | PersonRoleWhereUniqueInput[]
+    delete?: PersonRoleWhereUniqueInput | PersonRoleWhereUniqueInput[]
+    connect?: PersonRoleWhereUniqueInput | PersonRoleWhereUniqueInput[]
+    update?: PersonRoleUpdateWithWhereUniqueWithoutPersonInput | PersonRoleUpdateWithWhereUniqueWithoutPersonInput[]
+    updateMany?: PersonRoleUpdateManyWithWhereWithoutPersonInput | PersonRoleUpdateManyWithWhereWithoutPersonInput[]
+    deleteMany?: PersonRoleScalarWhereInput | PersonRoleScalarWhereInput[]
+  }
+
   export type PersonOnItemUncheckedUpdateManyWithoutPersonNestedInput = {
     create?: XOR<PersonOnItemCreateWithoutPersonInput, PersonOnItemUncheckedCreateWithoutPersonInput> | PersonOnItemCreateWithoutPersonInput[] | PersonOnItemUncheckedCreateWithoutPersonInput[]
     connectOrCreate?: PersonOnItemCreateOrConnectWithoutPersonInput | PersonOnItemCreateOrConnectWithoutPersonInput[]
@@ -30418,6 +31872,34 @@ export namespace Prisma {
     update?: CollectionOnPersonUpdateWithWhereUniqueWithoutPersonInput | CollectionOnPersonUpdateWithWhereUniqueWithoutPersonInput[]
     updateMany?: CollectionOnPersonUpdateManyWithWhereWithoutPersonInput | CollectionOnPersonUpdateManyWithWhereWithoutPersonInput[]
     deleteMany?: CollectionOnPersonScalarWhereInput | CollectionOnPersonScalarWhereInput[]
+  }
+
+  export type PersonRoleUncheckedUpdateManyWithoutPersonNestedInput = {
+    create?: XOR<PersonRoleCreateWithoutPersonInput, PersonRoleUncheckedCreateWithoutPersonInput> | PersonRoleCreateWithoutPersonInput[] | PersonRoleUncheckedCreateWithoutPersonInput[]
+    connectOrCreate?: PersonRoleCreateOrConnectWithoutPersonInput | PersonRoleCreateOrConnectWithoutPersonInput[]
+    upsert?: PersonRoleUpsertWithWhereUniqueWithoutPersonInput | PersonRoleUpsertWithWhereUniqueWithoutPersonInput[]
+    createMany?: PersonRoleCreateManyPersonInputEnvelope
+    set?: PersonRoleWhereUniqueInput | PersonRoleWhereUniqueInput[]
+    disconnect?: PersonRoleWhereUniqueInput | PersonRoleWhereUniqueInput[]
+    delete?: PersonRoleWhereUniqueInput | PersonRoleWhereUniqueInput[]
+    connect?: PersonRoleWhereUniqueInput | PersonRoleWhereUniqueInput[]
+    update?: PersonRoleUpdateWithWhereUniqueWithoutPersonInput | PersonRoleUpdateWithWhereUniqueWithoutPersonInput[]
+    updateMany?: PersonRoleUpdateManyWithWhereWithoutPersonInput | PersonRoleUpdateManyWithWhereWithoutPersonInput[]
+    deleteMany?: PersonRoleScalarWhereInput | PersonRoleScalarWhereInput[]
+  }
+
+  export type PersonCreateNestedOneWithoutRolesInput = {
+    create?: XOR<PersonCreateWithoutRolesInput, PersonUncheckedCreateWithoutRolesInput>
+    connectOrCreate?: PersonCreateOrConnectWithoutRolesInput
+    connect?: PersonWhereUniqueInput
+  }
+
+  export type PersonUpdateOneRequiredWithoutRolesNestedInput = {
+    create?: XOR<PersonCreateWithoutRolesInput, PersonUncheckedCreateWithoutRolesInput>
+    connectOrCreate?: PersonCreateOrConnectWithoutRolesInput
+    upsert?: PersonUpsertWithoutRolesInput
+    connect?: PersonWhereUniqueInput
+    update?: XOR<XOR<PersonUpdateToOneWithWhereWithoutRolesInput, PersonUpdateWithoutRolesInput>, PersonUncheckedUpdateWithoutRolesInput>
   }
 
   export type PersonCreateNestedOneWithoutAlbumImagesInput = {
@@ -31552,6 +33034,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     items?: PersonOnItemCreateNestedManyWithoutPersonInput
     albumImages?: PersonAlbumImageCreateNestedManyWithoutPersonInput
+    roles?: PersonRoleCreateNestedManyWithoutPersonInput
   }
 
   export type PersonUncheckedCreateWithoutCollectionsInput = {
@@ -31570,6 +33053,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     items?: PersonOnItemUncheckedCreateNestedManyWithoutPersonInput
     albumImages?: PersonAlbumImageUncheckedCreateNestedManyWithoutPersonInput
+    roles?: PersonRoleUncheckedCreateNestedManyWithoutPersonInput
   }
 
   export type PersonCreateOrConnectWithoutCollectionsInput = {
@@ -31653,6 +33137,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: PersonOnItemUpdateManyWithoutPersonNestedInput
     albumImages?: PersonAlbumImageUpdateManyWithoutPersonNestedInput
+    roles?: PersonRoleUpdateManyWithoutPersonNestedInput
   }
 
   export type PersonUncheckedUpdateWithoutCollectionsInput = {
@@ -31671,6 +33156,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: PersonOnItemUncheckedUpdateManyWithoutPersonNestedInput
     albumImages?: PersonAlbumImageUncheckedUpdateManyWithoutPersonNestedInput
+    roles?: PersonRoleUncheckedUpdateManyWithoutPersonNestedInput
   }
 
   export type EventCreateWithoutItemsInput = {
@@ -32331,6 +33817,32 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
+  export type PersonRoleCreateWithoutPersonInput = {
+    id?: string
+    title: string
+    period?: string | null
+    position?: number
+    createdAt?: Date | string
+  }
+
+  export type PersonRoleUncheckedCreateWithoutPersonInput = {
+    id?: string
+    title: string
+    period?: string | null
+    position?: number
+    createdAt?: Date | string
+  }
+
+  export type PersonRoleCreateOrConnectWithoutPersonInput = {
+    where: PersonRoleWhereUniqueInput
+    create: XOR<PersonRoleCreateWithoutPersonInput, PersonRoleUncheckedCreateWithoutPersonInput>
+  }
+
+  export type PersonRoleCreateManyPersonInputEnvelope = {
+    data: PersonRoleCreateManyPersonInput | PersonRoleCreateManyPersonInput[]
+    skipDuplicates?: boolean
+  }
+
   export type PersonOnItemUpsertWithWhereUniqueWithoutPersonInput = {
     where: PersonOnItemWhereUniqueInput
     update: XOR<PersonOnItemUpdateWithoutPersonInput, PersonOnItemUncheckedUpdateWithoutPersonInput>
@@ -32396,6 +33908,126 @@ export namespace Prisma {
     data: XOR<CollectionOnPersonUpdateManyMutationInput, CollectionOnPersonUncheckedUpdateManyWithoutPersonInput>
   }
 
+  export type PersonRoleUpsertWithWhereUniqueWithoutPersonInput = {
+    where: PersonRoleWhereUniqueInput
+    update: XOR<PersonRoleUpdateWithoutPersonInput, PersonRoleUncheckedUpdateWithoutPersonInput>
+    create: XOR<PersonRoleCreateWithoutPersonInput, PersonRoleUncheckedCreateWithoutPersonInput>
+  }
+
+  export type PersonRoleUpdateWithWhereUniqueWithoutPersonInput = {
+    where: PersonRoleWhereUniqueInput
+    data: XOR<PersonRoleUpdateWithoutPersonInput, PersonRoleUncheckedUpdateWithoutPersonInput>
+  }
+
+  export type PersonRoleUpdateManyWithWhereWithoutPersonInput = {
+    where: PersonRoleScalarWhereInput
+    data: XOR<PersonRoleUpdateManyMutationInput, PersonRoleUncheckedUpdateManyWithoutPersonInput>
+  }
+
+  export type PersonRoleScalarWhereInput = {
+    AND?: PersonRoleScalarWhereInput | PersonRoleScalarWhereInput[]
+    OR?: PersonRoleScalarWhereInput[]
+    NOT?: PersonRoleScalarWhereInput | PersonRoleScalarWhereInput[]
+    id?: StringFilter<"PersonRole"> | string
+    personId?: StringFilter<"PersonRole"> | string
+    title?: StringFilter<"PersonRole"> | string
+    period?: StringNullableFilter<"PersonRole"> | string | null
+    position?: IntFilter<"PersonRole"> | number
+    createdAt?: DateTimeFilter<"PersonRole"> | Date | string
+  }
+
+  export type PersonCreateWithoutRolesInput = {
+    id?: string
+    slug: string
+    name: string
+    biography?: string | null
+    coverUrl?: string | null
+    role?: string | null
+    birthDate?: Date | string | null
+    deathDate?: Date | string | null
+    status?: $Enums.PublishStatus
+    featured?: boolean
+    showCollections?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    items?: PersonOnItemCreateNestedManyWithoutPersonInput
+    albumImages?: PersonAlbumImageCreateNestedManyWithoutPersonInput
+    collections?: CollectionOnPersonCreateNestedManyWithoutPersonInput
+  }
+
+  export type PersonUncheckedCreateWithoutRolesInput = {
+    id?: string
+    slug: string
+    name: string
+    biography?: string | null
+    coverUrl?: string | null
+    role?: string | null
+    birthDate?: Date | string | null
+    deathDate?: Date | string | null
+    status?: $Enums.PublishStatus
+    featured?: boolean
+    showCollections?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    items?: PersonOnItemUncheckedCreateNestedManyWithoutPersonInput
+    albumImages?: PersonAlbumImageUncheckedCreateNestedManyWithoutPersonInput
+    collections?: CollectionOnPersonUncheckedCreateNestedManyWithoutPersonInput
+  }
+
+  export type PersonCreateOrConnectWithoutRolesInput = {
+    where: PersonWhereUniqueInput
+    create: XOR<PersonCreateWithoutRolesInput, PersonUncheckedCreateWithoutRolesInput>
+  }
+
+  export type PersonUpsertWithoutRolesInput = {
+    update: XOR<PersonUpdateWithoutRolesInput, PersonUncheckedUpdateWithoutRolesInput>
+    create: XOR<PersonCreateWithoutRolesInput, PersonUncheckedCreateWithoutRolesInput>
+    where?: PersonWhereInput
+  }
+
+  export type PersonUpdateToOneWithWhereWithoutRolesInput = {
+    where?: PersonWhereInput
+    data: XOR<PersonUpdateWithoutRolesInput, PersonUncheckedUpdateWithoutRolesInput>
+  }
+
+  export type PersonUpdateWithoutRolesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    slug?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    biography?: NullableStringFieldUpdateOperationsInput | string | null
+    coverUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: NullableStringFieldUpdateOperationsInput | string | null
+    birthDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    deathDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
+    featured?: BoolFieldUpdateOperationsInput | boolean
+    showCollections?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    items?: PersonOnItemUpdateManyWithoutPersonNestedInput
+    albumImages?: PersonAlbumImageUpdateManyWithoutPersonNestedInput
+    collections?: CollectionOnPersonUpdateManyWithoutPersonNestedInput
+  }
+
+  export type PersonUncheckedUpdateWithoutRolesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    slug?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    biography?: NullableStringFieldUpdateOperationsInput | string | null
+    coverUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: NullableStringFieldUpdateOperationsInput | string | null
+    birthDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    deathDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
+    featured?: BoolFieldUpdateOperationsInput | boolean
+    showCollections?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    items?: PersonOnItemUncheckedUpdateManyWithoutPersonNestedInput
+    albumImages?: PersonAlbumImageUncheckedUpdateManyWithoutPersonNestedInput
+    collections?: CollectionOnPersonUncheckedUpdateManyWithoutPersonNestedInput
+  }
+
   export type PersonCreateWithoutAlbumImagesInput = {
     id?: string
     slug: string
@@ -32412,6 +34044,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     items?: PersonOnItemCreateNestedManyWithoutPersonInput
     collections?: CollectionOnPersonCreateNestedManyWithoutPersonInput
+    roles?: PersonRoleCreateNestedManyWithoutPersonInput
   }
 
   export type PersonUncheckedCreateWithoutAlbumImagesInput = {
@@ -32430,6 +34063,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     items?: PersonOnItemUncheckedCreateNestedManyWithoutPersonInput
     collections?: CollectionOnPersonUncheckedCreateNestedManyWithoutPersonInput
+    roles?: PersonRoleUncheckedCreateNestedManyWithoutPersonInput
   }
 
   export type PersonCreateOrConnectWithoutAlbumImagesInput = {
@@ -32464,6 +34098,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: PersonOnItemUpdateManyWithoutPersonNestedInput
     collections?: CollectionOnPersonUpdateManyWithoutPersonNestedInput
+    roles?: PersonRoleUpdateManyWithoutPersonNestedInput
   }
 
   export type PersonUncheckedUpdateWithoutAlbumImagesInput = {
@@ -32482,6 +34117,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: PersonOnItemUncheckedUpdateManyWithoutPersonNestedInput
     collections?: CollectionOnPersonUncheckedUpdateManyWithoutPersonNestedInput
+    roles?: PersonRoleUncheckedUpdateManyWithoutPersonNestedInput
   }
 
   export type ItemCreateWithoutPeopleInput = {
@@ -32561,6 +34197,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     albumImages?: PersonAlbumImageCreateNestedManyWithoutPersonInput
     collections?: CollectionOnPersonCreateNestedManyWithoutPersonInput
+    roles?: PersonRoleCreateNestedManyWithoutPersonInput
   }
 
   export type PersonUncheckedCreateWithoutItemsInput = {
@@ -32579,6 +34216,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     albumImages?: PersonAlbumImageUncheckedCreateNestedManyWithoutPersonInput
     collections?: CollectionOnPersonUncheckedCreateNestedManyWithoutPersonInput
+    roles?: PersonRoleUncheckedCreateNestedManyWithoutPersonInput
   }
 
   export type PersonCreateOrConnectWithoutItemsInput = {
@@ -32680,6 +34318,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     albumImages?: PersonAlbumImageUpdateManyWithoutPersonNestedInput
     collections?: CollectionOnPersonUpdateManyWithoutPersonNestedInput
+    roles?: PersonRoleUpdateManyWithoutPersonNestedInput
   }
 
   export type PersonUncheckedUpdateWithoutItemsInput = {
@@ -32698,6 +34337,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     albumImages?: PersonAlbumImageUncheckedUpdateManyWithoutPersonNestedInput
     collections?: CollectionOnPersonUncheckedUpdateManyWithoutPersonNestedInput
+    roles?: PersonRoleUncheckedUpdateManyWithoutPersonNestedInput
   }
 
   export type ItemCreateWithoutEventInput = {
@@ -34346,6 +35986,14 @@ export namespace Prisma {
     collectionId: string
   }
 
+  export type PersonRoleCreateManyPersonInput = {
+    id?: string
+    title: string
+    period?: string | null
+    position?: number
+    createdAt?: Date | string
+  }
+
   export type PersonOnItemUpdateWithoutPersonInput = {
     item?: ItemUpdateOneRequiredWithoutPeopleNestedInput
   }
@@ -34407,6 +36055,30 @@ export namespace Prisma {
 
   export type CollectionOnPersonUncheckedUpdateManyWithoutPersonInput = {
     collectionId?: StringFieldUpdateOperationsInput | string
+  }
+
+  export type PersonRoleUpdateWithoutPersonInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    period?: NullableStringFieldUpdateOperationsInput | string | null
+    position?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PersonRoleUncheckedUpdateWithoutPersonInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    period?: NullableStringFieldUpdateOperationsInput | string | null
+    position?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PersonRoleUncheckedUpdateManyWithoutPersonInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    period?: NullableStringFieldUpdateOperationsInput | string | null
+    position?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type ItemCreateManyEventInput = {

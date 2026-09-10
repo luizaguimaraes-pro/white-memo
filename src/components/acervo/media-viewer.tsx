@@ -49,6 +49,7 @@ export interface MediaViewerProps {
   readonly onViewModeChange?: (mode: MediaViewMode) => void;
   readonly initialFileId?: string | null;
   readonly initialPage?: number | null;
+  readonly allowBookMode?: boolean;
 }
 
 interface CarouselThumbnailProps {
@@ -135,6 +136,7 @@ export function MediaViewer({
   onViewModeChange,
   initialFileId,
   initialPage,
+  allowBookMode = true,
 }: MediaViewerProps): React.JSX.Element {
   const isBookType = mediaType === MediaType.LIVRO;
 
@@ -226,6 +228,7 @@ export function MediaViewer({
   }, []);
 
   const [internalViewMode, setInternalViewMode] = useState<MediaViewMode>(() => {
+    if (!allowBookMode) return MediaViewMode.STANDARD;
     if (propViewMode === MediaViewMode.BOOK) return MediaViewMode.BOOK;
     if (propViewMode === MediaViewMode.STANDARD) return MediaViewMode.STANDARD;
     return isBookType ? MediaViewMode.BOOK : MediaViewMode.STANDARD;
@@ -259,17 +262,20 @@ export function MediaViewer({
     };
   }, []);
 
-  // Se o dispositivo for mobile (< 768px), recua para Modo Padrão (PDF normal)
+  // Se o dispositivo for mobile (< 768px) ou allowBookMode for false, recua para Modo Padrão (PDF normal)
   // Se for livro e o dispositivo suporta (tablet ou desktop), fixa em Modo Livro (exibido apenas como livro)
   useEffect(() => {
-    if (!isBookDeviceSupported && internalViewMode === MediaViewMode.BOOK) {
+    if (!allowBookMode && internalViewMode === MediaViewMode.BOOK) {
       setInternalViewMode(MediaViewMode.STANDARD);
       onViewModeChange?.(MediaViewMode.STANDARD);
-    } else if (isBookDeviceSupported && isBookType && internalViewMode !== MediaViewMode.BOOK) {
+    } else if (!isBookDeviceSupported && internalViewMode === MediaViewMode.BOOK) {
+      setInternalViewMode(MediaViewMode.STANDARD);
+      onViewModeChange?.(MediaViewMode.STANDARD);
+    } else if (allowBookMode && isBookDeviceSupported && isBookType && internalViewMode !== MediaViewMode.BOOK) {
       setInternalViewMode(MediaViewMode.BOOK);
       onViewModeChange?.(MediaViewMode.BOOK);
     }
-  }, [isBookDeviceSupported, internalViewMode, isBookType, onViewModeChange]);
+  }, [allowBookMode, isBookDeviceSupported, internalViewMode, isBookType, onViewModeChange]);
 
   // Se o item for explicitamente do tipo LIVRO e o dispositivo suportar modo livro, notifica o parent
   useEffect(() => {
@@ -373,6 +379,7 @@ export function MediaViewer({
   }, []);
 
   const canShowBookMode =
+    allowBookMode &&
     !isVideo &&
     !isAudio &&
     isBookDeviceSupported &&
@@ -634,12 +641,14 @@ export function MediaViewer({
 
           {/* Legenda e Créditos */}
           {(activeFile.caption || activeFile.credit) && (
-            <figcaption className="border-t border-line-subtle bg-surface px-4 py-2 text-xs text-ink-muted">
+            <figcaption className="border-t border-line-subtle bg-surface-elevated/95 px-4 sm:px-5 py-3 text-sm text-ink-1 backdrop-blur-xs">
               {activeFile.caption && (
-                <p className="text-ink font-medium">{activeFile.caption}</p>
+                <p className="font-medium text-ink-1 text-sm sm:text-base leading-relaxed break-words whitespace-pre-wrap">
+                  {activeFile.caption}
+                </p>
               )}
               {activeFile.credit && (
-                <p className="text-2xs opacity-80 mt-0.5">
+                <p className="text-xs text-ink-muted mt-1">
                   Foto / Arquivo: {activeFile.credit}
                 </p>
               )}

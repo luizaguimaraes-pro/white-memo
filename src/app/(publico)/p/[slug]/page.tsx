@@ -1,13 +1,18 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PublishStatus } from '@/generated/prisma';
 import { getPerson } from '@/lib/queries';
-import { Breadcrumbs, CollectionCard, SectionHeading } from '@/components/acervo';
+import { Breadcrumbs, CollectionCard, ItemCard, SectionHeading, Pagination } from '@/components/acervo';
 import { getTenantVocabulary } from '@/lib/brand/tenant';
 import { parseMediaFraming } from '@/lib/media/framing';
+import { HiOutlinePhoto, HiArrowTopRightOnSquare, HiOutlineMagnifyingGlass } from 'react-icons/hi2';
+import { AlbumSearchInput } from './album-search';
 
 interface PersonPageProps {
   readonly params: Promise<{ readonly slug: string }>;
+  readonly searchParams?: Promise<{ readonly [key: string]: string | string[] | undefined }>;
 }
 
 export async function generateMetadata({ params }: PersonPageProps): Promise<Metadata> {
@@ -26,9 +31,10 @@ export async function generateMetadata({ params }: PersonPageProps): Promise<Met
  * Apresenta o perfil da personalidade, seu álbum pessoal curado e as coleções
  * vinculadas.
  */
-export default async function PersonPage({ params }: PersonPageProps) {
+export default async function PersonPage({ params, searchParams }: PersonPageProps) {
   const vocabulary = await getTenantVocabulary();
   const { slug } = await params;
+  const resolvedSearchParams = searchParams ? await searchParams : {};
   const person = await getPerson(slug);
 
   // Rascunho não é 404 por acaso: uma ficha em preparação não deve confirmar
@@ -43,58 +49,290 @@ export default async function PersonPage({ params }: PersonPageProps) {
 
   const { cleanUrl: coverCleanUrl, style: coverFramingStyle } = parseMediaFraming(person.coverUrl);
 
+  const ALBUM_PER_PAGE = 12;
+  const rawAlbumPage = resolvedSearchParams?.paginaAlbum ?? resolvedSearchParams?.pagina;
+  const albumPageNumber = typeof rawAlbumPage === 'string' ? parseInt(rawAlbumPage, 10) : 1;
+  const currentAlbumPage = Number.isInteger(albumPageNumber) && albumPageNumber > 0 ? albumPageNumber : 1;
+
+  const rawAlbumSearch = resolvedSearchParams?.buscaAlbum ?? resolvedSearchParams?.q;
+  const albumSearchQuery = typeof rawAlbumSearch === 'string' ? rawAlbumSearch.trim() : '';
+  const normalizedQuery = albumSearchQuery
+    ? albumSearchQuery.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    : '';
+
+  const totalOriginalAlbumImages = person.albumImages.length;
+
+  const filteredAlbumImages = normalizedQuery
+    ? person.albumImages.filter((image) => {
+        const captionNorm = (image.caption ?? '')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase();
+        const fileNameNorm = (image.fileName ?? '')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase();
+        const origNameNorm = (image.originalName ?? '')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase();
+        return (
+          captionNorm.includes(normalizedQuery) ||
+          fileNameNorm.includes(normalizedQuery) ||
+          origNameNorm.includes(normalizedQuery)
+        );
+      })
+    : person.albumImages;
+
+  const totalFilteredAlbumImages = filteredAlbumImages.length;
+  const totalAlbumPages = Math.ceil(totalFilteredAlbumImages / ALBUM_PER_PAGE);
+  const safeAlbumPage = Math.min(currentAlbumPage, Math.max(1, totalAlbumPages));
+  const paginatedAlbumImages = filteredAlbumImages.slice(
+    (safeAlbumPage - 1) * ALBUM_PER_PAGE,
+    safeAlbumPage * ALBUM_PER_PAGE
+  );
+
+  const buildAlbumHref = (pageNum: number) => {
+    const sp = new URLSearchParams();
+    if (albumSearchQuery) {
+      sp.set('buscaAlbum', albumSearchQuery);
+    }
+    if (pageNum > 1) {
+      sp.set('paginaAlbum', String(pageNum));
+    }
+    const qs = sp.toString();
+    return `/p/${person.slug}${qs ? `?${qs}` : ''}#album`;
+  };
+
   return (
     <div className="container-memo py-12">
       <Breadcrumbs
         trail={[{ label: 'Início', href: '/' }, { label: person.name }]}
       />
 
-      <header className="mb-12 flex flex-col gap-6 sm:flex-row sm:items-start">
-        {person.coverUrl && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={coverCleanUrl || person.coverUrl}
-            alt=""
-            style={coverFramingStyle}
-            className="size-40 shrink-0 rounded-card border border-line-subtle"
-          />
-        )}
-
-        <div className="min-w-0">
-          <h1 className="text-3xl font-bold tracking-tight break-words">{person.name}</h1>
-          {person.role && <p className="mt-1 text-lg text-ink-2 break-words">{person.role}</p>}
-          {lifeLabel && (
-            <p className="mt-1 text-sm font-medium text-ink-muted tabular-nums">{lifeLabel}</p>
+      <header className="mb-16 relative overflow-hidden rounded-3xl bg-surface-elevated border border-line-subtle shadow-sm">
+        {/* Decorative background element inspired by FJM */}
+        <div className="pointer-events-none absolute top-0 right-0 h-64 w-64 rounded-bl-[100px] bg-gradient-to-bl from-surface-muted to-transparent opacity-50"></div>
+        
+        <div className="relative z-10 flex flex-col items-center gap-8 p-8 md:flex-row md:items-start md:gap-12 md:p-12 lg:p-16">
+          {person.coverUrl && (
+            <div className="relative shrink-0">
+              <div className="relative z-10 size-48 rounded-full bg-surface-elevated p-2 shadow-xl md:size-64 border border-line-subtle">
+                <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 border-surface-elevated bg-surface-muted">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={coverCleanUrl || person.coverUrl}
+                    alt=""
+                    style={coverFramingStyle}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              </div>
+            </div>
           )}
-          {person.biography && <p className="prose-memo mt-5 max-w-2xl break-words whitespace-pre-wrap">{person.biography}</p>}
+
+          <div className="mt-2 w-full flex-1 text-center md:mt-4 md:text-left">
+            <h1 className="text-4xl font-black tracking-tight text-ink-1 md:text-5xl lg:text-6xl break-words">{person.name}</h1>
+            
+            <div className="mt-6 flex flex-col gap-4 items-center md:items-start">
+              {person.roles && person.roles.length > 0 ? (
+                <div className="flex flex-wrap gap-2.5 items-center justify-center md:justify-start">
+                  {person.roles.map((r) => (
+                    <div
+                      key={r.id}
+                      className="inline-flex items-center gap-2 rounded-lg border border-line-subtle bg-surface-elevated/80 backdrop-blur-xs px-3.5 py-1.5 shadow-xs"
+                    >
+                      <span className="text-sm font-bold uppercase tracking-wider text-ink-1">
+                        {r.title}
+                      </span>
+                      {r.period && (
+                        <>
+                          <span className="text-ink-muted/40 font-light">•</span>
+                          <span className="text-xs font-medium text-ink-2">
+                            {r.period}
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : person.role ? (
+                <div className="flex items-center gap-3">
+                  <div className="flex flex-col text-left">
+                    <span className="text-lg font-bold uppercase tracking-widest text-ink-1">{person.role}</span>
+                  </div>
+                </div>
+              ) : null}
+              
+              {lifeLabel && (
+                <div className="inline-flex items-center gap-2 rounded-full border border-line-subtle bg-surface-muted px-4 py-2">
+                   <span className="text-sm font-semibold tracking-wide text-ink-2">{lifeLabel}</span>
+                </div>
+              )}
+            </div>
+            
+            {person.biography && (
+              <>
+                 <div className="mx-auto md:mx-0 mt-8 mb-6 h-1 w-12 rounded-full bg-ink-muted/20"></div>
+                 <div className="prose-memo text-left text-lg max-w-none leading-relaxed text-ink-1 break-words whitespace-pre-wrap">
+                    {person.biography}
+                 </div>
+              </>
+            )}
+          </div>
         </div>
       </header>
 
-      {person.albumImages.length > 0 && (
-        <section id="album" className="mb-12 scroll-mt-24">
-          <SectionHeading title="Álbum" />
-          <div className="grid gap-gutter sm:grid-cols-3 lg:grid-cols-4">
-            {person.albumImages.map((image) => {
-              const { cleanUrl: imgCleanUrl, style: imgFramingStyle } = parseMediaFraming(image.url);
-              return (
-                <figure key={image.id} className="flex flex-col gap-1.5">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={imgCleanUrl || image.url}
-                    // Vazio quando há legenda: a `figcaption` já está associada
-                    // pela `figure`, e repetir faz o leitor de tela ler duas vezes.
-                    alt={image.caption ? '' : `Fotografia de ${person.name}`}
-                    style={imgFramingStyle}
-                    className="aspect-square w-full rounded-card border border-line-subtle"
-                  />
-                  {image.caption && (
-                    <figcaption className="text-xs leading-snug text-ink-muted break-words">
-                      {image.caption}
-                    </figcaption>
-                  )}
-                </figure>
-              );
-            })}
+      {totalOriginalAlbumImages > 0 && (
+        <section id="album" className="mb-16 scroll-mt-24">
+          <SectionHeading
+            title="Álbum"
+            description={
+              albumSearchQuery
+                ? `Pesquisa por "${albumSearchQuery}" nas fotografias do álbum desta personalidade.`
+                : totalAlbumPages > 1
+                  ? `Registros fotográficos e acervo iconográfico que retratam a trajetória da personalidade (${totalOriginalAlbumImages} fotos • página ${safeAlbumPage} de ${totalAlbumPages}).`
+                  : "Registros fotográficos e acervo iconográfico que retratam a trajetória da personalidade."
+            }
+          />
+
+          {/* Barra de Pesquisa e Contador de Fotografias do Álbum */}
+          <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-line-subtle pb-6">
+            <Suspense fallback={null}>
+              <AlbumSearchInput defaultValue={albumSearchQuery} />
+            </Suspense>
+
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold tracking-widest text-ink-muted uppercase">
+                {albumSearchQuery ? (
+                  totalFilteredAlbumImages === 0 ? (
+                    '0 fotos encontradas'
+                  ) : totalFilteredAlbumImages === 1 ? (
+                    `1 de ${totalOriginalAlbumImages} foto encontrada`
+                  ) : (
+                    `Exibindo ${(safeAlbumPage - 1) * ALBUM_PER_PAGE + 1}–${Math.min(safeAlbumPage * ALBUM_PER_PAGE, totalFilteredAlbumImages)} de ${totalFilteredAlbumImages} fotos`
+                  )
+                ) : totalOriginalAlbumImages === 1 ? (
+                  '1 fotografia'
+                ) : totalAlbumPages > 1 ? (
+                  `Exibindo ${(safeAlbumPage - 1) * ALBUM_PER_PAGE + 1}–${Math.min(safeAlbumPage * ALBUM_PER_PAGE, totalOriginalAlbumImages)} de ${totalOriginalAlbumImages} fotografias`
+                ) : (
+                  `${totalOriginalAlbumImages} fotografias`
+                )}
+              </span>
+            </div>
+          </div>
+
+          {filteredAlbumImages.length === 0 ? (
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-line p-12 text-center bg-surface-muted/20">
+              <div className="flex size-14 items-center justify-center rounded-full bg-surface-elevated text-ink-muted shadow-sm mb-4">
+                <HiOutlineMagnifyingGlass className="size-7" />
+              </div>
+              <h3 className="text-base font-bold text-ink-1">Nenhuma fotografia encontrada</h3>
+              <p className="mt-1 text-sm text-ink-muted max-w-md">
+                Nenhuma foto do álbum corresponde aos termos pesquisados: <span className="font-semibold text-ink-1">&ldquo;{albumSearchQuery}&rdquo;</span>.
+              </p>
+              <Link
+                href={`/p/${person.slug}#album`}
+                className="mt-5 inline-flex items-center gap-1.5 rounded-full bg-surface-elevated border border-line px-4 py-2 text-xs font-semibold text-ink-1 hover:border-link hover:text-action transition-colors shadow-xs cursor-pointer"
+              >
+                Limpar pesquisa
+              </Link>
+            </div>
+          ) : (
+            <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+              {paginatedAlbumImages.map((image) => {
+                const { cleanUrl: imgCleanUrl, style: imgFramingStyle } = parseMediaFraming(image.url);
+                return (
+                  <article
+                    key={image.id}
+                    className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-line-subtle bg-surface-elevated shadow-sm transition-all duration-300 ease-out hover:-translate-y-1.5 hover:shadow-xl hover:border-line"
+                  >
+                    {/* Foto com Badge e Efeito Zoom */}
+                    <div className="relative aspect-[4/3] w-full overflow-hidden bg-surface-muted">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={imgCleanUrl || image.url}
+                        alt={image.caption ? image.caption : `Fotografia de ${person.name}`}
+                        style={imgFramingStyle}
+                        className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100 pointer-events-none" />
+
+                      <span className="absolute top-3 left-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-black/65 px-2.5 py-1 text-[10px] font-bold tracking-wide text-white uppercase backdrop-blur-md shadow-xs">
+                        <HiOutlinePhoto className="size-3" />
+                        Fotografia
+                      </span>
+
+                      <span className="absolute bottom-3 right-3 z-10 inline-flex size-7 items-center justify-center rounded-full bg-black/60 text-white opacity-0 transition-all duration-300 group-hover:opacity-100 group-hover:scale-100 scale-75 backdrop-blur-md">
+                        <HiArrowTopRightOnSquare className="size-3.5" />
+                      </span>
+                    </div>
+
+                    {/* Corpo do Card: Legenda bem destacada */}
+                    <div className="flex flex-1 flex-col justify-between p-4 bg-surface-elevated">
+                      <div className="flex-1">
+                        {image.caption ? (
+                          <p className="text-sm font-semibold leading-snug text-ink-1 line-clamp-3 transition-colors group-hover:text-action">
+                            {image.caption}
+                          </p>
+                        ) : (
+                          <p className="text-xs font-medium italic leading-snug text-ink-muted">
+                            Sem legenda informada
+                          </p>
+                        )}
+                      </div>
+
+                      {/* Rodapé do Card */}
+                      <div className="mt-3 flex items-center justify-end border-t border-line-subtle/50 pt-2.5 text-xs">
+                        <span className="flex items-center gap-1 font-semibold text-link transition-colors group-hover:text-action">
+                          Visualizar <span aria-hidden className="transition-transform group-hover:translate-x-0.5">→</span>
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Link que leva à página detalhada da fotografia no acervo */}
+                    <Link
+                      href={`/p/${person.slug}/album/${image.id}`}
+                      className="absolute inset-0 z-20"
+                      aria-label={image.caption ? `Ver fotografia: ${image.caption}` : `Ver fotografia de ${person.name}`}
+                    />
+                  </article>
+                );
+              })}
+            </div>
+          )}
+
+          {totalAlbumPages > 1 && (
+            <div className="mt-10 flex justify-center">
+              <Pagination
+                page={safeAlbumPage}
+                pages={totalAlbumPages}
+                buildHref={buildAlbumHref}
+                ariaLabel="Paginação do álbum de fotografias"
+              />
+            </div>
+          )}
+        </section>
+      )}
+
+      {person.items && person.items.length > 0 && (
+        <section id="itens" className="mb-16 scroll-mt-24">
+          <SectionHeading
+            title="Itens no Acervo"
+            description="Documentos, fotografias e registros catalogados no acervo em que esta personalidade é citada ou retratada."
+          />
+          <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+            {person.items.map(({ item }) => (
+              <ItemCard
+                key={item.id}
+                slug={item.slug}
+                title={item.title}
+                description={item.description}
+                type={item.type}
+                coverUrl={item.files[0]?.url}
+              />
+            ))}
           </div>
         </section>
       )}
@@ -104,11 +342,11 @@ export default async function PersonPage({ params }: PersonPageProps) {
           <SectionHeading
             title={
               person.collections.length === 1
-                ? vocabulary.collection.one
-                : vocabulary.collection.many
+                ? `${vocabulary.collection.one} Relacionada`
+                : `${vocabulary.collection.many} Relacionadas`
             }
           />
-          <div className="grid gap-gutter sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
             {person.collections.map(({ collection }) => (
               <CollectionCard
                 key={collection.id}

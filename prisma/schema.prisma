@@ -203,9 +203,23 @@ model Person {
   items       PersonOnItem[]
   albumImages PersonAlbumImage[]
   collections CollectionOnPerson[]
+  roles       PersonRole[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
+}
+
+/// Cargo ou função histórica ocupada pela personalidade com seu período.
+model PersonRole {
+  id        String   @id @default(cuid())
+  personId  String
+  person    Person   @relation(fields: [personId], references: [id], onDelete: Cascade)
+  title     String
+  period    String?
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([personId])
 }
 
 /// Imagem que compõe o álbum pessoal curado de uma personalidade.

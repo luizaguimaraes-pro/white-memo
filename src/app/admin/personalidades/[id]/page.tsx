@@ -25,7 +25,10 @@ export default async function PersonEditorPage({ params }: Props) {
     ? null 
     : await prisma.person.findUnique({ 
         where: { id },
-        include: { albumImages: { orderBy: { position: 'asc' } } }
+        include: { 
+          albumImages: { orderBy: { position: 'asc' } },
+          roles: { orderBy: { position: 'asc' } },
+        }
       });
   if (!isNew && !person) notFound();
 
@@ -36,6 +39,11 @@ export default async function PersonEditorPage({ params }: Props) {
         name: person.name,
         biography: person.biography,
         role: person.role,
+        roles: person.roles.map((r) => ({
+          id: r.id,
+          title: r.title,
+          period: r.period,
+        })),
         featured: person.featured,
         showCollections: person.showCollections,
         birthDate: person.birthDate

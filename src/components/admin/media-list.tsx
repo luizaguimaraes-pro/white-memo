@@ -83,6 +83,7 @@ export function MediaList({
   captionPrefix,
   removeName,
   coverName = 'capaArquivo',
+  showCover = true,
   captionPlaceholder = 'Informe a legenda explicativa...',
 }: {
   items: StoredMedia[];
@@ -93,7 +94,9 @@ export function MediaList({
   /** Campo de remoção. Cada marcado manda o id. */
   removeName: string;
   /** Quando informado, mostra a escolha de capa. O primeiro da ordem é o padrão. */
-  coverName?: string;
+  coverName?: string | null;
+  /** Controla se a funcionalidade de capa do acervo é exibida. Padrão: true. Desative para álbuns pessoais. */
+  showCover?: boolean;
   captionPlaceholder?: string;
 }) {
   const [ordered, setOrdered] = useState(items);
@@ -393,7 +396,7 @@ export function MediaList({
     <div ref={mediaListContainerRef} className="space-y-4">
       {/* Hidden inputs para formulário: ordem exata e capa */}
       <input type="hidden" name={orderName} value={ordered.map((m) => m.id).join(',')} />
-      {coverName && <input type="hidden" name={coverName} value={effectiveCoverId} />}
+      {showCover && coverName && <input type="hidden" name={coverName} value={effectiveCoverId} />}
 
       {/* Hidden input para novos vídeos externos adicionados nesta sessão */}
       <input
@@ -632,7 +635,8 @@ export function MediaList({
                         key={media.id}
                         media={media}
                         index={globalIndex}
-                        isCover={effectiveCoverId === media.id}
+                        isCover={showCover && effectiveCoverId === media.id}
+                        showCover={showCover}
                         isRemoved={removedIds.has(media.id)}
                         customCoverUrl={activeCoverUrl}
                         onSetCover={() => handleSetCover(media.id)}
@@ -673,7 +677,8 @@ export function MediaList({
                         key={media.id}
                         media={media}
                         index={globalIndex}
-                        isCover={effectiveCoverId === media.id}
+                        isCover={showCover && effectiveCoverId === media.id}
+                        showCover={showCover}
                         isRemoved={removedIds.has(media.id)}
                         customCoverUrl={activeCoverUrl}
                         onSetCover={() => handleSetCover(media.id)}
@@ -782,6 +787,7 @@ function GridCard({
   media,
   index,
   isCover,
+  showCover = true,
   isRemoved,
   customCoverUrl,
   onSetCover,
@@ -798,6 +804,7 @@ function GridCard({
   media: StoredMedia;
   index: number;
   isCover: boolean;
+  showCover?: boolean;
   isRemoved: boolean;
   customCoverUrl?: string | null;
   onSetCover: () => void;
@@ -841,7 +848,7 @@ function GridCard({
           ? 'z-30 border-action bg-action/5 shadow-xl ring-2 ring-action scale-[1.02]'
           : isRemoved
           ? 'border-danger-ink/40 bg-danger-ink/5 opacity-75'
-          : isCover
+          : isCover && showCover
           ? 'border-action ring-1.5 ring-action shadow-xs'
           : 'border-line hover:border-line-subtle hover:shadow-xs'
       }`}
@@ -853,7 +860,7 @@ function GridCard({
             #{index + 1}
           </span>
 
-          {isCover && hasVisualCover && (
+          {showCover && isCover && hasVisualCover && (
             <span className="inline-flex items-center gap-1 rounded-full bg-action/10 border border-action/20 text-action px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">
               <Star size={11} className="fill-current" />
               <span>Capa do Acervo</span>
@@ -1060,41 +1067,43 @@ function GridCard({
 
         {/* 4. Rodapé Limpo e Compacto com Zero Cortes */}
         <div className="flex items-center justify-between border-t border-line-subtle pt-2 text-xs gap-1 min-h-[30px]">
-          {/* Lado Esquerdo: Capa */}
-          <div className="flex items-center shrink-0">
-            {hasVisualCover ? (
-              isCover ? (
-                <span className="inline-flex items-center gap-1 text-xs font-bold text-action">
-                  <Check size={13} className="stroke-[2.5]" />
-                  <span>Capa ativa</span>
-                </span>
+          {/* Lado Esquerdo: Capa (se habilitado) */}
+          {showCover && (
+            <div className="flex items-center shrink-0">
+              {hasVisualCover ? (
+                isCover ? (
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-action">
+                    <Check size={13} className="stroke-[2.5]" />
+                    <span>Capa ativa</span>
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={onSetCover}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-ink-muted hover:text-action transition-colors cursor-pointer group/btn"
+                    title="Definir este item como capa do acervo"
+                  >
+                    <Star size={12} className="transition-transform group-hover/btn:scale-110" />
+                    <span>Tornar capa</span>
+                  </button>
+                )
               ) : (
                 <button
                   type="button"
-                  onClick={onSetCover}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-ink-muted hover:text-action transition-colors cursor-pointer group/btn"
-                  title="Definir este item como capa do acervo"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    fileInputRef.current?.click();
+                  }}
+                  className="inline-flex items-center gap-1 rounded-md border border-action/30 bg-action/5 hover:bg-action/10 px-2 py-0.5 text-xs font-semibold text-action transition-all cursor-pointer shadow-2xs hover:shadow-xs"
+                  title={`Definir imagem de capa para ${media.fileName}`}
                 >
-                  <Star size={12} className="transition-transform group-hover/btn:scale-110" />
-                  <span>Tornar capa</span>
+                  <ImagePlus size={12} />
+                  <span>Definir capa</span>
                 </button>
-              )
-            ) : (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  e.preventDefault();
-                  fileInputRef.current?.click();
-                }}
-                className="inline-flex items-center gap-1 rounded-md border border-action/30 bg-action/5 hover:bg-action/10 px-2 py-0.5 text-xs font-semibold text-action transition-all cursor-pointer shadow-2xs hover:shadow-xs"
-                title={`Definir imagem de capa para ${media.fileName}`}
-              >
-                <ImagePlus size={12} />
-                <span>Definir capa</span>
-              </button>
-            )}
-          </div>
+              )}
+            </div>
+          )}
 
           {/* Lado Direito: Remoção */}
           <div className="flex items-center shrink-0">
@@ -1168,6 +1177,7 @@ function ListRow({
   media,
   index,
   isCover,
+  showCover = true,
   isRemoved,
   customCoverUrl,
   onSetCover,
@@ -1184,6 +1194,7 @@ function ListRow({
   media: StoredMedia;
   index: number;
   isCover: boolean;
+  showCover?: boolean;
   isRemoved: boolean;
   customCoverUrl?: string | null;
   onSetCover: () => void;
@@ -1223,7 +1234,7 @@ function ListRow({
           ? 'z-30 border-action bg-action/5 shadow-lg ring-2 ring-action scale-[1.01]'
           : isRemoved
           ? 'border-danger-ink/40 bg-danger-ink/5 opacity-75'
-          : isCover
+          : isCover && showCover
           ? 'border-action ring-1 ring-action bg-action/[0.02]'
           : 'border-line bg-raised hover:border-line-subtle'
       }`}
@@ -1330,20 +1341,22 @@ function ListRow({
                 <span>Área de foco</span>
               </button>
 
-              {isCover ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-action px-3 py-1 text-xs font-bold text-on-action shadow-xs animate-in fade-in duration-150 whitespace-nowrap">
-                  <Star size={12} className="fill-current" />
-                  <span>Capa</span>
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  onClick={onSetCover}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-line bg-page px-2.5 py-1 text-xs font-semibold text-ink-muted hover:border-action hover:text-action hover:bg-surface-2-hover transition-all cursor-pointer shadow-2xs whitespace-nowrap"
-                >
-                  <Star size={12} />
-                  <span>Tornar capa</span>
-                </button>
+              {showCover && (
+                isCover ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-action px-3 py-1 text-xs font-bold text-on-action shadow-xs animate-in fade-in duration-150 whitespace-nowrap">
+                    <Star size={12} className="fill-current" />
+                    <span>Capa</span>
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={onSetCover}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-line bg-page px-2.5 py-1 text-xs font-semibold text-ink-muted hover:border-action hover:text-action hover:bg-surface-2-hover transition-all cursor-pointer shadow-2xs whitespace-nowrap"
+                  >
+                    <Star size={12} />
+                    <span>Tornar capa</span>
+                  </button>
+                )
               )}
 
               {!isDirectImage && (

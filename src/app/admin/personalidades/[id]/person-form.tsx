@@ -23,6 +23,8 @@ import {
   HiOutlinePhoto,
   HiOutlineIdentification,
   HiOutlineFolder,
+  HiOutlinePlus,
+  HiOutlineTrash,
 } from 'react-icons/hi2';
 import { CoverField } from '@/components/admin/cover-field';
 import { FileDrop } from '@/components/admin/file-drop';
@@ -41,6 +43,7 @@ export interface PersonFormData {
   name?: string;
   biography?: string | null;
   role?: string | null;
+  roles?: Array<{ id?: string; title: string; period?: string | null }>;
   birthDate?: string | null;
   deathDate?: string | null;
   featured?: boolean;
@@ -91,6 +94,20 @@ function PersonFormFields({
   const [isCustomSlug, setIsCustomSlug] = useState(
     Boolean(initialSlug && initialSlug !== slugify(initialName))
   );
+
+  const [roles, setRoles] = useState<Array<{ id?: string; title: string; period: string }>>(() => {
+    if (person.roles && person.roles.length > 0) {
+      return person.roles.map((r) => ({
+        id: r.id,
+        title: r.title,
+        period: r.period ?? '',
+      }));
+    }
+    if (person.role) {
+      return [{ title: person.role, period: '' }];
+    }
+    return [];
+  });
 
   const {
     register,
@@ -204,13 +221,110 @@ function PersonFormFields({
               manualPlaceholder="Informe o identificador exclusivo da personalidade na URL"
               help="Informe o identificador exclusivo permanente na URL para acesso direto à página da personalidade."
             />
-            <Field
-              label="Cargo ou função de destaque"
-              placeholder="Informe o cargo ou função de destaque (ex: PRESIDENTE)"
-              {...register('role')}
-              error={errors.role?.message}
-              help="Informe o cargo, função pública ou papel histórico desempenhado com destaque na instituição."
-            />
+            {/* Cargos e Períodos de Atuação */}
+            <div className="space-y-3 pt-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <label className="text-sm font-semibold text-ink-1">
+                    Cargos e Períodos de Atuação
+                  </label>
+                  <p className="text-xs text-ink-muted mt-0.5">
+                    Adicione os cargos exercidos e os respectivos períodos de mandato ou atuação (ex: 2014 a 2025). Pode adicionar múltiplos cargos ou deixar em branco.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setRoles((prev) => [...prev, { title: '', period: '' }])}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-action/30 bg-action/10 px-3 py-1.5 text-xs font-semibold text-action hover:bg-action/20 transition-colors cursor-pointer"
+                >
+                  <HiOutlinePlus className="size-3.5" />
+                  Adicionar cargo
+                </button>
+              </div>
+
+              {roles.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-line-subtle p-4 text-center bg-surface-muted/30">
+                  <p className="text-xs text-ink-muted">
+                    Nenhum cargo adicionado. A personalidade não terá cargos exibidos no perfil.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setRoles([{ title: '', period: '' }])}
+                    className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-action hover:underline cursor-pointer"
+                  >
+                    <HiOutlinePlus className="size-3" />
+                    Adicionar primeiro cargo
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {roles.map((r, index) => (
+                    <div
+                      key={r.id ?? `role-${index}`}
+                      className="group flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 rounded-xl border border-line-subtle bg-surface-muted/30 p-3 transition-colors hover:border-line"
+                    >
+                      <div className="flex-1">
+                        <label className="block text-[11px] font-medium uppercase tracking-wider text-ink-muted mb-1 sm:hidden">
+                          Cargo ou Função
+                        </label>
+                        <input
+                          type="text"
+                          value={r.title}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setRoles((prev) =>
+                              prev.map((item, i) => (i === index ? { ...item, title: val } : item))
+                            );
+                          }}
+                          placeholder="Cargo ou função (ex: Presidente)"
+                          className="w-full rounded-lg border border-line-subtle bg-surface-elevated px-3 py-1.5 text-sm text-ink-1 placeholder:text-ink-muted focus:border-action focus:outline-none focus:ring-1 focus:ring-action"
+                        />
+                      </div>
+
+                      <div className="sm:w-56">
+                        <label className="block text-[11px] font-medium uppercase tracking-wider text-ink-muted mb-1 sm:hidden">
+                          Período de Atuação
+                        </label>
+                        <input
+                          type="text"
+                          value={r.period}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setRoles((prev) =>
+                              prev.map((item, i) => (i === index ? { ...item, period: val } : item))
+                            );
+                          }}
+                          placeholder="Período (ex: 2014 a 2025)"
+                          className="w-full rounded-lg border border-line-subtle bg-surface-elevated px-3 py-1.5 text-sm text-ink-1 placeholder:text-ink-muted focus:border-action focus:outline-none focus:ring-1 focus:ring-action"
+                        />
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => setRoles((prev) => prev.filter((_, i) => i !== index))}
+                        title="Remover este cargo"
+                        className="self-end sm:self-center p-2 text-ink-muted hover:text-danger rounded-lg hover:bg-danger/10 transition-colors cursor-pointer"
+                      >
+                        <HiOutlineTrash className="size-4" />
+                        <span className="sr-only">Remover cargo</span>
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Hidden inputs para submissão do formulário */}
+              <input
+                type="hidden"
+                name="rolesJson"
+                value={JSON.stringify(roles.filter((r) => r.title.trim()))}
+              />
+              <input
+                type="hidden"
+                name="role"
+                value={roles.find((r) => r.title.trim())?.title ?? ''}
+              />
+            </div>
             <TextArea
               label="Biografia"
               placeholder="Informe a biografia detalhada da personalidade"
@@ -255,6 +369,8 @@ function PersonFormFields({
               captionPrefix="albumLegenda:"
               removeName="removerAlbum"
               captionPlaceholder="Informe a legenda explicativa"
+              showCover={false}
+              coverName={null}
             />
 
             <FileDrop
@@ -304,6 +420,7 @@ function PersonFormFields({
               type="date"
               placeholder="Informe a data de nascimento"
               {...register('birthDate')}
+              defaultValue={value('birthDate', person.birthDate) || undefined}
               error={errors.birthDate?.message}
               help="Informe a data em que a personalidade nasceu para fins de catalogação e linha do tempo."
             />
@@ -312,6 +429,7 @@ function PersonFormFields({
               type="date"
               placeholder="Informe a data de falecimento"
               {...register('deathDate')}
+              defaultValue={value('deathDate', person.deathDate) || undefined}
               error={errors.deathDate?.message}
               help="Informe a data de falecimento da personalidade. Deixe este campo em branco para personalidades vivas."
             />
