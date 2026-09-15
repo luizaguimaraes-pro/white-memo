@@ -32,6 +32,9 @@ export const LICENSE_FEATURE_LABELS = {
 
 /**
  * Interface estrita de pré-definição de limites contratuais por plano.
+ * NOTA DE ARQUITETURA (Self-Hosted):
+ * - `defaultMaxStorageGb` refere-se ao volume contratual de armazenamento em disco/mídias do acervo.
+ * - Recursos de hardware (memória RAM/CPU) são geridos de forma autônoma pelo ambiente auto-hospedado do cliente.
  */
 export interface PlanPresetConfig {
   readonly plan: LicensePlan;

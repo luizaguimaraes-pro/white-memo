@@ -139,7 +139,7 @@ export function IssueLicenseModal({
             isOpen={isOpen}
             onClose={onClose}
             title="Emitir Nova Licença Digital"
-            description="Geração de chave de alta integridade com assinatura criptográfica e limites contratuais."
+            description="Geração de chave criptográfica e limites contratuais para a instância auto-hospedada."
             maxWidth="xl"
         >
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
@@ -163,7 +163,7 @@ export function IssueLicenseModal({
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <Field
-                        label="Cota de Itens"
+                        label="Cota de Itens do Acervo"
                         type="number"
                         placeholder="Ex: 50000"
                         error={errors.maxItems?.message}
@@ -172,16 +172,17 @@ export function IssueLicenseModal({
                     />
 
                     <Field
-                        label="Storage Máx (GB)"
+                        label="Armazenamento em Disco (GB)"
                         type="number"
                         placeholder="Ex: 100"
                         error={errors.maxStorageGb?.message}
+                        help="Capacidade contratual de armazenamento em disco do acervo."
                         required
                         {...register("maxStorageGb", { valueAsNumber: true })}
                     />
 
                     <Field
-                        label="Usuários Concorrentes"
+                        label="Usuários Contratados"
                         type="number"
                         placeholder="Ex: 20"
                         error={errors.maxUsers?.message}
