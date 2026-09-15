@@ -15,6 +15,7 @@ export {
   InstanceStatus,
   ReleaseChannel,
   ReleaseCriticality,
+  LicensePlan as LicenseTierEnum,
 };
 
 export const LICENSE_PLANS = [
@@ -105,16 +106,27 @@ export const ControlAuditAction = {
 
 export type ControlAuditAction = (typeof ControlAuditAction)[keyof typeof ControlAuditAction];
 
-/** Schema de emissão de licença */
+export const licenseFormSchema = z.object({
+  clientId: z.string().min(1, 'ID do cliente é obrigatório'),
+  plan: LicensePlanEnum,
+  validUntil: z.string().min(1, 'Data de validade é obrigatória'),
+  gracePeriodDays: z.number().int().min(0).max(90),
+  maxItems: z.number().int().positive(),
+  maxStorageGb: z.number().int().positive(),
+  maxUsers: z.number().int().positive(),
+});
+export type LicenseFormValues = z.infer<typeof licenseFormSchema>;
+
 export const issueLicenseSchema = z.object({
   clientId: z.string().min(1, 'ID do cliente é obrigatório'),
-  plan: LicensePlanEnum.default('PRO'),
-  validFrom: z.string().datetime().optional(),
-  validUntil: z.string().datetime({ message: 'Data de validade deve ser uma data ISO válida' }),
+  plan: LicensePlanEnum,
+  validFrom: z.string().optional(),
+  validUntil: z.string().min(1, 'Data de validade é obrigatória'),
   gracePeriodDays: z.number().int().min(0).max(90).default(15),
   maxItems: z.number().int().positive().default(50000),
   maxStorageGb: z.number().int().positive().default(100),
   maxUsers: z.number().int().positive().default(20),
+  allowedDomains: z.array(z.string()).default(['*']),
   features: z
     .object({
       ocrDeepSearch: z.boolean().default(true),
@@ -131,12 +143,10 @@ export const issueLicenseSchema = z.object({
       voiceReading: true,
       apiAccess: true,
     }),
-  allowedDomains: z.array(z.string().min(1)).default(['*']),
 });
 export type IssueLicenseInput = z.infer<typeof issueLicenseSchema>;
 
-/** Schema de criação de cliente */
-export const createClientSchema = z.object({
+export const clientFormSchema = z.object({
   name: z.string().min(2, 'Nome da instituição deve ter no mínimo 2 caracteres'),
   slug: z
     .string()
@@ -144,12 +154,28 @@ export const createClientSchema = z.object({
     .regex(/^[a-z0-9-]+$/, 'Slug deve conter apenas letras minúsculas, números e hífens'),
   document: z.string().optional(),
   contactName: z.string().optional(),
-  contactEmail: z.string().trim().pipe(z.email('E-mail de contato inválido')).optional().or(z.literal('')),
+  contactEmail: z.string().trim().email('E-mail de contato inválido').optional().or(z.literal('')),
   contactPhone: z.string().optional(),
-  plan: LicensePlanEnum.default('PRO'),
+  plan: LicensePlanEnum,
   notes: z.string().optional(),
 });
-export type CreateClientInput = z.infer<typeof createClientSchema>;
+export type ClientFormValues = z.infer<typeof clientFormSchema>;
+export const createClientSchema = clientFormSchema;
+export type CreateClientInput = ClientFormValues;
+
+export const releaseFormSchema = z.object({
+  version: z
+    .string()
+    .min(1, 'Versão é obrigatória')
+    .regex(/^v?\d+\.\d+\.\d+(-[a-z0-9.]+)?$/, 'Formato de versão semver inválido (ex: 1.5.0)'),
+  channel: ReleaseChannelEnum,
+  criticality: ReleaseCriticalityEnum,
+  releaseNotes: z.string().min(5, 'Notas de versão devem ter no mínimo 5 caracteres'),
+  minDbVersion: z.string().optional(),
+  downloadUrl: z.string().url('URL de download inválida').optional().or(z.literal('')),
+  checksumSha256: z.string().length(64, 'Checksum SHA-256 deve ter 64 caracteres hexadecimais').optional().or(z.literal('')),
+});
+export type ReleaseFormValues = z.infer<typeof releaseFormSchema>;
 
 /** Schema de payload de telemetria e heartbeat */
 export const heartbeatPayloadSchema = z.object({
@@ -173,16 +199,5 @@ export const heartbeatPayloadSchema = z.object({
 export type HeartbeatPayload = z.infer<typeof heartbeatPayloadSchema>;
 
 /** Schema de publicação de release de software */
-export const publishReleaseSchema = z.object({
-  version: z
-    .string()
-    .min(1, 'Versão é obrigatória')
-    .regex(/^v?\d+\.\d+\.\d+(-[a-z0-9.]+)?$/, 'Formato de versão semver inválido (ex: 1.5.0)'),
-  channel: ReleaseChannelEnum.default('STABLE'),
-  criticality: ReleaseCriticalityEnum.default('RECOMMENDED'),
-  releaseNotes: z.string().min(5, 'Notas de versão devem ter no mínimo 5 caracteres'),
-  minDbVersion: z.string().optional(),
-  downloadUrl: z.url('URL de download inválida').optional().or(z.literal('')),
-  checksumSha256: z.string().length(64, 'Checksum SHA-256 deve ter 64 caracteres hexadecimais').optional().or(z.literal('')),
-});
+export const publishReleaseSchema = releaseFormSchema;
 export type PublishReleaseInput = z.infer<typeof publishReleaseSchema>;

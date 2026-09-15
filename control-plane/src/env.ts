@@ -48,7 +48,7 @@ const envSchema = z
 const _env = envSchema.safeParse(process.env);
 
 if (!_env.success) {
-  logger.fatal({ errors: z.formatError(_env.error) }, '❌ [ControlPlane] Variáveis de ambiente inválidas');
+  logger.fatal({ errors: _env.error.format() }, '❌ [ControlPlane] Variáveis de ambiente inválidas');
   throw new Error('Configuração de ambiente inválida no Control Plane');
 }
 

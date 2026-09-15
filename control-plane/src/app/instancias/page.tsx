@@ -1,5 +1,6 @@
-import { prisma } from '../../lib/db';
-import { HiOutlineServerStack, HiOutlineSignal, HiOutlineCpuChip } from 'react-icons/hi2';
+import { db } from '@/lib/db';
+import { HiOutlineServerStack, HiOutlineSignal, HiOutlineCircleStack, HiOutlineClock } from 'react-icons/hi2';
+import { Card, Badge } from '@/components/ui/card';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,9 +12,8 @@ export default async function InstanciasPage() {
     appVersion: string;
     lastHeartbeatAt: Date | null;
     status: string;
-    createdAt: Date;
     client: { name: string; slug: string };
-    license: { plan: string; licenseKey: string };
+    license: { plan: string; status: string; licenseKey: string };
     telemetrySnapshots: Array<{
       itemCount: number;
       storageBytes: bigint;
@@ -24,11 +24,11 @@ export default async function InstanciasPage() {
   }> = [];
 
   try {
-    instances = await prisma.instance.findMany({
+    instances = await db.instance.findMany({
       orderBy: { lastHeartbeatAt: 'desc' },
       include: {
         client: { select: { name: true, slug: true } },
-        license: { select: { plan: true, licenseKey: true } },
+        license: { select: { plan: true, status: true, licenseKey: true } },
         telemetrySnapshots: {
           take: 1,
           orderBy: { createdAt: 'desc' },
@@ -39,85 +39,132 @@ export default async function InstanciasPage() {
     // Database fallback
   }
 
+  const onlineCount = instances.filter(
+    (i) =>
+      i.lastHeartbeatAt &&
+      Date.now() - new Date(i.lastHeartbeatAt).getTime() < 15 * 60 * 1000
+  ).length;
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="space-y-8">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-white/[0.08]">
         <div>
-          <h2 className="text-2xl font-black text-slate-100 tracking-tight">Instâncias do White Memo</h2>
-          <p className="text-sm text-slate-400">
-            Saúde dos servidores, volume de acervo local, versões implantadas e heartbeat em tempo real.
+          <div className="flex items-center gap-2 text-xs font-bold text-emerald-400 uppercase tracking-widest mb-1">
+            <HiOutlineServerStack className="size-4" />
+            <span>Infraestrutura Distribuída & Telemetria</span>
+          </div>
+          <h2 className="text-2xl sm:text-3xl font-black text-slate-100 tracking-tight">
+            Instâncias & Nós Ativos
+          </h2>
+          <p className="text-sm text-slate-400 mt-1">
+            Monitoramento de saúde, carga e volumetria de dados dos nós White Memo em produção.
           </p>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <Badge variant="success">
+            <span className="size-2 rounded-full bg-emerald-400 animate-pulse mr-1" />
+            {onlineCount} de {instances.length} Instâncias Online
+          </Badge>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {instances.length === 0 ? (
-          <div className="col-span-full rounded-xl bg-slate-900/80 border border-slate-800 p-12 text-center text-slate-500">
-            <HiOutlineServerStack className="size-10 mx-auto text-slate-600 mb-2" />
-            Nenhuma instância se comunicou via telemetria até o momento.
-          </div>
-        ) : (
-          instances.map((inst) => {
-            const isOnline =
-              inst.lastHeartbeatAt &&
-              Date.now() - new Date(inst.lastHeartbeatAt).getTime() < 15 * 60 * 1000;
-            const snapshot = inst.telemetrySnapshots[0];
-            const storageMb = snapshot ? (Number(snapshot.storageBytes) / (1024 * 1024)).toFixed(1) : '0';
+      {/* Tabela de Instâncias */}
+      <Card
+        title="Nós Registrados na Rede"
+        hint="Estado em tempo real da infraestrutura e snapshots de métricas de telemetria."
+        icon={<HiOutlineServerStack className="size-5 text-emerald-400" />}
+        badge={<Badge variant="default">{instances.length} Instâncias Totais</Badge>}
+      >
+        <div className="overflow-x-auto -mx-6 -mb-6">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-slate-950/60 text-slate-400 text-xs uppercase tracking-wider border-y border-white/[0.06]">
+              <tr>
+                <th className="px-6 py-3.5">Instituição / Nó</th>
+                <th className="px-6 py-3.5">Domínio & IP</th>
+                <th className="px-6 py-3.5">Versão do Software</th>
+                <th className="px-6 py-3.5">Volumetria de Dados</th>
+                <th className="px-6 py-3.5">Saúde dos Serviços</th>
+                <th className="px-6 py-3.5">Último Heartbeat</th>
+                <th className="px-6 py-3.5 text-right">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/[0.04]">
+              {instances.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="px-6 py-12 text-center text-slate-500">
+                    <HiOutlineServerStack className="size-10 mx-auto text-slate-600 mb-2" />
+                    Nenhuma instância comunicou dados ainda.
+                  </td>
+                </tr>
+              ) : (
+                instances.map((inst) => {
+                  const isOnline =
+                    inst.lastHeartbeatAt &&
+                    Date.now() - new Date(inst.lastHeartbeatAt).getTime() < 15 * 60 * 1000;
+                  const latestTelemetry = inst.telemetrySnapshots[0];
+                  const storageGb = latestTelemetry
+                    ? (Number(latestTelemetry.storageBytes) / (1024 * 1024 * 1024)).toFixed(2)
+                    : '0.00';
 
-            return (
-              <div
-                key={inst.id}
-                className="rounded-xl bg-slate-900/90 border border-slate-800 p-5 space-y-4 hover:border-slate-700 transition-colors shadow-sm"
-              >
-                <div className="flex items-start justify-between">
-                  <div>
-                    <h3 className="font-bold text-slate-100">{inst.client.name}</h3>
-                    <p className="font-mono text-xs text-blue-400 mt-0.5">{inst.hostname || 'Sem hostname fixo'}</p>
-                  </div>
-                  {isOnline ? (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-950/80 text-emerald-400 border border-emerald-800/60">
-                      <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                      ONLINE
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-800 text-slate-400">
-                      OFFLINE
-                    </span>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-2 gap-2 text-xs py-3 border-y border-slate-800/60">
-                  <div>
-                    <span className="text-slate-500 block">Versão:</span>
-                    <span className="font-mono font-medium text-slate-200">v{inst.appVersion}</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 block">Itens no Acervo:</span>
-                    <span className="font-bold text-slate-200">{snapshot?.itemCount || 0}</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 block">Storage Local:</span>
-                    <span className="font-medium text-slate-200">{storageMb} MB</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 block">IP Registrado:</span>
-                    <span className="font-mono text-slate-400">{inst.ipAddress || '—'}</span>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1">
-                  <span>Licença: <strong className="text-slate-400">{inst.license.plan}</strong></span>
-                  <span>
-                    {inst.lastHeartbeatAt
-                      ? `Sinal: ${new Date(inst.lastHeartbeatAt).toLocaleTimeString('pt-BR')}`
-                      : 'Sem sinal'}
-                  </span>
-                </div>
-              </div>
-            );
-          })
-        )}
-      </div>
+                  return (
+                    <tr key={inst.id} className="hover:bg-white/[0.02] transition-colors">
+                      <td className="px-6 py-4">
+                        <div className="font-bold text-slate-100">{inst.client.name}</div>
+                        <div className="text-xs text-slate-400 font-mono">{inst.client.slug}</div>
+                      </td>
+                      <td className="px-6 py-4 font-mono text-xs text-blue-400">
+                        <div>{inst.hostname || 'Ambiente Local'}</div>
+                        <div className="text-slate-500 text-[11px]">{inst.ipAddress || '—'}</div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <span className="font-mono text-xs text-slate-200 bg-slate-800/80 px-2 py-1 rounded border border-white/[0.06]">
+                          {inst.appVersion}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 text-xs text-slate-300">
+                        <div>{latestTelemetry?.itemCount.toLocaleString('pt-BR') || 0} itens</div>
+                        <div className="text-slate-400 text-[11px]">{storageGb} GB Armazenados</div>
+                      </td>
+                      <td className="px-6 py-4 text-xs">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`size-2 rounded-full ${
+                              latestTelemetry?.dbHealthy ? 'bg-emerald-400' : 'bg-rose-400'
+                            }`}
+                            title="Banco de Dados"
+                          />
+                          <span className="text-slate-400 text-[11px]">PostgreSQL</span>
+                          <span
+                            className={`size-2 rounded-full ${
+                              latestTelemetry?.storageHealthy ? 'bg-emerald-400' : 'bg-rose-400'
+                            }`}
+                            title="Storage S3"
+                          />
+                          <span className="text-slate-400 text-[11px]">Storage</span>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 text-xs text-slate-400">
+                        {inst.lastHeartbeatAt
+                          ? new Date(inst.lastHeartbeatAt).toLocaleTimeString('pt-BR')
+                          : 'Nunca'}
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        {isOnline ? (
+                          <Badge variant="success">Online</Badge>
+                        ) : (
+                          <Badge variant="danger">Offline</Badge>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </Card>
     </div>
   );
 }

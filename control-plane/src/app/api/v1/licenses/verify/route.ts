@@ -16,7 +16,7 @@ export async function POST(request: Request): Promise<NextResponse> {
 
     if (!parsed.success) {
       return NextResponse.json(
-        { error: 'Dados inválidos.', fieldErrors: z.flattenError(parsed.error).fieldErrors },
+        { error: 'Dados inválidos.', fieldErrors: parsed.error.flatten().fieldErrors },
         { status: 400 }
       );
     }

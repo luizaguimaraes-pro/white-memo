@@ -16,6 +16,7 @@ function createClient() {
 }
 
 export const prisma = globalForPrisma.prismaControl ?? createClient();
+export const db = prisma;
 
 if (process.env.NODE_ENV !== 'production') {
   globalForPrisma.prismaControl = prisma;

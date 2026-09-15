@@ -37,7 +37,7 @@ export async function POST(request: Request): Promise<NextResponse> {
 
     if (!parsed.success) {
       return NextResponse.json(
-        { error: 'Dados de emissão inválidos.', fieldErrors: z.flattenError(parsed.error).fieldErrors },
+        { error: 'Dados de emissão inválidos.', fieldErrors: parsed.error.flatten().fieldErrors },
         { status: 400 }
       );
     }

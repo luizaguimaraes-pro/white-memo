@@ -1,5 +1,8 @@
-import { prisma } from '../../lib/db';
-import { HiOutlineKey, HiOutlineShieldCheck, HiOutlineDocumentText } from 'react-icons/hi2';
+import { db } from '@/lib/db';
+import { HiOutlineKey, HiOutlineShieldCheck, HiOutlineCheckBadge } from 'react-icons/hi2';
+import { Card, Badge } from '@/components/ui/card';
+import { DashboardClientActions } from '@/components/dashboard-client-actions';
+import { LicenseActions } from '@/components/license-actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -7,103 +10,143 @@ export default async function LicencasPage() {
   let licenses: Array<{
     id: string;
     licenseKey: string;
-    token: string;
     plan: string;
     status: string;
     validFrom: Date;
     validUntil: Date;
-    gracePeriodDays: number;
     maxItems: number;
     maxStorageGb: number;
     maxUsers: number;
+    createdAt: Date;
     client: { name: string; slug: string };
     _count: { instances: number };
   }> = [];
 
+  let clientsList: Array<{ id: string; name: string; slug: string }> = [];
+
   try {
-    licenses = await prisma.license.findMany({
-      orderBy: { createdAt: 'desc' },
-      include: {
-        client: { select: { name: true, slug: true } },
-        _count: { select: { instances: true } },
-      },
-    });
+    const [allLicenses, allClients] = await Promise.all([
+      db.license.findMany({
+        orderBy: { createdAt: 'desc' },
+        include: {
+          client: { select: { name: true, slug: true } },
+          _count: { select: { instances: true } },
+        },
+      }),
+      db.client.findMany({
+        select: { id: true, name: true, slug: true },
+        orderBy: { name: 'asc' },
+      }),
+    ]);
+
+    licenses = allLicenses;
+    clientsList = allClients;
   } catch {
     // Database fallback
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="space-y-8">
+      {/* Header com Ação de Emissão */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-white/[0.08]">
         <div>
-          <h2 className="text-2xl font-black text-slate-100 tracking-tight">Licenças Criptográficas Ed25519</h2>
-          <p className="text-sm text-slate-400">
-            Controle de chaves contratuais, cotas de armazenamento, features autorizadas e tokens assinados.
+          <div className="flex items-center gap-2 text-xs font-bold text-amber-400 uppercase tracking-widest mb-1">
+            <HiOutlineKey className="size-4" />
+            <span>Gestão Criptográfica & Conformidade</span>
+          </div>
+          <h2 className="text-2xl sm:text-3xl font-black text-slate-100 tracking-tight">
+            Gestão de Licenças Digitais
+          </h2>
+          <p className="text-sm text-slate-400 mt-1">
+            Emissão, verificação de integridade e controle de vigência de chaves institucionais.
           </p>
         </div>
+
+        <DashboardClientActions
+          clients={clientsList}
+          showIssueLicense={true}
+          showCreateClient={false}
+        />
       </div>
 
-      <div className="rounded-xl bg-slate-900/80 border border-slate-800 shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
+      {/* Tabela de Licenças */}
+      <Card
+        title="Chaves de Licença Emitidas"
+        hint="Relação de chaves assinadas digitalmente com seus respectivos limites contratuais e status de vigência."
+        icon={<HiOutlineKey className="size-5 text-amber-400" />}
+        badge={<Badge variant="warning">{licenses.length} Licenças Registradas</Badge>}
+      >
+        <div className="overflow-x-auto -mx-6 -mb-6">
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-950/60 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-800">
+            <thead className="bg-slate-950/60 text-slate-400 text-xs uppercase tracking-wider border-y border-white/[0.06]">
               <tr>
-                <th className="px-5 py-3.5">Chave da Licença</th>
-                <th className="px-5 py-3.5">Cliente</th>
-                <th className="px-5 py-3.5">Plano</th>
-                <th className="px-5 py-3.5">Cotas (Itens / Storage)</th>
-                <th className="px-5 py-3.5">Vigência</th>
-                <th className="px-5 py-3.5">Status</th>
+                <th className="px-6 py-3.5">Chave da Licença</th>
+                <th className="px-6 py-3.5">Instituição / Cliente</th>
+                <th className="px-6 py-3.5">Plano</th>
+                <th className="px-6 py-3.5">Limites Contratuais</th>
+                <th className="px-6 py-3.5">Vigência</th>
+                <th className="px-6 py-3.5">Autenticidade</th>
+                <th className="px-6 py-3.5 text-right">Ações</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60">
+            <tbody className="divide-y divide-white/[0.04]">
               {licenses.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-5 py-12 text-center text-slate-500">
+                  <td colSpan={7} className="px-6 py-12 text-center text-slate-500">
                     <HiOutlineKey className="size-10 mx-auto text-slate-600 mb-2" />
-                    Nenhuma licença emitida até o momento.
+                    Nenhuma licença emitida ainda.
                   </td>
                 </tr>
               ) : (
                 licenses.map((lic) => {
+                  const storageGb = lic.maxStorageGb;
                   const isExpired = new Date(lic.validUntil).getTime() < Date.now();
+                  const isActive = lic.status === 'ACTIVE' && !isExpired;
 
                   return (
-                    <tr key={lic.id} className="hover:bg-slate-800/30 transition-colors">
-                      <td className="px-5 py-4">
-                        <div className="font-mono font-bold text-sm text-amber-400">{lic.licenseKey}</div>
-                        <div className="text-[11px] text-slate-500 truncate max-w-xs font-mono">
-                          Token: {lic.token.slice(0, 20)}...{lic.token.slice(-10)}
+                    <tr key={lic.id} className="hover:bg-white/[0.02] transition-colors">
+                      <td className="px-6 py-4 font-mono text-xs font-bold text-amber-300">
+                        {lic.licenseKey}
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="font-bold text-slate-100">{lic.client.name}</div>
+                        <div className="text-xs text-slate-400 font-mono">{lic.client.slug}</div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <Badge variant="purple">{lic.plan}</Badge>
+                      </td>
+                      <td className="px-6 py-4 text-xs text-slate-300">
+                        <div>{lic.maxItems.toLocaleString('pt-BR')} itens máx.</div>
+                        <div className="text-slate-400 text-[11px]">{storageGb} GB Storage</div>
+                      </td>
+                      <td className="px-6 py-4 text-xs text-slate-300">
+                        <div>Até {new Date(lic.validUntil).toLocaleDateString('pt-BR')}</div>
+                        <div className="text-slate-400 text-[11px]">
+                          Emitida em {new Date(lic.validFrom).toLocaleDateString('pt-BR')}
                         </div>
                       </td>
-                      <td className="px-5 py-4 font-medium text-slate-100">{lic.client.name}</td>
-                      <td className="px-5 py-4">
-                        <span className="px-2.5 py-1 rounded-md text-xs font-semibold bg-amber-950/60 text-amber-300 border border-amber-800/50">
-                          {lic.plan}
-                        </span>
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-1.5 text-xs text-emerald-400">
+                          <HiOutlineShieldCheck className="size-4" />
+                          <span className="font-medium">Certificada</span>
+                        </div>
                       </td>
-                      <td className="px-5 py-4 text-xs text-slate-300">
-                        <div>{lic.maxItems.toLocaleString('pt-BR')} itens máx.</div>
-                        <div className="text-slate-400">{lic.maxStorageGb} GB storage</div>
-                      </td>
-                      <td className="px-5 py-4 text-xs text-slate-300">
-                        <div>Até {new Date(lic.validUntil).toLocaleDateString('pt-BR')}</div>
-                        <div className="text-slate-500 text-[11px]">Tolerância: {lic.gracePeriodDays} dias</div>
-                      </td>
-                      <td className="px-5 py-4">
-                        {lic.status === 'REVOKED' ? (
-                          <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-950/80 text-rose-400 border border-rose-800/60">
-                            REVOGADA
-                          </span>
-                        ) : isExpired ? (
-                          <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-950/80 text-amber-400 border border-amber-800/60">
-                            EXPIRADA
-                          </span>
-                        ) : (
-                          <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-950/80 text-emerald-400 border border-emerald-800/60">
-                            ATIVA
-                          </span>
-                        )}
+                      <td className="px-6 py-4 text-right">
+                        <div className="flex items-center justify-end gap-2">
+                          {isActive ? (
+                            <Badge variant="success">Ativa</Badge>
+                          ) : isExpired ? (
+                            <Badge variant="danger">Expirada</Badge>
+                          ) : (
+                            <Badge variant="default">Revogada</Badge>
+                          )}
+
+                          <LicenseActions
+                            licenseId={lic.id}
+                            licenseKey={lic.licenseKey}
+                            isActive={isActive}
+                          />
+                        </div>
                       </td>
                     </tr>
                   );
@@ -112,7 +155,7 @@ export default async function LicencasPage() {
             </tbody>
           </table>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

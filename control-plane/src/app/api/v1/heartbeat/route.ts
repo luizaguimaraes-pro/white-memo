@@ -12,7 +12,7 @@ export async function POST(request: Request): Promise<NextResponse> {
 
     if (!parsed.success) {
       return NextResponse.json(
-        { error: 'Formato de telemetria inválido.', fieldErrors: z.flattenError(parsed.error).fieldErrors },
+        { error: 'Formato de telemetria inválido.', fieldErrors: parsed.error.flatten().fieldErrors },
         { status: 400 }
       );
     }
