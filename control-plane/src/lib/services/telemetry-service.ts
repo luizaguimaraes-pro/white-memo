@@ -2,10 +2,33 @@ import { prisma } from '../db';
 import { logger } from '../logger';
 import { verifyLicenseToken } from '../crypto/license-crypto';
 import { getSigningKeys } from './license-service';
-import type { HeartbeatPayload } from '../schemas/license';
+import {
+  LicenseStatus,
+  InstanceStatus,
+  ReleaseChannel,
+  type HeartbeatPayload,
+} from '../schemas/license';
+
+export const DirectiveLicenseStatus = {
+  ACTIVE: 'ACTIVE',
+  GRACE_PERIOD: 'GRACE_PERIOD',
+  EXPIRED: 'EXPIRED',
+  REVOKED: 'REVOKED',
+  SUSPENDED: 'SUSPENDED',
+} as const satisfies Record<string, string>;
+
+export type DirectiveLicenseStatus = (typeof DirectiveLicenseStatus)[keyof typeof DirectiveLicenseStatus];
+
+export const HeartbeatStatus = {
+  OK: 'OK',
+  DEGRADED: 'DEGRADED',
+  REJECTED: 'REJECTED',
+} as const satisfies Record<string, string>;
+
+export type HeartbeatStatus = (typeof HeartbeatStatus)[keyof typeof HeartbeatStatus];
 
 export interface HeartbeatDirectives {
-  readonly licenseStatus: 'ACTIVE' | 'GRACE_PERIOD' | 'EXPIRED' | 'REVOKED' | 'SUSPENDED';
+  readonly licenseStatus: DirectiveLicenseStatus;
   readonly killswitch: boolean;
   readonly message?: string;
   readonly warnings: string[];
@@ -22,7 +45,7 @@ export class TelemetryService {
   public async processHeartbeat(
     payload: HeartbeatPayload,
     clientIp?: string
-  ): Promise<{ status: 'OK' | 'DEGRADED' | 'REJECTED'; directives: HeartbeatDirectives }> {
+  ): Promise<{ status: HeartbeatStatus; directives: HeartbeatDirectives }> {
     const { licenseKey, metrics, appVersion, hostname, instanceFingerprint } = payload;
 
     const license = await prisma.license.findUnique({
@@ -34,9 +57,9 @@ export class TelemetryService {
     if (!license) {
       logger.warn({ licenseKey, hostname }, '[TelemetryService] Heartbeat rejeitado: licença inexistente');
       return {
-        status: 'REJECTED',
+        status: HeartbeatStatus.REJECTED,
         directives: {
-          licenseStatus: 'REVOKED',
+          licenseStatus: DirectiveLicenseStatus.REVOKED,
           killswitch: true,
           message: 'Chave de licença não reconhecida pelo servidor de controle.',
           warnings: ['Licença não encontrada no registro oficial.'],
@@ -55,23 +78,23 @@ export class TelemetryService {
     });
 
     const warnings: string[] = [];
-    let licenseStatus: 'ACTIVE' | 'GRACE_PERIOD' | 'EXPIRED' | 'REVOKED' | 'SUSPENDED' = 'ACTIVE';
+    let licenseStatus: DirectiveLicenseStatus = DirectiveLicenseStatus.ACTIVE;
     let killswitch = false;
 
-    if (license.status === 'REVOKED') {
-      licenseStatus = 'REVOKED';
+    if (license.status === LicenseStatus.REVOKED) {
+      licenseStatus = DirectiveLicenseStatus.REVOKED;
       killswitch = true;
       warnings.push(`Licença revogada: ${license.revocationReason || 'Acesso cancelado'}`);
-    } else if (license.status === 'SUSPENDED') {
-      licenseStatus = 'SUSPENDED';
+    } else if (license.status === LicenseStatus.SUSPENDED) {
+      licenseStatus = DirectiveLicenseStatus.SUSPENDED;
       killswitch = true;
       warnings.push('Licença temporariamente suspensa');
     } else if (!verification.valid) {
       if (verification.inGracePeriod) {
-        licenseStatus = 'GRACE_PERIOD';
+        licenseStatus = DirectiveLicenseStatus.GRACE_PERIOD;
         warnings.push(`Licença expirou! Operando em tolerância (${verification.daysUntilExpiration} dias restantes)`);
       } else {
-        licenseStatus = 'EXPIRED';
+        licenseStatus = DirectiveLicenseStatus.EXPIRED;
         killswitch = true;
         warnings.push(verification.error || 'Licença expirada.');
       }
@@ -92,9 +115,6 @@ export class TelemetryService {
 
     // 4. Identificação ou Registro da Instância
     const now = new Date();
-    const instanceWhere = instanceFingerprint
-      ? { instanceFingerprint }
-      : { id: `inst_${license.clientId}_${hostname || 'default'}` };
 
     let instance = await prisma.instance.findFirst({
       where: instanceFingerprint
@@ -111,7 +131,7 @@ export class TelemetryService {
           hostname: hostname || instance.hostname,
           ipAddress: clientIp || instance.ipAddress,
           lastHeartbeatAt: now,
-          status: killswitch ? 'UNLICENSED' : 'ONLINE',
+          status: killswitch ? InstanceStatus.UNLICENSED : InstanceStatus.ONLINE,
         },
       });
     } else {
@@ -124,7 +144,7 @@ export class TelemetryService {
           ipAddress: clientIp || null,
           appVersion,
           lastHeartbeatAt: now,
-          status: killswitch ? 'UNLICENSED' : 'ONLINE',
+          status: killswitch ? InstanceStatus.UNLICENSED : InstanceStatus.ONLINE,
         },
       });
     }
@@ -149,7 +169,7 @@ export class TelemetryService {
 
     // 6. Consultar se há atualização de software disponível
     const latestRelease = await prisma.release.findFirst({
-      where: { channel: 'STABLE' },
+      where: { channel: ReleaseChannel.STABLE },
       orderBy: { publishedAt: 'desc' },
     });
 
@@ -174,8 +194,14 @@ export class TelemetryService {
       '[TelemetryService] Heartbeat processado com sucesso'
     );
 
+    const heartbeatStatus: HeartbeatStatus = killswitch
+      ? HeartbeatStatus.REJECTED
+      : warnings.length > 0
+      ? HeartbeatStatus.DEGRADED
+      : HeartbeatStatus.OK;
+
     return {
-      status: killswitch ? 'REJECTED' : warnings.length > 0 ? 'DEGRADED' : 'OK',
+      status: heartbeatStatus,
       directives: {
         licenseStatus,
         killswitch,

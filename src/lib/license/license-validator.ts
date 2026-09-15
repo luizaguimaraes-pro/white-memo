@@ -11,12 +11,21 @@ export interface LicenseFeatures {
   readonly [key: string]: boolean | undefined;
 }
 
+export const ClientLicensePlan = {
+  STANDALONE: 'STANDALONE',
+  PRO: 'PRO',
+  ENTERPRISE: 'ENTERPRISE',
+  GOV: 'GOV',
+} as const satisfies Record<string, string>;
+
+export type ClientLicensePlan = (typeof ClientLicensePlan)[keyof typeof ClientLicensePlan];
+
 export interface ClientLicensePayload {
   readonly licenseId: string;
   readonly licenseKey: string;
   readonly clientSlug: string;
   readonly clientName: string;
-  readonly plan: 'STANDALONE' | 'PRO' | 'ENTERPRISE' | 'GOV';
+  readonly plan: ClientLicensePlan;
   readonly validFrom: string;
   readonly validUntil: string;
   readonly gracePeriodDays: number;

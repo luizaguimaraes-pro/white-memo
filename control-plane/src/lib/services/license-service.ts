@@ -8,7 +8,13 @@ import {
   type LicensePayload,
   type LicenseVerificationResult,
 } from '../crypto/license-crypto';
-import type { IssueLicenseInput } from '../schemas/license';
+import {
+  ClientStatus,
+  LicenseStatus,
+  InstanceStatus,
+  ControlAuditAction,
+  type IssueLicenseInput,
+} from '../schemas/license';
 
 // Chave em memória para ambientes de desenvolvimento / fallback automático
 let devKeyPair: { publicKeyPem: string; privateKeyPem: string } | null = null;
@@ -50,7 +56,7 @@ export class LicenseService {
       throw new Error(`Cliente com ID '${input.clientId}' não encontrado.`);
     }
 
-    if (client.status === 'BLOCKED') {
+    if (client.status === ClientStatus.BLOCKED) {
       throw new Error(`Cliente '${client.name}' está bloqueado administrativamente.`);
     }
 
@@ -111,7 +117,7 @@ export class LicenseService {
 
     await prisma.controlAuditLog.create({
       data: {
-        action: 'LICENSE_ISSUED',
+        action: ControlAuditAction.LICENSE_ISSUED,
         operatorEmail: operatorEmail || 'system',
         entityType: 'License',
         entityId: license.id,
@@ -161,7 +167,7 @@ export class LicenseService {
       };
     }
 
-    if (license.status === 'REVOKED') {
+    if (license.status === LicenseStatus.REVOKED) {
       return {
         valid: false,
         isExpired: false,
@@ -172,7 +178,7 @@ export class LicenseService {
       };
     }
 
-    if (license.status === 'SUSPENDED') {
+    if (license.status === LicenseStatus.SUSPENDED) {
       return {
         valid: false,
         isExpired: false,
@@ -183,7 +189,7 @@ export class LicenseService {
       };
     }
 
-    if (license.client.status === 'BLOCKED') {
+    if (license.client.status === ClientStatus.BLOCKED) {
       return {
         valid: false,
         isExpired: false,
@@ -214,7 +220,7 @@ export class LicenseService {
     const license = await prisma.license.update({
       where: { id: licenseId },
       data: {
-        status: 'REVOKED',
+        status: LicenseStatus.REVOKED,
         revokedAt: new Date(),
         revocationReason: reason,
       },
@@ -223,12 +229,12 @@ export class LicenseService {
 
     await prisma.instance.updateMany({
       where: { licenseId },
-      data: { status: 'UNLICENSED' },
+      data: { status: InstanceStatus.UNLICENSED },
     });
 
     await prisma.controlAuditLog.create({
       data: {
-        action: 'LICENSE_REVOKED',
+        action: ControlAuditAction.LICENSE_REVOKED,
         operatorEmail: operatorEmail || 'system',
         entityType: 'License',
         entityId: licenseId,

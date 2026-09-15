@@ -1,6 +1,10 @@
 import { prisma } from '../db';
 import { logger } from '../logger';
-import type { PublishReleaseInput, ReleaseChannel } from '../schemas/license';
+import {
+  ReleaseChannel,
+  ControlAuditAction,
+  type PublishReleaseInput,
+} from '../schemas/license';
 
 export class ReleaseService {
   /**
@@ -30,7 +34,7 @@ export class ReleaseService {
 
     await prisma.controlAuditLog.create({
       data: {
-        action: 'RELEASE_PUBLISHED',
+        action: ControlAuditAction.RELEASE_PUBLISHED,
         operatorEmail: operatorEmail || 'system',
         entityType: 'Release',
         entityId: release.id,
@@ -45,7 +49,10 @@ export class ReleaseService {
   /**
    * Verifica se há atualizações disponíveis para a versão e canal informados.
    */
-  public async checkRelease(currentVersion: string, channel: ReleaseChannel = 'STABLE') {
+  public async checkRelease(
+    currentVersion: string,
+    channel: ReleaseChannel = ReleaseChannel.STABLE
+  ) {
     const latest = await prisma.release.findFirst({
       where: { channel },
       orderBy: { publishedAt: 'desc' },

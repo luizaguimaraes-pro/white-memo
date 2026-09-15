@@ -1,19 +1,109 @@
 import { z } from 'zod';
+import {
+  LicensePlan,
+  LicenseStatus,
+  ClientStatus,
+  InstanceStatus,
+  ReleaseChannel,
+  ReleaseCriticality,
+} from '../../generated/prisma';
 
-export const LicensePlanEnum = z.enum(['STANDALONE', 'PRO', 'ENTERPRISE', 'GOV']);
-export type LicensePlan = z.infer<typeof LicensePlanEnum>;
+export {
+  LicensePlan,
+  LicenseStatus,
+  ClientStatus,
+  InstanceStatus,
+  ReleaseChannel,
+  ReleaseCriticality,
+};
 
-export const LicenseStatusEnum = z.enum(['ACTIVE', 'EXPIRED', 'REVOKED', 'SUSPENDED']);
-export type LicenseStatus = z.infer<typeof LicenseStatusEnum>;
+export const LICENSE_PLANS = [
+  LicensePlan.STANDALONE,
+  LicensePlan.PRO,
+  LicensePlan.ENTERPRISE,
+  LicensePlan.GOV,
+] as const;
 
-export const ClientStatusEnum = z.enum(['ACTIVE', 'INACTIVE', 'BLOCKED']);
-export type ClientStatus = z.infer<typeof ClientStatusEnum>;
+export const LICENSE_PLAN_LABELS = {
+  [LicensePlan.STANDALONE]: 'Instalação Local (Standalone)',
+  [LicensePlan.PRO]: 'Profissional B2G (Pro)',
+  [LicensePlan.ENTERPRISE]: 'Corporativo (Enterprise)',
+  [LicensePlan.GOV]: 'Governo & Alta Escala (Gov)',
+} as const satisfies Record<LicensePlan, string>;
 
-export const ReleaseChannelEnum = z.enum(['STABLE', 'BETA', 'LTS', 'NIGHTLY']);
-export type ReleaseChannel = z.infer<typeof ReleaseChannelEnum>;
+export const LicensePlanEnum = z.enum(LICENSE_PLANS);
 
-export const ReleaseCriticalityEnum = z.enum(['LOW', 'RECOMMENDED', 'CRITICAL_SECURITY']);
-export type ReleaseCriticality = z.infer<typeof ReleaseCriticalityEnum>;
+export const LICENSE_STATUSES = [
+  LicenseStatus.ACTIVE,
+  LicenseStatus.EXPIRED,
+  LicenseStatus.REVOKED,
+  LicenseStatus.SUSPENDED,
+] as const;
+
+export const LICENSE_STATUS_LABELS = {
+  [LicenseStatus.ACTIVE]: 'Ativa',
+  [LicenseStatus.EXPIRED]: 'Expirada',
+  [LicenseStatus.REVOKED]: 'Revogada',
+  [LicenseStatus.SUSPENDED]: 'Suspensa',
+} as const satisfies Record<LicenseStatus, string>;
+
+export const LicenseStatusEnum = z.enum(LICENSE_STATUSES);
+
+export const CLIENT_STATUSES = [
+  ClientStatus.ACTIVE,
+  ClientStatus.INACTIVE,
+  ClientStatus.BLOCKED,
+] as const;
+
+export const CLIENT_STATUS_LABELS = {
+  [ClientStatus.ACTIVE]: 'Ativo',
+  [ClientStatus.INACTIVE]: 'Inativo',
+  [ClientStatus.BLOCKED]: 'Bloqueado',
+} as const satisfies Record<ClientStatus, string>;
+
+export const ClientStatusEnum = z.enum(CLIENT_STATUSES);
+
+export const RELEASE_CHANNELS = [
+  ReleaseChannel.STABLE,
+  ReleaseChannel.BETA,
+  ReleaseChannel.LTS,
+  ReleaseChannel.NIGHTLY,
+] as const;
+
+export const RELEASE_CHANNEL_LABELS = {
+  [ReleaseChannel.STABLE]: 'Estável (Produção)',
+  [ReleaseChannel.BETA]: 'Beta (Homologação)',
+  [ReleaseChannel.LTS]: 'Suporte de Longo Prazo (LTS)',
+  [ReleaseChannel.NIGHTLY]: 'Desenvolvimento Noturno (Nightly)',
+} as const satisfies Record<ReleaseChannel, string>;
+
+export const ReleaseChannelEnum = z.enum(RELEASE_CHANNELS);
+
+export const RELEASE_CRITICALITIES = [
+  ReleaseCriticality.LOW,
+  ReleaseCriticality.RECOMMENDED,
+  ReleaseCriticality.CRITICAL_SECURITY,
+] as const;
+
+export const RELEASE_CRITICALITY_LABELS = {
+  [ReleaseCriticality.LOW]: 'Baixa',
+  [ReleaseCriticality.RECOMMENDED]: 'Recomendada',
+  [ReleaseCriticality.CRITICAL_SECURITY]: 'Correção Crítica de Segurança',
+} as const satisfies Record<ReleaseCriticality, string>;
+
+export const ReleaseCriticalityEnum = z.enum(RELEASE_CRITICALITIES);
+
+export const ControlAuditAction = {
+  LICENSE_ISSUED: 'LICENSE_ISSUED',
+  LICENSE_REVOKED: 'LICENSE_REVOKED',
+  RELEASE_PUBLISHED: 'RELEASE_PUBLISHED',
+  CLIENT_CREATED: 'CLIENT_CREATED',
+  CLIENT_BLOCKED: 'CLIENT_BLOCKED',
+  INSTANCE_REGISTERED: 'INSTANCE_REGISTERED',
+  DIRECTIVE_UPDATED: 'DIRECTIVE_UPDATED',
+} as const;
+
+export type ControlAuditAction = (typeof ControlAuditAction)[keyof typeof ControlAuditAction];
 
 /** Schema de emissão de licença */
 export const issueLicenseSchema = z.object({
