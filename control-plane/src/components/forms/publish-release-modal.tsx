@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { HiOutlineArrowPathRoundedSquare } from 'react-icons/hi2';
@@ -33,6 +33,7 @@ export function PublishReleaseModal({
   const {
     register,
     handleSubmit,
+    control,
     reset,
     formState: { errors },
   } = useForm<ReleaseFormValues>({
@@ -94,20 +95,34 @@ export function PublishReleaseModal({
             {...register('version')}
           />
 
-          <SelectField
-            label="Canal de Distribuição"
-            options={channelOptions}
-            error={errors.channel?.message}
-            required
-            {...register('channel')}
+          <Controller
+            name="channel"
+            control={control}
+            render={({ field }) => (
+              <SelectField
+                label="Canal de Distribuição"
+                options={channelOptions}
+                value={field.value}
+                onValueChange={field.onChange}
+                error={errors.channel?.message}
+                required
+              />
+            )}
           />
 
-          <SelectField
-            label="Grau de Criticidade"
-            options={criticalityOptions}
-            error={errors.criticality?.message}
-            required
-            {...register('criticality')}
+          <Controller
+            name="criticality"
+            control={control}
+            render={({ field }) => (
+              <SelectField
+                label="Grau de Criticidade"
+                options={criticalityOptions}
+                value={field.value}
+                onValueChange={field.onChange}
+                error={errors.criticality?.message}
+                required
+              />
+            )}
           />
         </div>
 

@@ -103,17 +103,17 @@
     cursor: not-allowed !important;
   }
 
-  /* Estilização nativa refinada para campos de data no modo escuro */
+  /* Estilização refinada para campos de data: indicador nativo invisível cobrindo o campo para clique perfeito */
   input[type="date"]::-webkit-calendar-picker-indicator {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
     cursor: pointer;
-    filter: invert(0.8) brightness(1.2);
-    opacity: 0.7;
-    transition: opacity 0.2s ease, filter 0.2s ease;
-  }
-
-  input[type="date"]::-webkit-calendar-picker-indicator:hover {
-    opacity: 1;
-    filter: invert(1) brightness(1.5);
   }
 
   /* Scrollbar customizada moderna */

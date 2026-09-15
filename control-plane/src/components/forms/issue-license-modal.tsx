@@ -69,8 +69,7 @@ export function IssueLicenseModal({
         },
     });
 
-    const handlePlanChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-        const selectedPlan = e.target.value as LicensePlan;
+    const handlePlanChange = (selectedPlan: LicensePlan) => {
         const preset = PLAN_PRESETS[selectedPlan];
         if (preset) {
             setValue("maxItems", preset.defaultMaxItems, { shouldValidate: true });
@@ -144,26 +143,43 @@ export function IssueLicenseModal({
         >
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <SelectField
-                        label="Instituição / Cliente"
-                        options={clientOptions}
-                        error={errors.clientId?.message}
-                        required
-                        {...register("clientId")}
+                    <Controller
+                        name="clientId"
+                        control={control}
+                        render={({ field }) => (
+                            <SelectField
+                                label="Instituição / Cliente"
+                                options={clientOptions}
+                                value={field.value}
+                                onValueChange={field.onChange}
+                                error={errors.clientId?.message}
+                                required
+                            />
+                        )}
                     />
 
-                    <SelectField
-                        label="Plano de Licença"
-                        options={planOptions}
-                        error={errors.plan?.message}
-                        required
-                        {...register("plan", { onChange: handlePlanChange })}
+                    <Controller
+                        name="plan"
+                        control={control}
+                        render={({ field }) => (
+                            <SelectField
+                                label="Plano de Licença"
+                                options={planOptions}
+                                value={field.value}
+                                onValueChange={(val) => {
+                                    field.onChange(val);
+                                    handlePlanChange(val as LicensePlan);
+                                }}
+                                error={errors.plan?.message}
+                                required
+                            />
+                        )}
                     />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <Field
-                        label="Cota de Itens do Acervo"
+                        label="Cota de Itens"
                         type="number"
                         placeholder="Ex: 50000"
                         error={errors.maxItems?.message}
@@ -172,17 +188,16 @@ export function IssueLicenseModal({
                     />
 
                     <Field
-                        label="Armazenamento em Disco (GB)"
+                        label="Disco / Storage (GB)"
                         type="number"
                         placeholder="Ex: 100"
                         error={errors.maxStorageGb?.message}
-                        help="Capacidade contratual de armazenamento em disco do acervo."
                         required
                         {...register("maxStorageGb", { valueAsNumber: true })}
                     />
 
                     <Field
-                        label="Usuários Contratados"
+                        label="Usuários Concorrentes"
                         type="number"
                         placeholder="Ex: 20"
                         error={errors.maxUsers?.message}

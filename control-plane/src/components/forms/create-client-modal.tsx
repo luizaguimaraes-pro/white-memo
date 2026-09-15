@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { HiOutlineBuildingOffice2 } from 'react-icons/hi2';
@@ -32,6 +32,7 @@ export function CreateClientModal({
     register,
     handleSubmit,
     setValue,
+    control,
     reset,
     formState: { errors },
   } = useForm<ClientFormValues>({
@@ -120,12 +121,19 @@ export function CreateClientModal({
             {...register('document')}
           />
 
-          <SelectField
-            label="Plano Contratado"
-            options={planOptions}
-            error={errors.plan?.message}
-            required
-            {...register('plan')}
+          <Controller
+            name="plan"
+            control={control}
+            render={({ field }) => (
+              <SelectField
+                label="Plano Contratado"
+                options={planOptions}
+                value={field.value}
+                onValueChange={field.onChange}
+                error={errors.plan?.message}
+                required
+              />
+            )}
           />
         </div>
 
