@@ -14,8 +14,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="pt-BR" className="dark">
-      <body className="min-h-screen bg-[#090d16] text-slate-100 flex flex-col md:flex-row antialiased selection:bg-blue-600 selection:text-white">
+    <html lang="pt-BR" className="dark" suppressHydrationWarning>
+      <body
+        className="min-h-screen bg-[#090d16] text-slate-100 flex flex-col md:flex-row antialiased selection:bg-blue-600 selection:text-white"
+        suppressHydrationWarning
+      >
         {/* Sidebar Executiva no padrão White Memo */}
         <ControlSidebar />
 
