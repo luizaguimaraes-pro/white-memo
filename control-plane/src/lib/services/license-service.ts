@@ -31,6 +31,12 @@ export function getSigningKeys(overridePrivateKey?: string, overridePublicKey?: 
     return { privateKeyPem: envPriv, publicKeyPem: envPub };
   }
 
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error(
+      'Configuração de segurança violada: CONTROL_PLANE_PRIVATE_KEY e CONTROL_PLANE_PUBLIC_KEY são obrigatórias em ambiente de produção.'
+    );
+  }
+
   if (!devKeyPair) {
     logger.warn('[LicenseService] Chaves Ed25519 não configuradas em variáveis de ambiente. Gerando par de chaves em memória para desenvolvimento.');
     devKeyPair = generateEd25519KeyPair();
