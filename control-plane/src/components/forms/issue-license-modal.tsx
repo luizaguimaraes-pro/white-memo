@@ -1,13 +1,15 @@
 "use client";
 
 import * as React from "react";
-import { useForm } from "react-hook-form";
+import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { HiOutlineKey, HiOutlineShieldCheck } from "react-icons/hi2";
+import { HiOutlineKey, HiOutlineShieldCheck, HiOutlineSparkles } from "react-icons/hi2";
 import { Modal } from "@/components/ui/modal";
 import { Field } from "@/components/ui/field";
 import { SelectField } from "@/components/ui/select";
+import { DatePicker } from "@/components/ui/date-picker";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import {
     licenseFormSchema,
@@ -44,6 +46,7 @@ export function IssueLicenseModal({
         register,
         handleSubmit,
         setValue,
+        control,
         reset,
         formState: { errors },
     } = useForm<LicenseFormValues>({
@@ -56,6 +59,13 @@ export function IssueLicenseModal({
             maxItems: defaultPlanPreset.defaultMaxItems,
             maxStorageGb: defaultPlanPreset.defaultMaxStorageGb,
             maxUsers: defaultPlanPreset.defaultMaxUsers,
+            features: {
+                ocrDeepSearch: true,
+                auditChain: true,
+                customDomain: true,
+                voiceReading: true,
+                apiAccess: true,
+            },
         },
     });
 
@@ -67,6 +77,16 @@ export function IssueLicenseModal({
             setValue("maxStorageGb", preset.defaultMaxStorageGb, { shouldValidate: true });
             setValue("maxUsers", preset.defaultMaxUsers, { shouldValidate: true });
             setValue("gracePeriodDays", preset.defaultGracePeriodDays, { shouldValidate: true });
+            
+            const featureList = preset.defaultFeatures as readonly string[];
+            const featuresMap = {
+                ocrDeepSearch: featureList.includes('OCR_DEEP_SEARCH'),
+                auditChain: featureList.includes('AUDIT_CHAIN'),
+                customDomain: featureList.includes('CUSTOM_DOMAIN'),
+                voiceReading: featureList.includes('VOICE_READING'),
+                apiAccess: featureList.includes('API_ACCESS'),
+            };
+            setValue("features", featuresMap, { shouldValidate: true });
         }
     };
 
@@ -78,18 +98,16 @@ export function IssueLicenseModal({
                 ? data.validUntil
                 : `${data.validUntil}T23:59:59.999Z`;
 
-            const preset = PLAN_PRESETS[data.plan as LicensePlan];
-            const enabledFeaturesMap: Record<string, boolean> = {};
-            if (preset) {
-                for (const f of preset.defaultFeatures) {
-                    enabledFeaturesMap[f] = true;
-                }
-            }
-
             const res = await issueLicenseAction({
                 ...data,
                 validUntil: isoValidUntil,
-                features: enabledFeaturesMap,
+                features: data.features ?? {
+                    ocrDeepSearch: true,
+                    auditChain: true,
+                    customDomain: true,
+                    voiceReading: true,
+                    apiAccess: true,
+                },
             });
 
             if (res.success) {
@@ -173,9 +191,8 @@ export function IssueLicenseModal({
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <Field
+                    <DatePicker
                         label="Vigência Até"
-                        type="date"
                         error={errors.validUntil?.message}
                         required
                         {...register("validUntil")}
@@ -189,6 +206,81 @@ export function IssueLicenseModal({
                         required
                         {...register("gracePeriodDays", { valueAsNumber: true })}
                     />
+                </div>
+
+                {/* Módulos e Recursos Habilitados com Checkboxes Estilizados */}
+                <div className="p-4 rounded-xl bg-slate-950/60 border border-slate-800 space-y-3">
+                    <div className="flex items-center gap-2 text-xs font-bold text-slate-300 uppercase tracking-wider">
+                        <HiOutlineSparkles className="size-4 text-amber-400" />
+                        <span>Módulos & Recursos Habilitados</span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                        <Controller
+                            name="features.ocrDeepSearch"
+                            control={control}
+                            render={({ field }) => (
+                                <Checkbox
+                                    label="OCR Profundo & Busca Vetorial"
+                                    description="Reconhecimento de texto em manuscritos e PDFs"
+                                    checked={field.value}
+                                    onChange={field.onChange}
+                                />
+                            )}
+                        />
+
+                        <Controller
+                            name="features.auditChain"
+                            control={control}
+                            render={({ field }) => (
+                                <Checkbox
+                                    label="Trilha de Auditoria Criptográfica"
+                                    description="Cadeia imutável de logs e integridade"
+                                    checked={field.value}
+                                    onChange={field.onChange}
+                                />
+                            )}
+                        />
+
+                        <Controller
+                            name="features.customDomain"
+                            control={control}
+                            render={({ field }) => (
+                                <Checkbox
+                                    label="Domínio Institucional Próprio"
+                                    description="Suporte a subdomínios e DNS dedicados"
+                                    checked={field.value}
+                                    onChange={field.onChange}
+                                />
+                            )}
+                        />
+
+                        <Controller
+                            name="features.voiceReading"
+                            control={control}
+                            render={({ field }) => (
+                                <Checkbox
+                                    label="Leitura por Síntese de Voz"
+                                    description="Acessibilidade assistiva para acervo"
+                                    checked={field.value}
+                                    onChange={field.onChange}
+                                />
+                            )}
+                        />
+
+                        <Controller
+                            name="features.apiAccess"
+                            control={control}
+                            render={({ field }) => (
+                                <Checkbox
+                                    label="API RESTful de Integração"
+                                    description="Acesso a webhooks e endpoints de ingestão"
+                                    checked={field.value}
+                                    onChange={field.onChange}
+                                />
+                            )}
+                        />
+                    </div>
                 </div>
 
                 <div className="p-3.5 rounded-xl bg-blue-950/40 border border-blue-800/40 flex items-start gap-3">

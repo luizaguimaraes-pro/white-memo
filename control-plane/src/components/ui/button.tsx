@@ -29,18 +29,18 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseStyles =
-      'inline-flex items-center justify-center font-semibold rounded-lg transition-all focus:outline-none focus:ring-2 focus:ring-blue-500/40 disabled:cursor-not-allowed disabled:opacity-50 select-none';
+      'inline-flex items-center justify-center font-semibold rounded-xl transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-blue-500/40 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 select-none shadow-sm';
 
     const variantStyles = {
       primary:
-        'bg-blue-600 hover:bg-blue-500 text-white shadow-md shadow-blue-600/20 active:bg-blue-700',
+        'bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white shadow-md shadow-blue-600/25 border border-blue-500/40 hover:shadow-lg hover:shadow-blue-600/30',
       secondary:
-        'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-white/[0.08] active:bg-slate-900',
+        'bg-slate-800/90 hover:bg-slate-700 active:bg-slate-900 text-slate-200 border border-slate-700/80 hover:border-slate-600',
       danger:
-        'bg-rose-600 hover:bg-rose-500 text-white shadow-md shadow-rose-600/20 active:bg-rose-700',
+        'bg-rose-600 hover:bg-rose-500 active:bg-rose-700 text-white shadow-md shadow-rose-600/25 border border-rose-500/40',
       outline:
-        'bg-transparent hover:bg-slate-800/60 text-slate-300 border border-white/[0.14] hover:text-white',
-      ghost: 'bg-transparent hover:bg-slate-800/40 text-slate-400 hover:text-slate-200',
+        'bg-transparent hover:bg-slate-800/80 active:bg-slate-800 text-slate-300 border border-slate-700/80 hover:border-slate-600 hover:text-white',
+      ghost: 'bg-transparent hover:bg-slate-800/60 active:bg-slate-800/90 text-slate-400 hover:text-slate-200',
     };
 
     const sizeStyles = {

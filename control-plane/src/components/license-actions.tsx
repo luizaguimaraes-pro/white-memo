@@ -55,7 +55,7 @@ export function LicenseActions({
       <button
         type="button"
         onClick={handleCopy}
-        className="p-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition-colors"
+        className="p-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition-colors cursor-pointer"
         title="Copiar Chave"
       >
         {copied ? (
@@ -70,7 +70,7 @@ export function LicenseActions({
           type="button"
           onClick={handleRevoke}
           disabled={revoking}
-          className="p-1.5 rounded-lg text-rose-400/80 hover:text-rose-300 hover:bg-rose-950/40 transition-colors disabled:opacity-50"
+          className="p-1.5 rounded-lg text-rose-400/80 hover:text-rose-300 hover:bg-rose-950/40 transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
           title="Revogar Licença"
         >
           <HiOutlineNoSymbol className="size-4" />

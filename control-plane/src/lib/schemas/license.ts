@@ -114,6 +114,13 @@ export const licenseFormSchema = z.object({
   maxItems: z.number().int().positive(),
   maxStorageGb: z.number().int().positive(),
   maxUsers: z.number().int().positive(),
+  features: z.object({
+    ocrDeepSearch: z.boolean(),
+    auditChain: z.boolean(),
+    customDomain: z.boolean(),
+    voiceReading: z.boolean(),
+    apiAccess: z.boolean(),
+  }),
 });
 export type LicenseFormValues = z.infer<typeof licenseFormSchema>;
 

@@ -10,7 +10,7 @@ function cn(...inputs: ClassValue[]) {
 }
 
 const INPUT_CLASSES =
-  'w-full rounded-lg border border-white/[0.12] bg-slate-950/80 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 disabled:cursor-not-allowed disabled:opacity-50 transition-all';
+  'w-full rounded-xl border border-slate-700/80 bg-slate-900/90 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 hover:border-slate-600 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/25 focus:bg-slate-900 disabled:cursor-not-allowed disabled:opacity-50 transition-all shadow-sm font-normal';
 
 export interface FieldProps extends React.InputHTMLAttributes<HTMLInputElement> {
   readonly label: string;
@@ -21,7 +21,7 @@ export interface FieldProps extends React.InputHTMLAttributes<HTMLInputElement> 
 }
 
 export const Field = React.forwardRef<HTMLInputElement, FieldProps>(
-  ({ label, id, name, required, error, help, icon, badge, className, ...props }, ref) => {
+  ({ label, id, name, required, error, help, icon, badge, className, type, ...props }, ref) => {
     const inputId = id ?? name ?? '';
 
     return (
@@ -29,16 +29,16 @@ export const Field = React.forwardRef<HTMLInputElement, FieldProps>(
         <div className="flex items-center justify-between">
           <label
             htmlFor={inputId}
-            className={cn('text-xs font-bold tracking-wide uppercase', error ? 'text-rose-400' : 'text-slate-300')}
+            className={cn('text-xs font-bold tracking-wider uppercase select-none cursor-pointer', error ? 'text-rose-400' : 'text-slate-300')}
           >
-            {label} {required && <span className="text-rose-400">*</span>}
+            {label} {required && <span className="text-rose-400 font-bold">*</span>}
           </label>
           {badge}
         </div>
 
         <div className="relative">
           {icon && (
-            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
               {icon}
             </div>
           )}
@@ -46,11 +46,13 @@ export const Field = React.forwardRef<HTMLInputElement, FieldProps>(
           <input
             id={inputId}
             name={name}
+            type={type}
             ref={ref}
             required={required}
             className={cn(
               INPUT_CLASSES,
-              icon && 'pl-9',
+              icon && 'pl-10',
+              type === 'date' && 'cursor-pointer',
               error && 'border-rose-500/80 focus:border-rose-500 focus:ring-rose-500/20 bg-rose-950/10',
               className
             )}
@@ -89,9 +91,9 @@ export const TextArea = React.forwardRef<HTMLTextAreaElement, TextAreaProps>(
         <div className="flex items-center justify-between">
           <label
             htmlFor={inputId}
-            className={cn('text-xs font-bold tracking-wide uppercase', error ? 'text-rose-400' : 'text-slate-300')}
+            className={cn('text-xs font-bold tracking-wider uppercase select-none cursor-pointer', error ? 'text-rose-400' : 'text-slate-300')}
           >
-            {label} {required && <span className="text-rose-400">*</span>}
+            {label} {required && <span className="text-rose-400 font-bold">*</span>}
           </label>
           {badge}
         </div>
@@ -104,6 +106,7 @@ export const TextArea = React.forwardRef<HTMLTextAreaElement, TextAreaProps>(
           required={required}
           className={cn(
             INPUT_CLASSES,
+            'resize-y scrollbar-thin',
             error && 'border-rose-500/80 focus:border-rose-500 focus:ring-rose-500/20 bg-rose-950/10',
             className
           )}
