@@ -13,15 +13,15 @@ import { DashboardClientActions } from '@/components/dashboard-client-actions';
 
 export const dynamic = 'force-dynamic';
 
-export default async function DashboardPage() {
-  let clientCount = 0;
-  let licenseCount = 0;
-  let instanceCount = 0;
-  let onlineInstances = 0;
-  let totalItems = 0;
-  let totalStorageBytes = BigInt(0);
-  let clientsList: Array<{ id: string; name: string; slug: string }> = [];
-  let recentInstances: Array<{
+interface DashboardMetricsData {
+  readonly clientCount: number;
+  readonly licenseCount: number;
+  readonly instanceCount: number;
+  readonly onlineInstances: number;
+  readonly totalItems: number;
+  readonly totalStorageBytes: bigint;
+  readonly clientsList: Array<{ id: string; name: string; slug: string }>;
+  readonly recentInstances: Array<{
     id: string;
     hostname: string | null;
     appVersion: string;
@@ -29,8 +29,21 @@ export default async function DashboardPage() {
     status: string;
     client: { name: string; slug: string };
     license: { plan: string; status: string; licenseKey: string };
-  }> = [];
+  }>;
+}
 
+const EMPTY_DASHBOARD_DATA: DashboardMetricsData = {
+  clientCount: 0,
+  licenseCount: 0,
+  instanceCount: 0,
+  onlineInstances: 0,
+  totalItems: 0,
+  totalStorageBytes: BigInt(0),
+  clientsList: [],
+  recentInstances: [],
+};
+
+async function fetchDashboardMetrics(): Promise<DashboardMetricsData> {
   try {
     const heartbeatWindowMs = env.HEARTBEAT_WINDOW_MINUTES * 60 * 1000;
     const windowStart = new Date(Date.now() - heartbeatWindowMs);
@@ -61,17 +74,32 @@ export default async function DashboardPage() {
         }),
       ]);
 
-    clientCount = clients;
-    licenseCount = licenses;
-    instanceCount = instances;
-    onlineInstances = online;
-    totalItems = aggregates._sum.itemCount || 0;
-    totalStorageBytes = aggregates._sum.storageBytes || BigInt(0);
-    recentInstances = latest;
-    clientsList = allClients;
+    return {
+      clientCount: clients,
+      licenseCount: licenses,
+      instanceCount: instances,
+      onlineInstances: online,
+      totalItems: aggregates._sum.itemCount || 0,
+      totalStorageBytes: aggregates._sum.storageBytes || BigInt(0),
+      recentInstances: latest,
+      clientsList: allClients,
+    };
   } catch {
-    // Graceful fallback para banco inicial
+    return EMPTY_DASHBOARD_DATA;
   }
+}
+
+export default async function DashboardPage() {
+  const {
+    clientCount,
+    licenseCount,
+    instanceCount,
+    onlineInstances,
+    totalItems,
+    totalStorageBytes,
+    clientsList,
+    recentInstances,
+  } = await fetchDashboardMetrics();
 
   const totalStorageGb = (Number(totalStorageBytes) / (1024 * 1024 * 1024)).toFixed(2);
 

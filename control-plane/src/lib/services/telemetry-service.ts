@@ -38,6 +38,64 @@ export interface HeartbeatDirectives {
   readonly nextHeartbeatSeconds: number;
 }
 
+function evaluateLicenseDirectives(
+  license: { readonly status: string; readonly revocationReason: string | null },
+  verification: {
+    readonly valid: boolean;
+    readonly inGracePeriod: boolean;
+    readonly daysUntilExpiration: number;
+    readonly error?: string;
+  }
+): {
+  readonly licenseStatus: DirectiveLicenseStatus;
+  readonly killswitch: boolean;
+  readonly warning?: string;
+} {
+  if (license.status === LicenseStatus.REVOKED) {
+    return {
+      licenseStatus: DirectiveLicenseStatus.REVOKED,
+      killswitch: true,
+      warning: `Licença revogada: ${license.revocationReason || 'Acesso cancelado'}`,
+    };
+  }
+
+  if (license.status === LicenseStatus.SUSPENDED) {
+    return {
+      licenseStatus: DirectiveLicenseStatus.SUSPENDED,
+      killswitch: true,
+      warning: 'Licença temporariamente suspensa',
+    };
+  }
+
+  if (!verification.valid) {
+    if (verification.inGracePeriod) {
+      return {
+        licenseStatus: DirectiveLicenseStatus.GRACE_PERIOD,
+        killswitch: false,
+        warning: `Licença expirou! Operando em tolerância (${verification.daysUntilExpiration} dias restantes)`,
+      };
+    }
+    return {
+      licenseStatus: DirectiveLicenseStatus.EXPIRED,
+      killswitch: true,
+      warning: verification.error || 'Licença expirada.',
+    };
+  }
+
+  return {
+    licenseStatus: DirectiveLicenseStatus.ACTIVE,
+    killswitch: false,
+  };
+}
+
+function parseLicenseFeatures(featuresJson: string): Record<string, boolean> {
+  try {
+    return JSON.parse(featuresJson);
+  } catch {
+    return { ocrDeepSearch: true, auditChain: true, customDomain: true };
+  }
+}
+
 export class TelemetryService {
   /**
    * Processa o heartbeat enviado periodicamente por uma instância cliente do White Memo.
@@ -77,28 +135,9 @@ export class TelemetryService {
       expectedDomain: hostname,
     });
 
-    const warnings: string[] = [];
-    let licenseStatus: DirectiveLicenseStatus = DirectiveLicenseStatus.ACTIVE;
-    let killswitch = false;
-
-    if (license.status === LicenseStatus.REVOKED) {
-      licenseStatus = DirectiveLicenseStatus.REVOKED;
-      killswitch = true;
-      warnings.push(`Licença revogada: ${license.revocationReason || 'Acesso cancelado'}`);
-    } else if (license.status === LicenseStatus.SUSPENDED) {
-      licenseStatus = DirectiveLicenseStatus.SUSPENDED;
-      killswitch = true;
-      warnings.push('Licença temporariamente suspensa');
-    } else if (!verification.valid) {
-      if (verification.inGracePeriod) {
-        licenseStatus = DirectiveLicenseStatus.GRACE_PERIOD;
-        warnings.push(`Licença expirou! Operando em tolerância (${verification.daysUntilExpiration} dias restantes)`);
-      } else {
-        licenseStatus = DirectiveLicenseStatus.EXPIRED;
-        killswitch = true;
-        warnings.push(verification.error || 'Licença expirada.');
-      }
-    }
+    const licenseEvaluation = evaluateLicenseDirectives(license, verification);
+    const { licenseStatus, killswitch } = licenseEvaluation;
+    const warnings: string[] = licenseEvaluation.warning ? [licenseEvaluation.warning] : [];
 
     // 3. Verificação de Cotas Contratadas
     const maxStorageBytes = BigInt(license.maxStorageGb) * BigInt(1024 * 1024 * 1024);
@@ -116,38 +155,36 @@ export class TelemetryService {
     // 4. Identificação ou Registro da Instância
     const now = new Date();
 
-    let instance = await prisma.instance.findFirst({
+    const existingInstance = await prisma.instance.findFirst({
       where: instanceFingerprint
         ? { instanceFingerprint }
         : { clientId: license.clientId, hostname: hostname || null },
     });
 
-    if (instance) {
-      instance = await prisma.instance.update({
-        where: { id: instance.id },
-        data: {
-          licenseId: license.id,
-          appVersion,
-          hostname: hostname || instance.hostname,
-          ipAddress: clientIp || instance.ipAddress,
-          lastHeartbeatAt: now,
-          status: killswitch ? InstanceStatus.UNLICENSED : InstanceStatus.ONLINE,
-        },
-      });
-    } else {
-      instance = await prisma.instance.create({
-        data: {
-          clientId: license.clientId,
-          licenseId: license.id,
-          instanceFingerprint: instanceFingerprint || null,
-          hostname: hostname || null,
-          ipAddress: clientIp || null,
-          appVersion,
-          lastHeartbeatAt: now,
-          status: killswitch ? InstanceStatus.UNLICENSED : InstanceStatus.ONLINE,
-        },
-      });
-    }
+    const instance = existingInstance
+      ? await prisma.instance.update({
+          where: { id: existingInstance.id },
+          data: {
+            licenseId: license.id,
+            appVersion,
+            hostname: hostname || existingInstance.hostname,
+            ipAddress: clientIp || existingInstance.ipAddress,
+            lastHeartbeatAt: now,
+            status: killswitch ? InstanceStatus.UNLICENSED : InstanceStatus.ONLINE,
+          },
+        })
+      : await prisma.instance.create({
+          data: {
+            clientId: license.clientId,
+            licenseId: license.id,
+            instanceFingerprint: instanceFingerprint || null,
+            hostname: hostname || null,
+            ipAddress: clientIp || null,
+            appVersion,
+            lastHeartbeatAt: now,
+            status: killswitch ? InstanceStatus.UNLICENSED : InstanceStatus.ONLINE,
+          },
+        });
 
     // 5. Salvar Snapshot Temporal de Telemetria
     await prisma.telemetrySnapshot.create({
@@ -177,12 +214,7 @@ export class TelemetryService {
     const updateAvailable = Boolean(latestRelease && latestRelease.version !== appVersion);
 
     // 7. Parse de Features Permitidas
-    let allowedFeatures: Record<string, boolean> = {};
-    try {
-      allowedFeatures = JSON.parse(license.features);
-    } catch {
-      allowedFeatures = { ocrDeepSearch: true, auditChain: true, customDomain: true };
-    }
+    const allowedFeatures = parseLicenseFeatures(license.features);
 
     logger.info(
       {

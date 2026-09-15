@@ -34,31 +34,32 @@ async function seed() {
     where: { clientId: client.id },
   });
 
-  let license = existingLicense;
-  if (!license) {
-    const issued = await licenseService.issueLicense(
-      {
-        clientId: client.id,
-        plan: LicensePlan.PRO,
-        validUntil: new Date(Date.now() + 1000 * 60 * 60 * 24 * 365).toISOString(), // 1 ano
-        gracePeriodDays: 15,
-        maxItems: 50000,
-        maxStorageGb: 100,
-        maxUsers: 20,
-        features: {
-          ocrDeepSearch: true,
-          auditChain: true,
-          customDomain: true,
-          voiceReading: true,
-          apiAccess: true,
+  const license =
+    existingLicense ??
+    (
+      await licenseService.issueLicense(
+        {
+          clientId: client.id,
+          plan: LicensePlan.PRO,
+          validUntil: new Date(Date.now() + 1000 * 60 * 60 * 24 * 365).toISOString(), // 1 ano
+          gracePeriodDays: 15,
+          maxItems: 50000,
+          maxStorageGb: 100,
+          maxUsers: 20,
+          features: {
+            ocrDeepSearch: true,
+            auditChain: true,
+            customDomain: true,
+            voiceReading: true,
+            apiAccess: true,
+          },
+          allowedDomains: ['localhost', 'institutomemoria.org.br', '*'],
         },
-        allowedDomains: ['localhost', 'institutomemoria.org.br', '*'],
-      },
-      'engenharia@proempresa.com.br'
-    );
-    license = issued.license;
-    console.log(`✓ Licença Ed25519 emitida: ${license.licenseKey}`);
-  }
+        'engenharia@proempresa.com.br'
+      )
+    ).license;
+
+  console.log(`✓ Licença Ed25519 configurada: ${license.licenseKey}`);
 
   // 3. Registrar Release Inicial no Catálogo
   await releaseService.publishRelease(

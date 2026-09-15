@@ -45,10 +45,9 @@ function base64UrlEncode(buffer: Buffer): string {
 }
 
 function base64UrlDecode(str: string): Buffer {
-  let base64 = str.replace(/-/g, '+').replace(/_/g, '/');
-  while (base64.length % 4 !== 0) {
-    base64 += '=';
-  }
+  const normalized = str.replace(/-/g, '+').replace(/_/g, '/');
+  const paddingLength = (4 - (normalized.length % 4)) % 4;
+  const base64 = normalized + '='.repeat(paddingLength);
   return Buffer.from(base64, 'base64');
 }
 
@@ -259,8 +258,10 @@ export function encryptSecret(
   const iv = crypto.randomBytes(12);
   const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
 
-  let encrypted = cipher.update(plaintext, 'utf8', 'base64');
-  encrypted += cipher.final('base64');
+  const encrypted = Buffer.concat([
+    cipher.update(plaintext, 'utf8'),
+    cipher.final(),
+  ]).toString('base64');
   const authTag = cipher.getAuthTag();
 
   return {
@@ -283,8 +284,10 @@ export function decryptSecret(
   const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
   decipher.setAuthTag(authTag);
 
-  let decrypted = decipher.update(payload.data, 'base64', 'utf8');
-  decrypted += decipher.final('utf8');
+  const decrypted = Buffer.concat([
+    decipher.update(Buffer.from(payload.data, 'base64')),
+    decipher.final(),
+  ]).toString('utf8');
 
   return decrypted;
 }

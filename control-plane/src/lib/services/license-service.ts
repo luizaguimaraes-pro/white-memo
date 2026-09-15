@@ -16,8 +16,14 @@ import {
   type IssueLicenseInput,
 } from '../schemas/license';
 
-// Chave em memória para ambientes de desenvolvimento / fallback automático
-let devKeyPair: { publicKeyPem: string; privateKeyPem: string } | null = null;
+// Cache imutável em memória para ambientes de desenvolvimento / fallback automático
+interface KeyPairHolder {
+  current: { readonly publicKeyPem: string; readonly privateKeyPem: string } | null;
+}
+
+const DEV_KEY_CACHE: KeyPairHolder = {
+  current: null,
+};
 
 export function getSigningKeys(overridePrivateKey?: string, overridePublicKey?: string) {
   if (overridePrivateKey && overridePublicKey) {
@@ -37,12 +43,12 @@ export function getSigningKeys(overridePrivateKey?: string, overridePublicKey?: 
     );
   }
 
-  if (!devKeyPair) {
+  if (!DEV_KEY_CACHE.current) {
     logger.warn('[LicenseService] Chaves Ed25519 não configuradas em variáveis de ambiente. Gerando par de chaves em memória para desenvolvimento.');
-    devKeyPair = generateEd25519KeyPair();
+    DEV_KEY_CACHE.current = generateEd25519KeyPair();
   }
 
-  return devKeyPair;
+  return DEV_KEY_CACHE.current;
 }
 
 export class LicenseService {

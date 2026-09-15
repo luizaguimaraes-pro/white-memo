@@ -6,24 +6,31 @@ import { LicenseActions } from '@/components/license-actions';
 
 export const dynamic = 'force-dynamic';
 
-export default async function LicencasPage() {
-  let licenses: Array<{
-    id: string;
-    licenseKey: string;
-    plan: string;
-    status: string;
-    validFrom: Date;
-    validUntil: Date;
-    maxItems: number;
-    maxStorageGb: number;
-    maxUsers: number;
-    createdAt: Date;
-    client: { name: string; slug: string };
-    _count: { instances: number };
-  }> = [];
+interface LicenseRowData {
+  readonly id: string;
+  readonly licenseKey: string;
+  readonly plan: string;
+  readonly status: string;
+  readonly validFrom: Date;
+  readonly validUntil: Date;
+  readonly maxItems: number;
+  readonly maxStorageGb: number;
+  readonly maxUsers: number;
+  readonly createdAt: Date;
+  readonly client: { readonly name: string; readonly slug: string };
+  readonly _count: { readonly instances: number };
+}
 
-  let clientsList: Array<{ id: string; name: string; slug: string }> = [];
+interface ClientSummaryData {
+  readonly id: string;
+  readonly name: string;
+  readonly slug: string;
+}
 
+async function fetchLicensesData(): Promise<{
+  readonly licenses: ReadonlyArray<LicenseRowData>;
+  readonly clientsList: ReadonlyArray<ClientSummaryData>;
+}> {
   try {
     const [allLicenses, allClients] = await Promise.all([
       db.license.findMany({
@@ -39,11 +46,20 @@ export default async function LicencasPage() {
       }),
     ]);
 
-    licenses = allLicenses;
-    clientsList = allClients;
+    return {
+      licenses: allLicenses,
+      clientsList: allClients,
+    };
   } catch {
-    // Database fallback
+    return {
+      licenses: [],
+      clientsList: [],
+    };
   }
+}
+
+export default async function LicencasPage() {
+  const { licenses, clientsList } = await fetchLicensesData();
 
   return (
     <div className="space-y-8">

@@ -115,17 +115,18 @@ export function contrast(a: string, b: string): number {
  * devolve a de maior contraste — o validador acusa o problema depois.
  */
 export function readableOn(background: string, candidates: string[], minimum = 4.5): string {
-  let best = candidates[0];
-  let bestRatio = 0;
-  for (const candidate of candidates) {
-    const ratio = contrast(background, candidate);
-    if (ratio >= minimum) return candidate;
-    if (ratio > bestRatio) {
-      bestRatio = ratio;
-      best = candidate;
-    }
+  const passingCandidate = candidates.find((candidate) => contrast(background, candidate) >= minimum);
+  if (passingCandidate) {
+    return passingCandidate;
   }
-  return best;
+
+  return candidates.reduce<{ readonly best: string; readonly bestRatio: number }>(
+    (acc, candidate) => {
+      const ratio = contrast(background, candidate);
+      return ratio > acc.bestRatio ? { best: candidate, bestRatio: ratio } : acc;
+    },
+    { best: candidates[0] || '#ffffff', bestRatio: 0 }
+  ).best;
 }
 
 /**

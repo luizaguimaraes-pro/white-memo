@@ -48,6 +48,20 @@ const SKIP_TAGS = new Set([
 
 // ─── Text helpers ─────────────────────────────────────────────────────────────
 
+function findReadableContainer(node: HTMLElement | null): string | null {
+  if (!node || node === document.body) return null;
+  const tag = node.tagName?.toLowerCase();
+  if (!tag || SKIP_TAGS.has(tag)) return "";
+
+  const raw = (node.innerText || "").trim().replace(/\s+/g, " ");
+  if (raw && raw.length >= 3) {
+    if (READABLE_TAGS.has(tag) && raw.length <= 3000) return raw;
+    if ((tag === "div" || tag === "section") && raw.length <= 600) return raw;
+  }
+
+  return findReadableContainer(node.parentElement);
+}
+
 /**
  * Extrai o texto mais relevante a partir do elemento clicado.
  * Estratégia: prioriza seleção ativa → elemento semântico → caminha o DOM acima.
@@ -61,25 +75,8 @@ export function extractReadableText(el: HTMLElement): string {
   if (el.closest("button, [role='button'], input, select, textarea")) return "";
 
   // 3. Caminha pelo DOM para cima até encontrar container de texto adequado
-  let node: HTMLElement | null = el;
-  while (node && node !== document.body) {
-    const tag = node.tagName?.toLowerCase();
-    if (!tag || SKIP_TAGS.has(tag)) return "";
-
-    const raw = (node.innerText || "").trim().replace(/\s+/g, " ");
-    if (!raw || raw.length < 3) {
-      node = node.parentElement;
-      continue;
-    }
-
-    // Elemento semântico de texto — usa diretamente
-    if (READABLE_TAGS.has(tag) && raw.length <= 3000) return raw;
-
-    // Div/section com texto curto (provavelmente um card de texto)
-    if ((tag === "div" || tag === "section") && raw.length <= 600) return raw;
-
-    node = node.parentElement;
-  }
+  const containerText = findReadableContainer(el);
+  if (containerText !== null) return containerText;
 
   // Fallback: até 400 caracteres do elemento original
   return (el.innerText || "").trim().substring(0, 400);
@@ -93,49 +90,56 @@ export function chunkText(text: string, maxLen = GT_CHUNK_MAX): string[] {
   if (!text || text.length === 0) return [];
   if (text.length <= maxLen) return [text];
 
-  const chunks: string[] = [];
-
-  // Divide por sentenças primeiro
   const sentences = text.split(/(?<=[.!?])\s+/u);
-  let current = "";
 
-  for (const sentence of sentences) {
-    const candidate = current ? `${current} ${sentence}` : sentence;
+  const { chunks, current } = sentences.reduce(
+    (acc, sentence) => {
+      const candidate = acc.current ? `${acc.current} ${sentence}` : sentence;
+      if (candidate.length <= maxLen) {
+        return { chunks: acc.chunks, current: candidate };
+      }
 
-    if (candidate.length <= maxLen) {
-      current = candidate;
-    } else {
-      if (current) { chunks.push(current.trim()); current = ""; }
+      const flushed = acc.current ? [...acc.chunks, acc.current.trim()] : acc.chunks;
 
       if (sentence.length <= maxLen) {
-        current = sentence;
-      } else {
-        // Sentença muito longa — divide por vírgula/ponto-e-vírgula
-        const subParts = sentence.split(/(?<=[,;])\s*/u);
-        for (const part of subParts) {
-          const sub = current ? `${current} ${part}` : part;
-          if (sub.length <= maxLen) {
-            current = sub;
-          } else {
-            if (current) { chunks.push(current.trim()); current = ""; }
-            // Divide por palavras como último recurso
-            const words = part.split(" ");
-            for (const word of words) {
-              const w = current ? `${current} ${word}` : word;
-              if (w.length <= maxLen) { current = w; }
-              else {
-                if (current) chunks.push(current.trim());
-                current = word.substring(0, maxLen);
-              }
-            }
-          }
-        }
+        return { chunks: flushed, current: sentence };
       }
-    }
-  }
 
-  if (current.trim()) chunks.push(current.trim());
-  return chunks.filter(Boolean);
+      const subParts = sentence.split(/(?<=[,;])\s*/u);
+      return subParts.reduce(
+        (subAcc, part) => {
+          const subCandidate = subAcc.current ? `${subAcc.current} ${part}` : part;
+          if (subCandidate.length <= maxLen) {
+            return { chunks: subAcc.chunks, current: subCandidate };
+          }
+
+          const subFlushed = subAcc.current ? [...subAcc.chunks, subAcc.current.trim()] : subAcc.chunks;
+          if (part.length <= maxLen) {
+            return { chunks: subFlushed, current: part };
+          }
+
+          // Divide palavras longas
+          const words = part.split(' ');
+          return words.reduce(
+            (wordAcc, word) => {
+              const wordCandidate = wordAcc.current ? `${wordAcc.current} ${word}` : word;
+              if (wordCandidate.length <= maxLen) {
+                return { chunks: wordAcc.chunks, current: wordCandidate };
+              }
+              const wordFlushed = wordAcc.current ? [...wordAcc.chunks, wordAcc.current.trim()] : wordAcc.chunks;
+              return { chunks: wordFlushed, current: word.substring(0, maxLen) };
+            },
+            { chunks: subFlushed, current: '' }
+          );
+        },
+        { chunks: flushed, current: '' }
+      );
+    },
+    { chunks: [] as string[], current: '' }
+  );
+
+  const finalChunks = current.trim() ? [...chunks, current.trim()] : chunks;
+  return finalChunks.filter(Boolean);
 }
 
 // ─── Constante de velocidade padrão ──────────────────────────────────────────

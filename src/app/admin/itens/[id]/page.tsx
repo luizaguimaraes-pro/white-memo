@@ -51,22 +51,12 @@ export default async function ItemEditorPage({ params, searchParams }: Props) {
     select: { id: true, title: true, group: { select: { name: true } } },
   });
 
-  let periodType: DatePeriodType | null = null;
-  let dayStart: string | null = null;
-  let dayEnd: string | null = null;
-  let monthStart: string | null = null;
-  let monthEnd: string | null = null;
-
-  if (item?.datePrecision === DatePrecision.PERIODO && item.dateStart) {
-    periodType = inferPeriodGranularity(item.dateStart, item.dateEnd);
-    if (periodType === DATE_PERIOD_TYPE.DIA) {
-      dayStart = item.dateStart.toISOString().slice(0, 10);
-      dayEnd = item.dateEnd ? item.dateEnd.toISOString().slice(0, 10) : null;
-    } else if (periodType === DATE_PERIOD_TYPE.MES) {
-      monthStart = item.dateStart.toISOString().slice(0, 7);
-      monthEnd = item.dateEnd ? item.dateEnd.toISOString().slice(0, 7) : null;
-    }
-  }
+  const isPeriod = item?.datePrecision === DatePrecision.PERIODO && item.dateStart;
+  const periodType = isPeriod ? inferPeriodGranularity(item.dateStart, item.dateEnd) : null;
+  const dayStart = isPeriod && periodType === DATE_PERIOD_TYPE.DIA && item.dateStart ? item.dateStart.toISOString().slice(0, 10) : null;
+  const dayEnd = isPeriod && periodType === DATE_PERIOD_TYPE.DIA && item.dateEnd ? item.dateEnd.toISOString().slice(0, 10) : null;
+  const monthStart = isPeriod && periodType === DATE_PERIOD_TYPE.MES && item.dateStart ? item.dateStart.toISOString().slice(0, 7) : null;
+  const monthEnd = isPeriod && periodType === DATE_PERIOD_TYPE.MES && item.dateEnd ? item.dateEnd.toISOString().slice(0, 7) : null;
 
   const formData: ItemFormData = item
     ? {

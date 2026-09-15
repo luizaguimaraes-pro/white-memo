@@ -42,15 +42,12 @@ export default async function ItemsPage({ searchParams }: PageProps): Promise<Re
   const page = isNaN(rawPage) || rawPage < 1 ? 1 : rawPage;
 
   const rawSize = getString(rawParams.itens) || getString(rawParams.perPage);
-  let pageSize: number | 'all' = 24;
-  if (rawSize === 'all' || rawSize === 'todos') {
-    pageSize = 'all';
-  } else {
-    const parsedSize = parseInt(rawSize, 10);
-    if ([12, 24, 48].includes(parsedSize)) {
-      pageSize = parsedSize as 12 | 24 | 48;
-    }
-  }
+  const pageSize: number | 'all' =
+    rawSize === 'all' || rawSize === 'todos'
+      ? 'all'
+      : [12, 24, 48].includes(parseInt(rawSize, 10))
+      ? (parseInt(rawSize, 10) as 12 | 24 | 48)
+      : 24;
 
   // Montagem do filtro Prisma `where`
   const where: Prisma.ItemWhereInput = {};
@@ -80,14 +77,14 @@ export default async function ItemsPage({ searchParams }: PageProps): Promise<Re
   }
 
   // Montagem da ordenação Prisma `orderBy`
-  let orderBy: Prisma.ItemOrderByWithRelationInput = { updatedAt: 'desc' };
-  if (sort === 'antigos') {
-    orderBy = { updatedAt: 'asc' };
-  } else if (sort === 'az') {
-    orderBy = { title: 'asc' };
-  } else if (sort === 'za') {
-    orderBy = { title: 'desc' };
-  }
+  const orderBy: Prisma.ItemOrderByWithRelationInput =
+    sort === 'antigos'
+      ? { updatedAt: 'asc' }
+      : sort === 'az'
+      ? { title: 'asc' }
+      : sort === 'za'
+      ? { title: 'desc' }
+      : { updatedAt: 'desc' };
 
   const effectiveTake = pageSize === 'all' ? undefined : pageSize;
   const effectiveSkip = pageSize === 'all' ? undefined : (page - 1) * pageSize;

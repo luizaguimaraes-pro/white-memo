@@ -5,27 +5,27 @@ import { Card, Badge } from '@/components/ui/card';
 
 export const dynamic = 'force-dynamic';
 
-export default async function InstanciasPage() {
-  let instances: Array<{
-    id: string;
-    hostname: string | null;
-    ipAddress: string | null;
-    appVersion: string;
-    lastHeartbeatAt: Date | null;
-    status: string;
-    client: { name: string; slug: string };
-    license: { plan: string; status: string; licenseKey: string };
-    telemetrySnapshots: Array<{
-      itemCount: number;
-      storageBytes: bigint;
-      dbHealthy: boolean;
-      storageHealthy: boolean;
-      systemUptimeSeconds: number;
-    }>;
-  }> = [];
+interface InstanceRowData {
+  readonly id: string;
+  readonly hostname: string | null;
+  readonly ipAddress: string | null;
+  readonly appVersion: string;
+  readonly lastHeartbeatAt: Date | null;
+  readonly status: string;
+  readonly client: { readonly name: string; readonly slug: string };
+  readonly license: { readonly plan: string; readonly status: string; readonly licenseKey: string };
+  readonly telemetrySnapshots: ReadonlyArray<{
+    readonly itemCount: number;
+    readonly storageBytes: bigint;
+    readonly dbHealthy: boolean;
+    readonly storageHealthy: boolean;
+    readonly systemUptimeSeconds: number;
+  }>;
+}
 
+async function fetchInstancesData(): Promise<ReadonlyArray<InstanceRowData>> {
   try {
-    instances = await db.instance.findMany({
+    return await db.instance.findMany({
       orderBy: { lastHeartbeatAt: 'desc' },
       include: {
         client: { select: { name: true, slug: true } },
@@ -37,8 +37,12 @@ export default async function InstanciasPage() {
       },
     });
   } catch {
-    // Database fallback
+    return [];
   }
+}
+
+export default async function InstanciasPage() {
+  const instances = await fetchInstancesData();
 
   const heartbeatWindowMs = env.HEARTBEAT_WINDOW_MINUTES * 60 * 1000;
   const onlineCount = instances.filter(

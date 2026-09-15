@@ -8,6 +8,8 @@ export default defineConfig({
     // de componente não precisa de projeto separado.
     environment: 'node',
     globals: true,
+    include: ['src/**/__tests__/**/*.{spec,test}.{ts,tsx}'],
+    exclude: ['**/node_modules/**', '**/dist/**', 'control-plane/**'],
     alias: {
       '@': path.resolve(import.meta.dirname, './src'),
       // Ver test/stubs/server-only.ts.

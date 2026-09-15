@@ -60,28 +60,34 @@ function getParamKey(prefix: string | undefined, key: 'page' | 'size' | 'mode' |
   }
 }
 
+function tryGetRouter(): ReturnType<typeof useRouter> | null {
+  try {
+    return useRouter();
+  } catch {
+    return null;
+  }
+}
+
+function tryGetPathname(): string {
+  try {
+    return usePathname() ?? '';
+  } catch {
+    return '';
+  }
+}
+
+function tryGetSearchParams(): ReturnType<typeof useSearchParams> | null {
+  try {
+    return useSearchParams();
+  } catch {
+    return null;
+  }
+}
+
 function useSafeNavigation() {
-  let router: ReturnType<typeof useRouter> | null = null;
-  let pathname: string = '';
-  let searchParams: ReturnType<typeof useSearchParams> | null = null;
-
-  try {
-    router = useRouter();
-  } catch {
-    // Silencia em ambientes onde o AppRouterContext não está montado (ex: testes unitários isolados)
-  }
-
-  try {
-    pathname = usePathname() ?? '';
-  } catch {
-    // Fallback silencioso
-  }
-
-  try {
-    searchParams = useSearchParams();
-  } catch {
-    // Fallback silencioso
-  }
+  const router = tryGetRouter();
+  const pathname = tryGetPathname();
+  const searchParams = tryGetSearchParams();
 
   return { router, pathname, searchParams };
 }

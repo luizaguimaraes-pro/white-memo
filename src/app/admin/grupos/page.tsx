@@ -31,15 +31,12 @@ export default async function GroupsPage({ searchParams }: PageProps): Promise<R
   const page = isNaN(rawPage) || rawPage < 1 ? 1 : rawPage;
 
   const rawSize = getString(rawParams.itens) || getString(rawParams.perPage);
-  let pageSize: number | 'all' = 24;
-  if (rawSize === 'all' || rawSize === 'todos') {
-    pageSize = 'all';
-  } else {
-    const parsedSize = parseInt(rawSize, 10);
-    if ([12, 24, 48].includes(parsedSize)) {
-      pageSize = parsedSize as 12 | 24 | 48;
-    }
-  }
+  const pageSize: number | 'all' =
+    rawSize === 'all' || rawSize === 'todos'
+      ? 'all'
+      : [12, 24, 48].includes(parseInt(rawSize, 10))
+      ? (parseInt(rawSize, 10) as 12 | 24 | 48)
+      : 24;
 
   // Montagem do filtro Prisma `where`
   const where: Prisma.GroupWhereInput = {};
@@ -64,18 +61,18 @@ export default async function GroupsPage({ searchParams }: PageProps): Promise<R
   }
 
   // Ordenação Prisma `orderBy`
-  let orderBy: Prisma.GroupOrderByWithRelationInput = { position: 'asc' };
-  if (sort === 'recentes') {
-    orderBy = { updatedAt: 'desc' };
-  } else if (sort === 'antigos') {
-    orderBy = { updatedAt: 'asc' };
-  } else if (sort === 'az') {
-    orderBy = { name: 'asc' };
-  } else if (sort === 'za') {
-    orderBy = { name: 'desc' };
-  } else if (sort === 'colecoes') {
-    orderBy = { collections: { _count: 'desc' } };
-  }
+  const orderBy: Prisma.GroupOrderByWithRelationInput =
+    sort === 'recentes'
+      ? { updatedAt: 'desc' }
+      : sort === 'antigos'
+      ? { updatedAt: 'asc' }
+      : sort === 'az'
+      ? { name: 'asc' }
+      : sort === 'za'
+      ? { name: 'desc' }
+      : sort === 'colecoes'
+      ? { collections: { _count: 'desc' } }
+      : { position: 'asc' };
 
   const effectiveTake = pageSize === 'all' ? undefined : pageSize;
   const effectiveSkip = pageSize === 'all' ? undefined : (page - 1) * pageSize;

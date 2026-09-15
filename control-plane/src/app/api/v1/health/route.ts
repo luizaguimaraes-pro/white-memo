@@ -3,19 +3,29 @@ import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
 import { env } from '@/env';
 
-export async function GET(): Promise<NextResponse> {
-  const start = performance.now();
-  let dbStatus: 'up' | 'down' = 'up';
-  let latencyMs = 0;
-
+async function checkDatabaseHealth(): Promise<{
+  readonly status: 'up' | 'down';
+  readonly latencyMs: number;
+}> {
   try {
     const dbStart = performance.now();
     await prisma.$queryRaw`SELECT 1`;
-    latencyMs = Math.round(performance.now() - dbStart);
+    return {
+      status: 'up',
+      latencyMs: Math.round(performance.now() - dbStart),
+    };
   } catch (err) {
-    dbStatus = 'down';
     logger.error({ err }, '[ControlPlane/Health] Banco de dados inacessível');
+    return {
+      status: 'down',
+      latencyMs: 0,
+    };
   }
+}
+
+export async function GET(): Promise<NextResponse> {
+  const start = performance.now();
+  const { status: dbStatus, latencyMs } = await checkDatabaseHealth();
 
   const isHealthy = dbStatus === 'up';
 

@@ -5,9 +5,17 @@ import { useEffect, useLayoutEffect } from 'react';
 // SSR-safe useLayoutEffect
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
-let lockCount = 0;
-let originalOverflow = '';
-let originalPaddingRight = '';
+interface ScrollLockState {
+  count: number;
+  originalOverflow: string;
+  originalPaddingRight: string;
+}
+
+const SCROLL_LOCK_STATE: ScrollLockState = {
+  count: 0,
+  originalOverflow: '',
+  originalPaddingRight: '',
+};
 
 /**
  * Trava ou destrava o scroll do elemento body da página.
@@ -17,17 +25,17 @@ let originalPaddingRight = '';
 export function lockBodyScroll(): void {
   if (typeof window === 'undefined' || typeof document === 'undefined' || !document.body) return;
 
-  lockCount++;
+  SCROLL_LOCK_STATE.count += 1;
 
-  if (lockCount === 1) {
+  if (SCROLL_LOCK_STATE.count === 1) {
     const documentElement = document.documentElement;
     const body = document.body;
 
     // Calcula a largura da barra de rolagem para evitar layout shift
     const scrollbarWidth = (window.innerWidth || 0) - (documentElement?.clientWidth || 0);
 
-    originalOverflow = body.style.overflow;
-    originalPaddingRight = body.style.paddingRight;
+    SCROLL_LOCK_STATE.originalOverflow = body.style.overflow;
+    SCROLL_LOCK_STATE.originalPaddingRight = body.style.paddingRight;
 
     body.style.overflow = 'hidden';
     if (scrollbarWidth > 0) {
@@ -43,12 +51,12 @@ export function lockBodyScroll(): void {
 export function unlockBodyScroll(): void {
   if (typeof window === 'undefined' || typeof document === 'undefined' || !document.body) return;
 
-  lockCount = Math.max(0, lockCount - 1);
+  SCROLL_LOCK_STATE.count = Math.max(0, SCROLL_LOCK_STATE.count - 1);
 
-  if (lockCount === 0) {
+  if (SCROLL_LOCK_STATE.count === 0) {
     const body = document.body;
-    body.style.overflow = originalOverflow;
-    body.style.paddingRight = originalPaddingRight;
+    body.style.overflow = SCROLL_LOCK_STATE.originalOverflow;
+    body.style.paddingRight = SCROLL_LOCK_STATE.originalPaddingRight;
     body.removeAttribute('data-scroll-locked');
   }
 }

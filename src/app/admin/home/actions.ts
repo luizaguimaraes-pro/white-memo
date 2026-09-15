@@ -163,21 +163,24 @@ async function ingestExternalImagesInSections(sections: HomeSection[]): Promise<
 export async function saveHomeSections(sectionsJson: string) {
   const user = await authorize();
 
-  let parsed: HomeSection[];
-  try {
-    const raw = JSON.parse(sectionsJson);
-    if (!Array.isArray(raw)) throw new Error('A lista de seções precisa ser um array.');
-    parsed = raw as HomeSection[];
-  } catch (err) {
-    if (err instanceof SyntaxError) throw new Error('JSON inválido.');
-    throw err;
-  }
+  const parseSections = (rawJson: string): HomeSection[] => {
+    try {
+      const raw = JSON.parse(rawJson);
+      if (!Array.isArray(raw)) throw new Error('A lista de seções precisa ser um array.');
+      return raw as HomeSection[];
+    } catch (err) {
+      if (err instanceof SyntaxError) throw new Error('JSON inválido.');
+      throw err;
+    }
+  };
+
+  const parsed = parseSections(sectionsJson);
 
   // Auto-ingestão de qualquer imagem com link externo para o MinIO
-  parsed = await ingestExternalImagesInSections(parsed);
+  const ingestedSections = await ingestExternalImagesInSections(parsed);
 
   const before = await getSystemSetting<HomeSection[]>(KEY);
-  await setSystemSetting(KEY, parsed);
+  await setSystemSetting(KEY, ingestedSections);
 
   // A home é a página mais exposta do produto e, até aqui, a única alteração
   // sem registro de autoria. O histórico guarda o antes para dar como

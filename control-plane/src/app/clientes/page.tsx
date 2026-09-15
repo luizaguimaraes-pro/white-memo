@@ -5,22 +5,22 @@ import { DashboardClientActions } from '@/components/dashboard-client-actions';
 
 export const dynamic = 'force-dynamic';
 
-export default async function ClientesPage() {
-  let clients: Array<{
-    id: string;
-    name: string;
-    slug: string;
-    document: string | null;
-    contactName: string | null;
-    contactEmail: string | null;
-    plan: string;
-    status: string;
-    createdAt: Date;
-    _count: { licenses: number; instances: number };
-  }> = [];
+interface ClientRowData {
+  readonly id: string;
+  readonly name: string;
+  readonly slug: string;
+  readonly document: string | null;
+  readonly contactName: string | null;
+  readonly contactEmail: string | null;
+  readonly plan: string;
+  readonly status: string;
+  readonly createdAt: Date;
+  readonly _count: { readonly licenses: number; readonly instances: number };
+}
 
+async function fetchClientsData(): Promise<ReadonlyArray<ClientRowData>> {
   try {
-    clients = await db.client.findMany({
+    return await db.client.findMany({
       orderBy: { createdAt: 'desc' },
       include: {
         _count: {
@@ -29,8 +29,12 @@ export default async function ClientesPage() {
       },
     });
   } catch {
-    // Database fallback
+    return [];
   }
+}
+
+export default async function ClientesPage() {
+  const clients = await fetchClientsData();
 
   const clientListSummary = clients.map((c) => ({ id: c.id, name: c.name, slug: c.slug }));
 

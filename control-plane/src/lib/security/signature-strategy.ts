@@ -86,13 +86,19 @@ export class HighEntropySignatureStrategy implements CryptoSignatureStrategy {
   }
 }
 
-let _defaultStrategyInstance: CryptoSignatureStrategy | null = null;
+interface StrategyHolder {
+  current: CryptoSignatureStrategy | null;
+}
+
+const STRATEGY_CACHE: StrategyHolder = {
+  current: null,
+};
 
 export function getDefaultSignatureStrategy(): CryptoSignatureStrategy {
-  if (!_defaultStrategyInstance) {
-    _defaultStrategyInstance = new HighEntropySignatureStrategy();
+  if (!STRATEGY_CACHE.current) {
+    STRATEGY_CACHE.current = new HighEntropySignatureStrategy();
   }
-  return _defaultStrategyInstance;
+  return STRATEGY_CACHE.current;
 }
 
 /**

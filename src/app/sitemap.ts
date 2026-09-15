@@ -14,10 +14,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const config = await getTenantConfig();
   const { institution } = config;
 
-  let baseUrl = institution.url?.replace(/\/$/, '');
-  if (!baseUrl || !baseUrl.startsWith('http')) {
-    baseUrl = (process.env.APP_URL || process.env.NEXT_PUBLIC_SITE_URL)?.replace(/\/$/, '') || 'http://localhost:3000';
-  }
+  const rawInstitutionUrl = institution.url?.replace(/\/$/, '');
+  const fallbackUrl = (process.env.APP_URL || process.env.NEXT_PUBLIC_SITE_URL)?.replace(/\/$/, '') || 'http://localhost:3000';
+  const baseUrl = rawInstitutionUrl && rawInstitutionUrl.startsWith('http') ? rawInstitutionUrl : fallbackUrl;
 
   const now = new Date();
 

@@ -13,6 +13,19 @@ export interface LoginState {
     error?: string;
 }
 
+async function getClientIp(): Promise<string | undefined> {
+    try {
+        const headerList = await headers();
+        return (
+            headerList.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+            headerList.get("x-real-ip") ||
+            undefined
+        );
+    } catch {
+        return undefined;
+    }
+}
+
 export async function login(_state: LoginState, formData: FormData): Promise<LoginState> {
     const emailRaw = formData.get("email");
     const passwordRaw = formData.get("senha");
@@ -34,16 +47,7 @@ export async function login(_state: LoginState, formData: FormData): Promise<Log
 
     const { email, senha, proximo } = parsed.data;
 
-    let clientIp: string | undefined;
-    try {
-        const headerList = await headers();
-        clientIp =
-            headerList.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-            headerList.get("x-real-ip") ||
-            undefined;
-    } catch {
-        // Headers indisponíveis em ambiente isolado de teste
-    }
+    const clientIp = await getClientIp();
 
     const authResult = await authenticateWithBruteForceProtection(email, senha, clientIp);
     if (!authResult.success) {

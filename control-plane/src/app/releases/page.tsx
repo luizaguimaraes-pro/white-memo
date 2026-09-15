@@ -9,26 +9,30 @@ import { DashboardClientActions } from '@/components/dashboard-client-actions';
 
 export const dynamic = 'force-dynamic';
 
-export default async function ReleasesPage() {
-  let releases: Array<{
-    id: string;
-    version: string;
-    channel: string;
-    criticality: string;
-    releaseNotes: string;
-    minDbVersion: string | null;
-    downloadUrl: string | null;
-    checksumSha256: string | null;
-    publishedAt: Date;
-  }> = [];
+interface ReleaseRowData {
+  readonly id: string;
+  readonly version: string;
+  readonly channel: string;
+  readonly criticality: string;
+  readonly releaseNotes: string;
+  readonly minDbVersion: string | null;
+  readonly downloadUrl: string | null;
+  readonly checksumSha256: string | null;
+  readonly publishedAt: Date;
+}
 
+async function fetchReleasesData(): Promise<ReadonlyArray<ReleaseRowData>> {
   try {
-    releases = await db.release.findMany({
+    return await db.release.findMany({
       orderBy: { publishedAt: 'desc' },
     });
   } catch {
-    // Database fallback
+    return [];
   }
+}
+
+export default async function ReleasesPage() {
+  const releases = await fetchReleasesData();
 
   const criticalityVariant = (crit: string): 'danger' | 'warning' | 'info' => {
     switch (crit) {
