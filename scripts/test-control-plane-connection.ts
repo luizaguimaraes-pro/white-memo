@@ -29,7 +29,7 @@ interface TargetClient {
 const TARGET_CLIENTS: readonly TargetClient[] = [
   {
     slug: 'abipem',
-    hostname: 'memoria.abipem.org.br',
+    hostname: 'localhost:3000',
     appVersion: '1.5.0',
     sampleMetrics: {
       itemCount: 8420,
@@ -45,7 +45,7 @@ const TARGET_CLIENTS: readonly TargetClient[] = [
   },
   {
     slug: 'proempresa',
-    hostname: 'memoria.proempresa.com.br',
+    hostname: 'localhost:3001',
     appVersion: '1.5.0',
     sampleMetrics: {
       itemCount: 25100,
