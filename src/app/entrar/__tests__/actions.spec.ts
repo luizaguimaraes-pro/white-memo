@@ -4,6 +4,7 @@ const auth = vi.hoisted(() => ({
   createSession: vi.fn(),
   destroySession: vi.fn(),
   verifyCredentials: vi.fn(),
+  authenticateWithBruteForceProtection: vi.fn(),
   audit: vi.fn(),
 }));
 vi.mock('@/lib/auth', () => auth);
@@ -35,12 +36,16 @@ function destino(): string {
 beforeEach(() => {
   vi.clearAllMocks();
   auth.verifyCredentials.mockResolvedValue(null);
+  auth.authenticateWithBruteForceProtection.mockResolvedValue({
+    success: false,
+    error: 'E-mail ou senha incorretos.',
+  });
 });
 
 describe('login — validação', () => {
   it('exige formatação correta dos dados antes de consultar o banco', async () => {
     await expect(login({}, formulario({}))).resolves.toEqual({ error: 'Formato de dados inválido.' });
-    expect(auth.verifyCredentials).not.toHaveBeenCalled();
+    expect(auth.authenticateWithBruteForceProtection).not.toHaveBeenCalled();
   });
 
   it('senha em branco não passa', async () => {
@@ -52,7 +57,10 @@ describe('login — validação', () => {
 
 describe('login — credenciais', () => {
   it('não distingue e-mail inexistente de senha errada', async () => {
-    auth.verifyCredentials.mockResolvedValue(null);
+    auth.authenticateWithBruteForceProtection.mockResolvedValue({
+      success: false,
+      error: 'E-mail ou senha incorretos.',
+    });
     const estado = await login({}, formulario({ email: 'ninguem@x.org', senha: 'errada' }));
     // Distinguir entregaria a lista de usuários da instituição.
     expect(estado).toEqual({ error: 'E-mail ou senha incorretos.' });
@@ -65,7 +73,10 @@ describe('login — credenciais', () => {
   });
 
   it('credencial correta abre sessão e registra o login', async () => {
-    auth.verifyCredentials.mockResolvedValue({ id: 'u1', role: 'CURADOR' });
+    auth.authenticateWithBruteForceProtection.mockResolvedValue({
+      success: true,
+      user: { id: 'u1', role: 'CURADOR' },
+    });
     await expect(login({}, formulario({ email: 'a@b.org', senha: 'certa' }))).rejects.toThrow('NEXT_REDIRECT');
     expect(auth.createSession).toHaveBeenCalledWith('u1');
     expect(cache.revalidatePath).toHaveBeenCalledWith('/', 'layout');
@@ -74,25 +85,35 @@ describe('login — credenciais', () => {
       action: 'LOGIN',
       entity: 'User',
       entityId: 'u1',
+      after: expect.any(Object),
     });
   });
 });
 
 describe('login — destino', () => {
   it('leva a equipe ao painel', async () => {
-    auth.verifyCredentials.mockResolvedValue({ id: 'u1', role: 'CURADOR' });
+    auth.authenticateWithBruteForceProtection.mockResolvedValue({
+      success: true,
+      user: { id: 'u1', role: 'CURADOR' },
+    });
     await expect(login({}, formulario({ email: 'a@b.org', senha: 'x' }))).rejects.toThrow();
     expect(destino()).toBe('/admin');
   });
 
   it('leva quem é só consulta à home, não ao painel', async () => {
-    auth.verifyCredentials.mockResolvedValue({ id: 'u9', role: 'CONSULTA' });
+    auth.authenticateWithBruteForceProtection.mockResolvedValue({
+      success: true,
+      user: { id: 'u9', role: 'CONSULTA' },
+    });
     await expect(login({}, formulario({ email: 'a@b.org', senha: 'x' }))).rejects.toThrow();
     expect(destino()).toBe('/');
   });
 
   it('preserva o destino pedido pelo login interrompido', async () => {
-    auth.verifyCredentials.mockResolvedValue({ id: 'u1', role: 'ADMIN' });
+    auth.authenticateWithBruteForceProtection.mockResolvedValue({
+      success: true,
+      user: { id: 'u1', role: 'ADMIN' },
+    });
     await expect(
       login({}, formulario({ email: 'a@b.org', senha: 'x', proximo: '/admin/itens/123' })),
     ).rejects.toThrow();
@@ -100,7 +121,10 @@ describe('login — destino', () => {
   });
 
   it('recusa destino absoluto externo', async () => {
-    auth.verifyCredentials.mockResolvedValue({ id: 'u1', role: 'ADMIN' });
+    auth.authenticateWithBruteForceProtection.mockResolvedValue({
+      success: true,
+      user: { id: 'u1', role: 'ADMIN' },
+    });
     await expect(
       login({}, formulario({ email: 'a@b.org', senha: 'x', proximo: 'https://phishing.example/login' })),
     ).rejects.toThrow();
@@ -108,7 +132,10 @@ describe('login — destino', () => {
   });
 
   it('recusa destino protocolo-relativo', async () => {
-    auth.verifyCredentials.mockResolvedValue({ id: 'u1', role: 'ADMIN' });
+    auth.authenticateWithBruteForceProtection.mockResolvedValue({
+      success: true,
+      user: { id: 'u1', role: 'ADMIN' },
+    });
     await expect(
       login({}, formulario({ email: 'a@b.org', senha: 'x', proximo: '//phishing.example' })),
     ).rejects.toThrow();
@@ -122,7 +149,10 @@ describe('login — destino', () => {
    * /\phishing.example` seria seguido como `//phishing.example`.
    */
   it('barra invertida não atravessa a guarda de destino externo', async () => {
-    auth.verifyCredentials.mockResolvedValue({ id: 'u1', role: 'ADMIN' });
+    auth.authenticateWithBruteForceProtection.mockResolvedValue({
+      success: true,
+      user: { id: 'u1', role: 'ADMIN' },
+    });
     await expect(
       login({}, formulario({ email: 'a@b.org', senha: 'x', proximo: '/\\phishing.example' })),
     ).rejects.toThrow();
@@ -130,7 +160,10 @@ describe('login — destino', () => {
   });
 
   it('destino "/admin" explícito não impede quem é consulta de ir para a home', async () => {
-    auth.verifyCredentials.mockResolvedValue({ id: 'u9', role: 'CONSULTA' });
+    auth.authenticateWithBruteForceProtection.mockResolvedValue({
+      success: true,
+      user: { id: 'u9', role: 'CONSULTA' },
+    });
     await expect(
       login({}, formulario({ email: 'a@b.org', senha: 'x', proximo: '/admin' })),
     ).rejects.toThrow();

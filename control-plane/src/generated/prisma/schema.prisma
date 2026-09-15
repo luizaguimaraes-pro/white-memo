@@ -1,0 +1,175 @@
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+enum ClientStatus {
+  ACTIVE
+  INACTIVE
+  BLOCKED
+}
+
+enum LicensePlan {
+  STANDALONE
+  PRO
+  ENTERPRISE
+  GOV
+}
+
+enum LicenseStatus {
+  ACTIVE
+  EXPIRED
+  REVOKED
+  SUSPENDED
+}
+
+enum InstanceStatus {
+  ONLINE
+  AWAY
+  OFFLINE
+  UNLICENSED
+}
+
+enum ReleaseChannel {
+  STABLE
+  BETA
+  LTS
+  NIGHTLY
+}
+
+enum ReleaseCriticality {
+  LOW
+  RECOMMENDED
+  CRITICAL_SECURITY
+}
+
+model Client {
+  id           String       @id @default(cuid())
+  name         String
+  slug         String       @unique
+  document     String?
+  contactName  String?
+  contactEmail String?
+  contactPhone String?
+  plan         LicensePlan  @default(PRO)
+  status       ClientStatus @default(ACTIVE)
+  notes        String?      @db.Text
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  licenses  License[]
+  instances Instance[]
+
+  @@index([slug])
+  @@index([status])
+}
+
+model License {
+  id               String        @id @default(cuid())
+  licenseKey       String        @unique
+  token            String        @db.Text
+  clientId         String
+  client           Client        @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  plan             LicensePlan   @default(PRO)
+  status           LicenseStatus @default(ACTIVE)
+  issuedAt         DateTime      @default(now())
+  validFrom        DateTime      @default(now())
+  validUntil       DateTime
+  gracePeriodDays  Int           @default(15)
+  maxItems         Int           @default(50000)
+  maxStorageGb     Int           @default(100)
+  maxUsers         Int           @default(20)
+  features         String        @default("{\"ocrDeepSearch\":true,\"auditChain\":true,\"customDomain\":true,\"voiceReading\":true,\"apiAccess\":true}") @db.Text
+  allowedDomains   String        @default("[\"*\"]") @db.Text
+  revokedAt        DateTime?
+  revocationReason String?       @db.Text
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  instances Instance[]
+
+  @@index([licenseKey])
+  @@index([clientId])
+  @@index([status])
+  @@index([validUntil])
+}
+
+model Instance {
+  id                  String         @id @default(cuid())
+  clientId            String
+  client              Client         @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  licenseId           String
+  license             License        @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+  instanceFingerprint String?
+  hostname            String?
+  ipAddress           String?
+  appVersion          String         @default("1.0.0")
+  lastHeartbeatAt     DateTime?
+  status              InstanceStatus @default(OFFLINE)
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  telemetrySnapshots TelemetrySnapshot[]
+
+  @@index([clientId])
+  @@index([licenseId])
+  @@index([status])
+  @@index([lastHeartbeatAt])
+}
+
+model TelemetrySnapshot {
+  id                  String   @id @default(cuid())
+  instanceId          String
+  instance            Instance @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+  appVersion          String
+  itemCount           Int      @default(0)
+  groupCount          Int      @default(0)
+  collectionCount     Int      @default(0)
+  storageBytes        BigInt   @default(0)
+  userCount           Int      @default(0)
+  dbHealthy           Boolean  @default(true)
+  storageHealthy      Boolean  @default(true)
+  ocrJobsPending      Int      @default(0)
+  systemUptimeSeconds Int      @default(0)
+  rawPayload          String?  @db.Text
+  createdAt           DateTime @default(now())
+
+  @@index([instanceId])
+  @@index([createdAt])
+}
+
+model Release {
+  id             String             @id @default(cuid())
+  version        String             @unique
+  channel        ReleaseChannel     @default(STABLE)
+  criticality    ReleaseCriticality @default(RECOMMENDED)
+  releaseNotes   String             @db.Text
+  minDbVersion   String?
+  downloadUrl    String?
+  checksumSha256 String?
+  publishedAt    DateTime           @default(now())
+  createdAt      DateTime           @default(now())
+
+  @@index([version])
+  @@index([channel])
+  @@index([publishedAt])
+}
+
+model ControlAuditLog {
+  id            String   @id @default(cuid())
+  action        String
+  operatorEmail String?
+  entityType    String
+  entityId      String
+  details       String?  @db.Text
+  ipAddress     String?
+  createdAt     DateTime @default(now())
+
+  @@index([action])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
