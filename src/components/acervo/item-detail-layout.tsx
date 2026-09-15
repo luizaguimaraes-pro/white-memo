@@ -48,18 +48,19 @@ export function ItemDetailLayout({
 
   const isBookMode = isBookType || viewMode === MediaViewMode.BOOK;
 
-  const mediaSlotWithProps = React.isValidElement(mediaSlot)
-    ? React.cloneElement(
-        mediaSlot as React.ReactElement<{
-          viewMode?: MediaViewMode | 'standard' | 'book';
-          onViewModeChange?: (mode: MediaViewMode) => void;
-        }>,
-        {
-          viewMode,
-          onViewModeChange: handleViewModeChange,
-        },
-      )
-    : mediaSlot;
+  const mediaSlotWithProps =
+    React.isValidElement(mediaSlot) && typeof mediaSlot.type !== 'string'
+      ? React.cloneElement(
+          mediaSlot as React.ReactElement<{
+            viewMode?: MediaViewMode | 'standard' | 'book';
+            onViewModeChange?: (mode: MediaViewMode) => void;
+          }>,
+          {
+            viewMode,
+            onViewModeChange: handleViewModeChange,
+          },
+        )
+      : mediaSlot;
 
   return (
     <div

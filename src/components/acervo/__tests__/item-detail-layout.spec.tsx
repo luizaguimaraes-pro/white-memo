@@ -96,4 +96,18 @@ describe('ItemDetailLayout', () => {
 
     expect(screen.getByTestId('view-mode').textContent).toBe('book');
   });
+
+  it('não injeta viewMode quando mediaSlot for um elemento HTML DOM simples', () => {
+    render(
+      <ItemDetailLayout
+        mediaSlot={<p data-testid="empty-media-slot">Nenhum arquivo</p>}
+        infoSlot={<div>Informações</div>}
+      />
+    );
+
+    const el = screen.getByTestId('empty-media-slot');
+    expect(el).toBeDefined();
+    expect(el.getAttribute('viewMode')).toBeNull();
+    expect(el.getAttribute('viewmode')).toBeNull();
+  });
 });
