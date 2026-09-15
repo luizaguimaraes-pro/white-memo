@@ -38,7 +38,7 @@ export class AuditSecurityInterceptor {
           entityId: params.entityId,
           operatorEmail: params.actor,
           details: params.payload ? JSON.stringify(params.payload) : null,
-          ipAddress: params.clientIp || '127.0.0.1',
+          ipAddress: params.clientIp ?? null,
         },
       });
 

@@ -1,11 +1,11 @@
 'use server';
 
-import { headers } from 'next/headers';
 import { prisma } from '@/lib/db';
 import { audit, hashPassword, verifyPassword } from '@/lib/auth';
 import { AuditAction, AuditEntity } from '@/lib/constants';
 import { logger } from '@/lib/logger';
 import { generateSecureToken, hashToken } from '@/lib/security/tokens';
+import { getClientIpFromRequest } from '@/lib/security/request-ip';
 import { checkRateLimit } from '@/lib/security/rate-limiter';
 import { z } from 'zod';
 import {
@@ -39,19 +39,11 @@ export async function requestPasswordResetAction(
   const genericSuccessMessage =
     'Se este endereço de e-mail estiver cadastrado, as instruções para redefinição de senha foram enviadas.';
 
-  // Rate Limiting por IP para mitigação de spam e abuso de conexões SMTP
-  let clientIp = '127.0.0.1';
-  try {
-    const headerList = await headers();
-    clientIp =
-      headerList.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-      headerList.get('x-real-ip') ||
-      '127.0.0.1';
-  } catch {
-    // Headers indisponíveis em ambiente de testes unitários isolados
-  }
+  // Rate Limiting profissional por IP de rede (com fallback por e-mail caso executado fora de contexto HTTP)
+  const clientIp = await getClientIpFromRequest();
+  const rateLimitKey = clientIp ? `pwd-reset:ip:${clientIp}` : `pwd-reset:email:${email}`;
 
-  const rateCheck = checkRateLimit(`pwd-reset:ip:${clientIp}`, {
+  const rateCheck = checkRateLimit(rateLimitKey, {
     maxRequests: 5,
     windowSeconds: 15 * 60,
   });

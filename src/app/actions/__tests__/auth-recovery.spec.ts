@@ -20,6 +20,10 @@ const authMock = vi.hoisted(() => ({
 }));
 vi.mock('@/lib/auth', () => authMock);
 
+vi.mock('next/headers', () => ({
+  headers: vi.fn(async () => new Headers({ 'x-forwarded-for': '198.51.100.5' })),
+}));
+
 import { resetRateLimit } from '@/lib/security/rate-limiter';
 import {
   requestPasswordResetAction,

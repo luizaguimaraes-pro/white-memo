@@ -16,6 +16,7 @@ import {
   AuditSecurityInterceptor,
   AuditActionType,
 } from '@/lib/security/audit-interceptor';
+import { getClientIpFromRequest } from '@/lib/security/request-ip';
 
 export type ActionResult<T = void> =
   | { success: true; data: T; message?: string }
@@ -80,12 +81,15 @@ export async function issueLicenseAction(
       },
     });
 
+    const clientIp = await getClientIpFromRequest();
+
     // Auditoria imutável
     await AuditSecurityInterceptor.record({
       action: AuditActionType.LICENSE_ISSUED,
       entityType: 'License',
       entityId: license.id,
       actor: 'system-admin',
+      clientIp: clientIp ?? undefined,
       payload: {
         licenseKey: license.licenseKey,
         clientId: client.id,
@@ -147,15 +151,17 @@ export async function createClientAction(
       data: {
         name: data.name,
         slug: data.slug,
-        document: data.document || null,
-        contactName: data.contactName || null,
-        contactEmail: data.contactEmail || null,
-        contactPhone: data.contactPhone || null,
+        document: data.document ?? null,
+        contactName: data.contactName ?? null,
+        contactEmail: data.contactEmail ?? null,
+        contactPhone: data.contactPhone ?? null,
         plan: data.plan,
-        notes: data.notes || null,
+        notes: data.notes ?? null,
         status: 'ACTIVE',
       },
     });
+
+    const clientIp = await getClientIpFromRequest();
 
     // Auditoria imutável
     await AuditSecurityInterceptor.record({
@@ -163,6 +169,7 @@ export async function createClientAction(
       entityType: 'Client',
       entityId: client.id,
       actor: 'system-admin',
+      clientIp: clientIp ?? undefined,
       payload: { name: client.name, slug: client.slug, plan: client.plan },
     });
 
@@ -207,11 +214,13 @@ export async function publishReleaseAction(
         channel: data.channel,
         criticality: data.criticality,
         releaseNotes: data.releaseNotes,
-        minDbVersion: data.minDbVersion || null,
-        downloadUrl: data.downloadUrl || null,
-        checksumSha256: data.checksumSha256 || null,
+        minDbVersion: data.minDbVersion ?? null,
+        downloadUrl: data.downloadUrl ?? null,
+        checksumSha256: data.checksumSha256 ?? null,
       },
     });
+
+    const clientIp = await getClientIpFromRequest();
 
     // Auditoria imutável
     await AuditSecurityInterceptor.record({
@@ -219,6 +228,7 @@ export async function publishReleaseAction(
       entityType: 'Release',
       entityId: release.id,
       actor: 'system-admin',
+      clientIp: clientIp ?? undefined,
       payload: { version: release.version, channel: release.channel, criticality: release.criticality },
     });
 
@@ -254,13 +264,16 @@ export async function revokeLicenseAction(
       },
     });
 
+    const clientIp = await getClientIpFromRequest();
+
     // Auditoria imutável
     await AuditSecurityInterceptor.record({
       action: AuditActionType.LICENSE_REVOKED,
       entityType: 'License',
       entityId: license.id,
       actor: 'system-admin',
-      payload: { licenseKey: license.licenseKey, reason: reason || 'Revogação manual' },
+      clientIp: clientIp ?? undefined,
+      payload: { licenseKey: license.licenseKey, reason: reason ?? 'Revogação manual' },
     });
 
     revalidatePath('/');

@@ -167,8 +167,8 @@ export class TelemetryService {
           data: {
             licenseId: license.id,
             appVersion,
-            hostname: hostname || existingInstance.hostname,
-            ipAddress: clientIp || existingInstance.ipAddress,
+            hostname: hostname ?? existingInstance.hostname,
+            ipAddress: clientIp ?? existingInstance.ipAddress,
             lastHeartbeatAt: now,
             status: killswitch ? InstanceStatus.UNLICENSED : InstanceStatus.ONLINE,
           },
@@ -177,9 +177,9 @@ export class TelemetryService {
           data: {
             clientId: license.clientId,
             licenseId: license.id,
-            instanceFingerprint: instanceFingerprint || null,
-            hostname: hostname || null,
-            ipAddress: clientIp || null,
+            instanceFingerprint: instanceFingerprint ?? null,
+            hostname: hostname ?? null,
+            ipAddress: clientIp ?? null,
             appVersion,
             lastHeartbeatAt: now,
             status: killswitch ? InstanceStatus.UNLICENSED : InstanceStatus.ONLINE,

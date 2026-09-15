@@ -10,6 +10,7 @@ import {
   AuditSecurityInterceptor,
   AuditActionType,
 } from '@/lib/security/audit-interceptor';
+import { extractClientIp } from '@/lib/security/request-ip';
 import {
   issueLicenseSchema,
   createClientSchema,
@@ -117,7 +118,7 @@ describe('GoF Security & Patterns Suite', () => {
       vi.clearAllMocks();
     });
 
-    it('deve registrar evento de auditoria no repositório imutável', async () => {
+    it('deve registrar evento de auditoria no repositório imutável preservando null quando IP não informado', async () => {
       await AuditSecurityInterceptor.record({
         action: AuditActionType.LICENSE_ISSUED,
         entityType: 'License',
@@ -127,6 +128,31 @@ describe('GoF Security & Patterns Suite', () => {
       });
 
       expect(db.controlAuditLog.create).toHaveBeenCalledTimes(1);
+      expect(db.controlAuditLog.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            ipAddress: null,
+          }),
+        })
+      );
+    });
+
+    it('deve registrar IP real quando fornecido explicitamente', async () => {
+      await AuditSecurityInterceptor.record({
+        action: AuditActionType.LICENSE_ISSUED,
+        entityType: 'License',
+        entityId: 'lic-123',
+        actor: 'admin-seguranca',
+        clientIp: '203.0.113.195',
+      });
+
+      expect(db.controlAuditLog.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            ipAddress: '203.0.113.195',
+          }),
+        })
+      );
     });
 
     it('deve executar operação envelopada gravando a trilha de auditoria', async () => {
@@ -194,6 +220,39 @@ describe('GoF Security & Patterns Suite', () => {
 
       const parsed = publishReleaseSchema.safeParse(validRelease);
       expect(parsed.success).toBe(true);
+    });
+  });
+
+  describe('Zero-Bias Client IP Extraction', () => {
+    it('deve extrair IP do cabeçalho Cloudflare cf-connecting-ip com prioridade', () => {
+      const headers = new Headers({
+        'cf-connecting-ip': '198.51.100.42',
+        'x-real-ip': '192.0.2.1',
+        'x-forwarded-for': '203.0.113.1, 192.0.2.1',
+      });
+
+      expect(extractClientIp(headers)).toBe('198.51.100.42');
+    });
+
+    it('deve extrair o primeiro IP válido de x-forwarded-for limpando portas', () => {
+      const headers = new Headers({
+        'x-forwarded-for': '198.51.100.99:443, 10.0.0.1',
+      });
+
+      expect(extractClientIp(headers)).toBe('198.51.100.99');
+    });
+
+    it('deve suportar IPv6 válido com ou sem colchetes', () => {
+      const headers = new Headers({
+        'x-real-ip': '2001:db8:85a3::8a2e:370:7334',
+      });
+
+      expect(extractClientIp(headers)).toBe('2001:db8:85a3::8a2e:370:7334');
+    });
+
+    it('deve retornar null quando nenhum cabeçalho de rede estiver presente sem inventar 127.0.0.1', () => {
+      const emptyHeaders = new Headers();
+      expect(extractClientIp(emptyHeaders)).toBeNull();
     });
   });
 });

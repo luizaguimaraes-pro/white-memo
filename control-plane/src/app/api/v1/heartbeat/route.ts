@@ -1,12 +1,12 @@
 import { NextResponse } from 'next/server';
-import { z } from 'zod';
-import { telemetryService } from '../../../../lib/services/telemetry-service';
-import { heartbeatPayloadSchema } from '../../../../lib/schemas/license';
-import { logger } from '../../../../lib/logger';
+import { telemetryService } from '@/lib/services/telemetry-service';
+import { heartbeatPayloadSchema } from '@/lib/schemas/license';
+import { logger } from '@/lib/logger';
+import { extractClientIp } from '@/lib/security/request-ip';
 
 export async function POST(request: Request): Promise<NextResponse> {
   try {
-    const clientIp = request.headers.get('x-forwarded-for')?.split(',')[0].trim() || request.headers.get('x-real-ip') || undefined;
+    const clientIp = extractClientIp(request.headers) ?? undefined;
     const body: unknown = await request.json();
     const parsed = heartbeatPayloadSchema.safeParse(body);
 
