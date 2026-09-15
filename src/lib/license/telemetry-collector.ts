@@ -18,50 +18,34 @@ export interface InstanceTelemetryData {
  * Coleta métricas locais da instância do White Memo para composição do heartbeat.
  */
 export async function collectInstanceTelemetry(): Promise<InstanceTelemetryData> {
-  let dbHealthy = true;
-  let itemCount = 0;
-  let groupCount = 0;
-  let collectionCount = 0;
-  let userCount = 0;
-  let ocrJobsPending = 0;
-
-  try {
-    const [items, groups, collections, users, ocrPending] = await Promise.all([
-      prisma.item.count(),
-      prisma.group.count(),
-      prisma.collection.count(),
-      prisma.user.count(),
-      prisma.ocrJob.count({ where: { status: 'PENDENTE' } }).catch(() => 0),
-    ]);
-
-    itemCount = items;
-    groupCount = groups;
-    collectionCount = collections;
-    userCount = users;
-    ocrJobsPending = ocrPending;
-  } catch (err) {
-    dbHealthy = false;
+  const dbCounts = await Promise.all([
+    prisma.item.count().catch(() => null),
+    prisma.group.count().catch(() => null),
+    prisma.collection.count().catch(() => null),
+    prisma.user.count().catch(() => null),
+    prisma.ocrJob.count({ where: { status: 'PENDENTE' } }).catch(() => 0),
+  ]).catch((err) => {
     logger.warn({ err }, '[TelemetryCollector] Falha ao consultar métricas no banco');
-  }
+    return [null, null, null, null, 0];
+  });
 
-  // Estimativa / cálculo de storage a partir dos media files
-  let storageBytes = 0;
-  try {
-    const mediaFiles = await prisma.mediaFile.findMany({ select: { sizeBytes: true } });
-    storageBytes = mediaFiles.reduce((sum, f) => sum + (f.sizeBytes ? Number(f.sizeBytes) : 0), 0);
-  } catch {
-    // Falha não impeditiva
-  }
+  const [items, groups, collections, users, ocrPending] = dbCounts;
+  const dbHealthy = items !== null && groups !== null && collections !== null && users !== null;
+
+  const storageBytes = await prisma.mediaFile
+    .findMany({ select: { sizeBytes: true } })
+    .then((files) => files.reduce((sum, f) => sum + (f.sizeBytes ? Number(f.sizeBytes) : 0), 0))
+    .catch(() => 0);
 
   return {
-    itemCount,
-    groupCount,
-    collectionCount,
+    itemCount: items ?? 0,
+    groupCount: groups ?? 0,
+    collectionCount: collections ?? 0,
     storageBytes,
-    userCount,
+    userCount: users ?? 0,
     dbHealthy,
     storageHealthy: true,
-    ocrJobsPending,
+    ocrJobsPending: ocrPending ?? 0,
     systemUptimeSeconds: Math.round(process.uptime()),
   };
 }

@@ -25,16 +25,38 @@ const DEV_KEY_CACHE: KeyPairHolder = {
   current: null,
 };
 
+function normalizePemKey(keyStr: string): string {
+  const trimmed = keyStr.trim();
+  if (trimmed.startsWith('-----BEGIN')) {
+    return trimmed.replace(/\\n/g, '\n');
+  }
+  try {
+    const decoded = Buffer.from(trimmed, 'base64').toString('utf-8');
+    if (decoded.startsWith('-----BEGIN')) {
+      return decoded;
+    }
+  } catch {
+    // continua para fallback
+  }
+  return trimmed.replace(/\\n/g, '\n');
+}
+
 export function getSigningKeys(overridePrivateKey?: string, overridePublicKey?: string) {
   if (overridePrivateKey && overridePublicKey) {
-    return { privateKeyPem: overridePrivateKey, publicKeyPem: overridePublicKey };
+    return {
+      privateKeyPem: normalizePemKey(overridePrivateKey),
+      publicKeyPem: normalizePemKey(overridePublicKey),
+    };
   }
 
   const envPriv = process.env.CONTROL_PLANE_PRIVATE_KEY;
   const envPub = process.env.CONTROL_PLANE_PUBLIC_KEY;
 
   if (envPriv && envPub) {
-    return { privateKeyPem: envPriv, publicKeyPem: envPub };
+    return {
+      privateKeyPem: normalizePemKey(envPriv),
+      publicKeyPem: normalizePemKey(envPub),
+    };
   }
 
   if (process.env.NODE_ENV === 'production') {

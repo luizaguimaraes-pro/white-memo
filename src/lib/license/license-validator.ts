@@ -55,6 +55,22 @@ function base64UrlDecode(str: string): Buffer {
   return Buffer.from(base64, 'base64');
 }
 
+function normalizePemKey(keyStr: string): string {
+  const trimmed = keyStr.trim();
+  if (trimmed.startsWith('-----BEGIN')) {
+    return trimmed.replace(/\\n/g, '\n');
+  }
+  try {
+    const decoded = Buffer.from(trimmed, 'base64').toString('utf-8');
+    if (decoded.startsWith('-----BEGIN')) {
+      return decoded;
+    }
+  } catch {
+    // continua para fallback
+  }
+  return trimmed.replace(/\\n/g, '\n');
+}
+
 /**
  * Validação offline-first de licença criptografada Ed25519.
  * Não requer conexão com internet no momento da checagem.
@@ -65,7 +81,7 @@ export function validateLocalLicense(
   options: { now?: Date; expectedDomain?: string } = {}
 ): ClientLicenseValidationResult {
   const effectiveToken = token || process.env.WHITE_MEMO_LICENSE_TOKEN || process.env.MEMORIA_LICENSE_TOKEN;
-  const effectivePublicKey = publicKeyPem || process.env.CONTROL_PLANE_PUBLIC_KEY;
+  const rawPublicKey = publicKeyPem || process.env.CONTROL_PLANE_PUBLIC_KEY;
 
   if (!effectiveToken) {
     return {
@@ -77,7 +93,7 @@ export function validateLocalLicense(
     };
   }
 
-  if (!effectivePublicKey) {
+  if (!rawPublicKey) {
     return {
       valid: false,
       isExpired: false,
@@ -86,6 +102,8 @@ export function validateLocalLicense(
       error: 'Chave pública do servidor de controle ausente (CONTROL_PLANE_PUBLIC_KEY).',
     };
   }
+
+  const effectivePublicKey = normalizePemKey(rawPublicKey);
 
   const parts = effectiveToken.trim().split('.');
   if (parts.length !== 3) {
