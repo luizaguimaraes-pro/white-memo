@@ -79,33 +79,18 @@ const SEED_CLIENTS: readonly SeedClientConfig[] = [
       userCount: 35,
     },
   },
-  {
-    slug: 'instituto-memoria',
-    name: 'Instituto de Memória & Patrimônio Histórico',
-    document: '12.345.678/0001-90',
-    contactName: 'Diretoria de Tecnologia & Acervo',
-    contactEmail: 'tecnologia@institutomemoria.org.br',
-    contactPhone: '(11) 3456-7890',
-    plan: LicensePlan.PRO,
-    notes: 'Acervo Cultural e Histórico Municipal.',
-    maxItems: 50000,
-    maxStorageGb: 100,
-    maxUsers: 20,
-    allowedDomains: ['institutomemoria.org.br', 'localhost', '*'],
-    hostname: 'memoria.instituto.org.br',
-    ipAddress: '187.55.120.88',
-    metrics: {
-      itemCount: 1420,
-      groupCount: 4,
-      collectionCount: 18,
-      storageMb: 4500,
-      userCount: 6,
-    },
-  },
 ];
 
 async function seed() {
-  console.log('🌱 Semeando banco de dados do Control Plane com casos ABIPEM e Pró-Empresa...');
+  console.log('🌱 Semeando banco de dados do Control Plane exclusivamente com ABIPEM e Pró-Empresa...');
+
+  // Limpa clientes antigos/demonstrativos que não fazem parte do escopo oficial
+  const allowedSlugs = SEED_CLIENTS.map((c) => c.slug);
+  await prisma.client.deleteMany({
+    where: {
+      slug: { notIn: allowedSlugs },
+    },
+  });
 
   // 1. Cadastrar Releases no Catálogo
   await releaseService.publishRelease(
