@@ -39,11 +39,12 @@ export const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
 
     return (
       <div className="flex flex-col gap-1.5">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between min-h-[1.25rem]">
           <label
             htmlFor={inputId}
+            title={label}
             className={cn(
-              'text-xs font-bold tracking-wider uppercase select-none cursor-pointer',
+              'text-xs font-bold tracking-wider uppercase select-none cursor-pointer truncate',
               error ? 'text-rose-400' : 'text-slate-300'
             )}
           >

@@ -26,10 +26,11 @@ export const Field = React.forwardRef<HTMLInputElement, FieldProps>(
 
     return (
       <div className="flex flex-col gap-1.5">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between min-h-[1.25rem]">
           <label
             htmlFor={inputId}
-            className={cn('text-xs font-bold tracking-wider uppercase select-none cursor-pointer', error ? 'text-rose-400' : 'text-slate-300')}
+            title={label}
+            className={cn('text-xs font-bold tracking-wider uppercase select-none cursor-pointer truncate', error ? 'text-rose-400' : 'text-slate-300')}
           >
             {label} {required && <span className="text-rose-400 font-bold">*</span>}
           </label>
@@ -88,10 +89,11 @@ export const TextArea = React.forwardRef<HTMLTextAreaElement, TextAreaProps>(
 
     return (
       <div className="flex flex-col gap-1.5">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between min-h-[1.25rem]">
           <label
             htmlFor={inputId}
-            className={cn('text-xs font-bold tracking-wider uppercase select-none cursor-pointer', error ? 'text-rose-400' : 'text-slate-300')}
+            title={label}
+            className={cn('text-xs font-bold tracking-wider uppercase select-none cursor-pointer truncate', error ? 'text-rose-400' : 'text-slate-300')}
           >
             {label} {required && <span className="text-rose-400 font-bold">*</span>}
           </label>

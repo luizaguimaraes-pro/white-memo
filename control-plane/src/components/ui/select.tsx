@@ -23,7 +23,7 @@ const SelectTrigger = React.forwardRef<
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      'flex h-10 w-full items-center justify-between rounded-xl border border-slate-700/80 bg-slate-900/90 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 hover:border-slate-600 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/25 focus:bg-slate-900 disabled:cursor-not-allowed disabled:opacity-50 transition-all cursor-pointer shadow-sm font-normal text-left select-none',
+      'flex h-10 w-full items-center justify-between gap-2 rounded-xl border border-slate-700/80 bg-slate-900/90 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 hover:border-slate-600 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/25 focus:bg-slate-900 disabled:cursor-not-allowed disabled:opacity-50 transition-all cursor-pointer shadow-sm font-normal text-left select-none overflow-hidden [&>span]:truncate [&>span]:block [&>span]:flex-1 [&>span]:text-left',
       error && 'border-rose-500/80 focus:border-rose-500 focus:ring-rose-500/20 bg-rose-950/10',
       className
     )}
@@ -140,9 +140,14 @@ export function SelectField({
 }: SelectFieldProps): React.JSX.Element {
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
-      <label className={cn('text-xs font-bold tracking-wider uppercase select-none cursor-pointer', error ? 'text-rose-400' : 'text-slate-300')}>
-        {label} {required && <span className="text-rose-400 font-bold">*</span>}
-      </label>
+      <div className="flex items-center justify-between min-h-[1.25rem]">
+        <label
+          title={label}
+          className={cn('text-xs font-bold tracking-wider uppercase select-none cursor-pointer truncate', error ? 'text-rose-400' : 'text-slate-300')}
+        >
+          {label} {required && <span className="text-rose-400 font-bold">*</span>}
+        </label>
+      </div>
 
       <Select
         value={value}
