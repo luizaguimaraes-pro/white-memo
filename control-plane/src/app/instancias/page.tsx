@@ -1,4 +1,5 @@
 import { db } from '@/lib/db';
+import { env } from '@/env';
 import { HiOutlineServerStack, HiOutlineSignal, HiOutlineCircleStack, HiOutlineClock } from 'react-icons/hi2';
 import { Card, Badge } from '@/components/ui/card';
 
@@ -39,10 +40,11 @@ export default async function InstanciasPage() {
     // Database fallback
   }
 
+  const heartbeatWindowMs = env.HEARTBEAT_WINDOW_MINUTES * 60 * 1000;
   const onlineCount = instances.filter(
     (i) =>
       i.lastHeartbeatAt &&
-      Date.now() - new Date(i.lastHeartbeatAt).getTime() < 15 * 60 * 1000
+      Date.now() - new Date(i.lastHeartbeatAt).getTime() < heartbeatWindowMs
   ).length;
 
   return (

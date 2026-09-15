@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
-import { prisma } from '../../../../lib/db';
-import { logger } from '../../../../lib/logger';
+import { prisma } from '@/lib/db';
+import { logger } from '@/lib/logger';
+import { env } from '@/env';
 
 export async function GET(): Promise<NextResponse> {
   const start = performance.now();
@@ -21,7 +22,8 @@ export async function GET(): Promise<NextResponse> {
   return NextResponse.json(
     {
       status: isHealthy ? 'healthy' : 'unhealthy',
-      service: 'white-memo-control-plane',
+      service: env.CONTROL_PLANE_SERVICE_NAME,
+      version: env.CONTROL_PLANE_VERSION,
       uptimeSeconds: Math.round(process.uptime()),
       timestamp: new Date().toISOString(),
       database: {

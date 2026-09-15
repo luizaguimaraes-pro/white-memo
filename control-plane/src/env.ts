@@ -17,6 +17,14 @@ const envSchema = z
 
     // Chave Administrativa de Emissão (mínimo 32 caracteres / 256 bits)
     ADMIN_API_KEY: z.string().min(32, 'ADMIN_API_KEY deve possuir no mínimo 32 caracteres (256 bits de entropia)').default('memo_control_plane_dev_secret_key_2026_min_32_chars'),
+
+    // Parâmetros Operacionais de Governança e Telemetria
+    HEARTBEAT_WINDOW_MINUTES: z.coerce.number().int().positive().default(15),
+    DEFAULT_LICENSE_VALIDITY_DAYS: z.coerce.number().int().positive().default(365),
+    DEFAULT_GRACE_PERIOD_DAYS: z.coerce.number().int().min(0).max(90).default(15),
+    CONTROL_PLANE_SERVICE_NAME: z.string().default('white-memo-control-plane'),
+    CONTROL_PLANE_VERSION: z.string().default('1.5.0'),
+    MAX_AUDIT_QUERY_LIMIT: z.coerce.number().int().positive().default(100),
   })
   .superRefine((data, ctx) => {
     if (data.NODE_ENV === 'production') {

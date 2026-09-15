@@ -1,4 +1,5 @@
 import { db } from '@/lib/db';
+import { env } from '@/env';
 import {
   HiOutlineBuildingOffice2,
   HiOutlineKey,
@@ -6,7 +7,6 @@ import {
   HiOutlineCircleStack,
   HiOutlineSignal,
   HiOutlineShieldCheck,
-  HiOutlineArrowTrendingUp,
 } from 'react-icons/hi2';
 import { KpiCard, Card, Badge } from '@/components/ui/card';
 import { DashboardClientActions } from '@/components/dashboard-client-actions';
@@ -32,14 +32,15 @@ export default async function DashboardPage() {
   }> = [];
 
   try {
-    const fifteenMinutesAgo = new Date(Date.now() - 15 * 60 * 1000);
+    const heartbeatWindowMs = env.HEARTBEAT_WINDOW_MINUTES * 60 * 1000;
+    const windowStart = new Date(Date.now() - heartbeatWindowMs);
 
     const [clients, licenses, instances, online, aggregates, latest, allClients] =
       await Promise.all([
         db.client.count(),
         db.license.count({ where: { status: 'ACTIVE' } }),
         db.instance.count(),
-        db.instance.count({ where: { lastHeartbeatAt: { gte: fifteenMinutesAgo } } }),
+        db.instance.count({ where: { lastHeartbeatAt: { gte: windowStart } } }),
         db.telemetrySnapshot.aggregate({
           _sum: {
             itemCount: true,
