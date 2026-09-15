@@ -129,3 +129,6 @@ export const TextArea = React.forwardRef<HTMLTextAreaElement, TextAreaProps>(
   }
 );
 TextArea.displayName = 'TextArea';
+
+export { NumberInput, NumberField } from './number-input';
+export type { NumberInputProps, NumberFieldProps } from './number-input';

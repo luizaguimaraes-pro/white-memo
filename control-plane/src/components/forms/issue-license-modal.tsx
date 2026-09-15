@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { HiOutlineKey, HiOutlineShieldCheck, HiOutlineSparkles } from "react-icons/hi2";
 import { Modal } from "@/components/ui/modal";
-import { Field } from "@/components/ui/field";
+import { Field, NumberField } from "@/components/ui/field";
 import { SelectField } from "@/components/ui/select";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -178,31 +178,28 @@ export function IssueLicenseModal({
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <Field
+                    <NumberField
                         label="Cota de Itens"
-                        type="number"
                         placeholder="Ex: 50000"
                         error={errors.maxItems?.message}
                         required
-                        {...register("maxItems", { valueAsNumber: true })}
+                        {...register("maxItems")}
                     />
 
-                    <Field
+                    <NumberField
                         label="Disco / Storage (GB)"
-                        type="number"
                         placeholder="Ex: 100"
                         error={errors.maxStorageGb?.message}
                         required
-                        {...register("maxStorageGb", { valueAsNumber: true })}
+                        {...register("maxStorageGb")}
                     />
 
-                    <Field
+                    <NumberField
                         label="Usuários Concorrentes"
-                        type="number"
                         placeholder="Ex: 20"
                         error={errors.maxUsers?.message}
                         required
-                        {...register("maxUsers", { valueAsNumber: true })}
+                        {...register("maxUsers")}
                     />
                 </div>
 
@@ -214,13 +211,12 @@ export function IssueLicenseModal({
                         {...register("validUntil")}
                     />
 
-                    <Field
+                    <NumberField
                         label="Carência pós-expiração (dias)"
-                        type="number"
                         placeholder="Ex: 15"
                         error={errors.gracePeriodDays?.message}
                         required
-                        {...register("gracePeriodDays", { valueAsNumber: true })}
+                        {...register("gracePeriodDays")}
                     />
                 </div>
 
