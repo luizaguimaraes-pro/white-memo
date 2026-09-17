@@ -70,7 +70,7 @@ const EXTENSION: Record<string, string> = {
 };
 
 import { PutObjectCommand, DeleteObjectCommand, DeleteObjectsCommand } from '@aws-sdk/client-s3';
-import { s3Client, BUCKET_NAME } from '@/lib/storage/s3-client';
+import { s3Client, BUCKET_NAME, getBucketName } from '@/lib/storage/s3-client';
 import { logger } from '@/lib/logger';
 import { mediaQueue } from '@/lib/queue/media-queue';
 import { validateSafeExternalUrl } from '@/lib/security/ssrf-guard';
@@ -220,7 +220,7 @@ export async function storeFiles(
       // 1. Salvar o Master Original no MinIO (S3 Client) com metadados
       await s3Client.send(
         new PutObjectCommand({
-          Bucket: BUCKET_NAME,
+          Bucket: getBucketName(),
           Key: objectKey,
           Body: bytes,
           ContentType: file.type,
@@ -465,11 +465,25 @@ export async function deleteStoredFile(url: string) {
         keysToDelete.add(key.replace('/capa/originals/', '/capa/webp/').replace(/\.[^.]+$/, '.webp'));
       }
 
-      // 4. Se for imagem da home em home/banners/ ou marca/logos/
-      if (key.startsWith('home/banners/')) {
-        const fileName = key.replace('home/banners/', '');
-        keysToDelete.add(`home/banners/thumbs/${fileName.replace(/\.[^.]+$/, '.webp')}`);
-        keysToDelete.add(`home/banners/webp/${fileName.replace(/\.[^.]+$/, '.webp')}`);
+      // 4. Se for imagem da home em home/{subCategory}/... ou marca/logos/
+      if (key.startsWith('home/')) {
+        const parts = key.split('/');
+        if (parts.length === 3 && parts[1] !== 'thumbs' && parts[1] !== 'webp') {
+          const sub = parts[1];
+          const fileName = parts[2];
+          const base = fileName.replace(/\.[^.]+$/, '');
+          keysToDelete.add(`home/${sub}/thumbs/${base}.webp`);
+          keysToDelete.add(`home/${sub}/webp/${base}.webp`);
+        } else if (parts.length === 4 && (parts[2] === 'thumbs' || parts[2] === 'webp')) {
+          const sub = parts[1];
+          const fileName = parts[3];
+          const base = fileName.replace(/\.[^.]+$/, '');
+          for (const ext of ['.webp', '.png', '.jpg', '.jpeg', '.svg', '.gif']) {
+            keysToDelete.add(`home/${sub}/${base}${ext}`);
+          }
+          keysToDelete.add(`home/${sub}/thumbs/${base}.webp`);
+          keysToDelete.add(`home/${sub}/webp/${base}.webp`);
+        }
       }
       if (key.startsWith('marca/logos/')) {
         const fileName = key.replace('marca/logos/', '');
@@ -483,10 +497,11 @@ export async function deleteStoredFile(url: string) {
         keysToDelete.add(key.replace('/geral/', '/geral/webp/').replace(/\.[^.]+$/, '.webp'));
       }
 
+      const bucket = getBucketName();
       if (keysToDelete.size === 1) {
         await s3Client.send(
           new DeleteObjectCommand({
-            Bucket: BUCKET_NAME,
+            Bucket: bucket,
             Key: key,
           }),
         );
@@ -494,7 +509,7 @@ export async function deleteStoredFile(url: string) {
         const objects = Array.from(keysToDelete).map((Key) => ({ Key }));
         await s3Client.send(
           new DeleteObjectsCommand({
-            Bucket: BUCKET_NAME,
+            Bucket: bucket,
             Delete: {
               Objects: objects,
               Quiet: true,
