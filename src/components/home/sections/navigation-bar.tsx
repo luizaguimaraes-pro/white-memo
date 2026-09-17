@@ -9,15 +9,19 @@ export const NavigationBar: SectionComponent<'navigation-bar'> = ({ section }) =
   const isSticky = section.isSticky !== false;
   const showLogo = section.showLogo !== false;
   const items = section.items && section.items.length > 0 ? section.items : [];
+  // Sanitiza o ID removendo barras ou cerquilhas caso o usuário tenha digitado "/inicio" ou "#inicio"
+  const cleanId = section.id ? section.id.replace(/^[/\\#]+/, '').trim() : undefined;
 
   return (
-    <NavigationBarClient
-      id={section.id}
-      isSticky={isSticky}
-      showLogo={showLogo}
-      items={items}
-      logo={<Logo />}
-      compactLogo={<Logo compact />}
-    />
+    <div id={cleanId} className={cleanId ? 'scroll-mt-24 md:scroll-mt-28' : undefined}>
+      <NavigationBarClient
+        id={cleanId}
+        isSticky={isSticky}
+        showLogo={showLogo}
+        items={items}
+        logo={<Logo className="!h-18 md:!h-20 !max-h-20 !max-w-[450px]" />}
+        compactLogo={<Logo compact className="!h-10 !max-h-10" />}
+      />
+    </div>
   );
 };

@@ -139,6 +139,27 @@ describe('saveHomeSections — conteúdo', () => {
     expect(cache.revalidatePath).toHaveBeenCalledWith('/');
     expect(cache.revalidatePath).toHaveBeenCalledWith('/admin/home');
   });
+
+  it('remove do storage imagens que foram excluídas da composição ao salvar', async () => {
+    const anterior = [
+      { type: 'banner', image: { src: '/api/media/home/banners/banner-removido.webp' } },
+      { type: 'hero', image: { src: '/api/media/home/hero/hero-mantido.webp' } },
+    ];
+    settings.getSystemSetting.mockImplementation(async (key: string) => {
+      if (key === 'home_sections') return anterior;
+      if (key === 'home_images') return [{ url: '/api/media/home/banners/banner-removido.webp' }];
+      return null;
+    });
+
+    const nova = [
+      { type: 'hero', image: { src: '/api/media/home/hero/hero-mantido.webp' } },
+    ];
+
+    await saveHomeSections(JSON.stringify(nova));
+
+    expect(uploads.deleteStoredFile).toHaveBeenCalledWith('/api/media/home/banners/banner-removido.webp');
+    expect(uploads.deleteStoredFile).not.toHaveBeenCalledWith('/api/media/home/hero/hero-mantido.webp');
+  });
 });
 
 describe('resetHomeSections', () => {

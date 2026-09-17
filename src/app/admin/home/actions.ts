@@ -160,6 +160,37 @@ async function ingestExternalImagesInSections(sections: HomeSection[]): Promise<
   return result;
 }
 
+/**
+ * Extrai recursivamente todas as URLs de mídias de armazenamento (/api/media/home/...)
+ * referenciadas nas seções da Home.
+ */
+function extractMediaUrlsFromSections(sections: unknown): Set<string> {
+  const urls = new Set<string>();
+
+  function traverse(obj: unknown) {
+    if (!obj || typeof obj !== 'object') return;
+
+    if (Array.isArray(obj)) {
+      for (const item of obj) traverse(item);
+      return;
+    }
+
+    const record = obj as Record<string, unknown>;
+    for (const val of Object.values(record)) {
+      if (typeof val === 'string') {
+        if (val.startsWith('/api/media/home/')) {
+          urls.add(val);
+        }
+      } else if (typeof val === 'object' && val !== null) {
+        traverse(val);
+      }
+    }
+  }
+
+  traverse(sections);
+  return urls;
+}
+
 export async function saveHomeSections(sectionsJson: string) {
   const user = await authorize();
 
@@ -178,6 +209,23 @@ export async function saveHomeSections(sectionsJson: string) {
 
   const before = await getSystemSetting<HomeSection[]>(KEY);
   await setSystemSetting(KEY, parsed);
+
+  // Sincronizar armazenamento: remover do MinIO imagens que foram retiradas da composição da Home
+  if (before && Array.isArray(before)) {
+    const beforeUrls = extractMediaUrlsFromSections(before);
+    const afterUrls = extractMediaUrlsFromSections(parsed);
+
+    const orphanedUrls = Array.from(beforeUrls).filter((url) => !afterUrls.has(url));
+    if (orphanedUrls.length > 0) {
+      for (const url of orphanedUrls) {
+        await deleteStoredFile(url);
+      }
+
+      const existingImages = (await getSystemSetting<HomeImageRecord[]>('home_images')) ?? [];
+      const updatedImages = existingImages.filter((img) => !orphanedUrls.includes(img.url));
+      await setSystemSetting('home_images', updatedImages);
+    }
+  }
 
   // A home é a página mais exposta do produto e, até aqui, a única alteração
   // sem registro de autoria. O histórico guarda o antes para dar como

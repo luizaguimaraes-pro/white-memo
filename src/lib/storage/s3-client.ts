@@ -53,7 +53,7 @@ export function getPresignedUrlTtl(): number {
 /**
  * Live-binding do nome do bucket ativo para compatibilidade legada.
  */
-export let BUCKET_NAME = env.S3_BUCKET_NAME;
+export let BUCKET_NAME = process.env.S3_BUCKET_NAME || env.S3_BUCKET_NAME;
 
 export function refreshS3ClientConfig(): void {
   BUCKET_NAME = process.env.S3_BUCKET_NAME || env.S3_BUCKET_NAME;

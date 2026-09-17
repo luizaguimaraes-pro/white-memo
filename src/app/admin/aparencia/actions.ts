@@ -114,7 +114,6 @@ export async function saveTenantConfig(
       const file = formData.get(fileKey) as File | null;
 
       if (remove) {
-        if (currentSrc) await deleteStoredFile(currentSrc);
         return undefined;
       }
 
@@ -128,7 +127,6 @@ export async function saveTenantConfig(
 
         const { stored } = await storeFiles([file], 'marca');
         if (stored[0]) {
-          if (currentSrc) await deleteStoredFile(currentSrc);
           return stored[0].url;
         }
       }
@@ -155,6 +153,25 @@ export async function saveTenantConfig(
       'brand.removeLogoSecondary',
       'brand.logoSecondaryFile'
     );
+
+    // Limpeza segura de logos antigos que não são mais referenciados em nenhum slot
+    const activeLogoUrls = new Set<string>(
+      [headerLogoUrl, darkLogoUrl, markLogoUrl, secondaryLogoUrl, markLogoUrl || currentConfig.brand.favicon]
+        .filter((url): url is string => Boolean(url))
+    );
+    const previousLogoUrls = [
+      currentConfig.brand.logo?.header?.src,
+      currentConfig.brand.logo?.headerDark?.src,
+      currentConfig.brand.logo?.mark?.src,
+      currentConfig.brand.logo?.secondary?.src,
+      currentConfig.brand.favicon,
+    ].filter((url): url is string => Boolean(url));
+
+    for (const oldUrl of previousLogoUrls) {
+      if (!activeLogoUrls.has(oldUrl)) {
+        await deleteStoredFile(oldUrl);
+      }
+    }
 
     // ── Navegação ──
     const navLabels = formData.getAll('nav.label') as string[];

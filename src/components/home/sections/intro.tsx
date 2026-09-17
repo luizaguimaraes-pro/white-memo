@@ -76,14 +76,14 @@ export const Intro: SectionComponent<'intro'> = ({ section }) => {
         </div>
       )}
       <div
-        className="text-base md:text-lg leading-relaxed text-ink-2 font-normal prose prose-sm sm:prose-base max-w-none prose-p:my-2"
+        className="text-base md:text-lg lg:text-[1.125rem] leading-relaxed text-ink-2 font-normal prose prose-sm sm:prose-base lg:prose-lg max-w-none prose-p:my-2.5"
         dangerouslySetInnerHTML={{ __html: section.body || '' }}
       />
     </div>
   );
 
   return (
-    <Band section={section} className="py-12 md:py-16">
+    <Band section={section} className={!section.title && !showBorder ? "py-6 md:py-8" : "py-12 md:py-16"}>
       <div
         className={`max-w-5xl mx-auto ${
           showBorder

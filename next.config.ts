@@ -89,6 +89,15 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  async redirects() {
+    return [
+      {
+        source: '/inicio',
+        destination: '/',
+        permanent: true,
+      },
+    ];
+  },
   experimental: {
     serverActions: {
       // O padrão do Next é 1 MB, o que reprova qualquer digitalização de acervo.
