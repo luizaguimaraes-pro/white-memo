@@ -1,6 +1,8 @@
 import 'server-only';
+import crypto from 'node:crypto';
 import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
+import { generateInstanceFingerprint } from './fingerprint';
 
 export interface InstanceTelemetryData {
   readonly itemCount: number;
@@ -18,7 +20,11 @@ export interface InstanceTelemetryData {
  * Coleta métricas locais da instância do White Memo para composição do heartbeat.
  */
 export async function collectInstanceTelemetry(): Promise<InstanceTelemetryData> {
-  const dbCounts = await Promise.all([
+  const checkDb = typeof prisma.$queryRaw === 'function'
+    ? prisma.$queryRaw`SELECT 1`.then(() => true).catch(() => false)
+    : Promise.resolve(true);
+
+  const dbCountsPromise = Promise.all([
     prisma.item.count().catch(() => null),
     prisma.group.count().catch(() => null),
     prisma.collection.count().catch(() => null),
@@ -29,13 +35,26 @@ export async function collectInstanceTelemetry(): Promise<InstanceTelemetryData>
     return [null, null, null, null, 0];
   });
 
-  const [items, groups, collections, users, ocrPending] = dbCounts;
-  const dbHealthy = items !== null && groups !== null && collections !== null && users !== null;
+  const storagePromise = typeof prisma.mediaFile?.aggregate === 'function'
+    ? prisma.mediaFile
+        .aggregate({ _sum: { sizeBytes: true } })
+        .then((r) => Number(r._sum.sizeBytes || 0))
+        .catch(() => 0)
+    : typeof prisma.mediaFile?.findMany === 'function'
+    ? prisma.mediaFile
+        .findMany({ select: { sizeBytes: true } })
+        .then((files) => files.reduce((sum, f) => sum + (f.sizeBytes ? Number(f.sizeBytes) : 0), 0))
+        .catch(() => 0)
+    : Promise.resolve(0);
 
-  const storageBytes = await prisma.mediaFile
-    .findMany({ select: { sizeBytes: true } })
-    .then((files) => files.reduce((sum, f) => sum + (f.sizeBytes ? Number(f.sizeBytes) : 0), 0))
-    .catch(() => 0);
+  const [dbPing, dbCounts, storageBytes] = await Promise.all([
+    checkDb,
+    dbCountsPromise,
+    storagePromise,
+  ]);
+
+  const [items, groups, collections, users, ocrPending] = dbCounts;
+  const dbHealthy = dbPing && items !== null && groups !== null && collections !== null && users !== null;
 
   return {
     itemCount: items ?? 0,
@@ -62,6 +81,12 @@ export async function dispatchHeartbeat(
     const metrics = await collectInstanceTelemetry();
     const url = `${controlPlaneUrl.replace(/\/$/, '')}/api/v1/heartbeat`;
 
+    const rawHostname = options.hostname || process.env.NEXT_PUBLIC_APP_URL || 'localhost';
+    const cleanHostname = rawHostname.trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
+    const instanceFingerprint = generateInstanceFingerprint(licenseKey, cleanHostname);
+    const nonce = crypto.randomBytes(16).toString('hex');
+    const timestamp = new Date().toISOString();
+
     const res = await fetch(url, {
       method: 'POST',
       headers: {
@@ -69,8 +94,11 @@ export async function dispatchHeartbeat(
       },
       body: JSON.stringify({
         licenseKey,
-        hostname: options.hostname || process.env.NEXT_PUBLIC_APP_URL || 'localhost',
-        appVersion: options.appVersion || '1.0.0',
+        instanceFingerprint,
+        hostname: cleanHostname,
+        appVersion: options.appVersion || '1.5.0',
+        timestamp,
+        nonce,
         metrics,
       }),
       signal: AbortSignal.timeout(10000),

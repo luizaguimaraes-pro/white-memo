@@ -75,6 +75,9 @@ describe('Telemetry Collector (White Memo -> Control Plane)', () => {
     expect(parsedBody.licenseKey).toBe('WMEMO-2026-D556-6E27');
     expect(parsedBody.hostname).toBe('memoria.abipem.org.br');
     expect(parsedBody.appVersion).toBe('1.5.0');
+    expect(parsedBody.instanceFingerprint).toMatch(/^[0-9a-f]{64}$/);
+    expect(parsedBody.nonce).toBeDefined();
+    expect(parsedBody.timestamp).toBeDefined();
     expect(parsedBody.metrics.itemCount).toBe(8420);
   });
 

@@ -27,6 +27,20 @@ const PROEMPRESA_CONFIG: MemoriaConfig = {
     secondary: '#2563EB',
     neutralTint: 'cool',
     headerStyle: 'clean',
+    logo: {
+      header: {
+        src: '/logo-proempresa.svg',
+        alt: 'Pró-Empresa Tecnologia & Inovação',
+        width: 180,
+        height: 48,
+      },
+      footer: {
+        src: '/logo-proempresa.svg',
+        alt: 'Pró-Empresa Tecnologia',
+        width: 160,
+        height: 44,
+      },
+    },
   },
 
   typography: {
@@ -59,12 +73,22 @@ const PROEMPRESA_CONFIG: MemoriaConfig = {
       type: 'hero',
       title: 'Centro de Memória & Acervo Histórico',
       subtitle: 'Preservando a trajetória da engenharia de software e transformação digital.',
+      showSearch: true,
+      searchPlaceholder: 'Pesquise por projetos, documentos, marcos ou anos…',
+      cta: {
+        label: 'Ver Projetos & Publicações',
+        href: '/g/publicacoes-e-projetos',
+      },
+      secondaryCta: {
+        label: 'História & Trajetória',
+        href: '/g/historia-e-trajetoria',
+      },
     },
-    { type: 'search', placeholder: 'Pesquise por projetos, documentos, marcos ou anos…' },
     {
       type: 'intro',
       title: 'Memória Corporativa & Inovação',
       body: 'Registros históricos de evolução tecnológica, produtos e marcos que constroem a história da Pró-Empresa.',
+      showBorder: true,
     },
     { type: 'featured-collections', title: 'Destaques do Acervo', limit: 6 },
     { type: 'recent-items', title: 'Adicionados Recentemente', limit: 8 },
@@ -93,7 +117,7 @@ const PROEMPRESA_CONFIG: MemoriaConfig = {
 };
 
 async function main() {
-  console.log('🏛️  Configurando identidade institucional da Pró-Empresa (tenant_config)...');
+  console.log('🏛️  Configurando identidade institucional e seções da Home da Pró-Empresa...');
 
   await prisma.systemSetting.upsert({
     where: { key: 'tenant_config' },
@@ -101,7 +125,13 @@ async function main() {
     create: { key: 'tenant_config', value: PROEMPRESA_CONFIG as any },
   });
 
-  console.log('✅ tenant_config da Pró-Empresa salvo com sucesso no banco de dados!');
+  await prisma.systemSetting.upsert({
+    where: { key: 'home_sections' },
+    update: { value: PROEMPRESA_CONFIG.home as any },
+    create: { key: 'home_sections', value: PROEMPRESA_CONFIG.home as any },
+  });
+
+  console.log('✅ tenant_config e home_sections da Pró-Empresa salvos com sucesso no banco de dados!');
 }
 
 main()

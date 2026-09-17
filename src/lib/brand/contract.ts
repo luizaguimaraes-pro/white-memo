@@ -374,6 +374,7 @@ export interface ContactConfig {
   email?: string;
   phone?: string;
   address?: string;
+  website?: string;
   social?: Array<{ label: string; href: string }>;
 }
 
