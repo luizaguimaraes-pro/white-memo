@@ -229,7 +229,7 @@ describe('MediaViewer', () => {
     expect(screen.queryByText(/modo livro \(flipbook\)/i)).toBeNull();
   });
 
-  it('quando o item é do tipo LIVRO, é exibido diretamente como livro sem botões de alternância', () => {
+  it('quando o item é do tipo LIVRO, exibe botões de alternância para Modo Padrão e Modo Livro no desktop', () => {
     // Simula viewport desktop (1280px)
     window.innerWidth = 1280;
     window.innerHeight = 800;
@@ -253,9 +253,9 @@ describe('MediaViewer', () => {
       />
     );
 
-    // Para LIVRO, deve ser exibido apenas como livro sem a barra de alternância para Modo Padrão
-    expect(screen.queryByText(/modo padrão/i)).toBeNull();
-    expect(screen.queryByText(/modo livro \(flipbook\)/i)).toBeNull();
+    // Para LIVRO em desktop, deve exibir a barra com Modo Padrão e Modo Livro (Flipbook)
+    expect(screen.getByRole('button', { name: /modo padrão/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /modo livro \(flipbook\)/i })).toBeInTheDocument();
   });
 
   it('não exibe o card/loading de "Preparando edição digital" ao abrir PDF no modo padrão', () => {
@@ -406,34 +406,22 @@ describe('MediaViewer', () => {
     expect(iframe?.getAttribute('src')).toContain('https://player.vimeo.com/video/76979871');
   });
 
-  it('quando um documento é do tipo LIVRO, é exibido apenas como livro sem botão de alternar para modo padrão', () => {
+  it('não exibe botões de alternância para Modo Livro quando o item tem múltiplas imagens (galeria de fotos)', () => {
     // Simula tela desktop (1280px)
     window.innerWidth = 1280;
     window.innerHeight = 800;
 
-    const bookFiles = [
-      {
-        id: 'livro-1',
-        url: '/api/media/acervos/livro.pdf',
-        thumbnailUrl: '/api/media/acervos/livro_capa.png',
-        caption: 'Livro Raro',
-        mimeType: 'application/pdf',
-        fileName: 'livro.pdf',
-      },
-    ];
-
     render(
       <MediaViewer
-        files={bookFiles}
-        itemTitle="Livro Raro Histórico"
-        mediaType={MediaType.LIVRO}
+        files={mockImageFiles}
+        itemTitle="Galeria de Fotos"
+        mediaType={MediaType.IMAGEM}
       />
     );
 
-    // Não deve exibir botão para alternar para "Modo Padrão"
-    expect(screen.queryByRole('button', { name: /Modo Padrão/i })).toBeNull();
-    // Nem o seletor de "Modo Livro"
-    expect(screen.queryByRole('button', { name: /Modo Livro/i })).toBeNull();
+    // Para tipo IMAGEM com múltiplas fotos, não deve exibir a opção "Modo Livro (Flipbook)" nem "Modo Padrão"
+    expect(screen.queryByRole('button', { name: /modo padrão/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /modo livro \(flipbook\)/i })).toBeNull();
   });
 
   it('em telas mobile (< 768px), o livro é exibido como PDF normal (DocumentReader)', () => {

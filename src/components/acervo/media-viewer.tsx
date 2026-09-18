@@ -263,7 +263,6 @@ export function MediaViewer({
   }, []);
 
   // Se o dispositivo for mobile (< 768px) ou allowBookMode for false, recua para Modo Padrão (PDF normal)
-  // Se for livro e o dispositivo suporta (tablet ou desktop), fixa em Modo Livro (exibido apenas como livro)
   useEffect(() => {
     if (!allowBookMode && internalViewMode === MediaViewMode.BOOK) {
       setInternalViewMode(MediaViewMode.STANDARD);
@@ -271,26 +270,21 @@ export function MediaViewer({
     } else if (!isBookDeviceSupported && internalViewMode === MediaViewMode.BOOK) {
       setInternalViewMode(MediaViewMode.STANDARD);
       onViewModeChange?.(MediaViewMode.STANDARD);
-    } else if (allowBookMode && isBookDeviceSupported && isBookType && internalViewMode !== MediaViewMode.BOOK) {
-      setInternalViewMode(MediaViewMode.BOOK);
-      onViewModeChange?.(MediaViewMode.BOOK);
     }
-  }, [allowBookMode, isBookDeviceSupported, internalViewMode, isBookType, onViewModeChange]);
+  }, [allowBookMode, isBookDeviceSupported, internalViewMode, onViewModeChange]);
 
-  // Se o item for explicitamente do tipo LIVRO e o dispositivo suportar modo livro, notifica o parent
+  // Se o item for explicitamente do tipo LIVRO e o dispositivo suportar modo livro, inicializa o parent no modo livro
   useEffect(() => {
-    if (isBookType && isBookDeviceSupported) {
+    if (isBookType && isBookDeviceSupported && !propViewMode) {
       onViewModeChange?.(MediaViewMode.BOOK);
     }
-  }, [isBookType, isBookDeviceSupported, onViewModeChange]);
+  }, [isBookType, isBookDeviceSupported, propViewMode, onViewModeChange]);
 
-  const viewMode: MediaViewMode = isBookType
-    ? (isBookDeviceSupported ? MediaViewMode.BOOK : MediaViewMode.STANDARD)
-    : (propViewMode === MediaViewMode.BOOK
-        ? MediaViewMode.BOOK
-        : propViewMode === MediaViewMode.STANDARD
-          ? MediaViewMode.STANDARD
-          : internalViewMode);
+  const activeViewMode = propViewMode ?? internalViewMode;
+  const viewMode: MediaViewMode =
+    isBookType && isBookDeviceSupported && allowBookMode
+      ? activeViewMode
+      : MediaViewMode.STANDARD;
 
   // Notifica o parent sobre mudanças de modo para ajustar layout
   const handleSetViewMode = useCallback((mode: MediaViewMode) => {
@@ -383,7 +377,7 @@ export function MediaViewer({
     !isVideo &&
     !isAudio &&
     isBookDeviceSupported &&
-    (isBookType || (hasMultiple && files.every((f) => isImageMedia(f.mimeType, f.fileName || f.url))));
+    isBookType;
 
   // Prepara páginas formatadas para o BookReader caso seja um conjunto de imagens
   const imagePages = useMemo(() => {
@@ -434,13 +428,10 @@ export function MediaViewer({
 
   return (
     <div className="flex flex-col gap-3">
-      {/* Barra de Seleção de Modo (Livro vs Padrão) quando aplicável e link do PDF Original */}
-      {/* Barra superior:
-          Quando for LIVRO, deve ser exibido APENAS como livro (sem botão de alternar para padrão).
-          Se for outro tipo que suporte livro, exibe o seletor. Link para PDF Original fica disponível. */}
-      {((!isBookType && canShowBookMode) || activePdfUrl) && (
+      {/* Barra de Seleção de Modo (Livro vs Padrão) exclusiva para acervos em formato LIVRO */}
+      {(canShowBookMode || activePdfUrl) && (
         <div className="hidden sm:flex items-center justify-between gap-3 px-1 py-1">
-          {!isBookType && canShowBookMode ? (
+          {canShowBookMode ? (
             <div className="hidden md:inline-flex rounded-pill border border-line bg-sunken p-1.5 shadow-xs">
               <button
                 type="button"

@@ -46,7 +46,7 @@ export function ItemDetailLayout({
     [onViewModeChange],
   );
 
-  const isBookMode = isBookType || viewMode === MediaViewMode.BOOK;
+  const isBookMode = viewMode === MediaViewMode.BOOK;
 
   const mediaSlotWithProps =
     React.isValidElement(mediaSlot) && typeof mediaSlot.type !== 'string'
