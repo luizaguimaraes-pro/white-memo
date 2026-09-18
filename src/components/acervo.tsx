@@ -118,7 +118,10 @@ export function CollectionCard({
           )}
         </div>
 
-        <h3 className="text-base sm:text-lg font-bold leading-snug tracking-tight transition-colors group-hover:text-link break-words line-clamp-2 min-h-[2.75rem]">
+        <h3
+          title={title}
+          className="text-base sm:text-lg font-bold leading-snug tracking-tight transition-colors group-hover:text-link break-words line-clamp-2 group-hover:line-clamp-none min-h-[2.75rem]"
+        >
           <Link href={`/c/${slug}`} className="after:absolute after:inset-0">
             {title}
           </Link>
@@ -191,8 +194,8 @@ export function ItemCard({
               )}
             </div>
 
-            <h3 className="text-lg sm:text-xl font-bold leading-snug tracking-tight text-ink transition-colors group-hover:text-link break-words">
-              <Link href={itemHref}>
+            <h3 title={title} className="text-lg sm:text-xl font-bold leading-snug tracking-tight text-ink transition-colors group-hover:text-link break-words">
+              <Link href={itemHref} title={title}>
                 {title}
               </Link>
             </h3>
@@ -277,7 +280,10 @@ export function ItemCard({
           )}
         </div>
 
-        <h3 className="text-base sm:text-lg font-bold leading-snug tracking-tight text-ink transition-colors group-hover:text-link break-words line-clamp-2 min-h-[2.75rem]">
+        <h3
+          title={title}
+          className="text-base sm:text-lg font-bold leading-snug tracking-tight text-ink transition-colors group-hover:text-link break-words line-clamp-2 group-hover:line-clamp-none min-h-[2.75rem]"
+        >
           <Link href={itemHref} className={pageMatches && pageMatches.length > 0 ? '' : 'after:absolute after:inset-0'}>
             {title}
           </Link>
