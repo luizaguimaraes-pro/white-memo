@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { MediaType } from '@/generated/prisma';
 import { coverFor } from '@/lib/placeholder';
 import { MediaBadge, MEDIA_TOKEN } from './acervo/media-badge';
-import { HiOutlineDocumentText, HiArrowTopRightOnSquare } from 'react-icons/hi2';
+import { HiOutlineBookOpen, HiOutlineDocumentText, HiArrowTopRightOnSquare } from 'react-icons/hi2';
 import { parseMediaFraming } from '@/lib/media/framing';
 
 export { MediaBadge, MEDIA_TOKEN };
@@ -71,7 +71,7 @@ async function Cover({ coverUrl, title, type = MediaType.IMAGEM, aspect = 'aspec
         alt=""
         loading="lazy"
         style={{ ...MOTION, ...framingStyle }}
-        className="size-full transition-transform ease-out group-hover:scale-[1.04]"
+        className="size-full object-cover transition-transform ease-out group-hover:scale-[1.04]"
       />
       {/* Fio interno: separa a capa do corpo do cartão quando a arte gerada
           termina em tom claro, sem precisar de borda dura. */}
@@ -102,24 +102,39 @@ export function CollectionCard({
   return (
     <article
       style={MOTION}
-      className="group relative flex h-full flex-col overflow-hidden rounded-3xl bg-raised shadow-sm ring-1 ring-black/5 transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-lg hover:ring-black/10"
+      className="group relative flex h-full min-h-[460px] flex-col overflow-hidden rounded-2xl bg-raised shadow-sm border border-line-subtle transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-md hover:border-line"
     >
-      <Cover coverUrl={coverUrl} title={title} />
-      <div className="flex flex-1 flex-col gap-3 p-gutter">
-        <div className="flex flex-wrap items-center gap-3">
-          {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
+      <Cover coverUrl={coverUrl} title={title} aspect="aspect-[4/3]" />
+      <div className="flex flex-1 flex-col p-5 sm:p-6">
+        <div className="flex items-center justify-between gap-2 mb-3">
+          <span className="inline-flex items-center gap-1.5 rounded-md bg-action/10 px-2 py-0.5 text-[11px] font-bold tracking-wider text-action uppercase">
+            <HiOutlineBookOpen className="size-3.5 shrink-0" />
+            <span>{eyebrow || 'ACERVO'}</span>
+          </span>
           {typeof itemCount === 'number' && (
-            <span className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+            <span className="text-[10px] font-semibold tracking-wide text-ink-muted uppercase">
               {itemCount} {itemCount === 1 ? 'item' : 'itens'}
             </span>
           )}
         </div>
-        <h3 className="text-lg leading-snug font-bold transition-colors group-hover:text-link break-words">
+
+        <h3 className="text-base sm:text-lg font-bold leading-snug tracking-tight transition-colors group-hover:text-link break-words line-clamp-2 min-h-[2.75rem]">
           <Link href={`/c/${slug}`} className="after:absolute after:inset-0">
             {title}
           </Link>
         </h3>
-        {description && <p className="line-clamp-3 text-sm leading-relaxed text-ink-muted break-words">{description}</p>}
+
+        {description && (
+          <p className="mt-2 line-clamp-3 text-xs sm:text-sm leading-relaxed text-ink-muted break-words">
+            {description}
+          </p>
+        )}
+
+        <div className="mt-auto pt-6 pb-1 text-center">
+          <span className="text-xs font-bold tracking-wider text-action group-hover:text-action-hover uppercase transition-colors">
+            EXPLORAR ACERVO
+          </span>
+        </div>
       </div>
     </article>
   );
@@ -239,10 +254,10 @@ export function ItemCard({
   return (
     <article
       style={MOTION}
-      className="group relative flex h-full flex-col overflow-hidden rounded-3xl bg-raised shadow-sm ring-1 ring-black/5 transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-lg hover:ring-black/10"
+      className="group relative flex h-full min-h-[460px] flex-col overflow-hidden rounded-2xl bg-raised shadow-sm border border-line-subtle transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-md hover:border-line"
     >
       <div className="relative">
-        <Cover coverUrl={coverUrl} title={title} type={type} />
+        <Cover coverUrl={coverUrl} title={title} type={type} aspect="aspect-[4/3]" />
         {pageMatches && pageMatches.length > 0 && (
           <span className="absolute top-3 right-3 z-10 inline-flex items-center gap-1 rounded-full bg-raised/95 backdrop-blur-xs px-2.5 py-1 text-[11px] font-bold text-action shadow-xs border border-line-subtle">
             <HiOutlineDocumentText className="size-3.5" />
@@ -251,8 +266,8 @@ export function ItemCard({
         )}
       </div>
 
-      <div className="flex flex-1 flex-col gap-2.5 p-gutter">
-        <div className="flex flex-wrap items-center gap-2.5">
+      <div className="flex flex-1 flex-col p-5 sm:p-6">
+        <div className="flex flex-wrap items-center gap-2 mb-2.5">
           <MediaBadge type={type} />
           {dateLabel && <span className="text-xs font-semibold text-ink-muted">{dateLabel}</span>}
           {collectionTitle && (
@@ -262,15 +277,15 @@ export function ItemCard({
           )}
         </div>
 
-        <h3 className="leading-snug font-bold transition-colors group-hover:text-link break-words">
+        <h3 className="text-base sm:text-lg font-bold leading-snug tracking-tight text-ink transition-colors group-hover:text-link break-words line-clamp-2 min-h-[2.75rem]">
           <Link href={itemHref} className={pageMatches && pageMatches.length > 0 ? '' : 'after:absolute after:inset-0'}>
             {title}
           </Link>
         </h3>
 
-        {description && <p className="line-clamp-2 text-sm text-ink-muted leading-relaxed break-words">{description}</p>}
+        {description && <p className="mt-2 line-clamp-3 text-xs sm:text-sm text-ink-muted leading-relaxed break-words">{description}</p>}
 
-        {pageMatches && pageMatches.length > 0 && (
+        {pageMatches && pageMatches.length > 0 ? (
           <div className="mt-auto pt-3 border-t border-line-subtle/50 space-y-2">
             <div className="flex items-center justify-between text-[11px]">
               <span className="font-semibold text-action flex items-center gap-1">
@@ -306,6 +321,12 @@ export function ItemCard({
                 );
               })}
             </div>
+          </div>
+        ) : (
+          <div className="mt-auto pt-6 pb-1 text-center">
+            <span className="text-xs font-bold tracking-wider text-action group-hover:text-action-hover uppercase transition-colors">
+              {type === MediaType.DOCUMENTO ? 'VER DOCUMENTO' : type === MediaType.VIDEO ? 'ASSISTIR VÍDEO' : type === MediaType.AUDIO ? 'OUVIR ÁUDIO' : 'VER IMAGEM'}
+            </span>
           </div>
         )}
       </div>

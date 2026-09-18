@@ -38,13 +38,19 @@ export default async function GroupPage({ params, searchParams }: Props) {
   const { group, collections, pages } = result;
 
   return (
-    <div className="container-memo py-12">
+    <div className="container-memo max-w-7xl py-12">
       <Breadcrumbs trail={[{ label: 'Início', href: '/' }, { label: group.name }]} />
 
-      <header className="mb-10 max-w-3xl">
+      <header className="mb-12 max-w-4xl mx-auto flex flex-col items-center text-center">
         {group.eyebrow && <Eyebrow>{group.eyebrow}</Eyebrow>}
-        <h1 className="mt-3 text-3xl font-bold tracking-tight">{group.name}</h1>
-        {group.description && <p className="prose-memo mt-4">{group.description}</p>}
+        <h1 className="mt-3 mb-6 text-3xl sm:text-5xl font-bold tracking-tight text-center text-balance">{group.name}</h1>
+        {group.description && (
+          <div className="w-full text-left">
+            <p className="w-full text-left text-base sm:text-lg leading-relaxed text-ink-muted">
+              {group.description}
+            </p>
+          </div>
+        )}
       </header>
 
       {collections.length === 0 ? (
@@ -54,7 +60,7 @@ export default async function GroupPage({ params, searchParams }: Props) {
         />
       ) : (
         <>
-          <div className="grid gap-gutter sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
             {collections.map((collection) => (
               <CollectionCard
                 key={collection.id}

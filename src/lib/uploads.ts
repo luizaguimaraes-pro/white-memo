@@ -165,13 +165,14 @@ function mismatchMessage(declared: string, actual: { mimeType: string } | null):
 export async function storeFiles(
   files: File[],
   folderCategory: StorageFolderInput = StorageFolder.ACERVOS,
-  options: { fileId?: string; date?: Date; subCategory?: string; slug?: string } = {},
+  options: { fileId?: string; date?: Date; subCategory?: string; slug?: string; maxBytes?: number } = {},
 ): Promise<{
   stored: StoredFile[];
   rejected: UploadRejection[];
 }> {
   const stored: StoredFile[] = [];
   const rejected: UploadRejection[] = [];
+  const maxBytes = options.maxBytes ?? MAX_FILE_BYTES;
 
   for (const [index, file] of files.entries()) {
     if (!file || file.size === 0) continue;
@@ -182,9 +183,10 @@ export async function storeFiles(
       logger.warn({ file: file.name, type: file.type }, '[Storage] Arquivo rejeitado: formato não aceito');
       continue;
     }
-    if (file.size > MAX_FILE_BYTES) {
+    if (file.size > maxBytes) {
       const mb = (file.size / 1024 / 1024).toFixed(1);
-      rejected.push({ fileName: file.name, reason: `${mb} MB excede o limite de 25 MB` });
+      const limitMb = (maxBytes / 1024 / 1024).toFixed(0);
+      rejected.push({ fileName: file.name, reason: `${mb} MB excede o limite de ${limitMb} MB` });
       logger.warn({ file: file.name, sizeBytes: file.size }, '[Storage] Arquivo rejeitado: limite excedido');
       continue;
     }

@@ -122,7 +122,7 @@ export default async function CollectionPage({ params, searchParams }: Collectio
   const hasFilters = Boolean(query || type || sort !== 'padrao');
 
   return (
-    <div className="container-memo py-12">
+    <div className="container-memo max-w-7xl py-12">
       <Breadcrumbs
         trail={[
           { label: 'Início', href: '/' },
@@ -131,14 +131,20 @@ export default async function CollectionPage({ params, searchParams }: Collectio
         ]}
       />
 
-      <header className="mb-10 max-w-3xl">
+      <header className="mb-12 max-w-4xl mx-auto flex flex-col items-center text-center">
         {collection.eyebrow && <Eyebrow>{collection.eyebrow}</Eyebrow>}
-        <h1 className="mt-3 text-3xl font-bold tracking-tight">{collection.title}</h1>
-        {collection.description && <p className="prose-memo mt-4">{collection.description}</p>}
+        <h1 className="mt-3 mb-6 text-3xl sm:text-5xl font-bold tracking-tight text-center text-balance">{collection.title}</h1>
+        {collection.description && (
+          <div className="w-full text-left">
+            <p className="w-full text-left text-base sm:text-lg leading-relaxed text-ink-muted">
+              {collection.description}
+            </p>
+          </div>
+        )}
       </header>
 
       {collection.people.length > 0 && (
-        <section id="personalidade" aria-labelledby="personalidades-title" className="mb-10 scroll-mt-24">
+        <section id="personalidade" aria-labelledby="personalidades-title" className="mb-10 max-w-4xl mx-auto scroll-mt-24">
           <h2
             id="personalidades-title"
             className="mb-3 text-xs font-bold tracking-widest text-ink-muted uppercase"
@@ -281,7 +287,7 @@ export default async function CollectionPage({ params, searchParams }: Collectio
           ))}
         </div>
       ) : (
-        <div className="grid gap-gutter sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
           {items.map(({ item }) => (
             <ItemCard
               key={item.id}
