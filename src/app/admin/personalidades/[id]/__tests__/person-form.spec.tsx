@@ -96,8 +96,8 @@ describe('PersonForm (React Hook Form + Zod + SlugField)', () => {
       <PersonForm
         person={{
           id: 'p1',
-          name: 'Carlos Siqueira',
-          slug: 'carlos-siqueira',
+          name: 'Personalidade Exemplo',
+          slug: 'personalidade-exemplo',
           birthDate: '1940-05-12',
           deathDate: '2015-10-20',
         }}
@@ -118,5 +118,97 @@ describe('PersonForm (React Hook Form + Zod + SlugField)', () => {
     expect(birthInput.value).toBe('12/05/1940');
     expect(deathInput.value).toBe('20/10/2015');
   });
+
+  it('exibe opção de ocultar/desocultar Itens no Acervo e respeita o estado da personalidade', () => {
+    const { unmount } = render(
+      <PersonForm
+        person={{
+          id: 'p1',
+          name: 'Personalidade Exemplo',
+          slug: 'personalidade-exemplo',
+          showItems: false,
+        }}
+        canPublish={true}
+        accept="image/*"
+        maxBytes={10485760}
+      />
+    );
+
+    const checkboxHidden = screen.getByRole('checkbox', { name: /Exibir Itens no Acervo\?/i });
+    expect(checkboxHidden.getAttribute('data-state')).toBe('unchecked');
+
+    unmount();
+
+    render(
+      <PersonForm
+        person={{
+          id: 'p2',
+          name: 'Personalidade Com Itens',
+          slug: 'com-itens',
+          showItems: true,
+        }}
+        canPublish={true}
+        accept="image/*"
+        maxBytes={10485760}
+      />
+    );
+
+    const checkboxVisible = screen.getByRole('checkbox', { name: /Exibir Itens no Acervo\?/i });
+    expect(checkboxVisible.getAttribute('data-state')).toBe('checked');
+  });
+
+  it('permite personalizar a cor da etiqueta de cargos/períodos e reflete no rolesJson', async () => {
+    render(
+      <PersonForm
+        person={{
+          id: 'p1',
+          name: 'Personalidade Exemplo',
+          slug: 'personalidade-exemplo',
+          roles: [
+            { title: 'Presidente Nacional', period: '2014 - 2025', color: '#800020' },
+          ],
+        }}
+        canPublish={true}
+        accept="image/*"
+        maxBytes={10485760}
+      />
+    );
+
+    // Verifica que o input de cor e o texto do HEX foram inicializados
+    const hexInput = screen.getByPlaceholderText('#HEX') as HTMLInputElement;
+    expect(hexInput.value).toBe('#800020');
+
+    // Verifica o hidden input rolesJson
+    const hiddenRolesJson = document.querySelector('input[type="hidden"][name="rolesJson"]') as HTMLInputElement;
+    expect(JSON.parse(hiddenRolesJson.value)).toEqual([
+      { title: 'Presidente Nacional', period: '2014 - 2025', color: '#800020' },
+    ]);
+
+    // Clica em um preset de cor (ex: Azul #2563EB)
+    const bluePresetBtn = screen.getByTitle('Azul');
+    fireEvent.click(bluePresetBtn);
+
+    await waitFor(() => {
+      expect(hexInput.value).toBe('#2563EB');
+      expect(JSON.parse(hiddenRolesJson.value)[0].color).toBe('#2563EB');
+    });
+
+    // Digita uma nova cor HEX customizada
+    fireEvent.change(hexInput, { target: { value: '#10b981' } });
+
+    await waitFor(() => {
+      expect(JSON.parse(hiddenRolesJson.value)[0].color).toBe('#10b981');
+    });
+
+    // Clica no botão de remover cor personalizada
+    const removeColorBtn = screen.getByTitle('Remover cor personalizada');
+    fireEvent.click(removeColorBtn);
+
+    await waitFor(() => {
+      expect(hexInput.value).toBe('');
+      expect(JSON.parse(hiddenRolesJson.value)[0].color).toBeNull();
+    });
+  });
 });
+
 

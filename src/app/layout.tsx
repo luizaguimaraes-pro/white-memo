@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import Script from 'next/script';
-import { headers } from 'next/headers';
+import { headers, cookies } from 'next/headers';
 import { getTenantConfig, getTenantTheme, getTenantSkin } from '@/lib/brand/tenant';
 import { Providers } from '@/components/providers';
 import { AccessibilityWidget } from '@/components/accessibility/AccessibilityWidget';
@@ -187,12 +186,43 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const { institution, typography } = config;
   const appearance = config.appearance ?? 'light';
 
+  // Anti-FOUC: lê preferências de acessibilidade no SSR diretamente do cookie,
+  // injetando os atributos no HTML inicial antes do primeiro paint sem depender de scripts externos.
+  let a11yPrefs: {
+    fontScale?: number;
+    highContrast?: boolean;
+    reduceMotion?: boolean;
+    enhancedFocus?: boolean;
+    dyslexiaFont?: boolean;
+    textSpacing?: boolean;
+    underlineLinks?: boolean;
+  } | null = null;
+
+  try {
+    const cookieStore = await cookies();
+    const a11yRaw = cookieStore.get('a11y_prefs')?.value;
+    if (a11yRaw) {
+      a11yPrefs = JSON.parse(decodeURIComponent(a11yRaw));
+    }
+  } catch (_) {}
+
   return (
     <html
       lang={institution.locale}
       data-skin={config.skin}
       data-theme={appearance === 'system' ? undefined : appearance}
-      style={{ colorScheme: appearance === 'system' ? 'light dark' : appearance }}
+      data-high-contrast={a11yPrefs?.highContrast ? 'true' : undefined}
+      data-reduce-motion={a11yPrefs?.reduceMotion ? 'true' : undefined}
+      data-enhanced-focus={a11yPrefs?.enhancedFocus ? 'true' : undefined}
+      data-dyslexia-font={a11yPrefs?.dyslexiaFont ? 'true' : undefined}
+      data-text-spacing={a11yPrefs?.textSpacing ? 'true' : undefined}
+      data-underline-links={a11yPrefs?.underlineLinks ? 'true' : undefined}
+      style={{
+        colorScheme: appearance === 'system' ? 'light dark' : appearance,
+        ...(a11yPrefs?.fontScale && a11yPrefs.fontScale !== 1
+          ? { ['--a11y-font-scale' as string]: String(a11yPrefs.fontScale) }
+          : {}),
+      }}
       suppressHydrationWarning
     >
       <head>
@@ -214,9 +244,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
         {/* Metadados Estruturados Schema.org JSON-LD para indexadores e buscadores de IA */}
         <StructuredData config={config} />
-
-        {/* Anti-FOUC: reflete preferências de acessibilidade antes do primeiro paint */}
-        <Script src="/fouc.js" strategy="beforeInteractive" id="anti-fouc" />
       </head>
       <body className="flex min-h-screen flex-col" suppressHydrationWarning>
 

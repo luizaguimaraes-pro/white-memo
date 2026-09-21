@@ -9249,6 +9249,7 @@ export namespace Prisma {
     status: $Enums.PublishStatus | null
     featured: boolean | null
     showCollections: boolean | null
+    showItems: boolean | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -9265,6 +9266,7 @@ export namespace Prisma {
     status: $Enums.PublishStatus | null
     featured: boolean | null
     showCollections: boolean | null
+    showItems: boolean | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -9281,6 +9283,7 @@ export namespace Prisma {
     status: number
     featured: number
     showCollections: number
+    showItems: number
     createdAt: number
     updatedAt: number
     _all: number
@@ -9299,6 +9302,7 @@ export namespace Prisma {
     status?: true
     featured?: true
     showCollections?: true
+    showItems?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -9315,6 +9319,7 @@ export namespace Prisma {
     status?: true
     featured?: true
     showCollections?: true
+    showItems?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -9331,6 +9336,7 @@ export namespace Prisma {
     status?: true
     featured?: true
     showCollections?: true
+    showItems?: true
     createdAt?: true
     updatedAt?: true
     _all?: true
@@ -9420,6 +9426,7 @@ export namespace Prisma {
     status: $Enums.PublishStatus
     featured: boolean
     showCollections: boolean
+    showItems: boolean
     createdAt: Date
     updatedAt: Date
     _count: PersonCountAggregateOutputType | null
@@ -9453,6 +9460,7 @@ export namespace Prisma {
     status?: boolean
     featured?: boolean
     showCollections?: boolean
+    showItems?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     items?: boolean | Person$itemsArgs<ExtArgs>
@@ -9474,6 +9482,7 @@ export namespace Prisma {
     status?: boolean
     featured?: boolean
     showCollections?: boolean
+    showItems?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }, ExtArgs["result"]["person"]>
@@ -9490,6 +9499,7 @@ export namespace Prisma {
     status?: boolean
     featured?: boolean
     showCollections?: boolean
+    showItems?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }, ExtArgs["result"]["person"]>
@@ -9506,11 +9516,12 @@ export namespace Prisma {
     status?: boolean
     featured?: boolean
     showCollections?: boolean
+    showItems?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type PersonOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "slug" | "name" | "biography" | "coverUrl" | "role" | "birthDate" | "deathDate" | "status" | "featured" | "showCollections" | "createdAt" | "updatedAt", ExtArgs["result"]["person"]>
+  export type PersonOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "slug" | "name" | "biography" | "coverUrl" | "role" | "birthDate" | "deathDate" | "status" | "featured" | "showCollections" | "showItems" | "createdAt" | "updatedAt", ExtArgs["result"]["person"]>
   export type PersonInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     items?: boolean | Person$itemsArgs<ExtArgs>
     albumImages?: boolean | Person$albumImagesArgs<ExtArgs>
@@ -9541,6 +9552,7 @@ export namespace Prisma {
       status: $Enums.PublishStatus
       featured: boolean
       showCollections: boolean
+      showItems: boolean
       createdAt: Date
       updatedAt: Date
     }, ExtArgs["result"]["person"]>
@@ -9981,6 +9993,7 @@ export namespace Prisma {
     readonly status: FieldRef<"Person", 'PublishStatus'>
     readonly featured: FieldRef<"Person", 'Boolean'>
     readonly showCollections: FieldRef<"Person", 'Boolean'>
+    readonly showItems: FieldRef<"Person", 'Boolean'>
     readonly createdAt: FieldRef<"Person", 'DateTime'>
     readonly updatedAt: FieldRef<"Person", 'DateTime'>
   }
@@ -10515,6 +10528,7 @@ export namespace Prisma {
     personId: string | null
     title: string | null
     period: string | null
+    color: string | null
     position: number | null
     createdAt: Date | null
   }
@@ -10524,6 +10538,7 @@ export namespace Prisma {
     personId: string | null
     title: string | null
     period: string | null
+    color: string | null
     position: number | null
     createdAt: Date | null
   }
@@ -10533,6 +10548,7 @@ export namespace Prisma {
     personId: number
     title: number
     period: number
+    color: number
     position: number
     createdAt: number
     _all: number
@@ -10552,6 +10568,7 @@ export namespace Prisma {
     personId?: true
     title?: true
     period?: true
+    color?: true
     position?: true
     createdAt?: true
   }
@@ -10561,6 +10578,7 @@ export namespace Prisma {
     personId?: true
     title?: true
     period?: true
+    color?: true
     position?: true
     createdAt?: true
   }
@@ -10570,6 +10588,7 @@ export namespace Prisma {
     personId?: true
     title?: true
     period?: true
+    color?: true
     position?: true
     createdAt?: true
     _all?: true
@@ -10666,6 +10685,7 @@ export namespace Prisma {
     personId: string
     title: string
     period: string | null
+    color: string | null
     position: number
     createdAt: Date
     _count: PersonRoleCountAggregateOutputType | null
@@ -10694,6 +10714,7 @@ export namespace Prisma {
     personId?: boolean
     title?: boolean
     period?: boolean
+    color?: boolean
     position?: boolean
     createdAt?: boolean
     person?: boolean | PersonDefaultArgs<ExtArgs>
@@ -10704,6 +10725,7 @@ export namespace Prisma {
     personId?: boolean
     title?: boolean
     period?: boolean
+    color?: boolean
     position?: boolean
     createdAt?: boolean
     person?: boolean | PersonDefaultArgs<ExtArgs>
@@ -10714,6 +10736,7 @@ export namespace Prisma {
     personId?: boolean
     title?: boolean
     period?: boolean
+    color?: boolean
     position?: boolean
     createdAt?: boolean
     person?: boolean | PersonDefaultArgs<ExtArgs>
@@ -10724,11 +10747,12 @@ export namespace Prisma {
     personId?: boolean
     title?: boolean
     period?: boolean
+    color?: boolean
     position?: boolean
     createdAt?: boolean
   }
 
-  export type PersonRoleOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "personId" | "title" | "period" | "position" | "createdAt", ExtArgs["result"]["personRole"]>
+  export type PersonRoleOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "personId" | "title" | "period" | "color" | "position" | "createdAt", ExtArgs["result"]["personRole"]>
   export type PersonRoleInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     person?: boolean | PersonDefaultArgs<ExtArgs>
   }
@@ -10749,6 +10773,7 @@ export namespace Prisma {
       personId: string
       title: string
       period: string | null
+      color: string | null
       position: number
       createdAt: Date
     }, ExtArgs["result"]["personRole"]>
@@ -11179,6 +11204,7 @@ export namespace Prisma {
     readonly personId: FieldRef<"PersonRole", 'String'>
     readonly title: FieldRef<"PersonRole", 'String'>
     readonly period: FieldRef<"PersonRole", 'String'>
+    readonly color: FieldRef<"PersonRole", 'String'>
     readonly position: FieldRef<"PersonRole", 'Int'>
     readonly createdAt: FieldRef<"PersonRole", 'DateTime'>
   }
@@ -26226,6 +26252,7 @@ export namespace Prisma {
     status: 'status',
     featured: 'featured',
     showCollections: 'showCollections',
+    showItems: 'showItems',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
   };
@@ -26238,6 +26265,7 @@ export namespace Prisma {
     personId: 'personId',
     title: 'title',
     period: 'period',
+    color: 'color',
     position: 'position',
     createdAt: 'createdAt'
   };
@@ -27121,6 +27149,7 @@ export namespace Prisma {
     status?: EnumPublishStatusFilter<"Person"> | $Enums.PublishStatus
     featured?: BoolFilter<"Person"> | boolean
     showCollections?: BoolFilter<"Person"> | boolean
+    showItems?: BoolFilter<"Person"> | boolean
     createdAt?: DateTimeFilter<"Person"> | Date | string
     updatedAt?: DateTimeFilter<"Person"> | Date | string
     items?: PersonOnItemListRelationFilter
@@ -27141,6 +27170,7 @@ export namespace Prisma {
     status?: SortOrder
     featured?: SortOrder
     showCollections?: SortOrder
+    showItems?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     items?: PersonOnItemOrderByRelationAggregateInput
@@ -27164,6 +27194,7 @@ export namespace Prisma {
     status?: EnumPublishStatusFilter<"Person"> | $Enums.PublishStatus
     featured?: BoolFilter<"Person"> | boolean
     showCollections?: BoolFilter<"Person"> | boolean
+    showItems?: BoolFilter<"Person"> | boolean
     createdAt?: DateTimeFilter<"Person"> | Date | string
     updatedAt?: DateTimeFilter<"Person"> | Date | string
     items?: PersonOnItemListRelationFilter
@@ -27184,6 +27215,7 @@ export namespace Prisma {
     status?: SortOrder
     featured?: SortOrder
     showCollections?: SortOrder
+    showItems?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: PersonCountOrderByAggregateInput
@@ -27206,6 +27238,7 @@ export namespace Prisma {
     status?: EnumPublishStatusWithAggregatesFilter<"Person"> | $Enums.PublishStatus
     featured?: BoolWithAggregatesFilter<"Person"> | boolean
     showCollections?: BoolWithAggregatesFilter<"Person"> | boolean
+    showItems?: BoolWithAggregatesFilter<"Person"> | boolean
     createdAt?: DateTimeWithAggregatesFilter<"Person"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"Person"> | Date | string
   }
@@ -27218,6 +27251,7 @@ export namespace Prisma {
     personId?: StringFilter<"PersonRole"> | string
     title?: StringFilter<"PersonRole"> | string
     period?: StringNullableFilter<"PersonRole"> | string | null
+    color?: StringNullableFilter<"PersonRole"> | string | null
     position?: IntFilter<"PersonRole"> | number
     createdAt?: DateTimeFilter<"PersonRole"> | Date | string
     person?: XOR<PersonScalarRelationFilter, PersonWhereInput>
@@ -27228,6 +27262,7 @@ export namespace Prisma {
     personId?: SortOrder
     title?: SortOrder
     period?: SortOrderInput | SortOrder
+    color?: SortOrderInput | SortOrder
     position?: SortOrder
     createdAt?: SortOrder
     person?: PersonOrderByWithRelationInput
@@ -27241,6 +27276,7 @@ export namespace Prisma {
     personId?: StringFilter<"PersonRole"> | string
     title?: StringFilter<"PersonRole"> | string
     period?: StringNullableFilter<"PersonRole"> | string | null
+    color?: StringNullableFilter<"PersonRole"> | string | null
     position?: IntFilter<"PersonRole"> | number
     createdAt?: DateTimeFilter<"PersonRole"> | Date | string
     person?: XOR<PersonScalarRelationFilter, PersonWhereInput>
@@ -27251,6 +27287,7 @@ export namespace Prisma {
     personId?: SortOrder
     title?: SortOrder
     period?: SortOrderInput | SortOrder
+    color?: SortOrderInput | SortOrder
     position?: SortOrder
     createdAt?: SortOrder
     _count?: PersonRoleCountOrderByAggregateInput
@@ -27268,6 +27305,7 @@ export namespace Prisma {
     personId?: StringWithAggregatesFilter<"PersonRole"> | string
     title?: StringWithAggregatesFilter<"PersonRole"> | string
     period?: StringNullableWithAggregatesFilter<"PersonRole"> | string | null
+    color?: StringNullableWithAggregatesFilter<"PersonRole"> | string | null
     position?: IntWithAggregatesFilter<"PersonRole"> | number
     createdAt?: DateTimeWithAggregatesFilter<"PersonRole"> | Date | string
   }
@@ -28678,6 +28716,7 @@ export namespace Prisma {
     status?: $Enums.PublishStatus
     featured?: boolean
     showCollections?: boolean
+    showItems?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: PersonOnItemCreateNestedManyWithoutPersonInput
@@ -28698,6 +28737,7 @@ export namespace Prisma {
     status?: $Enums.PublishStatus
     featured?: boolean
     showCollections?: boolean
+    showItems?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: PersonOnItemUncheckedCreateNestedManyWithoutPersonInput
@@ -28718,6 +28758,7 @@ export namespace Prisma {
     status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
     featured?: BoolFieldUpdateOperationsInput | boolean
     showCollections?: BoolFieldUpdateOperationsInput | boolean
+    showItems?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: PersonOnItemUpdateManyWithoutPersonNestedInput
@@ -28738,6 +28779,7 @@ export namespace Prisma {
     status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
     featured?: BoolFieldUpdateOperationsInput | boolean
     showCollections?: BoolFieldUpdateOperationsInput | boolean
+    showItems?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: PersonOnItemUncheckedUpdateManyWithoutPersonNestedInput
@@ -28758,6 +28800,7 @@ export namespace Prisma {
     status?: $Enums.PublishStatus
     featured?: boolean
     showCollections?: boolean
+    showItems?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -28774,6 +28817,7 @@ export namespace Prisma {
     status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
     featured?: BoolFieldUpdateOperationsInput | boolean
     showCollections?: BoolFieldUpdateOperationsInput | boolean
+    showItems?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -28790,6 +28834,7 @@ export namespace Prisma {
     status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
     featured?: BoolFieldUpdateOperationsInput | boolean
     showCollections?: BoolFieldUpdateOperationsInput | boolean
+    showItems?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -28798,6 +28843,7 @@ export namespace Prisma {
     id?: string
     title: string
     period?: string | null
+    color?: string | null
     position?: number
     createdAt?: Date | string
     person: PersonCreateNestedOneWithoutRolesInput
@@ -28808,6 +28854,7 @@ export namespace Prisma {
     personId: string
     title: string
     period?: string | null
+    color?: string | null
     position?: number
     createdAt?: Date | string
   }
@@ -28816,6 +28863,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     period?: NullableStringFieldUpdateOperationsInput | string | null
+    color?: NullableStringFieldUpdateOperationsInput | string | null
     position?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     person?: PersonUpdateOneRequiredWithoutRolesNestedInput
@@ -28826,6 +28874,7 @@ export namespace Prisma {
     personId?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     period?: NullableStringFieldUpdateOperationsInput | string | null
+    color?: NullableStringFieldUpdateOperationsInput | string | null
     position?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -28835,6 +28884,7 @@ export namespace Prisma {
     personId: string
     title: string
     period?: string | null
+    color?: string | null
     position?: number
     createdAt?: Date | string
   }
@@ -28843,6 +28893,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     period?: NullableStringFieldUpdateOperationsInput | string | null
+    color?: NullableStringFieldUpdateOperationsInput | string | null
     position?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -28852,6 +28903,7 @@ export namespace Prisma {
     personId?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     period?: NullableStringFieldUpdateOperationsInput | string | null
+    color?: NullableStringFieldUpdateOperationsInput | string | null
     position?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -30432,6 +30484,7 @@ export namespace Prisma {
     status?: SortOrder
     featured?: SortOrder
     showCollections?: SortOrder
+    showItems?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -30448,6 +30501,7 @@ export namespace Prisma {
     status?: SortOrder
     featured?: SortOrder
     showCollections?: SortOrder
+    showItems?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -30464,6 +30518,7 @@ export namespace Prisma {
     status?: SortOrder
     featured?: SortOrder
     showCollections?: SortOrder
+    showItems?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -30473,6 +30528,7 @@ export namespace Prisma {
     personId?: SortOrder
     title?: SortOrder
     period?: SortOrder
+    color?: SortOrder
     position?: SortOrder
     createdAt?: SortOrder
   }
@@ -30486,6 +30542,7 @@ export namespace Prisma {
     personId?: SortOrder
     title?: SortOrder
     period?: SortOrder
+    color?: SortOrder
     position?: SortOrder
     createdAt?: SortOrder
   }
@@ -30495,6 +30552,7 @@ export namespace Prisma {
     personId?: SortOrder
     title?: SortOrder
     period?: SortOrder
+    color?: SortOrder
     position?: SortOrder
     createdAt?: SortOrder
   }
@@ -33030,6 +33088,7 @@ export namespace Prisma {
     status?: $Enums.PublishStatus
     featured?: boolean
     showCollections?: boolean
+    showItems?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: PersonOnItemCreateNestedManyWithoutPersonInput
@@ -33049,6 +33108,7 @@ export namespace Prisma {
     status?: $Enums.PublishStatus
     featured?: boolean
     showCollections?: boolean
+    showItems?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: PersonOnItemUncheckedCreateNestedManyWithoutPersonInput
@@ -33133,6 +33193,7 @@ export namespace Prisma {
     status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
     featured?: BoolFieldUpdateOperationsInput | boolean
     showCollections?: BoolFieldUpdateOperationsInput | boolean
+    showItems?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: PersonOnItemUpdateManyWithoutPersonNestedInput
@@ -33152,6 +33213,7 @@ export namespace Prisma {
     status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
     featured?: BoolFieldUpdateOperationsInput | boolean
     showCollections?: BoolFieldUpdateOperationsInput | boolean
+    showItems?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: PersonOnItemUncheckedUpdateManyWithoutPersonNestedInput
@@ -33821,6 +33883,7 @@ export namespace Prisma {
     id?: string
     title: string
     period?: string | null
+    color?: string | null
     position?: number
     createdAt?: Date | string
   }
@@ -33829,6 +33892,7 @@ export namespace Prisma {
     id?: string
     title: string
     period?: string | null
+    color?: string | null
     position?: number
     createdAt?: Date | string
   }
@@ -33932,6 +33996,7 @@ export namespace Prisma {
     personId?: StringFilter<"PersonRole"> | string
     title?: StringFilter<"PersonRole"> | string
     period?: StringNullableFilter<"PersonRole"> | string | null
+    color?: StringNullableFilter<"PersonRole"> | string | null
     position?: IntFilter<"PersonRole"> | number
     createdAt?: DateTimeFilter<"PersonRole"> | Date | string
   }
@@ -33948,6 +34013,7 @@ export namespace Prisma {
     status?: $Enums.PublishStatus
     featured?: boolean
     showCollections?: boolean
+    showItems?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: PersonOnItemCreateNestedManyWithoutPersonInput
@@ -33967,6 +34033,7 @@ export namespace Prisma {
     status?: $Enums.PublishStatus
     featured?: boolean
     showCollections?: boolean
+    showItems?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: PersonOnItemUncheckedCreateNestedManyWithoutPersonInput
@@ -34002,6 +34069,7 @@ export namespace Prisma {
     status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
     featured?: BoolFieldUpdateOperationsInput | boolean
     showCollections?: BoolFieldUpdateOperationsInput | boolean
+    showItems?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: PersonOnItemUpdateManyWithoutPersonNestedInput
@@ -34021,6 +34089,7 @@ export namespace Prisma {
     status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
     featured?: BoolFieldUpdateOperationsInput | boolean
     showCollections?: BoolFieldUpdateOperationsInput | boolean
+    showItems?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: PersonOnItemUncheckedUpdateManyWithoutPersonNestedInput
@@ -34040,6 +34109,7 @@ export namespace Prisma {
     status?: $Enums.PublishStatus
     featured?: boolean
     showCollections?: boolean
+    showItems?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: PersonOnItemCreateNestedManyWithoutPersonInput
@@ -34059,6 +34129,7 @@ export namespace Prisma {
     status?: $Enums.PublishStatus
     featured?: boolean
     showCollections?: boolean
+    showItems?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: PersonOnItemUncheckedCreateNestedManyWithoutPersonInput
@@ -34094,6 +34165,7 @@ export namespace Prisma {
     status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
     featured?: BoolFieldUpdateOperationsInput | boolean
     showCollections?: BoolFieldUpdateOperationsInput | boolean
+    showItems?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: PersonOnItemUpdateManyWithoutPersonNestedInput
@@ -34113,6 +34185,7 @@ export namespace Prisma {
     status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
     featured?: BoolFieldUpdateOperationsInput | boolean
     showCollections?: BoolFieldUpdateOperationsInput | boolean
+    showItems?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: PersonOnItemUncheckedUpdateManyWithoutPersonNestedInput
@@ -34193,6 +34266,7 @@ export namespace Prisma {
     status?: $Enums.PublishStatus
     featured?: boolean
     showCollections?: boolean
+    showItems?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     albumImages?: PersonAlbumImageCreateNestedManyWithoutPersonInput
@@ -34212,6 +34286,7 @@ export namespace Prisma {
     status?: $Enums.PublishStatus
     featured?: boolean
     showCollections?: boolean
+    showItems?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     albumImages?: PersonAlbumImageUncheckedCreateNestedManyWithoutPersonInput
@@ -34314,6 +34389,7 @@ export namespace Prisma {
     status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
     featured?: BoolFieldUpdateOperationsInput | boolean
     showCollections?: BoolFieldUpdateOperationsInput | boolean
+    showItems?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     albumImages?: PersonAlbumImageUpdateManyWithoutPersonNestedInput
@@ -34333,6 +34409,7 @@ export namespace Prisma {
     status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
     featured?: BoolFieldUpdateOperationsInput | boolean
     showCollections?: BoolFieldUpdateOperationsInput | boolean
+    showItems?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     albumImages?: PersonAlbumImageUncheckedUpdateManyWithoutPersonNestedInput
@@ -35990,6 +36067,7 @@ export namespace Prisma {
     id?: string
     title: string
     period?: string | null
+    color?: string | null
     position?: number
     createdAt?: Date | string
   }
@@ -36061,6 +36139,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     period?: NullableStringFieldUpdateOperationsInput | string | null
+    color?: NullableStringFieldUpdateOperationsInput | string | null
     position?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -36069,6 +36148,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     period?: NullableStringFieldUpdateOperationsInput | string | null
+    color?: NullableStringFieldUpdateOperationsInput | string | null
     position?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -36077,6 +36157,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
     period?: NullableStringFieldUpdateOperationsInput | string | null
+    color?: NullableStringFieldUpdateOperationsInput | string | null
     position?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }

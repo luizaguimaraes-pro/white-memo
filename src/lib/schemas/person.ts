@@ -31,6 +31,13 @@ export const personFormSchema = z.object({
         id: z.string().optional(),
         title: z.string().trim().min(1, 'Informe o nome do cargo.'),
         period: z.string().trim().optional().nullable(),
+        color: z
+          .string()
+          .trim()
+          .regex(/^#(?:[0-9a-fA-F]{3}){1,2}$/, 'Cor inválida. Use formato hexadecimal (ex: #E11D48).')
+          .or(z.literal(''))
+          .optional()
+          .nullable(),
       })
     )
     .optional(),
@@ -46,6 +53,7 @@ export const personFormSchema = z.object({
   deathDate: z.string().optional().nullable(),
   featured: z.boolean().optional().default(false),
   showCollections: z.boolean().optional().default(true),
+  showItems: z.boolean().optional().default(true),
 });
 
 export type PersonFormValues = z.infer<typeof personFormSchema>;

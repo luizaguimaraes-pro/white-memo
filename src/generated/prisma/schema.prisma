@@ -199,6 +199,7 @@ model Person {
   status          PublishStatus @default(RASCUNHO)
   featured        Boolean       @default(false)
   showCollections Boolean       @default(true)
+  showItems       Boolean       @default(true)
 
   items       PersonOnItem[]
   albumImages PersonAlbumImage[]
@@ -216,6 +217,7 @@ model PersonRole {
   person    Person   @relation(fields: [personId], references: [id], onDelete: Cascade)
   title     String
   period    String?
+  color     String?
   position  Int      @default(0)
   createdAt DateTime @default(now())
 

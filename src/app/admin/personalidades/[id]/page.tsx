@@ -43,9 +43,11 @@ export default async function PersonEditorPage({ params }: Props) {
           id: r.id,
           title: r.title,
           period: r.period,
+          color: r.color,
         })),
         featured: person.featured,
         showCollections: person.showCollections,
+        showItems: person.showItems,
         birthDate: person.birthDate
           ? person.birthDate.toISOString().slice(0, 10)
           : null,

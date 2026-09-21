@@ -9,6 +9,7 @@ import { savePerson } from '@/app/admin/actions';
 import { personFormSchema, type PersonFormValues, type PersonFormInput } from '@/lib/schemas/person';
 import { PublishStatus } from '@/generated/prisma';
 import { slugify } from '@/lib/utils/strings';
+import { cn } from '@/lib/utils';
 import {
   Field,
   TextArea,
@@ -37,17 +38,30 @@ import {
   useFormDraft,
 } from '@/lib/admin/use-form-draft';
 
+export const ROLE_PRESET_COLORS = [
+  { name: 'Padrão', hex: '' },
+  { name: 'Vinho', hex: '#9F1239' },
+  { name: 'Vermelho', hex: '#E11D48' },
+  { name: 'Laranja', hex: '#D97706' },
+  { name: 'Verde', hex: '#059669' },
+  { name: 'Azul', hex: '#2563EB' },
+  { name: 'Ciano', hex: '#0284C7' },
+  { name: 'Roxo', hex: '#7C3AED' },
+  { name: 'Grafite', hex: '#475569' },
+] as const;
+
 export interface PersonFormData {
   id?: string;
   slug?: string;
   name?: string;
   biography?: string | null;
   role?: string | null;
-  roles?: Array<{ id?: string; title: string; period?: string | null }>;
+  roles?: Array<{ id?: string; title: string; period?: string | null; color?: string | null }>;
   birthDate?: string | null;
   deathDate?: string | null;
   featured?: boolean;
   showCollections?: boolean;
+  showItems?: boolean;
   status?: string;
   coverUrl?: string | null;
   albumImages?: Array<{
@@ -95,16 +109,17 @@ function PersonFormFields({
     Boolean(initialSlug && initialSlug !== slugify(initialName))
   );
 
-  const [roles, setRoles] = useState<Array<{ id?: string; title: string; period: string }>>(() => {
+  const [roles, setRoles] = useState<Array<{ id?: string; title: string; period: string; color?: string | null }>>(() => {
     if (person.roles && person.roles.length > 0) {
       return person.roles.map((r) => ({
         id: r.id,
         title: r.title,
         period: r.period ?? '',
+        color: r.color ?? null,
       }));
     }
     if (person.role) {
-      return [{ title: person.role, period: '' }];
+      return [{ title: person.role, period: '', color: null }];
     }
     return [];
   });
@@ -131,6 +146,7 @@ function PersonFormFields({
       deathDate: value('deathDate', person.deathDate) ?? '',
       featured: draftChecked(saved, 'featured', person.featured),
       showCollections: draftChecked(saved, 'showCollections', person.showCollections ?? true),
+      showItems: draftChecked(saved, 'showItems', person.showItems ?? true),
     },
   });
 
@@ -234,7 +250,7 @@ function PersonFormFields({
                 </div>
                 <button
                   type="button"
-                  onClick={() => setRoles((prev) => [...prev, { title: '', period: '' }])}
+                  onClick={() => setRoles((prev) => [...prev, { title: '', period: '', color: null }])}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-action/30 bg-action/10 px-3 py-1.5 text-xs font-semibold text-action hover:bg-action/20 transition-colors cursor-pointer"
                 >
                   <HiOutlinePlus className="size-3.5" />
@@ -249,7 +265,7 @@ function PersonFormFields({
                   </p>
                   <button
                     type="button"
-                    onClick={() => setRoles([{ title: '', period: '' }])}
+                    onClick={() => setRoles([{ title: '', period: '', color: null }])}
                     className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-action hover:underline cursor-pointer"
                   >
                     <HiOutlinePlus className="size-3" />
@@ -257,57 +273,188 @@ function PersonFormFields({
                   </button>
                 </div>
               ) : (
-                <div className="space-y-2.5">
+                <div className="space-y-3">
                   {roles.map((r, index) => (
                     <div
                       key={r.id ?? `role-${index}`}
-                      className="group flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 rounded-xl border border-line-subtle bg-surface-muted/30 p-3 transition-colors hover:border-line"
+                      className="group flex flex-col gap-3 rounded-xl border border-line-subtle bg-surface-muted/30 p-3.5 transition-colors hover:border-line"
                     >
-                      <div className="flex-1">
-                        <label className="block text-[11px] font-medium uppercase tracking-wider text-ink-muted mb-1 sm:hidden">
-                          Cargo ou Função
-                        </label>
-                        <input
-                          type="text"
-                          value={r.title}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setRoles((prev) =>
-                              prev.map((item, i) => (i === index ? { ...item, title: val } : item))
-                            );
-                          }}
-                          placeholder="Cargo ou função (ex: Presidente)"
-                          className="w-full rounded-lg border border-line-subtle bg-surface-elevated px-3 py-1.5 text-sm text-ink-1 placeholder:text-ink-muted focus:border-action focus:outline-none focus:ring-1 focus:ring-action"
-                        />
+                      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                        <div className="flex-1">
+                          <label className="block text-[11px] font-medium uppercase tracking-wider text-ink-muted mb-1">
+                            Cargo ou Função
+                          </label>
+                          <input
+                            type="text"
+                            value={r.title}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setRoles((prev) =>
+                                prev.map((item, i) => (i === index ? { ...item, title: val } : item))
+                              );
+                            }}
+                            placeholder="Cargo ou função (ex: Presidente)"
+                            className="w-full rounded-lg border border-line-subtle bg-surface-elevated px-3 py-1.5 text-sm text-ink-1 placeholder:text-ink-muted focus:border-action focus:outline-none focus:ring-1 focus:ring-action"
+                          />
+                        </div>
+
+                        <div className="sm:w-48">
+                          <label className="block text-[11px] font-medium uppercase tracking-wider text-ink-muted mb-1">
+                            Período de Atuação
+                          </label>
+                          <input
+                            type="text"
+                            value={r.period}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setRoles((prev) =>
+                                prev.map((item, i) => (i === index ? { ...item, period: val } : item))
+                              );
+                            }}
+                            placeholder="Período (ex: 2014 a 2025)"
+                            className="w-full rounded-lg border border-line-subtle bg-surface-elevated px-3 py-1.5 text-sm text-ink-1 placeholder:text-ink-muted focus:border-action focus:outline-none focus:ring-1 focus:ring-action"
+                          />
+                        </div>
+
+                        <div className="sm:w-44">
+                          <label className="block text-[11px] font-medium uppercase tracking-wider text-ink-muted mb-1">
+                            Cor da Etiqueta
+                          </label>
+                          <div className="flex items-center gap-2">
+                            <div className="relative size-8 shrink-0 overflow-hidden rounded-lg border border-line-subtle shadow-xs">
+                              <input
+                                type="color"
+                                aria-label={`Cor da etiqueta do cargo ${r.title || index + 1}`}
+                                value={r.color || '#e11d48'}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  setRoles((prev) =>
+                                    prev.map((item, i) => (i === index ? { ...item, color: val } : item))
+                                  );
+                                }}
+                                title="Escolher cor personalizada"
+                                className="absolute -inset-2 size-12 cursor-pointer appearance-none bg-transparent outline-none"
+                              />
+                            </div>
+                            <input
+                              type="text"
+                              value={r.color ?? ''}
+                              onChange={(e) => {
+                                let val = e.target.value.trim();
+                                if (val && !val.startsWith('#')) val = '#' + val;
+                                setRoles((prev) =>
+                                  prev.map((item, i) => (i === index ? { ...item, color: val || null } : item))
+                                );
+                              }}
+                              placeholder="#HEX"
+                              maxLength={7}
+                              className="w-full rounded-lg border border-line-subtle bg-surface-elevated px-2 py-1.5 text-xs font-mono uppercase text-ink-1 placeholder:text-ink-muted focus:border-action focus:outline-none focus:ring-1 focus:ring-action"
+                            />
+                            {r.color && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setRoles((prev) =>
+                                    prev.map((item, i) => (i === index ? { ...item, color: null } : item))
+                                  );
+                                }}
+                                title="Remover cor personalizada"
+                                className="text-xs text-ink-muted hover:text-ink-1 px-1 font-bold"
+                              >
+                                ×
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => setRoles((prev) => prev.filter((_, i) => i !== index))}
+                          title="Remover este cargo"
+                          className="self-end sm:self-center mt-auto sm:mt-5 p-2 text-ink-muted hover:text-danger rounded-lg hover:bg-danger/10 transition-colors cursor-pointer"
+                        >
+                          <HiOutlineTrash className="size-4" />
+                          <span className="sr-only">Remover cargo</span>
+                        </button>
                       </div>
 
-                      <div className="sm:w-56">
-                        <label className="block text-[11px] font-medium uppercase tracking-wider text-ink-muted mb-1 sm:hidden">
-                          Período de Atuação
-                        </label>
-                        <input
-                          type="text"
-                          value={r.period}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setRoles((prev) =>
-                              prev.map((item, i) => (i === index ? { ...item, period: val } : item))
+                      {/* Paleta rápida de cores e pré-visualização da etiqueta */}
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-line-subtle/50 text-xs">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="text-[10px] uppercase font-semibold text-ink-muted tracking-wider mr-1">Cores:</span>
+                          {ROLE_PRESET_COLORS.map((preset) => {
+                            const isSelected = preset.hex ? r.color?.toUpperCase() === preset.hex.toUpperCase() : !r.color;
+                            return (
+                              <button
+                                key={preset.name}
+                                type="button"
+                                title={preset.name}
+                                onClick={() => {
+                                  setRoles((prev) =>
+                                    prev.map((item, i) => (i === index ? { ...item, color: preset.hex || null } : item))
+                                  );
+                                }}
+                                className={cn(
+                                  "size-5 rounded-full border transition-all cursor-pointer",
+                                  isSelected ? "ring-2 ring-action ring-offset-1 scale-110 border-ink-1" : "border-line hover:scale-110",
+                                  !preset.hex && "bg-surface-elevated border-line flex items-center justify-center text-[9px] text-ink-muted"
+                                )}
+                                style={preset.hex ? { backgroundColor: preset.hex } : undefined}
+                              >
+                                {!preset.hex && "✕"}
+                              </button>
                             );
-                          }}
-                          placeholder="Período (ex: 2014 a 2025)"
-                          className="w-full rounded-lg border border-line-subtle bg-surface-elevated px-3 py-1.5 text-sm text-ink-1 placeholder:text-ink-muted focus:border-action focus:outline-none focus:ring-1 focus:ring-action"
-                        />
-                      </div>
+                          })}
+                        </div>
 
-                      <button
-                        type="button"
-                        onClick={() => setRoles((prev) => prev.filter((_, i) => i !== index))}
-                        title="Remover este cargo"
-                        className="self-end sm:self-center p-2 text-ink-muted hover:text-danger rounded-lg hover:bg-danger/10 transition-colors cursor-pointer"
-                      >
-                        <HiOutlineTrash className="size-4" />
-                        <span className="sr-only">Remover cargo</span>
-                      </button>
+                        {/* Pré-visualização ao vivo da etiqueta */}
+                        {r.title.trim() && (
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[10px] uppercase font-semibold text-ink-muted tracking-wider">Prévia:</span>
+                            <div
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-line-subtle bg-surface-elevated/80 px-2.5 py-1 text-xs shadow-xs"
+                              style={
+                                r.color
+                                  ? {
+                                      borderColor: `${r.color}40`,
+                                      backgroundColor: `${r.color}15`,
+                                    }
+                                  : undefined
+                              }
+                            >
+                              {r.color && (
+                                <span
+                                  className="size-1.5 rounded-full shrink-0"
+                                  style={{ backgroundColor: r.color }}
+                                  aria-hidden="true"
+                                />
+                              )}
+                              <span
+                                className="font-bold uppercase tracking-wider text-ink-1 text-[11px]"
+                                style={r.color ? { color: r.color } : undefined}
+                              >
+                                {r.title}
+                              </span>
+                              {r.period && (
+                                <>
+                                  <span
+                                    className="text-ink-muted/40 font-light"
+                                    style={r.color ? { color: `${r.color}60` } : undefined}
+                                  >
+                                    •
+                                  </span>
+                                  <span
+                                    className="text-[10px] font-medium text-ink-2"
+                                    style={r.color ? { color: `${r.color}dd` } : undefined}
+                                  >
+                                    {r.period}
+                                  </span>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -444,6 +591,12 @@ function PersonFormFields({
               name="showCollections"
               defaultChecked={draftChecked(saved, 'showCollections', person.showCollections ?? true)}
               help="Marque esta opção para exibir as coleções e registros vinculados a esta personalidade em seu perfil público."
+            />
+            <Checkbox
+              label="Exibir Itens no Acervo?"
+              name="showItems"
+              defaultChecked={draftChecked(saved, 'showItems', person.showItems ?? true)}
+              help="Marque esta opção para exibir os documentos e itens do acervo em que esta personalidade é citada ou retratada."
             />
           </Card>
         </div>

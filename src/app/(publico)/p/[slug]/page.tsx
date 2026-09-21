@@ -17,7 +17,7 @@ interface PersonPageProps {
 
 export async function generateMetadata({ params }: PersonPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const person = await getPerson(slug, { itemsPerPage: 1 });
+  const person = await getPerson(slug, { itemsPerPage: 0 });
   if (!person) return {};
   return {
     title: person.name,
@@ -122,7 +122,7 @@ export default async function PersonPage({ params, searchParams }: PersonPagePro
     if (pageNum > 1) {
       sp.set('paginaAlbum', String(pageNum));
     }
-    if (safeItemsPage > 1) {
+    if (person.showItems && safeItemsPage > 1) {
       sp.set('paginaItens', String(safeItemsPage));
     }
     const qs = sp.toString();
@@ -177,24 +177,53 @@ export default async function PersonPage({ params, searchParams }: PersonPagePro
             <div className="mt-6 flex flex-col gap-4 items-center md:items-start">
               {person.roles && person.roles.length > 0 ? (
                 <div className="flex flex-wrap gap-2.5 items-center justify-center md:justify-start">
-                  {person.roles.map((r) => (
-                    <div
-                      key={r.id}
-                      className="inline-flex items-center gap-2 rounded-lg border border-line-subtle bg-surface-elevated/80 backdrop-blur-xs px-3.5 py-1.5 shadow-xs"
-                    >
-                      <span className="text-sm font-bold uppercase tracking-wider text-ink-1">
-                        {r.title}
-                      </span>
-                      {r.period && (
-                        <>
-                          <span className="text-ink-muted/40 font-light">•</span>
-                          <span className="text-xs font-medium text-ink-2">
-                            {r.period}
-                          </span>
-                        </>
-                      )}
-                    </div>
-                  ))}
+                  {person.roles.map((r) => {
+                    const hasColor = Boolean(r.color);
+                    return (
+                      <div
+                        key={r.id}
+                        className="inline-flex items-center gap-2 rounded-lg border border-line-subtle bg-surface-elevated/80 backdrop-blur-xs px-3.5 py-1.5 shadow-xs transition-all"
+                        style={
+                          hasColor
+                            ? {
+                                borderColor: `${r.color}40`,
+                                backgroundColor: `${r.color}12`,
+                              }
+                            : undefined
+                        }
+                      >
+                        {hasColor && (
+                          <span
+                            className="size-2 rounded-full shrink-0 shadow-xs"
+                            style={{ backgroundColor: r.color! }}
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span
+                          className="text-sm font-bold uppercase tracking-wider text-ink-1"
+                          style={hasColor ? { color: r.color! } : undefined}
+                        >
+                          {r.title}
+                        </span>
+                        {r.period && (
+                          <>
+                            <span
+                              className="text-ink-muted/40 font-light"
+                              style={hasColor ? { color: `${r.color}60` } : undefined}
+                            >
+                              •
+                            </span>
+                            <span
+                              className="text-xs font-medium text-ink-2"
+                              style={hasColor ? { color: `${r.color}dd` } : undefined}
+                            >
+                              {r.period}
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               ) : person.role ? (
                 <div className="flex items-center gap-3">
@@ -356,7 +385,7 @@ export default async function PersonPage({ params, searchParams }: PersonPagePro
         </section>
       )}
 
-      {totalItems > 0 && (
+      {person.showItems && totalItems > 0 && (
         <section id="itens" className="mb-16 scroll-mt-24">
           <SectionHeading
             title="Itens no Acervo"

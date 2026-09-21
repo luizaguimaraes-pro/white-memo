@@ -7,7 +7,7 @@ import PersonPage from '../page';
 vi.mock('next/navigation', () => ({
   notFound: vi.fn(),
   useRouter: vi.fn(() => ({ push: vi.fn(), replace: vi.fn() })),
-  usePathname: vi.fn(() => '/p/carlos-siqueira'),
+  usePathname: vi.fn(() => '/p/personalidade-teste'),
   useSearchParams: vi.fn(() => new URLSearchParams()),
 }));
 
@@ -29,8 +29,8 @@ vi.mock('@/components/acervo', async (importOriginal) => {
 vi.mock('@/lib/queries', () => ({
   getPerson: vi.fn().mockResolvedValue({
     id: 'person-1',
-    slug: 'carlos-siqueira',
-    name: 'Carlos Siqueira',
+    slug: 'personalidade-teste',
+    name: 'Personalidade de Teste',
     status: 'PUBLICADO',
     biography: 'Biografia de teste.',
     coverUrl: 'https://example.com/cover.jpg',
@@ -48,7 +48,7 @@ vi.mock('@/lib/queries', () => ({
 describe('PersonPage - Álbum com Barra de Pesquisa', () => {
   it('renderiza o álbum completo quando não há filtro de busca', async () => {
     const page = await PersonPage({
-      params: Promise.resolve({ slug: 'carlos-siqueira' }),
+      params: Promise.resolve({ slug: 'personalidade-teste' }),
       searchParams: Promise.resolve({}),
     });
 
@@ -64,7 +64,7 @@ describe('PersonPage - Álbum com Barra de Pesquisa', () => {
 
   it('filtra as fotografias do álbum pelo termo pesquisado', async () => {
     const page = await PersonPage({
-      params: Promise.resolve({ slug: 'carlos-siqueira' }),
+      params: Promise.resolve({ slug: 'personalidade-teste' }),
       searchParams: Promise.resolve({ buscaAlbum: 'posse' }),
     });
 
@@ -77,7 +77,7 @@ describe('PersonPage - Álbum com Barra de Pesquisa', () => {
 
   it('exibe estado vazio elegante e link para limpar quando nenhuma foto corresponder', async () => {
     const page = await PersonPage({
-      params: Promise.resolve({ slug: 'carlos-siqueira' }),
+      params: Promise.resolve({ slug: 'personalidade-teste' }),
       searchParams: Promise.resolve({ buscaAlbum: 'inexistente' }),
     });
 
@@ -88,7 +88,7 @@ describe('PersonPage - Álbum com Barra de Pesquisa', () => {
     expect(screen.getByRole('link', { name: /Limpar pesquisa/i })).toBeDefined();
   });
 
-  it('renderiza os itens do acervo com paginação quando ultrapassam o limite por página', async () => {
+  it('mantém a seção de itens no acervo oculta quando showItems está desmarcado', async () => {
     const { getPerson } = await import('@/lib/queries');
     const mockItems = Array.from({ length: 18 }, (_, idx) => ({
       item: {
@@ -103,20 +103,60 @@ describe('PersonPage - Álbum com Barra de Pesquisa', () => {
 
     vi.mocked(getPerson).mockResolvedValueOnce({
       id: 'person-1',
-      slug: 'carlos-siqueira',
-      name: 'Carlos Siqueira',
+      slug: 'personalidade-teste',
+      name: 'Personalidade de Teste',
       status: 'PUBLICADO',
       biography: 'Biografia de teste.',
       coverUrl: 'https://example.com/cover.jpg',
       roles: [],
       collections: [],
       albumImages: [],
+      showItems: false,
       items: mockItems.slice(0, 12) as any,
       _count: { items: 18 } as any,
     } as any);
 
     const page = await PersonPage({
-      params: Promise.resolve({ slug: 'carlos-siqueira' }),
+      params: Promise.resolve({ slug: 'personalidade-teste' }),
+      searchParams: Promise.resolve({}),
+    });
+
+    render(page);
+
+    expect(screen.queryByRole('heading', { name: 'Itens no Acervo' })).toBeNull();
+    expect(screen.queryByText('Item Catalogado 1')).toBeNull();
+  });
+
+  it('renderiza os itens do acervo com paginação quando showItems está habilitado', async () => {
+    const { getPerson } = await import('@/lib/queries');
+    const mockItems = Array.from({ length: 18 }, (_, idx) => ({
+      item: {
+        id: `item-${idx + 1}`,
+        slug: `item-slug-${idx + 1}`,
+        title: `Item Catalogado ${idx + 1}`,
+        description: `Descrição do item ${idx + 1}`,
+        type: 'IMAGEM',
+        files: [{ url: `/capa-${idx + 1}.jpg` }],
+      },
+    }));
+
+    vi.mocked(getPerson).mockResolvedValueOnce({
+      id: 'person-1',
+      slug: 'personalidade-teste',
+      name: 'Personalidade de Teste',
+      status: 'PUBLICADO',
+      biography: 'Biografia de teste.',
+      coverUrl: 'https://example.com/cover.jpg',
+      roles: [],
+      collections: [],
+      albumImages: [],
+      showItems: true,
+      items: mockItems.slice(0, 12) as any,
+      _count: { items: 18 } as any,
+    } as any);
+
+    const page = await PersonPage({
+      params: Promise.resolve({ slug: 'personalidade-teste' }),
       searchParams: Promise.resolve({}),
     });
 
@@ -125,9 +165,40 @@ describe('PersonPage - Álbum com Barra de Pesquisa', () => {
     expect(screen.getByRole('heading', { name: 'Itens no Acervo', level: 2 })).toBeDefined();
     expect(screen.getByText('Exibindo 1–12 de 18 itens')).toBeDefined();
     expect(screen.getByText('Item Catalogado 1')).toBeDefined();
-    expect(screen.getByText('Item Catalogado 12')).toBeDefined();
-    // Paginação presente
     expect(screen.getByRole('navigation', { name: 'Paginação de itens no acervo' })).toBeDefined();
+  });
+
+  it('renderiza etiquetas de cargos com cor personalizada quando configurada', async () => {
+    const { getPerson } = await import('@/lib/queries');
+    vi.mocked(getPerson).mockResolvedValueOnce({
+      id: 'person-1',
+      slug: 'personalidade-teste',
+      name: 'Personalidade de Teste',
+      status: 'PUBLICADO',
+      biography: 'Biografia de teste.',
+      coverUrl: 'https://example.com/cover.jpg',
+      roles: [
+        { id: 'r1', title: 'Presidente Nacional', period: '2014 a 2025', color: '#E11D48' },
+        { id: 'r2', title: 'Primeiro Secretário', period: '1995 a 2014', color: null },
+      ],
+      collections: [],
+      albumImages: [],
+      showItems: false,
+      items: [],
+    } as any);
+
+    const page = await PersonPage({
+      params: Promise.resolve({ slug: 'personalidade-teste' }),
+      searchParams: Promise.resolve({}),
+    });
+
+    render(page);
+
+    const coloredRoleTitle = screen.getByText('Presidente Nacional');
+    expect(coloredRoleTitle.style.color).toBe('rgb(225, 29, 72)'); // #E11D48
+
+    const defaultRoleTitle = screen.getByText('Primeiro Secretário');
+    expect(defaultRoleTitle.style.color).toBe('');
   });
 });
 

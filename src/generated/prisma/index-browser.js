@@ -197,6 +197,7 @@ exports.Prisma.PersonScalarFieldEnum = {
   status: 'status',
   featured: 'featured',
   showCollections: 'showCollections',
+  showItems: 'showItems',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -206,6 +207,7 @@ exports.Prisma.PersonRoleScalarFieldEnum = {
   personId: 'personId',
   title: 'title',
   period: 'period',
+  color: 'color',
   position: 'position',
   createdAt: 'createdAt'
 };

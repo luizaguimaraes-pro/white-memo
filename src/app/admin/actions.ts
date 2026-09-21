@@ -1208,7 +1208,7 @@ export async function savePerson(_state: FormState, form: FormData): Promise<For
 
   /* ── Cargos / Períodos (PersonRole) ── */
   const rolesJsonStr = text(form, 'rolesJson');
-  let parsedRolesList: Array<{ id?: string; title: string; period: string | null }> | null = null;
+  let parsedRolesList: Array<{ id?: string; title: string; period: string | null; color: string | null }> | null = null;
   if (rolesJsonStr !== null && rolesJsonStr !== undefined) {
     try {
       const parsed = JSON.parse(rolesJsonStr);
@@ -1218,6 +1218,7 @@ export async function savePerson(_state: FormState, form: FormData): Promise<For
             id: typeof r.id === 'string' && r.id.trim() ? r.id.trim() : undefined,
             title: typeof r.title === 'string' ? r.title.trim() : '',
             period: typeof r.period === 'string' && r.period.trim() ? r.period.trim() : null,
+            color: typeof r.color === 'string' && r.color.trim() ? r.color.trim() : null,
           }))
           .filter((r) => r.title.length > 0);
       }
@@ -1236,6 +1237,7 @@ export async function savePerson(_state: FormState, form: FormData): Promise<For
     deathDate: death ? new Date(`${death}T12:00:00.000Z`) : null,
     featured: form.get('featured') === 'on',
     showCollections: form.get('showCollections') === 'on',
+    showItems: form.get('showItems') === 'on',
     status,
     coverUrl: cover.url,
   };
@@ -1274,6 +1276,7 @@ export async function savePerson(_state: FormState, form: FormData): Promise<For
           data: {
             title: r.title,
             period: r.period,
+            color: r.color,
             position: i,
           },
         });
@@ -1283,6 +1286,7 @@ export async function savePerson(_state: FormState, form: FormData): Promise<For
             personId: saved.id,
             title: r.title,
             period: r.period,
+            color: r.color,
             position: i,
           },
         });
