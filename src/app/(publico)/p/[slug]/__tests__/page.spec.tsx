@@ -18,6 +18,14 @@ vi.mock('@/lib/brand/tenant', () => ({
   }),
 }));
 
+vi.mock('@/components/acervo', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/components/acervo')>();
+  return {
+    ...actual,
+    ItemCard: ({ title }: { title: string }) => <div data-testid="item-card">{title}</div>,
+  };
+});
+
 vi.mock('@/lib/queries', () => ({
   getPerson: vi.fn().mockResolvedValue({
     id: 'person-1',
@@ -79,4 +87,47 @@ describe('PersonPage - Álbum com Barra de Pesquisa', () => {
     expect(screen.getByText('Nenhuma fotografia encontrada')).toBeDefined();
     expect(screen.getByRole('link', { name: /Limpar pesquisa/i })).toBeDefined();
   });
+
+  it('renderiza os itens do acervo com paginação quando ultrapassam o limite por página', async () => {
+    const { getPerson } = await import('@/lib/queries');
+    const mockItems = Array.from({ length: 18 }, (_, idx) => ({
+      item: {
+        id: `item-${idx + 1}`,
+        slug: `item-slug-${idx + 1}`,
+        title: `Item Catalogado ${idx + 1}`,
+        description: `Descrição do item ${idx + 1}`,
+        type: 'IMAGEM',
+        files: [{ url: `/capa-${idx + 1}.jpg` }],
+      },
+    }));
+
+    vi.mocked(getPerson).mockResolvedValueOnce({
+      id: 'person-1',
+      slug: 'carlos-siqueira',
+      name: 'Carlos Siqueira',
+      status: 'PUBLICADO',
+      biography: 'Biografia de teste.',
+      coverUrl: 'https://example.com/cover.jpg',
+      roles: [],
+      collections: [],
+      albumImages: [],
+      items: mockItems.slice(0, 12) as any,
+      _count: { items: 18 } as any,
+    } as any);
+
+    const page = await PersonPage({
+      params: Promise.resolve({ slug: 'carlos-siqueira' }),
+      searchParams: Promise.resolve({}),
+    });
+
+    render(page);
+
+    expect(screen.getByRole('heading', { name: 'Itens no Acervo', level: 2 })).toBeDefined();
+    expect(screen.getByText('Exibindo 1–12 de 18 itens')).toBeDefined();
+    expect(screen.getByText('Item Catalogado 1')).toBeDefined();
+    expect(screen.getByText('Item Catalogado 12')).toBeDefined();
+    // Paginação presente
+    expect(screen.getByRole('navigation', { name: 'Paginação de itens no acervo' })).toBeDefined();
+  });
 });
+

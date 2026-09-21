@@ -17,7 +17,7 @@ interface PersonPageProps {
 
 export async function generateMetadata({ params }: PersonPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const person = await getPerson(slug);
+  const person = await getPerson(slug, { itemsPerPage: 1 });
   if (!person) return {};
   return {
     title: person.name,
@@ -35,7 +35,26 @@ export default async function PersonPage({ params, searchParams }: PersonPagePro
   const vocabulary = await getTenantVocabulary();
   const { slug } = await params;
   const resolvedSearchParams = searchParams ? await searchParams : {};
-  const person = await getPerson(slug);
+
+  const ALBUM_PER_PAGE = 12;
+  const ITEMS_PER_PAGE = 12;
+
+  const rawAlbumPage =
+    resolvedSearchParams?.paginaAlbum ??
+    (!resolvedSearchParams?.paginaItens ? resolvedSearchParams?.pagina : undefined);
+  const albumPageNumber = typeof rawAlbumPage === 'string' ? parseInt(rawAlbumPage, 10) : 1;
+  const currentAlbumPage = Number.isInteger(albumPageNumber) && albumPageNumber > 0 ? albumPageNumber : 1;
+
+  const rawItemsPage =
+    resolvedSearchParams?.paginaItens ??
+    (!resolvedSearchParams?.paginaAlbum ? resolvedSearchParams?.pagina : undefined);
+  const itemsPageNumber = typeof rawItemsPage === 'string' ? parseInt(rawItemsPage, 10) : 1;
+  const currentItemsPage = Number.isInteger(itemsPageNumber) && itemsPageNumber > 0 ? itemsPageNumber : 1;
+
+  const person = await getPerson(slug, {
+    itemsPage: currentItemsPage,
+    itemsPerPage: ITEMS_PER_PAGE,
+  });
 
   // Rascunho não é 404 por acaso: uma ficha em preparação não deve confirmar
   // ao visitante que a pessoa está no acervo.
@@ -48,11 +67,6 @@ export default async function PersonPage({ params, searchParams }: PersonPagePro
   const lifeLabel = lifespan[0] ? `${lifespan[0]} – ${lifespan[1] ?? ''}`.trim() : null;
 
   const { cleanUrl: coverCleanUrl, style: coverFramingStyle } = parseMediaFraming(person.coverUrl);
-
-  const ALBUM_PER_PAGE = 12;
-  const rawAlbumPage = resolvedSearchParams?.paginaAlbum ?? resolvedSearchParams?.pagina;
-  const albumPageNumber = typeof rawAlbumPage === 'string' ? parseInt(rawAlbumPage, 10) : 1;
-  const currentAlbumPage = Number.isInteger(albumPageNumber) && albumPageNumber > 0 ? albumPageNumber : 1;
 
   const rawAlbumSearch = resolvedSearchParams?.buscaAlbum ?? resolvedSearchParams?.q;
   const albumSearchQuery = typeof rawAlbumSearch === 'string' ? rawAlbumSearch.trim() : '';
@@ -92,6 +106,14 @@ export default async function PersonPage({ params, searchParams }: PersonPagePro
     safeAlbumPage * ALBUM_PER_PAGE
   );
 
+  const totalItems = person._count?.items ?? (person.items ? person.items.length : 0);
+  const totalItemPages = Math.ceil(totalItems / ITEMS_PER_PAGE);
+  const safeItemsPage = Math.min(currentItemsPage, Math.max(1, totalItemPages));
+  const paginatedItems =
+    person.items && person.items.length > ITEMS_PER_PAGE
+      ? person.items.slice((safeItemsPage - 1) * ITEMS_PER_PAGE, safeItemsPage * ITEMS_PER_PAGE)
+      : (person.items ?? []);
+
   const buildAlbumHref = (pageNum: number) => {
     const sp = new URLSearchParams();
     if (albumSearchQuery) {
@@ -100,8 +122,26 @@ export default async function PersonPage({ params, searchParams }: PersonPagePro
     if (pageNum > 1) {
       sp.set('paginaAlbum', String(pageNum));
     }
+    if (safeItemsPage > 1) {
+      sp.set('paginaItens', String(safeItemsPage));
+    }
     const qs = sp.toString();
     return `/p/${person.slug}${qs ? `?${qs}` : ''}#album`;
+  };
+
+  const buildItemsHref = (pageNum: number) => {
+    const sp = new URLSearchParams();
+    if (albumSearchQuery) {
+      sp.set('buscaAlbum', albumSearchQuery);
+    }
+    if (safeAlbumPage > 1) {
+      sp.set('paginaAlbum', String(safeAlbumPage));
+    }
+    if (pageNum > 1) {
+      sp.set('paginaItens', String(pageNum));
+    }
+    const qs = sp.toString();
+    return `/p/${person.slug}${qs ? `?${qs}` : ''}#itens`;
   };
 
   return (
@@ -316,14 +356,29 @@ export default async function PersonPage({ params, searchParams }: PersonPagePro
         </section>
       )}
 
-      {person.items && person.items.length > 0 && (
+      {totalItems > 0 && (
         <section id="itens" className="mb-16 scroll-mt-24">
           <SectionHeading
             title="Itens no Acervo"
-            description="Documentos, fotografias e registros catalogados no acervo em que esta personalidade é citada ou retratada."
+            description={
+              totalItemPages > 1
+                ? `Documentos, fotografias e registros catalogados no acervo em que esta personalidade é citada ou retratada (${totalItems} itens • página ${safeItemsPage} de ${totalItemPages}).`
+                : "Documentos, fotografias e registros catalogados no acervo em que esta personalidade é citada ou retratada."
+            }
           />
+
+          <div className="mb-8 flex items-center justify-between border-b border-line-subtle pb-4">
+            <span className="text-xs font-bold tracking-widest text-ink-muted uppercase">
+              {totalItems === 1
+                ? '1 item catalogado'
+                : totalItemPages > 1
+                  ? `Exibindo ${(safeItemsPage - 1) * ITEMS_PER_PAGE + 1}–${Math.min(safeItemsPage * ITEMS_PER_PAGE, totalItems)} de ${totalItems} itens`
+                  : `${totalItems} itens catalogados`}
+            </span>
+          </div>
+
           <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-            {person.items.map(({ item }) => (
+            {paginatedItems.map(({ item }) => (
               <ItemCard
                 key={item.id}
                 slug={item.slug}
@@ -334,6 +389,17 @@ export default async function PersonPage({ params, searchParams }: PersonPagePro
               />
             ))}
           </div>
+
+          {totalItemPages > 1 && (
+            <div className="mt-10 flex justify-center">
+              <Pagination
+                page={safeItemsPage}
+                pages={totalItemPages}
+                buildHref={buildItemsHref}
+                ariaLabel="Paginação de itens no acervo"
+              />
+            </div>
+          )}
         </section>
       )}
 

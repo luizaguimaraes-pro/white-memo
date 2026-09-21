@@ -286,6 +286,11 @@ export async function getCollectionWithPaginatedItems(
   };
 }
 
+export interface PersonQueryOptions {
+  itemsPage?: number;
+  itemsPerPage?: number;
+}
+
 /**
  * Verbete público de uma personalidade.
  *
@@ -294,15 +299,31 @@ export async function getCollectionWithPaginatedItems(
  * "ver tudo sobre esta pessoa" que o comentário do modelo `Person` já
  * nomeava — e é o que torna `kind: PERSONALIDADE` navegável, em vez de
  * esconder a coleção sem dar caminho nenhum até ela.
+ *
+ * Permite paginar a consulta de `items` vinculados à personalidade para evitar
+ * carregar dezenas ou centenas de registros de uma só vez na memória e no DOM.
  */
-export async function getPerson(slug: string) {
+export async function getPerson(slug: string, options?: PersonQueryOptions) {
+  const itemsPage = options?.itemsPage ?? 1;
+  const itemsPerPage = options?.itemsPerPage;
+  const skip = itemsPerPage ? Math.max(0, (itemsPage - 1) * itemsPerPage) : undefined;
+  const take = itemsPerPage ? itemsPerPage : undefined;
+
   return prisma.person.findUnique({
     where: { slug },
     include: {
+      _count: {
+        select: {
+          items: { where: { item: PUBLICADO } },
+        },
+      },
       albumImages: { orderBy: { position: 'asc' } },
       roles: { orderBy: { position: 'asc' } },
       items: {
         where: { item: PUBLICADO },
+        orderBy: [{ item: { dateStart: 'desc' } }, { item: { createdAt: 'desc' } }],
+        ...(skip !== undefined ? { skip } : {}),
+        ...(take !== undefined ? { take } : {}),
         include: { item: { include: { files: { orderBy: { position: 'asc' }, take: 1 } } } },
       },
       // Aqui não vale `LISTAVEL`: a coleção de personalidade é exatamente o
