@@ -534,6 +534,15 @@ function PersonFormFields({
             hint="Fotografias históricas, documentos e registros arquivísticos que compõem a trajetória da personalidade. Arraste para reordenar."
             icon={<HiOutlinePhoto className="size-4 text-action" />}
           >
+            <FileDrop
+              name="albumFiles"
+              accept={accept}
+              maxBytes={maxBytes}
+              captionName="albumLegendasNovas"
+              hasExistingFiles={(person.albumImages ?? []).length > 0}
+              initialFiles={draftMediaList(saved, 'albumFiles')}
+            />
+
             <MediaList
               items={(person.albumImages ?? []).map((image) => ({
                 id: image.id,
@@ -551,14 +560,6 @@ function PersonFormFields({
               captionPlaceholder="Informe a legenda explicativa"
               showCover={false}
               coverName={null}
-            />
-
-            <FileDrop
-              name="albumFiles"
-              accept={accept}
-              maxBytes={maxBytes}
-              captionName="albumLegendasNovas"
-              initialFiles={draftMediaList(saved, 'albumFiles')}
             />
           </Card>
         </div>

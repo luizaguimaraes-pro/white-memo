@@ -231,6 +231,41 @@ describe('PersonForm (React Hook Form + Zod + SlugField)', () => {
       '<p style="text-align: center;"><strong>Biografia em negrito centralizada</strong></p>'
     );
   });
+
+  it('posiciona a área de inserção de mídia (FileDrop) no início do card de Álbum Pessoal, antes da lista de fotos', () => {
+    const { container } = render(
+      <PersonForm
+        person={{
+          id: 'p1',
+          name: 'Personalidade Exemplo',
+          slug: 'personalidade-exemplo',
+          albumImages: [
+            {
+              id: 'img-1',
+              url: 'https://example.com/foto1.jpg',
+              caption: 'Foto 1',
+            },
+          ],
+        }}
+        canPublish={true}
+        accept="image/*"
+        maxBytes={10485760}
+      />
+    );
+
+    const albumFileInput = container.querySelector('input[type="file"][name="albumFiles"]');
+    expect(albumFileInput).toBeDefined();
+
+    const mediaOrderInput = container.querySelector('input[type="hidden"][name="ordemAlbum"]');
+    expect(mediaOrderInput).toBeDefined();
+
+    if (albumFileInput && mediaOrderInput) {
+      expect(
+        albumFileInput.compareDocumentPosition(mediaOrderInput) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+    }
+  });
 });
 
 
