@@ -209,6 +209,28 @@ describe('PersonForm (React Hook Form + Zod + SlugField)', () => {
       expect(JSON.parse(hiddenRolesJson.value)[0].color).toBeNull();
     });
   });
+
+  it('inicializa o campo de biografia com HTML rico e mantém sincronizado no hidden input', () => {
+    render(
+      <PersonForm
+        person={{
+          id: 'p1',
+          name: 'Personalidade Exemplo',
+          slug: 'personalidade-exemplo',
+          biography: '<p style="text-align: center;"><strong>Biografia em negrito centralizada</strong></p>',
+        }}
+        canPublish={true}
+        accept="image/*"
+        maxBytes={10485760}
+      />
+    );
+
+    const hiddenBio = document.querySelector('input[type="hidden"][name="biography"]') as HTMLInputElement;
+    expect(hiddenBio).toBeDefined();
+    expect(hiddenBio.value).toBe(
+      '<p style="text-align: center;"><strong>Biografia em negrito centralizada</strong></p>'
+    );
+  });
 });
 
 

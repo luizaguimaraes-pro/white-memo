@@ -278,6 +278,63 @@
   .prose-memo p+p {
     margin-top: 1em;
   }
+
+  /* ─── TipTap / ProseMirror Rich Text Editor Spacing & Typography ─────────── */
+  .tiptap.ProseMirror,
+  .ProseMirror {
+    outline: none;
+  }
+
+  .tiptap p,
+  .ProseMirror p {
+    margin-bottom: 1rem;
+    line-height: 1.7;
+  }
+
+  .tiptap p:last-child,
+  .ProseMirror p:last-child {
+    margin-bottom: 0;
+  }
+
+  .tiptap h2,
+  .ProseMirror h2 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-top: 1.5rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .tiptap h3,
+  .ProseMirror h3 {
+    font-size: 1.25rem;
+    font-weight: 600;
+    margin-top: 1.25rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .tiptap ul,
+  .ProseMirror ul {
+    list-style-type: disc;
+    padding-left: 1.25rem;
+    margin-bottom: 1rem;
+  }
+
+  .tiptap ol,
+  .ProseMirror ol {
+    list-style-type: decimal;
+    padding-left: 1.25rem;
+    margin-bottom: 1rem;
+  }
+
+  .tiptap blockquote,
+  .ProseMirror blockquote {
+    border-left: 4px solid var(--t-action-primary-bg, #64748b);
+    padding-left: 1rem;
+    font-style: italic;
+    margin-top: 1rem;
+    margin-bottom: 1rem;
+    opacity: 0.85;
+  }
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════

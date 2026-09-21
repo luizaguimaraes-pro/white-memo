@@ -200,5 +200,61 @@ describe('PersonPage - Álbum com Barra de Pesquisa', () => {
     const defaultRoleTitle = screen.getByText('Primeiro Secretário');
     expect(defaultRoleTitle.style.color).toBe('');
   });
+
+  it('renderiza biografia com formatação HTML rica (negrito, itálico e texto centralizado)', async () => {
+    const { getPerson } = await import('@/lib/queries');
+    vi.mocked(getPerson).mockResolvedValueOnce({
+      id: 'person-1',
+      slug: 'personalidade-teste',
+      name: 'Personalidade de Teste',
+      status: 'PUBLICADO',
+      biography: '<p style="text-align: center;"><strong>Texto em negrito centralizado</strong></p><p><em>Itálico</em></p>',
+      coverUrl: null,
+      roles: [],
+      collections: [],
+      albumImages: [],
+      showItems: false,
+      items: [],
+    } as any);
+
+    const page = await PersonPage({
+      params: Promise.resolve({ slug: 'personalidade-teste' }),
+      searchParams: Promise.resolve({}),
+    });
+
+    render(page);
+
+    const boldText = screen.getByText('Texto em negrito centralizado');
+    expect(boldText.tagName).toBe('STRONG');
+    const italicText = screen.getByText('Itálico');
+    expect(italicText.tagName).toBe('EM');
+  });
+
+  it('renderiza biografia legada em texto simples mantendo compatibilidade', async () => {
+    const { getPerson } = await import('@/lib/queries');
+    vi.mocked(getPerson).mockResolvedValueOnce({
+      id: 'person-1',
+      slug: 'personalidade-teste',
+      name: 'Personalidade de Teste',
+      status: 'PUBLICADO',
+      biography: 'Esta é uma biografia legada sem tags HTML.',
+      coverUrl: null,
+      roles: [],
+      collections: [],
+      albumImages: [],
+      showItems: false,
+      items: [],
+    } as any);
+
+    const page = await PersonPage({
+      params: Promise.resolve({ slug: 'personalidade-teste' }),
+      searchParams: Promise.resolve({}),
+    });
+
+    render(page);
+
+    expect(screen.getByText('Esta é uma biografia legada sem tags HTML.')).toBeDefined();
+  });
 });
+
 

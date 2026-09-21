@@ -19,9 +19,12 @@ export async function generateMetadata({ params }: PersonPageProps): Promise<Met
   const { slug } = await params;
   const person = await getPerson(slug, { itemsPerPage: 0 });
   if (!person) return {};
+  const cleanBio = person.biography
+    ? person.biography.replace(/<[^>]*>/g, '').trim()
+    : undefined;
   return {
     title: person.name,
-    description: person.biography?.slice(0, 160) ?? person.role ?? undefined,
+    description: cleanBio?.slice(0, 160) ?? person.role ?? undefined,
   };
 }
 
@@ -242,10 +245,17 @@ export default async function PersonPage({ params, searchParams }: PersonPagePro
             
             {person.biography && (
               <>
-                 <div className="mx-auto md:mx-0 mt-8 mb-6 h-1 w-12 rounded-full bg-ink-muted/20"></div>
-                 <div className="prose-memo text-left text-lg max-w-none leading-relaxed text-ink-1 break-words whitespace-pre-wrap">
+                <div className="mx-auto md:mx-0 mt-8 mb-6 h-1 w-12 rounded-full bg-ink-muted/20"></div>
+                {/<[a-z][\s\S]*>/i.test(person.biography) ? (
+                  <div
+                    className="prose-memo text-lg max-w-none leading-relaxed text-ink-1 break-words [&_p]:mb-4 [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:mt-6 [&_h2]:mb-3 [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:mt-5 [&_h3]:mb-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:mb-4 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:mb-4 [&_blockquote]:border-l-4 [&_blockquote]:border-action/40 [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:my-4"
+                    dangerouslySetInnerHTML={{ __html: person.biography }}
+                  />
+                ) : (
+                  <div className="prose-memo text-lg max-w-none leading-relaxed text-ink-1 break-words whitespace-pre-wrap">
                     {person.biography}
-                 </div>
+                  </div>
+                )}
               </>
             )}
           </div>

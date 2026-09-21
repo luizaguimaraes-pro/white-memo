@@ -2,11 +2,22 @@
 
 import { Fragment, useState, useRef, useTransition } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { savePerson } from '@/app/admin/actions';
 import { personFormSchema, type PersonFormValues, type PersonFormInput } from '@/lib/schemas/person';
+
+const RichTextEditor = dynamic(
+  () => import('@/components/admin/rich-text-editor').then((mod) => mod.RichTextEditor),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="min-h-[160px] rounded-lg border border-line-subtle bg-surface animate-pulse" />
+    ),
+  }
+);
 import { PublishStatus } from '@/generated/prisma';
 import { slugify } from '@/lib/utils/strings';
 import { cn } from '@/lib/utils';
@@ -472,14 +483,36 @@ function PersonFormFields({
                 value={roles.find((r) => r.title.trim())?.title ?? ''}
               />
             </div>
-            <TextArea
-              label="Biografia"
-              placeholder="Informe a biografia detalhada da personalidade"
-              rows={8}
-              {...register('biography')}
-              error={errors.biography?.message}
-              help="Informe a narrativa biográfica completa com os fatos históricos e contribuições da personalidade."
-            />
+            <div className="flex flex-col gap-1.5">
+              <label className="text-sm font-semibold text-ink-2">
+                Biografia
+              </label>
+              <Controller
+                control={control}
+                name="biography"
+                render={({ field }) => (
+                  <>
+                    <RichTextEditor
+                      value={field.value ?? ''}
+                      onChange={(html) => field.onChange(html)}
+                    />
+                    <input
+                      type="hidden"
+                      name="biography"
+                      value={field.value ?? ''}
+                    />
+                  </>
+                )}
+              />
+              {errors.biography && (
+                <span className="text-xs text-danger-ink">
+                  {errors.biography.message}
+                </span>
+              )}
+              <span className="text-xs text-ink-muted leading-relaxed">
+                Informe a narrativa biográfica completa com formatações de texto (negrito, itálico, sublinhado), títulos, alinhamento/centralização e listas.
+              </span>
+            </div>
           </Card>
 
           <Card
