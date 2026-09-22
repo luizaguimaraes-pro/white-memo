@@ -115,8 +115,8 @@ export const Hero: SectionComponent<'hero'> = async ({ section }) => {
         </>
       ) : (
         <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-          {/* Luz difusa de marca (Aurora Glow) */}
-          {(section.background?.glow ?? true) && (
+          {/* Luz difusa de marca (Aurora Glow) - ativa por padrão apenas no estilo 'auto' */}
+          {(section.background?.glow ?? (!section.background?.style || section.background.style === 'auto')) && (
             <div
               className="absolute -top-32 left-1/2 -translate-x-1/2 h-[550px] w-[950px] max-w-full rounded-full blur-3xl opacity-35"
               style={{

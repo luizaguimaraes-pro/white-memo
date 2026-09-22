@@ -185,7 +185,7 @@ export const heroBlock: BlockDefinition<'hero'> = {
                 />
                 <BooleanField
                   label="Brilho de Marca (Aurora Glow)"
-                  value={bg?.glow !== false}
+                  value={bg?.glow ?? false}
                   onChange={(glow) =>
                     onChange({
                       background: {
@@ -194,7 +194,7 @@ export const heroBlock: BlockDefinition<'hero'> = {
                       },
                     })
                   }
-                  help="Efeito de iluminação difusa baseado na cor institucional."
+                  help="Efeito de iluminação difusa avermelhada baseado na cor institucional."
                 />
                 <BooleanField
                   label="Textura de Pontos"
@@ -265,7 +265,7 @@ export const heroBlock: BlockDefinition<'hero'> = {
                 />
                 <BooleanField
                   label="Brilho de Marca (Aurora Glow)"
-                  value={bg?.glow !== false}
+                  value={bg?.glow ?? false}
                   onChange={(glow) =>
                     onChange({
                       background: {
@@ -274,6 +274,7 @@ export const heroBlock: BlockDefinition<'hero'> = {
                       },
                     })
                   }
+                  help="Efeito de iluminação difusa avermelhada baseado na cor institucional."
                 />
                 <BooleanField
                   label="Textura de Pontos"
@@ -601,7 +602,7 @@ export const heroBlock: BlockDefinition<'hero'> = {
           </>
         ) : (
           <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-            {(section.background?.glow ?? true) && (
+            {(section.background?.glow ?? (!section.background?.style || section.background.style === 'auto')) && (
               <div
                 className="absolute -top-28 left-1/2 -translate-x-1/2 h-[450px] w-[850px] max-w-full rounded-full blur-3xl opacity-35"
                 style={{
