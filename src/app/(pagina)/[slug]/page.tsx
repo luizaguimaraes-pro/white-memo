@@ -1,10 +1,13 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PublishStatus } from '@/generated/prisma';
 import { getPageBySlug } from '@/lib/pages';
 import { PageSections } from '@/components/home/home-sections';
 import { acervoRepository } from '@/lib/home/repository';
 import type { PageSection } from '@/lib/brand/contract';
+import { getCurrentUser, can, CAN_EDIT } from '@/lib/auth';
+import { LuFilePenLine as FileEdit } from 'react-icons/lu';
 
 export const revalidate = 60;
 
@@ -15,13 +18,21 @@ interface PageProps {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const page = await getPageBySlug(slug);
-  if (!page || page.status !== PublishStatus.PUBLICADO) return {};
+  if (!page) return {};
+
+  const isPublished = page.status === PublishStatus.PUBLICADO;
+  if (!isPublished) {
+    const user = await getCurrentUser();
+    if (!user || !can(user, CAN_EDIT)) return {};
+  }
+
+  const titlePrefix = isPublished ? '' : '[Rascunho] ';
 
   return {
-    title: page.title,
+    title: `${titlePrefix}${page.title}`,
     description: page.description ?? undefined,
     openGraph: {
-      title: page.title,
+      title: `${titlePrefix}${page.title}`,
       description: page.description ?? undefined,
       images: page.coverUrl ? [{ url: page.coverUrl }] : undefined,
     },
@@ -30,16 +41,55 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 /**
  * Rota pública para páginas personalizáveis montadas pela curadoria.
+ * Permite que curadores autenticados pré-visualizem páginas em modo RASCUNHO.
  */
 export default async function PublicCustomPage({ params }: PageProps) {
   const { slug } = await params;
   const page = await getPageBySlug(slug);
 
-  if (!page || page.status !== PublishStatus.PUBLICADO) {
+  if (!page) {
     notFound();
+  }
+
+  const isPublished = page.status === PublishStatus.PUBLICADO;
+  let canPreviewDraft = false;
+
+  if (!isPublished) {
+    const user = await getCurrentUser();
+    canPreviewDraft = Boolean(user && can(user, CAN_EDIT));
+    if (!canPreviewDraft) {
+      notFound();
+    }
   }
 
   const sections = (Array.isArray(page.sections) ? page.sections : []) as unknown as PageSection[];
 
-  return <PageSections sections={sections} repo={acervoRepository} />;
+  return (
+    <>
+      {!isPublished && (
+        <aside
+          role="status"
+          aria-label="Aviso de pré-visualização de página em rascunho"
+          className="sticky top-0 z-50 flex items-center justify-between border-b border-amber-300 bg-amber-50 px-4 py-2.5 text-xs text-amber-950 shadow-sm backdrop-blur-md dark:border-amber-700/60 dark:bg-amber-950/80 dark:text-amber-200"
+        >
+          <div className="flex items-center gap-2">
+            <span className="rounded-md bg-amber-200/80 px-2 py-0.5 font-bold uppercase tracking-wider text-amber-900 dark:bg-amber-900/60 dark:text-amber-200">
+              Pré-visualização
+            </span>
+            <span className="font-medium">
+              Esta página está em modo <strong>Rascunho</strong> e visível apenas para a equipe de curadoria.
+            </span>
+          </div>
+          <Link
+            href={`/admin/paginas/${page.id}`}
+            className="flex items-center gap-1.5 rounded-md bg-amber-200/60 px-2.5 py-1 font-semibold text-amber-950 transition-colors hover:bg-amber-200 dark:bg-amber-900/40 dark:text-amber-100 dark:hover:bg-amber-900/80"
+          >
+            <FileEdit size={13} />
+            Editar ou Publicar
+          </Link>
+        </aside>
+      )}
+      <PageSections sections={sections} repo={acervoRepository} />
+    </>
+  );
 }

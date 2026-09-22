@@ -40,6 +40,13 @@ vi.mock('@/components/home/home-sections', () => ({
   ),
 }));
 
+const authMock = vi.hoisted(() => ({
+  getCurrentUser: vi.fn().mockResolvedValue(null),
+  can: vi.fn().mockReturnValue(false),
+  CAN_EDIT: ['ADMIN', 'CURATOR'],
+}));
+vi.mock('@/lib/auth', () => authMock);
+
 import PublicCustomPage, { generateMetadata } from '../page';
 import PaginaLayout from '../layout';
 
@@ -58,7 +65,7 @@ describe('PublicCustomPage', () => {
     expect(notFoundMock).toHaveBeenCalled();
   });
 
-  it('chama notFound quando a página existe mas está em RASCUNHO', async () => {
+  it('chama notFound quando a página existe mas está em RASCUNHO e usuário não é curador', async () => {
     pagesMock.getPageBySlug.mockResolvedValue({
       id: '1',
       slug: 'em-rascunho',
@@ -66,12 +73,33 @@ describe('PublicCustomPage', () => {
       status: PublishStatus.RASCUNHO,
       sections: [],
     });
+    authMock.getCurrentUser.mockResolvedValue(null);
+    authMock.can.mockReturnValue(false);
 
     await expect(
       PublicCustomPage({ params: Promise.resolve({ slug: 'em-rascunho' }) })
     ).rejects.toThrow('NEXT_NOT_FOUND');
 
     expect(notFoundMock).toHaveBeenCalled();
+  });
+
+  it('renderiza com banner de pré-visualização quando a página está em RASCUNHO mas o usuário é curador', async () => {
+    pagesMock.getPageBySlug.mockResolvedValue({
+      id: '1',
+      slug: 'em-rascunho',
+      title: 'Rascunho Secreto',
+      status: PublishStatus.RASCUNHO,
+      sections: [{ type: 'rich-text' }],
+    });
+    authMock.getCurrentUser.mockResolvedValue({ id: 'u1', role: 'ADMIN' });
+    authMock.can.mockReturnValue(true);
+
+    const jsx = await PublicCustomPage({ params: Promise.resolve({ slug: 'em-rascunho' }) });
+    render(jsx);
+
+    expect(screen.getByRole('status')).toBeDefined();
+    expect(screen.getByText(/Pré-visualização/i)).toBeDefined();
+    expect(screen.getByTestId('page-sections')).toBeDefined();
   });
 
   it('renderiza seções quando a página está PUBLICADO', async () => {
@@ -105,8 +133,24 @@ describe('PublicCustomPage', () => {
     expect(meta.description).toBe('Conheça nossa trajetória centenária.');
   });
 
-  it('generateMetadata devolve objeto vazio se a página for rascunho ou não existir', async () => {
+  it('generateMetadata inclui [Rascunho] se a página for rascunho e o usuário for curador', async () => {
+    pagesMock.getPageBySlug.mockResolvedValue({
+      id: '1',
+      slug: 'em-rascunho',
+      title: 'Minha Página',
+      status: PublishStatus.RASCUNHO,
+    });
+    authMock.getCurrentUser.mockResolvedValue({ id: 'u1', role: 'ADMIN' });
+    authMock.can.mockReturnValue(true);
+
+    const meta = await generateMetadata({ params: Promise.resolve({ slug: 'em-rascunho' }) });
+    expect(meta.title).toBe('[Rascunho] Minha Página');
+  });
+
+  it('generateMetadata devolve objeto vazio se a página for rascunho ou não existir para usuário anônimo', async () => {
     pagesMock.getPageBySlug.mockResolvedValue(null);
+    authMock.getCurrentUser.mockResolvedValue(null);
+    authMock.can.mockReturnValue(false);
     const meta = await generateMetadata({ params: Promise.resolve({ slug: 'invalido' }) });
     expect(meta).toEqual({});
   });

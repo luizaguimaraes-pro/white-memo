@@ -4,18 +4,21 @@ import React from 'react';
 import { PageEditor } from '@/components/admin/page-editor';
 import {
   savePageSections,
+  publishPage,
   uploadPageImageAction,
   importPageImageByUrlAction,
   deletePageImageAction,
 } from '../actions';
 import type { MemoriaConfig, PageSection } from '@/lib/brand/contract';
 import type { SkinPreset } from '@/lib/brand/skins';
+import { PublishStatus } from '@/generated/prisma';
 
 interface CustomPageEditorClientProps {
   page: {
     id: string;
     slug: string;
     title: string;
+    status?: PublishStatus;
     sections: PageSection[];
   };
   config: MemoriaConfig;
@@ -31,6 +34,8 @@ export function CustomPageEditorClient({ page, config, skin }: CustomPageEditorC
       config={config}
       skin={skin}
       onSave={async (json) => savePageSections(page.id, json)}
+      status={page.status}
+      onPublish={async (publish) => publishPage(page.id, publish)}
       previewUrl={`/${page.slug}`}
       mediaScope={scope}
       palette="page"

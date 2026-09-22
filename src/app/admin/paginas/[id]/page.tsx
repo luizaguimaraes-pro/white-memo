@@ -37,6 +37,7 @@ export default async function AdminPageEditPage({ params }: PageProps): Promise<
         id: page.id,
         slug: page.slug,
         title: page.title,
+        status: page.status,
         sections,
       }}
       config={config}

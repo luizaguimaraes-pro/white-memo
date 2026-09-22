@@ -36,8 +36,12 @@ import {
   LuCirclePlus as PlusCircle,
   LuBlocks as Blocks,
   LuSearch as Search,
+  LuGlobe as Globe,
+  LuEyeOff as EyeOff,
 } from 'react-icons/lu';
 import { toast } from 'sonner';
+
+import { PublishStatus } from '@/generated/prisma';
 
 import type { PageSection, MemoriaConfig } from '@/lib/brand/contract';
 import type { SkinPreset } from '@/lib/brand/skins';
@@ -73,6 +77,8 @@ export interface PageEditorProps {
   title?: string;
   backHref?: string;
   backLabel?: string;
+  status?: PublishStatus;
+  onPublish?: (publish: boolean) => Promise<unknown>;
   uploadImage?: (file: File, subCategory?: string) => Promise<{ success: boolean; url?: string; fileName?: string }>;
   importImageByUrl?: (url: string, subCategory?: string) => Promise<{ success: boolean; url?: string; fileName?: string }>;
   deleteImage?: (url: string) => Promise<{ success: boolean }>;
@@ -455,6 +461,8 @@ export function PageEditor({
   title,
   backHref = '/admin',
   backLabel = 'Voltar ao painel',
+  status,
+  onPublish,
   uploadImage,
   importImageByUrl,
   deleteImage,
@@ -469,6 +477,30 @@ export function PageEditor({
   const [deletingSection, setDeletingSection] = useState<SectionWithUid | null>(null);
   const [activeDragId, setActiveDragId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const [currentStatus, setCurrentStatus] = useState<PublishStatus | undefined>(status);
+  const [isPublishing, setIsPublishing] = useState(false);
+
+  async function togglePublish() {
+    if (!onPublish || !currentStatus) return;
+    const willPublish = currentStatus !== PublishStatus.PUBLICADO;
+    setIsPublishing(true);
+    const toastId = toast.loading(willPublish ? 'Publicando página...' : 'Despublicando página...');
+    try {
+      await onPublish(willPublish);
+      setCurrentStatus(willPublish ? PublishStatus.PUBLICADO : PublishStatus.RASCUNHO);
+      toast.success(
+        willPublish
+          ? 'Página publicada com sucesso! Ela já está visível para os visitantes.'
+          : 'Página despublicada. Agora ela está em modo rascunho.',
+        { id: toastId },
+      );
+    } catch (error) {
+      logger.error({ error, context: 'pageEditorPublish' }, 'Erro ao alterar status de publicação');
+      toast.error('Erro ao alterar status da página.', { id: toastId });
+    } finally {
+      setIsPublishing(false);
+    }
+  }
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -595,6 +627,54 @@ export function PageEditor({
           </div>
 
           <div className="hidden items-center gap-3 lg:flex">
+            {currentStatus && (
+              <div className="flex items-center gap-2 mr-2">
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
+                    currentStatus === PublishStatus.PUBLICADO
+                      ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20'
+                      : 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20'
+                  }`}
+                >
+                  <span
+                    className={`size-2 rounded-full ${
+                      currentStatus === PublishStatus.PUBLICADO ? 'bg-emerald-500' : 'bg-amber-500'
+                    }`}
+                  />
+                  {currentStatus === PublishStatus.PUBLICADO ? 'Publicada' : 'Rascunho'}
+                </span>
+                {onPublish && (
+                  <button
+                    type="button"
+                    onClick={togglePublish}
+                    disabled={isPending || isPublishing}
+                    className={`flex items-center gap-1.5 rounded-pill border px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 ${
+                      currentStatus === PublishStatus.PUBLICADO
+                        ? 'border-line text-ink-2 hover:bg-surface-2-hover hover:text-amber-700 dark:hover:text-amber-400'
+                        : 'border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm'
+                    }`}
+                    title={
+                      currentStatus === PublishStatus.PUBLICADO
+                        ? 'Tornar página um rascunho (invisível publicamente)'
+                        : 'Publicar página para que fique visível ao público'
+                    }
+                  >
+                    {currentStatus === PublishStatus.PUBLICADO ? (
+                      <>
+                        <EyeOff size={13} />
+                        Despublicar
+                      </>
+                    ) : (
+                      <>
+                        <Globe size={13} />
+                        Publicar agora
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
+            )}
+
             {overridden && onReset && (
               <button
                 onClick={restore}
