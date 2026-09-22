@@ -1,7 +1,7 @@
 # Plano de implementação — Páginas personalizáveis
 
 > Documento de trabalho. Alvo: agente/dev no VS Code.
-> Repositório: `white-memo-fjm` · Branch base: `main`
+> Repositório: `white-memo` · Branch base: `main`
 
 ---
 
@@ -40,7 +40,7 @@ Todo bloco da home existe nas páginas; alguns blocos existem só nas páginas.
 1. **`AGENTS.md` é obrigatório.** Esta versão do Next tem breaking changes em
    relação ao conhecimento de treinamento. Leia o guia pertinente em
    `node_modules/next/dist/docs/` antes de criar rota, layout ou server action.
-2. **Nada específico de cliente em `src/`.** Sem "FJM", sem "PSB", sem cor
+2. **Nada específico de cliente em `src/`.** Sem nomes ou marcas de clientes específicos, sem cor
    literal de marca. Cor escolhida pelo curador é *dado*, vem do banco — não é
    constante no componente. Ver o cabeçalho de `src/lib/brand/contract.ts`.
 3. **Tokens semânticos.** Componente usa `text-ink`, `bg-raised`, `border-line`.
