@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { HomeSection } from '@/lib/brand/contract';
-import { SectionHeading } from '@/components/acervo';
+import { SectionHeading } from '@/components/acervo/section-heading';
 
 /**
  * Casca da seção: âncora, fundo e respiro.
