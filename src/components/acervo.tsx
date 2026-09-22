@@ -6,6 +6,7 @@ import { HiOutlineBookOpen, HiOutlineDocumentText, HiArrowTopRightOnSquare } fro
 import { parseMediaFraming } from '@/lib/media/framing';
 
 export { MediaBadge, MEDIA_TOKEN };
+export { PersonCard } from './acervo/person-card';
 
 /**
  * Duração de transição vinda do tema.

@@ -364,6 +364,25 @@ export type HomeSectionBody =
       display?: 'grid' | 'carousel';
       cards: ThemeCard[];
     }
+  /**
+   * Grade de personalidades do acervo, filtrada por cargo ou seleção curada,
+   * ordenada por mandato ou nome.
+   */
+  | {
+      type: 'people-grid';
+      title?: string;
+      description?: string;
+      /** Filtra pelo título do cargo em PersonRole. Vazio = todas. */
+      roleTitles?: string[];
+      /** Lista curada; tem precedência sobre `roleTitles`. */
+      slugs?: string[];
+      order?: 'mandate' | 'name' | 'manual';
+      columns?: 2 | 3 | 4 | 5 | 6;
+      cardStyle?: 'card' | 'portrait' | 'minimal';
+      showRole?: boolean;
+      showPeriod?: boolean;
+      limit?: number;
+    }
   | {
       type: 'featured-collections';
       title: string;

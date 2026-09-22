@@ -798,6 +798,140 @@ describe('ThemeCards — cartões temáticos', () => {
   });
 });
 
+/* ══ PersonCard & PeopleGrid ══════════════════════════════════════════ */
+
+import { PersonCard } from '@/components/acervo/person-card';
+import { PeopleGrid } from '@/components/home/sections/people-grid';
+
+describe('PersonCard — cartão de personalidade', () => {
+  it('sem foto, renderiza monograma com iniciais', () => {
+    render(
+      <PersonCard
+        person={{
+          id: '1',
+          slug: 'francisco-sa',
+          name: 'Francisco Sá Carneiro',
+        }}
+      />
+    );
+
+    expect(screen.getByText('FC')).toBeInTheDocument();
+    expect(screen.getByText('Francisco Sá Carneiro')).toBeInTheDocument();
+  });
+
+  it('com foto, renderiza a imagem com enquadramento', () => {
+    const { container } = render(
+      <PersonCard
+        person={{
+          id: '2',
+          slug: 'miguel-arraes',
+          name: 'Miguel Arraes',
+          coverUrl: '/fotos/arraes.jpg',
+        }}
+      />
+    );
+
+    const img = container.querySelector('img')!;
+    expect(img).toBeInTheDocument();
+    expect(img).toHaveAttribute('alt', 'Miguel Arraes');
+  });
+
+  it('renderiza cargo com cor customizada e período do mandato', () => {
+    render(
+      <PersonCard
+        person={{
+          id: '3',
+          slug: 'tancredo-neves',
+          name: 'Tancredo Neves',
+          roles: [
+            {
+              id: 'r1',
+              title: 'Presidente',
+              period: '1985',
+              color: '#8B1E24',
+            },
+          ],
+        }}
+      />
+    );
+
+    expect(screen.getByText('Presidente')).toBeInTheDocument();
+    expect(screen.getByText('1985')).toBeInTheDocument();
+  });
+
+  it('renderiza nos estilos portrait e minimal', () => {
+    const person = {
+      id: '4',
+      slug: 'luiz-carlos-prestes',
+      name: 'Luiz Carlos Prestes',
+      role: 'Secretário Geral',
+    };
+
+    const { rerender } = render(<PersonCard person={person} cardStyle="portrait" />);
+    expect(screen.getByText('Luiz Carlos Prestes')).toBeInTheDocument();
+
+    rerender(<PersonCard person={person} cardStyle="minimal" />);
+    expect(screen.getByText('Secretário Geral')).toBeInTheDocument();
+  });
+});
+
+describe('PeopleGrid — grade de pessoas', () => {
+  it('sem pessoas devolvidas pelo repositório, não renderiza nada', async () => {
+    const repo = {
+      people: vi.fn().mockResolvedValue([]),
+    };
+
+    const el = await PeopleGrid({
+      section: {
+        type: 'people-grid',
+        title: 'Galeria',
+      },
+      ctx: { first: false, repo: repo as never },
+    });
+
+    expect(el).toBeNull();
+  });
+
+  it('renderiza título, descrição e os cartões consultados no repositório', async () => {
+    const repo = {
+      people: vi.fn().mockResolvedValue([
+        {
+          id: '1',
+          slug: 'miguel-arraes',
+          name: 'Miguel Arraes',
+          roles: [{ id: 'r1', title: 'Governador', period: '1963-1964', color: '#1E293B', position: 1 }],
+          itemCount: 42,
+        },
+      ]),
+    };
+
+    const result = await PeopleGrid({
+      section: {
+        type: 'people-grid',
+        title: 'Lideranças Históricas',
+        description: 'Exposição de presidentes e governadores',
+        roleTitles: ['Governador'],
+      },
+      ctx: { first: false, repo: repo as never },
+    });
+
+    render(result as React.ReactElement);
+
+    expect(screen.getByText('Lideranças Históricas')).toBeInTheDocument();
+    expect(screen.getByText('Exposição de presidentes e governadores')).toBeInTheDocument();
+    expect(screen.getByText('Miguel Arraes')).toBeInTheDocument();
+    expect(screen.getByText('Governador')).toBeInTheDocument();
+    expect(screen.getByText('1963-1964')).toBeInTheDocument();
+    expect(screen.getByText('42 itens no acervo')).toBeInTheDocument();
+    expect(repo.people).toHaveBeenCalledWith({
+      roleTitles: ['Governador'],
+      slugs: undefined,
+      order: undefined,
+      limit: undefined,
+    });
+  });
+});
+
 
 
 

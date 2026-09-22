@@ -5,6 +5,8 @@ import {
   getGroupCollectionsWithItems,
   getRecentItems,
   getTimelineCollections,
+  getPeopleForGrid,
+  type GetPeopleForGridOptions,
 } from '@/lib/queries';
 import { formatItemDate } from '@/lib/acervo';
 
@@ -59,12 +61,33 @@ export interface TimelineEvent {
   groupName?: string | null;
 }
 
+export interface PersonRoleSummary {
+  id: string;
+  title: string;
+  period: string | null;
+  color: string | null;
+  position: number;
+}
+
+export interface PersonSummary {
+  id: string;
+  slug: string;
+  name: string;
+  biography: string | null;
+  coverUrl: string | null;
+  role: string | null;
+  featured: boolean;
+  itemCount: number;
+  roles: PersonRoleSummary[];
+}
+
 export interface HomeRepository {
   featuredCollections(limit: number, slugs?: string[]): Promise<CollectionSummary[]>;
   collectionsOfGroup(groupSlug: string, limit: number): Promise<CollectionSummary[]>;
   collectionRows(groupSlug: string, limit: number, itemsPerRow: number): Promise<CollectionRow[]>;
   recentItems(limit: number): Promise<ItemSummary[]>;
   timeline(groupSlug?: string, order?: 'asc' | 'desc'): Promise<TimelineEvent[]>;
+  people(opts?: GetPeopleForGridOptions): Promise<PersonSummary[]>;
 }
 
 /* ── Implementação sobre o acervo do produto ── */
@@ -157,5 +180,26 @@ export const acervoRepository: HomeRepository = {
         groupName: c.group?.name ?? null,
       };
     });
+  },
+
+  async people(opts) {
+    const people = await getPeopleForGrid(opts);
+    return people.map((p) => ({
+      id: p.id,
+      slug: p.slug,
+      name: p.name,
+      biography: p.biography,
+      coverUrl: p.coverUrl,
+      role: p.role,
+      featured: p.featured,
+      itemCount: p._count.items,
+      roles: p.roles.map((r) => ({
+        id: r.id,
+        title: r.title,
+        period: r.period,
+        color: r.color,
+        position: r.position,
+      })),
+    }));
   },
 };

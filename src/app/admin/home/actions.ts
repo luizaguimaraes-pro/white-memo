@@ -327,6 +327,55 @@ export async function getCollectionsBySlugs(slugs: string[]) {
   });
 }
 
+export async function getDistinctPersonRoleTitles(): Promise<string[]> {
+  await authorize();
+  const roles = await prisma.personRole.findMany({
+    distinct: ['title'],
+    select: { title: true },
+    orderBy: { title: 'asc' },
+  });
+  return roles.map((r) => r.title).filter(Boolean);
+}
+
+export async function searchPeople(q: string) {
+  await authorize();
+  return prisma.person.findMany({
+    where: { name: { contains: q, mode: 'insensitive' } },
+    orderBy: { name: 'asc' },
+    take: 20,
+    select: {
+      id: true,
+      slug: true,
+      name: true,
+      role: true,
+      coverUrl: true,
+      roles: {
+        select: { id: true, title: true, period: true, color: true },
+        orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
+      },
+    },
+  });
+}
+
+export async function getPeopleBySlugs(slugs: string[]) {
+  await authorize();
+  if (!slugs || slugs.length === 0) return [];
+  return prisma.person.findMany({
+    where: { slug: { in: slugs } },
+    select: {
+      id: true,
+      slug: true,
+      name: true,
+      role: true,
+      coverUrl: true,
+      roles: {
+        select: { id: true, title: true, period: true, color: true },
+        orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
+      },
+    },
+  });
+}
+
 export async function getFeaturedCollectionsPreview(slugs?: string[], limit: number = 6) {
   await authorize();
   if (slugs && slugs.length > 0) {

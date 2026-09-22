@@ -6,6 +6,7 @@ import { Search } from '@/components/home/sections/search';
 import { SectionTitle } from '@/components/home/sections/section-title';
 import { Highlights } from '@/components/home/sections/highlights';
 import { ThemeCards } from '@/components/home/sections/theme-cards';
+import { PeopleGrid } from '@/components/home/sections/people-grid';
 import { FeaturedCollections } from '@/components/home/sections/featured-collections';
 import { GroupShowcase } from '@/components/home/sections/group-showcase';
 import { CollectionRows } from '@/components/home/sections/collection-rows';
@@ -35,6 +36,7 @@ export const SECTIONS: SectionRegistry = {
   'section-title': SectionTitle,
   highlights: Highlights,
   'theme-cards': ThemeCards,
+  'people-grid': PeopleGrid,
   'featured-collections': FeaturedCollections,
   'group-showcase': GroupShowcase,
   'collection-rows': CollectionRows,
