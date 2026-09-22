@@ -228,6 +228,16 @@ export async function searchGroups(q: string) {
   });
 }
 
+export async function getPublishedPages() {
+  await authorize();
+  return prisma.page.findMany({
+    where: { status: PublishStatus.PUBLICADO },
+    select: { id: true, title: true, slug: true },
+    orderBy: [{ title: 'asc' }],
+    take: 100,
+  });
+}
+
 export interface HomeImageRecord {
   url: string;
   fileName: string;

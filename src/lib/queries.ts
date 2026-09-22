@@ -693,7 +693,7 @@ export async function countByType() {
  * Se o acervo estiver vazio, preserva o fallback para a busca.
  */
 export async function getDynamicNavigation(): Promise<NavItem[]> {
-  const [groups, standaloneCollections, publishedPeopleCount] = await Promise.all([
+  const [groups, standaloneCollections, publishedPeopleCount, pagesInNav] = await Promise.all([
     prisma.group.findMany({
       where: {
         collections: {
@@ -719,6 +719,14 @@ export async function getDynamicNavigation(): Promise<NavItem[]> {
     }),
     prisma.person.count({
       where: PUBLICADO,
+    }),
+    prisma.page.findMany({
+      where: {
+        status: PublishStatus.PUBLICADO,
+        showInNav: true,
+      },
+      orderBy: [{ position: 'asc' }, { title: 'asc' }],
+      select: { slug: true, title: true },
     }),
   ]);
 
@@ -757,7 +765,15 @@ export async function getDynamicNavigation(): Promise<NavItem[]> {
     });
   }
 
-  // 4. Se não houver nenhum grupo ou coleção ainda, preserva links padrão para busca
+  // 4. Páginas personalizadas que a curadoria marcou para exibir no menu
+  for (const p of pagesInNav) {
+    nav.push({
+      label: p.title,
+      href: `/${p.slug}`,
+    });
+  }
+
+  // 5. Se não houver nenhum grupo, coleção ou página ainda, preserva links padrão para busca
   if (nav.length === 0) {
     nav.push({ label: 'Acervo', href: '/busca' });
   }

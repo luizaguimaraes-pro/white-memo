@@ -7,6 +7,7 @@ const db = vi.hoisted(() => ({
     person: { findMany: vi.fn(), findUnique: vi.fn(), count: vi.fn() },
     group: { findUnique: vi.fn(), findMany: vi.fn() },
     item: { findMany: vi.fn(), findUnique: vi.fn(), count: vi.fn(), groupBy: vi.fn() },
+    page: { findMany: vi.fn(), findUnique: vi.fn() },
     searchLog: { create: vi.fn() },
     $transaction: vi.fn(),
     $executeRawUnsafe: vi.fn(),
@@ -47,6 +48,7 @@ beforeEach(() => {
   db.prisma.person.findMany.mockResolvedValue([]);
   db.prisma.item.findMany.mockResolvedValue([]);
   db.prisma.item.count.mockResolvedValue(0);
+  db.prisma.page.findMany.mockResolvedValue([]);
   db.prisma.searchLog.create.mockResolvedValue({});
 });
 
@@ -436,6 +438,7 @@ describe('getDynamicNavigation', () => {
     db.prisma.group.findMany.mockResolvedValue([]);
     db.prisma.collection.findMany.mockResolvedValue([]);
     db.prisma.person.count.mockResolvedValue(0);
+    db.prisma.page.findMany.mockResolvedValue([]);
 
     const nav = await getDynamicNavigation();
 
@@ -444,6 +447,32 @@ describe('getDynamicNavigation', () => {
         label: 'Acervo',
         href: '/busca',
       },
+    ]);
+  });
+
+  it('inclui páginas personalizadas publicadas que possuem showInNav: true', async () => {
+    db.prisma.group.findMany.mockResolvedValue([]);
+    db.prisma.collection.findMany.mockResolvedValue([]);
+    db.prisma.person.count.mockResolvedValue(0);
+    db.prisma.page.findMany.mockResolvedValue([
+      { slug: 'historia', title: 'Nossa História' },
+      { slug: 'galeria-presidentes', title: 'Presidentes' },
+    ]);
+
+    const nav = await getDynamicNavigation();
+
+    expect(db.prisma.page.findMany).toHaveBeenCalledWith({
+      where: {
+        status: PublishStatus.PUBLICADO,
+        showInNav: true,
+      },
+      orderBy: [{ position: 'asc' }, { title: 'asc' }],
+      select: { slug: true, title: true },
+    });
+
+    expect(nav).toEqual([
+      { label: 'Nossa História', href: '/historia' },
+      { label: 'Presidentes', href: '/galeria-presidentes' },
     ]);
   });
 });

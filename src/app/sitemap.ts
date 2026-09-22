@@ -43,7 +43,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   try {
-    const [groups, collections, people, items] = await Promise.all([
+    const [groups, collections, people, items, pages] = await Promise.all([
       prisma.group.findMany({
         select: { slug: true, updatedAt: true },
         orderBy: { position: 'asc' },
@@ -64,7 +64,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         orderBy: { updatedAt: 'desc' },
         take: 3000,
       }),
+      prisma.page.findMany({
+        where: { status: PublishStatus.PUBLICADO },
+        select: { slug: true, updatedAt: true },
+        orderBy: { updatedAt: 'desc' },
+      }),
     ]);
+
+    const pageRoutes: MetadataRoute.Sitemap = pages.map((page) => ({
+      url: `${baseUrl}/${encodeURIComponent(page.slug)}`,
+      lastModified: page.updatedAt,
+      changeFrequency: 'weekly',
+      priority: 0.7,
+    }));
 
     const groupRoutes: MetadataRoute.Sitemap = groups.map((g) => ({
       url: `${baseUrl}/g/${encodeURIComponent(g.slug)}`,
@@ -94,7 +106,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.6,
     }));
 
-    return [...staticRoutes, ...groupRoutes, ...collectionRoutes, ...personRoutes, ...itemRoutes];
+    return [
+      ...staticRoutes,
+      ...pageRoutes,
+      ...groupRoutes,
+      ...collectionRoutes,
+      ...personRoutes,
+      ...itemRoutes,
+    ];
   } catch (error) {
     logger.error({ error, context: 'sitemap' }, '[Sitemap] Falha ao consultar entidades dinâmicas para sitemap');
     return staticRoutes;

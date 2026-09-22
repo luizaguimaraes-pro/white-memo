@@ -76,6 +76,7 @@ export async function createPage(values: PageFormValues): Promise<ActionResponse
     revalidatePath('/admin/paginas');
     if (page.status === PublishStatus.PUBLICADO) {
       revalidatePath(`/${page.slug}`);
+      revalidatePath('/');
     }
 
     return { success: true, data: { id: page.id, slug: page.slug } };
@@ -143,6 +144,7 @@ export async function updatePageMeta(id: string, values: PageFormValues): Promis
     revalidatePath(`/admin/paginas/${id}`);
     revalidatePath(`/${current.slug}`);
     revalidatePath(`/${updated.slug}`);
+    revalidatePath('/');
 
     return { success: true };
   } catch (err) {
@@ -203,6 +205,7 @@ export async function savePageSections(pageId: string, sectionsJson: string): Pr
 
     revalidatePath(`/admin/paginas/${pageId}`);
     revalidatePath(`/${page.slug}`);
+    revalidatePath('/');
 
     return { success: true };
   } catch (err) {
@@ -239,6 +242,7 @@ export async function publishPage(id: string, publish: boolean): Promise<ActionR
     revalidatePath('/admin/paginas');
     revalidatePath(`/admin/paginas/${id}`);
     revalidatePath(`/${page.slug}`);
+    revalidatePath('/');
 
     return { success: true };
   } catch (err) {
@@ -325,6 +329,7 @@ export async function deletePage(id: string): Promise<ActionResponse> {
 
     revalidatePath('/admin/paginas');
     revalidatePath(`/${page.slug}`);
+    revalidatePath('/');
 
     return { success: true };
   } catch (err) {
