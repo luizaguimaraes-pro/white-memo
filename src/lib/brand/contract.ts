@@ -237,7 +237,7 @@ export interface SurfaceText {
  * Separados do corpo porque valem para qualquer tipo: uma faixa de vídeos e um
  * bloco de texto precisam igualmente de âncora e de fundo.
  */
-export interface HomeSectionBase {
+export interface PageSectionBase {
   /**
    * Âncora da seção (`id` no HTML). É o que permite um item de navegação
    * apontar para `#videos` em vez de exigir uma página nova só para existir
@@ -252,6 +252,9 @@ export interface HomeSectionBase {
   /** Alinhamento do cabeçalho da seção. O corpo segue o eixo de leitura. */
   align?: 'left' | 'center';
 }
+
+/** @deprecated Use PageSectionBase. Alias mantido durante a transição. */
+export type HomeSectionBase = PageSectionBase;
 
 export interface HeroCta {
   label: string;
@@ -275,7 +278,7 @@ export interface FocalPoint {
   y: number; // 0 a 100%
 }
 
-export type HomeSectionBody =
+export type PageSectionBody =
   | {
       type: 'hero';
       title?: string;
@@ -441,7 +444,11 @@ export type HomeSectionBody =
   | { type: 'rich-text'; title?: string; body: string }
   | { type: 'footer'; navigation?: NavItem[]; contact?: ContactConfig };
 
-export type HomeSection = HomeSectionBase & HomeSectionBody;
+export type HomeSectionBody = PageSectionBody;
+
+export type PageSection = PageSectionBase & PageSectionBody;
+/** @deprecated Use PageSection. Alias mantido durante a transição. */
+export type HomeSection = PageSection;
 
 export interface AiConfig {
   enabled: boolean;
