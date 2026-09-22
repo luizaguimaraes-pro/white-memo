@@ -12,6 +12,8 @@ import {
   LuRotateCcw as RotateCcw,
   LuLink as LinkIcon,
   LuCheck as Check,
+  LuTriangleAlert as AlertTriangle,
+  LuX as CloseIcon,
 } from 'react-icons/lu';
 import { toast } from 'sonner';
 import { RichTextEditor } from '@/components/admin/rich-text-editor';
@@ -669,6 +671,117 @@ export function FocalPointControl({
             />
           </div>
         )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Seletor de cor com amostras do tema.
+ *
+ * Abre com a paleta da marca já pronta porque cor livre em toda página é como
+ * uma identidade visual se desfaz — mas aceita hex, que é o que o `PersonRole`
+ * já faz nas etiquetas de cargo.
+ */
+export function ColorField({
+  label,
+  value,
+  onChange,
+  swatches,
+  help,
+}: {
+  label: string;
+  value?: string;
+  onChange: (hex: string | undefined) => void;
+  swatches?: string[];
+  help?: string;
+}): React.JSX.Element {
+  const currentHex = value || '';
+  const defaultSwatches =
+    swatches && swatches.length > 0
+      ? swatches
+      : ['#1E293B', '#0F172A', '#8B1E24', '#B45309', '#047857', '#1D4ED8', '#6D28D9', '#F0E0B0', '#F8FAFC', '#FFFFFF'];
+
+  return (
+    <div>
+      <label className={LABEL}>{label}</label>
+
+      {/* Amostras rápidas (Swatches) */}
+      <div className="mb-2 flex flex-wrap items-center gap-1.5">
+        {defaultSwatches.map((color) => {
+          const isSelected = currentHex.toUpperCase() === color.toUpperCase();
+          return (
+            <button
+              key={color}
+              type="button"
+              title={color}
+              onClick={() => onChange(color)}
+              className={`size-6 rounded-full border border-black/15 shadow-2xs transition-transform hover:scale-110 cursor-pointer ${
+                isSelected ? 'ring-2 ring-action ring-offset-2 scale-105' : ''
+              }`}
+              style={{ backgroundColor: color }}
+            />
+          );
+        })}
+      </div>
+
+      {/* Input de Hex com Color Picker nativo embutido */}
+      <div className="relative flex items-center">
+        <label
+          htmlFor={`color-picker-${label.replace(/[^a-zA-Z0-9]/g, '-')}`}
+          className="absolute left-2 flex size-6 cursor-pointer items-center justify-center overflow-hidden rounded-md border border-line-subtle shadow-2xs"
+          style={{ backgroundColor: currentHex || '#FFFFFF' }}
+        >
+          <input
+            id={`color-picker-${label.replace(/[^a-zA-Z0-9]/g, '-')}`}
+            type="color"
+            value={currentHex.startsWith('#') && currentHex.length === 7 ? currentHex : '#FFFFFF'}
+            onChange={(e) => onChange(e.target.value)}
+            className="opacity-0 cursor-pointer size-full"
+          />
+        </label>
+        <input
+          type="text"
+          value={currentHex}
+          placeholder="#RRGGBB"
+          onChange={(e) => {
+            const val = e.target.value.trim();
+            onChange(val || undefined);
+          }}
+          className={`${INPUT} pl-10 pr-8 uppercase font-mono text-xs`}
+        />
+        {currentHex ? (
+          <button
+            type="button"
+            title="Limpar cor"
+            onClick={() => onChange(undefined)}
+            className="absolute right-2.5 text-ink-muted hover:text-ink cursor-pointer"
+          >
+            <CloseIcon size={14} />
+          </button>
+        ) : null}
+      </div>
+
+      <Help>{help}</Help>
+    </div>
+  );
+}
+
+/** Aviso de contraste. Não bloqueia salvamento. */
+export function ContrastWarning({
+  ratio,
+  message,
+}: {
+  ratio: number;
+  message: string;
+}): React.JSX.Element | null {
+  if (!message) return null;
+  return (
+    <div className="flex items-start gap-2.5 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-900 dark:text-amber-200">
+      <AlertTriangle size={16} className="shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+      <div className="flex-1">
+        <span className="font-semibold block mb-0.5">Aviso de Contraste ({ratio}:1)</span>
+        <p className="leading-relaxed opacity-90">{message}</p>
       </div>
     </div>
   );

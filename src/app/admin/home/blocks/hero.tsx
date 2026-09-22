@@ -9,6 +9,7 @@ import {
   LuMousePointerClick as MousePointerClick,
   LuSlidersVertical as Sliders,
   LuLayers as Layers,
+  LuPalette as Palette,
 } from 'react-icons/lu';
 import type { BlockDefinition } from './types';
 import {
@@ -20,6 +21,8 @@ import {
   BooleanField,
   FieldGroup,
   FocalPointControl,
+  ColorField,
+  ContrastWarning,
 } from './fields';
 import type {
   MemoriaConfig,
@@ -27,8 +30,17 @@ import type {
   HeroOverlay,
   ImageFit,
   BannerContainer,
+  BackgroundStyle,
+  GradientDirection,
+  TextColorMode,
 } from '@/lib/brand/contract';
 import type { SkinPreset } from '@/lib/brand/skins';
+import { resolveSurface, contrastWarning } from '@/lib/brand/surface';
+
+const DEGRADE_AUTO = {
+  background:
+    'linear-gradient(180deg, color-mix(in oklab, var(--t-action-primary-bg) 10%, var(--t-surface-page)) 0%, color-mix(in oklab, var(--t-accent-500, var(--t-action-primary-bg)) 5%, var(--t-surface-page)) 75%, var(--t-surface-page) 100%)',
+};
 
 /**
  * Contexto do tenant injetado pelo Server Component pai.
@@ -108,7 +120,266 @@ export const heroBlock: BlockDefinition<'hero'> = {
         />
       </FieldGroup>
 
-      {/* 2. Ações e Botões (CTAs) */}
+      {/* 2. Fundo da Superfície */}
+      {(() => {
+        const bg = section.background;
+        const currentStyle: BackgroundStyle = bg?.style ?? (section.image?.src ? 'image' : 'auto');
+        const textMode: TextColorMode = section.text?.textMode ?? 'auto';
+        const warning = contrastWarning(bg, section.text);
+        const tenantCtx = ctx();
+        const swatches = [
+          tenantCtx.config.brand.primary,
+          ...(tenantCtx.config.brand.secondary ? [tenantCtx.config.brand.secondary] : []),
+          '#8B1E24',
+          '#1E293B',
+          '#0F172A',
+          '#F0E0B0',
+          '#F8FAFC',
+          '#FFFFFF',
+        ];
+
+        return (
+          <FieldGroup title="Fundo da Superfície" icon={Palette} description="Cores, degradês, imagem e contraste de leitura">
+            <SelectField<BackgroundStyle>
+              label="Estilo de Fundo"
+              value={currentStyle}
+              onChange={(style) =>
+                onChange({
+                  background: {
+                    ...section.background,
+                    style,
+                  },
+                })
+              }
+              options={[
+                { value: 'auto', label: 'Automático (Degradê de marca padrão)' },
+                { value: 'solid', label: 'Cor sólida' },
+                { value: 'gradient', label: 'Degradê' },
+                { value: 'image', label: 'Imagem' },
+              ]}
+              help="Escolha o tratamento visual de fundo para esta seção."
+            />
+
+            {currentStyle === 'solid' && (
+              <>
+                <ColorField
+                  label="Cor de Fundo"
+                  value={bg?.color}
+                  swatches={swatches}
+                  onChange={(color) =>
+                    onChange({
+                      background: {
+                        ...section.background,
+                        style: 'solid',
+                        color,
+                      },
+                    })
+                  }
+                  help="Selecione uma cor da paleta ou informe um valor hexadecimal."
+                />
+                <BooleanField
+                  label="Brilho de Marca (Aurora Glow)"
+                  value={bg?.glow !== false}
+                  onChange={(glow) =>
+                    onChange({
+                      background: {
+                        ...section.background,
+                        glow,
+                      },
+                    })
+                  }
+                  help="Efeito de iluminação difusa baseado na cor institucional."
+                />
+                <BooleanField
+                  label="Textura de Pontos"
+                  value={bg?.texture !== false}
+                  onChange={(texture) =>
+                    onChange({
+                      background: {
+                        ...section.background,
+                        texture,
+                      },
+                    })
+                  }
+                  help="Padrão geométrico suave pontilhado sobre a superfície."
+                />
+              </>
+            )}
+
+            {currentStyle === 'gradient' && (
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <ColorField
+                    label="Cor Inicial"
+                    value={bg?.color}
+                    swatches={swatches}
+                    onChange={(color) =>
+                      onChange({
+                        background: {
+                          ...section.background,
+                          style: 'gradient',
+                          color,
+                        },
+                      })
+                    }
+                  />
+                  <ColorField
+                    label="Cor Final"
+                    value={bg?.colorTo}
+                    swatches={swatches}
+                    onChange={(colorTo) =>
+                      onChange({
+                        background: {
+                          ...section.background,
+                          style: 'gradient',
+                          colorTo,
+                        },
+                      })
+                    }
+                  />
+                </div>
+                <SelectField<GradientDirection>
+                  label="Direção do Degradê"
+                  value={bg?.direction ?? 'to-b'}
+                  onChange={(direction) =>
+                    onChange({
+                      background: {
+                        ...section.background,
+                        style: 'gradient',
+                        direction,
+                      },
+                    })
+                  }
+                  options={[
+                    { value: 'to-b', label: '↓ Vertical (de cima para baixo)' },
+                    { value: 'to-br', label: '↘ Diagonal (para o canto inferior direito)' },
+                    { value: 'to-r', label: '→ Horizontal (da esquerda para a direita)' },
+                    { value: 'to-tr', label: '↗ Diagonal (para o canto superior direito)' },
+                  ]}
+                />
+                <BooleanField
+                  label="Brilho de Marca (Aurora Glow)"
+                  value={bg?.glow !== false}
+                  onChange={(glow) =>
+                    onChange({
+                      background: {
+                        ...section.background,
+                        glow,
+                      },
+                    })
+                  }
+                />
+                <BooleanField
+                  label="Textura de Pontos"
+                  value={bg?.texture !== false}
+                  onChange={(texture) =>
+                    onChange({
+                      background: {
+                        ...section.background,
+                        texture,
+                      },
+                    })
+                  }
+                />
+              </>
+            )}
+
+            {(currentStyle === 'image' || Boolean(section.image?.src)) && (
+              <>
+                <ImageUploadField
+                  label="Imagem de Fundo (Upload MinIO)"
+                  value={section.image?.src}
+                  subCategory="hero"
+                  onChange={(src) =>
+                    onChange({
+                      image: src ? { src, alt: '' } : undefined,
+                      ...(src ? { background: { ...section.background, style: 'image' } } : {}),
+                    })
+                  }
+                />
+
+                {section.image?.src && (
+                  <>
+                    <SelectField<ImageFit>
+                      label="Ajuste no Container (Enquadramento)"
+                      value={section.imageFit ?? 'cover'}
+                      onChange={(imageFit) => onChange({ imageFit })}
+                      options={[
+                        { value: 'cover', label: 'Preencher Container (Cover - proporcional)' },
+                        { value: 'contain', label: 'Ajustar ao Container (Contain - sem cortes)' },
+                      ]}
+                    />
+
+                    <FocalPointControl
+                      imageUrl={section.image?.src}
+                      focalPoint={section.focalPoint}
+                      imageScale={section.imageScale}
+                      fitMode={section.imageFit ?? 'cover'}
+                      onChangeFocalPoint={(focalPoint) => onChange({ focalPoint })}
+                      onChangeScale={(imageScale) => onChange({ imageScale })}
+                      onChangeFitMode={(imageFit) => onChange({ imageFit })}
+                    />
+
+                    <SelectField<HeroOverlay>
+                      label="Contraste da Imagem (Overlay)"
+                      value={section.overlay ?? 'gradient'}
+                      onChange={(overlay) => onChange({ overlay })}
+                      options={[
+                        { value: 'none', label: 'Sem contraste (Original / Sem overlay)' },
+                        { value: 'gradient', label: 'Gradiente Suave (Recomendado)' },
+                        { value: 'subtle', label: 'Suave (40%)' },
+                        { value: 'medium', label: 'Escurecimento Médio (60%)' },
+                        { value: 'dark', label: 'Escurecimento Intenso (80%)' },
+                      ]}
+                    />
+                  </>
+                )}
+              </>
+            )}
+
+            {/* Controle de Cor do Texto */}
+            <SelectField<TextColorMode>
+              label="Cor do Texto"
+              value={textMode}
+              onChange={(mode) =>
+                onChange({
+                  text: {
+                    ...section.text,
+                    textMode: mode,
+                  },
+                })
+              }
+              options={[
+                { value: 'auto', label: 'Automático (calculado pelo contraste)' },
+                { value: 'light', label: 'Claro (branco)' },
+                { value: 'dark', label: 'Escuro (tinta)' },
+                { value: 'custom', label: 'Cor livre personalizada' },
+              ]}
+              help="Garante leitura clara e contraste com o fundo escolhido."
+            />
+
+            {textMode === 'custom' && (
+              <ColorField
+                label="Cor Livre do Texto"
+                value={section.text?.textColor}
+                swatches={['#FFFFFF', '#F8FAFC', '#F0E0B0', '#111827', '#1E293B', '#8B1E24']}
+                onChange={(textColor) =>
+                  onChange({
+                    text: {
+                      ...section.text,
+                      textColor,
+                    },
+                  })
+                }
+              />
+            )}
+
+            {warning && <ContrastWarning ratio={warning.ratio} message={warning.message} />}
+          </FieldGroup>
+        );
+      })()}
+
+      {/* 3. Ações e Botões (CTAs) */}
       <FieldGroup title="Botões de Ação (CTAs)" icon={MousePointerClick} description="Links de destaque no banner">
         {/* Botão Primário */}
         <div className="space-y-2.5 rounded-lg border border-line bg-surface p-3.5 shadow-xs">
@@ -188,52 +459,8 @@ export const heroBlock: BlockDefinition<'hero'> = {
         </div>
       </FieldGroup>
 
-      {/* 3. Imagem, Overlay e Ajuste no Container */}
-      <FieldGroup title="Aparência e Mídia" icon={Layers} description="Imagem de fundo, enquadramento e proporção">
-        <ImageUploadField
-          label="Imagem de Fundo (Upload MinIO)"
-          value={section.image?.src}
-          subCategory="hero"
-          onChange={(src) => onChange({ image: src ? { src, alt: '' } : undefined })}
-        />
-
-        {section.image?.src && (
-          <>
-            <SelectField<ImageFit>
-              label="Ajuste no Container (Enquadramento)"
-              value={section.imageFit ?? 'cover'}
-              onChange={(imageFit) => onChange({ imageFit })}
-              options={[
-                { value: 'cover', label: 'Preencher Container (Cover - proporcional)' },
-                { value: 'contain', label: 'Ajustar ao Container (Contain - sem cortes)' },
-              ]}
-            />
-
-            <FocalPointControl
-              imageUrl={section.image?.src}
-              focalPoint={section.focalPoint}
-              imageScale={section.imageScale}
-              fitMode={section.imageFit ?? 'cover'}
-              onChangeFocalPoint={(focalPoint) => onChange({ focalPoint })}
-              onChangeScale={(imageScale) => onChange({ imageScale })}
-              onChangeFitMode={(imageFit) => onChange({ imageFit })}
-            />
-
-            <SelectField<HeroOverlay>
-              label="Contraste da Imagem (Overlay)"
-              value={section.overlay ?? 'gradient'}
-              onChange={(overlay) => onChange({ overlay })}
-              options={[
-                { value: 'none', label: 'Sem contraste (Original / Sem overlay)' },
-                { value: 'gradient', label: 'Gradiente Suave (Recomendado)' },
-                { value: 'subtle', label: 'Suave (40%)' },
-                { value: 'medium', label: 'Escurecimento Médio (60%)' },
-                { value: 'dark', label: 'Escurecimento Intenso (80%)' },
-              ]}
-            />
-          </>
-        )}
-
+      {/* 4. Dimensões e Enquadramento do Banner */}
+      <FieldGroup title="Aparência e Dimensões" icon={Layers} description="Enquadramento, altura e alinhamento do banner">
         <SelectField<BannerContainer>
           label="Estilo do Container"
           value={section.containerStyle ?? 'full'}
@@ -259,7 +486,7 @@ export const heroBlock: BlockDefinition<'hero'> = {
         <AlignField value={section.align} onChange={(align) => onChange({ align })} />
       </FieldGroup>
 
-      {/* 4. Recursos Integrados (Pesquisa no Banner) */}
+      {/* 5. Recursos Integrados (Pesquisa no Banner) */}
       <FieldGroup title="Recursos Embutidos" icon={Sliders} description="Barra de busca e facilidades">
         <BooleanField
           label="Barra de Pesquisa no Hero"
@@ -288,9 +515,10 @@ export const heroBlock: BlockDefinition<'hero'> = {
 
     const centered = section.align === 'center' || (isFullscreen && section.align !== 'left');
     const hasImage = Boolean(section.image?.src);
+    const surface = resolveSurface(section.background, section.text, { hasImage });
 
     const fitClass = section.imageFit === 'contain' ? 'object-contain' : 'object-cover';
-    
+
     // Cálculo do ponto focal exato com suporte a presets legados
     const focalX = section.focalPoint?.x ?? (section.imagePosition === 'top' ? 50 : section.imagePosition === 'bottom' ? 50 : 50);
     const focalY = section.focalPoint?.y ?? (section.imagePosition === 'top' ? 0 : section.imagePosition === 'bottom' ? 100 : 50);
@@ -334,12 +562,16 @@ export const heroBlock: BlockDefinition<'hero'> = {
             : `border-b border-line-subtle ${paddingClass}`
         }`}
         style={
-          !hasImage
-            ? {
-                background:
-                  'linear-gradient(180deg, color-mix(in oklab, var(--t-action-primary-bg) 10%, var(--t-surface-page)) 0%, color-mix(in oklab, var(--t-accent-500, var(--t-action-primary-bg)) 5%, var(--t-surface-page)) 75%, var(--t-surface-page) 100%)',
-              }
-            : undefined
+          {
+            ...(!hasImage
+              ? surface.background
+                ? { background: surface.background }
+                : DEGRADE_AUTO
+              : undefined),
+            '--surface-ink': surface.ink,
+            '--surface-ink-muted': surface.inkMuted,
+            '--surface-line': surface.line,
+          } as React.CSSProperties
         }
       >
         {hasImage ? (
@@ -363,20 +595,24 @@ export const heroBlock: BlockDefinition<'hero'> = {
           </>
         ) : (
           <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-            <div
-              className="absolute -top-28 left-1/2 -translate-x-1/2 h-[450px] w-[850px] max-w-full rounded-full blur-3xl opacity-35"
-              style={{
-                background:
-                  'radial-gradient(ellipse at center, var(--t-action-primary-bg) 0%, var(--t-accent-500, var(--t-action-primary-bg)) 45%, transparent 80%)',
-              }}
-            />
-            <div
-              className="absolute inset-0 opacity-[0.035]"
-              style={{
-                backgroundImage: 'radial-gradient(var(--t-text-primary) 1.2px, transparent 1.2px)',
-                backgroundSize: '24px 24px',
-              }}
-            />
+            {(section.background?.glow ?? true) && (
+              <div
+                className="absolute -top-28 left-1/2 -translate-x-1/2 h-[450px] w-[850px] max-w-full rounded-full blur-3xl opacity-35"
+                style={{
+                  background:
+                    'radial-gradient(ellipse at center, var(--t-action-primary-bg) 0%, var(--t-accent-500, var(--t-action-primary-bg)) 45%, transparent 80%)',
+                }}
+              />
+            )}
+            {(section.background?.texture ?? true) && (
+              <div
+                className="absolute inset-0 opacity-[0.035]"
+                style={{
+                  backgroundImage: 'radial-gradient(var(--t-text-primary) 1.2px, transparent 1.2px)',
+                  backgroundSize: '24px 24px',
+                }}
+              />
+            )}
           </div>
         )}
 
@@ -384,15 +620,15 @@ export const heroBlock: BlockDefinition<'hero'> = {
           {/* Badge */}
           {badgeText && (
             <span
-              className={`mb-4 inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold tracking-wide backdrop-blur ${
-                hasImage
-                  ? 'border border-white/20 bg-black/40 text-white/95 shadow-xs'
-                  : 'border border-line bg-raised/85 text-ink-2 shadow-xs'
+              className={`mb-4 inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold tracking-wide backdrop-blur border border-[color:var(--surface-line)] shadow-xs ${
+                surface.onDark
+                  ? 'bg-black/40 text-[color:var(--surface-ink)]'
+                  : 'bg-raised/85 text-[color:var(--surface-ink-muted)]'
               }`}
             >
               <span
                 aria-hidden
-                className={`size-1.5 rounded-full ${hasImage ? 'bg-white' : 'bg-action shadow-[0_0_8px_var(--t-action-primary-bg)]'}`}
+                className={`size-1.5 rounded-full ${surface.onDark ? 'bg-white' : 'bg-action shadow-[0_0_8px_var(--t-action-primary-bg)]'}`}
               />
               <span>{badgeText}</span>
             </span>
@@ -401,9 +637,7 @@ export const heroBlock: BlockDefinition<'hero'> = {
           {/* Título */}
           {titleText && (
             <h1
-              className={`font-display font-black tracking-tight text-balance ${
-                hasImage ? '!text-white' : 'text-ink'
-              } ${isFullscreen ? 'text-4xl md:text-6xl max-w-4xl' : isCompact ? 'text-3xl max-w-3xl' : 'text-4xl md:text-5xl max-w-4xl'}`}
+              className={`font-display font-black tracking-tight text-balance text-[color:var(--surface-ink)] ${isFullscreen ? 'text-4xl md:text-6xl max-w-4xl' : isCompact ? 'text-3xl max-w-3xl' : 'text-4xl md:text-5xl max-w-4xl'}`}
             >
               {titleText}
             </h1>
@@ -412,7 +646,7 @@ export const heroBlock: BlockDefinition<'hero'> = {
           {/* Subtítulo */}
           {subtitleText && (
             <div
-              className={`mt-4 text-base leading-relaxed ${hasImage ? 'text-white/90 prose-invert' : 'text-ink-2'} ${
+              className={`mt-4 text-base leading-relaxed text-[color:var(--surface-ink-muted)] ${surface.onDark ? 'prose-invert' : ''} ${
                 isFullscreen ? 'max-w-3xl' : 'max-w-2xl'
               } prose prose-sm sm:prose-base max-w-none prose-p:my-1`}
               dangerouslySetInnerHTML={{ __html: subtitleText }}
@@ -424,7 +658,7 @@ export const heroBlock: BlockDefinition<'hero'> = {
             <div className={`mt-6 w-full ${centered ? 'mx-auto max-w-xl' : 'max-w-xl'}`}>
               <div
                 className={`flex items-center gap-2.5 rounded-2xl p-2.5 backdrop-blur-md shadow-sm border ${
-                  hasImage ? 'bg-white/15 border-white/25 text-white' : 'bg-surface border-line text-ink'
+                  surface.onDark ? 'bg-white/15 border-white/25 text-white' : 'bg-surface border-[color:var(--surface-line)] text-ink'
                 }`}
               >
                 <SearchIcon size={18} className="text-ink-muted ml-2 shrink-0" />
@@ -441,7 +675,7 @@ export const heroBlock: BlockDefinition<'hero'> = {
               {section.cta && (
                 <div
                   className={`inline-flex items-center gap-2 rounded-full px-6 py-3 text-xs font-bold tracking-wide shadow-md ${
-                    hasImage ? 'bg-white text-ink' : 'bg-action text-on-action'
+                    surface.onDark ? 'bg-white text-ink' : 'bg-action text-on-action'
                   }`}
                 >
                   <span>{section.cta.label}</span>
@@ -452,7 +686,9 @@ export const heroBlock: BlockDefinition<'hero'> = {
               {section.secondaryCta && (
                 <div
                   className={`inline-flex items-center gap-2 rounded-full px-5 py-3 text-xs font-bold tracking-wide border ${
-                    hasImage ? 'border-white/30 bg-black/30 text-white' : 'border-line bg-surface text-ink'
+                    surface.onDark
+                      ? 'border border-[color:var(--surface-line)] bg-black/30 text-[color:var(--surface-ink)]'
+                      : 'border border-[color:var(--surface-line)] bg-surface text-[color:var(--surface-ink)]'
                   }`}
                 >
                   <span>{section.secondaryCta.label}</span>

@@ -8,6 +8,12 @@ import {
 import { getTenantSkin } from '@/lib/brand/tenant';
 import { SearchBar } from '@/components/search-bar';
 import type { SectionComponent } from '@/components/home/types';
+import { resolveSurface } from '@/lib/brand/surface';
+
+const DEGRADE_AUTO = {
+  background:
+    'linear-gradient(180deg, color-mix(in oklab, var(--t-action-primary-bg) 10%, var(--t-surface-page)) 0%, color-mix(in oklab, var(--t-accent-500, var(--t-action-primary-bg)) 5%, var(--t-surface-page)) 75%, var(--t-surface-page) 100%)',
+};
 
 /**
  * Hero (Banner Principal do Acervo).
@@ -27,6 +33,7 @@ export const Hero: SectionComponent<'hero'> = async ({ section }) => {
 
   const alignCenter = section.align === 'center' || (isFullscreen && section.align !== 'left');
   const hasImage = Boolean(section.image?.src);
+  const surface = resolveSurface(section.background, section.text, { hasImage });
 
   const fitClass = section.imageFit === 'contain' ? 'object-contain' : 'object-cover';
   const focalX = section.focalPoint?.x ?? (section.imagePosition === 'top' ? 50 : section.imagePosition === 'bottom' ? 50 : 50);
@@ -69,12 +76,16 @@ export const Hero: SectionComponent<'hero'> = async ({ section }) => {
     <section
       id={section.id}
       style={
-        !hasImage
-          ? {
-              background:
-                'linear-gradient(180deg, color-mix(in oklab, var(--t-action-primary-bg) 10%, var(--t-surface-page)) 0%, color-mix(in oklab, var(--t-accent-500, var(--t-action-primary-bg)) 5%, var(--t-surface-page)) 75%, var(--t-surface-page) 100%)',
-            }
-          : undefined
+        {
+          ...(!hasImage
+            ? surface.background
+              ? { background: surface.background }
+              : DEGRADE_AUTO
+            : undefined),
+          '--surface-ink': surface.ink,
+          '--surface-ink-muted': surface.inkMuted,
+          '--surface-line': surface.line,
+        } as React.CSSProperties
       }
       className={`relative isolate overflow-hidden transition-all ${
         isBoxed
@@ -105,21 +116,25 @@ export const Hero: SectionComponent<'hero'> = async ({ section }) => {
       ) : (
         <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
           {/* Luz difusa de marca (Aurora Glow) */}
-          <div
-            className="absolute -top-32 left-1/2 -translate-x-1/2 h-[550px] w-[950px] max-w-full rounded-full blur-3xl opacity-35"
-            style={{
-              background:
-                'radial-gradient(ellipse at center, var(--t-action-primary-bg) 0%, var(--t-accent-500, var(--t-action-primary-bg)) 45%, transparent 80%)',
-            }}
-          />
+          {(section.background?.glow ?? true) && (
+            <div
+              className="absolute -top-32 left-1/2 -translate-x-1/2 h-[550px] w-[950px] max-w-full rounded-full blur-3xl opacity-35"
+              style={{
+                background:
+                  'radial-gradient(ellipse at center, var(--t-action-primary-bg) 0%, var(--t-accent-500, var(--t-action-primary-bg)) 45%, transparent 80%)',
+              }}
+            />
+          )}
           {/* Textura sutil geométrica */}
-          <div
-            className="absolute inset-0 opacity-[0.035]"
-            style={{
-              backgroundImage: 'radial-gradient(var(--t-text-primary) 1.2px, transparent 1.2px)',
-              backgroundSize: '24px 24px',
-            }}
-          />
+          {(section.background?.texture ?? true) && (
+            <div
+              className="absolute inset-0 opacity-[0.035]"
+              style={{
+                backgroundImage: 'radial-gradient(var(--t-text-primary) 1.2px, transparent 1.2px)',
+                backgroundSize: '24px 24px',
+              }}
+            />
+          )}
         </div>
       )}
 
@@ -127,16 +142,18 @@ export const Hero: SectionComponent<'hero'> = async ({ section }) => {
         {/* 1. Badge Dinâmico Superior */}
         {badgeText && (
           <span
-            className={`mb-3 sm:mb-5 inline-flex items-center gap-2 rounded-full px-3 py-0.5 sm:px-3.5 sm:py-1 text-[11px] sm:text-xs font-semibold tracking-wide backdrop-blur transition-all ${
-              hasImage
-                ? 'border border-white/20 bg-black/40 text-white/95 shadow-xs'
-                : 'border border-line bg-raised/85 text-ink-2 shadow-xs hover:border-focus hover:text-ink'
+            className={`mb-3 sm:mb-5 inline-flex items-center gap-2 rounded-full px-3 py-0.5 sm:px-3.5 sm:py-1 text-[11px] sm:text-xs font-semibold tracking-wide backdrop-blur transition-all border border-[color:var(--surface-line)] shadow-xs ${
+              surface.onDark
+                ? 'bg-black/40 text-[color:var(--surface-ink)]'
+                : 'bg-raised/85 text-[color:var(--surface-ink-muted)] hover:border-focus hover:text-[color:var(--surface-ink)]'
             }`}
           >
             <span
               aria-hidden
               className={`size-1.5 rounded-full ${
-                hasImage ? 'bg-white shadow-[0_0_8px_rgba(255,255,255,0.8)]' : 'bg-action shadow-[0_0_8px_var(--t-action-primary-bg)]'
+                surface.onDark
+                  ? 'bg-white shadow-[0_0_8px_rgba(255,255,255,0.8)]'
+                  : 'bg-action shadow-[0_0_8px_var(--t-action-primary-bg)]'
               }`}
             />
             <span>{badgeText}</span>
@@ -146,9 +163,7 @@ export const Hero: SectionComponent<'hero'> = async ({ section }) => {
         {/* 2. Título Principal Monumental */}
         {titleText && (
           <h1
-            className={`font-display font-black tracking-tight text-balance text-ink ${
-              hasImage ? '!text-white' : ''
-            } ${
+            className={`font-display font-black tracking-tight text-balance text-[color:var(--surface-ink)] ${
               isFullscreen
                 ? 'text-2xl sm:text-5xl md:text-7xl lg:max-w-4xl'
                 : isCompact
@@ -163,8 +178,8 @@ export const Hero: SectionComponent<'hero'> = async ({ section }) => {
         {/* 3. Subtítulo / Apresentação */}
         {subtitleText && (
           <div
-            className={`mt-3 sm:mt-5 text-sm sm:text-base md:text-lg leading-relaxed ${
-              hasImage ? 'text-white/90 prose-invert' : 'text-ink-2'
+            className={`mt-3 sm:mt-5 text-sm sm:text-base md:text-lg leading-relaxed text-[color:var(--surface-ink-muted)] ${
+              surface.onDark ? 'prose-invert' : ''
             } ${isFullscreen ? 'max-w-3xl md:text-xl' : 'max-w-2xl'} prose prose-sm sm:prose-base max-w-none prose-p:my-1`}
             dangerouslySetInnerHTML={{ __html: subtitleText }}
           />
@@ -175,9 +190,9 @@ export const Hero: SectionComponent<'hero'> = async ({ section }) => {
           <div className={`mt-8 w-full ${alignCenter ? 'mx-auto max-w-2xl' : 'max-w-2xl'}`}>
             <div
               className={`rounded-2xl p-2 sm:p-2.5 backdrop-blur-md transition-all shadow-raised border ${
-                hasImage
+                surface.onDark
                   ? 'bg-white/10 border-white/20 hover:border-white/40'
-                  : 'bg-raised/90 border-line hover:border-focus'
+                  : 'bg-raised/90 border-[color:var(--surface-line)] hover:border-focus'
               }`}
             >
               <Suspense fallback={<div className="h-12 w-full animate-pulse rounded-xl bg-surface" />}>
@@ -200,7 +215,7 @@ export const Hero: SectionComponent<'hero'> = async ({ section }) => {
                   target="_blank"
                   rel="noreferrer"
                   className={`inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-sm font-semibold tracking-wide shadow-raised transition-all hover:scale-[1.03] cursor-pointer ${
-                    hasImage
+                    surface.onDark
                       ? 'bg-white text-ink hover:bg-white/90'
                       : 'bg-action text-on-action hover:bg-action-hover'
                   }`}
@@ -212,7 +227,7 @@ export const Hero: SectionComponent<'hero'> = async ({ section }) => {
                 <Link
                   href={section.cta.href}
                   className={`inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-sm font-semibold tracking-wide shadow-raised transition-all hover:scale-[1.03] cursor-pointer ${
-                    hasImage
+                    surface.onDark
                       ? 'bg-white text-ink hover:bg-white/90'
                       : 'bg-action text-on-action hover:bg-action-hover'
                   }`}
@@ -230,9 +245,9 @@ export const Hero: SectionComponent<'hero'> = async ({ section }) => {
                   target="_blank"
                   rel="noreferrer"
                   className={`inline-flex items-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold tracking-wide transition-all hover:scale-[1.02] cursor-pointer ${
-                    hasImage
-                      ? 'border border-white/30 bg-black/30 text-white hover:bg-white/15'
-                      : 'border border-line bg-surface/80 text-ink hover:bg-surface-2-hover hover:border-focus'
+                    surface.onDark
+                      ? 'border border-[color:var(--surface-line)] bg-black/30 text-[color:var(--surface-ink)] hover:bg-white/15'
+                      : 'border border-[color:var(--surface-line)] bg-surface/80 text-[color:var(--surface-ink)] hover:bg-surface-2-hover hover:border-focus'
                   }`}
                 >
                   <span>{section.secondaryCta.label}</span>
@@ -242,9 +257,9 @@ export const Hero: SectionComponent<'hero'> = async ({ section }) => {
                 <Link
                   href={section.secondaryCta.href}
                   className={`inline-flex items-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold tracking-wide transition-all hover:scale-[1.02] cursor-pointer ${
-                    hasImage
-                      ? 'border border-white/30 bg-black/30 text-white hover:bg-white/15'
-                      : 'border border-line bg-surface/80 text-ink hover:bg-surface-2-hover hover:border-focus'
+                    surface.onDark
+                      ? 'border border-[color:var(--surface-line)] bg-black/30 text-[color:var(--surface-ink)] hover:bg-white/15'
+                      : 'border border-[color:var(--surface-line)] bg-surface/80 text-[color:var(--surface-ink)] hover:bg-surface-2-hover hover:border-focus'
                   }`}
                 >
                   <span>{section.secondaryCta.label}</span>
@@ -258,16 +273,16 @@ export const Hero: SectionComponent<'hero'> = async ({ section }) => {
         {/* 6. Estatísticas / Métricas em Destaque (Opcional) */}
         {section.stats && section.stats.length > 0 && (
           <div
-            className={`mt-12 pt-8 border-t flex flex-wrap gap-8 sm:gap-12 ${
-              hasImage ? 'border-white/15' : 'border-line-subtle'
-            } ${alignCenter ? 'justify-center' : 'justify-start'}`}
+            className={`mt-12 pt-8 border-t flex flex-wrap gap-8 sm:gap-12 border-[color:var(--surface-line)] ${
+              alignCenter ? 'justify-center' : 'justify-start'
+            }`}
           >
             {section.stats.map((stat, idx) => (
               <div key={`stat-${idx}`} className={`flex flex-col ${alignCenter ? 'items-center text-center' : 'items-start'}`}>
-                <span className={`text-2xl sm:text-3xl font-black font-display tracking-tight ${hasImage ? 'text-white' : 'text-ink'}`}>
+                <span className="text-2xl sm:text-3xl font-black font-display tracking-tight text-[color:var(--surface-ink)]">
                   {stat.value}
                 </span>
-                <span className={`text-xs uppercase tracking-wider font-semibold mt-0.5 ${hasImage ? 'text-white/70' : 'text-ink-muted'}`}>
+                <span className="text-xs uppercase tracking-wider font-semibold mt-0.5 text-[color:var(--surface-ink-muted)]">
                   {stat.label}
                 </span>
               </div>

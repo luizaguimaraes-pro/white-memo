@@ -277,6 +277,8 @@ export type HomeSectionBody =
       showSearch?: boolean;
       searchPlaceholder?: string;
       stats?: HeroStat[];
+      background?: SurfaceBackground;
+      text?: SurfaceText;
     }
   /**
    * Imagem institucional de largura total — a peça que a comunicação do cliente

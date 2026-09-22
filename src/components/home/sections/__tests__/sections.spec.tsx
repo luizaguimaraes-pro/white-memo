@@ -350,9 +350,57 @@ describe('Hero', () => {
     expect(img).toHaveAttribute('aria-hidden');
   });
 
-  it('com imagem de fundo, o texto vira branco sobre véu escuro', async () => {
-    await renderAsync(Hero({ section: secao({ title: 'Título no Banner', image: { src: '/fundo.jpg', alt: '' } }), ctx }));
-    expect(screen.getByRole('heading', { level: 1 }).className).toContain('!text-white');
+  it('com imagem de fundo, o texto vira branco sobre véu escuro via variável de superfície', async () => {
+    const { container } = await renderAsync(
+      Hero({ section: secao({ title: 'Título no Banner', image: { src: '/fundo.jpg', alt: '' } }), ctx }),
+    );
+    const sectionEl = container.querySelector('section')!;
+    expect(sectionEl.style.getPropertyValue('--surface-ink')).toBe('#ffffff');
+    expect(screen.getByRole('heading', { level: 1 }).className).toContain('text-[color:var(--surface-ink)]');
+  });
+
+  it('com fundo sólido escuro sem foto, define tinta clara e fundo configurado', async () => {
+    const { container } = await renderAsync(
+      Hero({
+        section: secao({
+          title: 'Hero Vinho',
+          background: { style: 'solid', color: '#8B1E24' },
+          text: { textMode: 'auto' },
+        }),
+        ctx,
+      }),
+    );
+    const sectionEl = container.querySelector('section')!;
+    expect(sectionEl.style.getPropertyValue('--surface-ink')).toBe('#ffffff');
+    expect(sectionEl.style.background).toMatch(/(#8B1E24|rgb\(139,\s*30,\s*36\))/i);
+  });
+
+  it('com fundo sólido claro sem foto, define tinta escura e fundo configurado', async () => {
+    const { container } = await renderAsync(
+      Hero({
+        section: secao({
+          title: 'Hero Creme',
+          background: { style: 'solid', color: '#F0E0B0' },
+          text: { textMode: 'auto' },
+        }),
+        ctx,
+      }),
+    );
+    const sectionEl = container.querySelector('section')!;
+    expect(sectionEl.style.getPropertyValue('--surface-ink')).toBe('#111827');
+    expect(sectionEl.style.background).toMatch(/(#F0E0B0|rgb\(240,\s*224,\s*176\))/i);
+  });
+
+  it('com fundo ausente, renderiza o degradê de marca retrocompatível', async () => {
+    const { container } = await renderAsync(
+      Hero({
+        section: secao({ title: 'Hero Padrão' }),
+        ctx,
+      }),
+    );
+    const sectionEl = container.querySelector('section')!;
+    expect(sectionEl.style.getPropertyValue('--surface-ink')).toBe('#111827');
+    expect(sectionEl.style.background).toContain('linear-gradient');
   });
 
   it('sem imagem, não desenha véu nenhum', async () => {
