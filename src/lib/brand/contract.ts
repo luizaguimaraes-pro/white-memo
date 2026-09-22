@@ -180,6 +180,39 @@ export interface HighlightCard {
   external?: boolean;
 }
 
+export type BackgroundStyle = 'auto' | 'solid' | 'gradient' | 'image';
+export type GradientDirection = 'to-b' | 'to-br' | 'to-r' | 'to-tr';
+
+/** Como a curadoria decide a cor do texto sobre um fundo escolhido. */
+export type TextColorMode = 'auto' | 'light' | 'dark' | 'custom';
+
+/**
+ * Fundo de uma superfície (faixa do hero, cartão temático, futuramente
+ * qualquer bloco).
+ *
+ * `style` ausente significa `auto`: o degradê de marca que o hero já desenha
+ * hoje. Isso é o que mantém intactas as composições existentes.
+ */
+export interface SurfaceBackground {
+  style?: BackgroundStyle;
+  /** Cor única (solid) ou primeira parada (gradient). Hex. */
+  color?: string;
+  /** Segunda parada do degradê. Hex. */
+  colorTo?: string;
+  direction?: GradientDirection;
+  /** Brilho difuso de marca ("aurora glow"). Padrão: true em `auto`. */
+  glow?: boolean;
+  /** Textura de pontos. Padrão: true em `auto`. */
+  texture?: boolean;
+}
+
+/** Cor do texto sobre a superfície. `auto` calcula pelo fundo. */
+export interface SurfaceText {
+  textMode?: TextColorMode;
+  /** Só usado quando `textMode === 'custom'`. Hex. */
+  textColor?: string;
+}
+
 /**
  * Campos comuns a toda seção da home.
  *
