@@ -11,6 +11,7 @@ import {
   recentItemsBlock,
 } from './acervo-blocks';
 import { partnerGalleryBlock } from './partner-gallery';
+import { themeCardsBlock } from './theme-cards';
 import { navigationBarBlock } from './navigation-bar';
 import { footerBlock } from './footer';
 import { timelineBlock } from './timeline';
@@ -26,6 +27,7 @@ export const HOME_BLOCKS: BlockRegistry = {
   search: searchBlock,
   'section-title': sectionTitleBlock,
   highlights: highlightsBlock,
+  'theme-cards': themeCardsBlock,
   'featured-collections': featuredCollectionsBlock,
   'group-showcase': groupShowcaseBlock,
   'collection-rows': collectionRowsBlock,
@@ -53,6 +55,7 @@ export const BLOCK_CATEGORY_MAP: Partial<Record<HomeSection['type'], BlockCatego
   search: 'media',
   banner: 'media',
   'partner-gallery': 'media',
+  'theme-cards': 'media',
   intro: 'text',
   'section-title': 'text',
   'rich-text': 'text',
@@ -72,6 +75,7 @@ export const PALETTE_ORDER = [
   'search',
   'intro',
   'section-title',
+  'theme-cards',
   'featured-collections',
   'group-showcase',
   'collection-rows',

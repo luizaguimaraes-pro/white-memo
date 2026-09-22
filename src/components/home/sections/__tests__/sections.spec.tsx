@@ -215,9 +215,8 @@ describe('Intro', () => {
 describe('RichText', () => {
   it('renderiza o corpo com a tipografia de prosa do tema', () => {
     const { container } = render(
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       <RichText
-        section={{ type: 'rich-text', body: '<p>Nota de contexto</p>' } as any}
+        section={{ type: 'rich-text', body: '<p>Nota de contexto</p>' } as never}
         ctx={{ first: false, repo: {} as never }}
       />,
     );
@@ -643,6 +642,162 @@ describe('PartnerGallery — patrocinadores e clientes', () => {
     expect(img.className).toContain('grayscale');
   });
 });
+
+/* ══ ThemeCards ═══════════════════════════════════════════════════════ */
+
+import { ThemeCards } from '@/components/home/sections/theme-cards';
+
+describe('ThemeCards — cartões temáticos', () => {
+  it('sem cartões, não renderiza nada', () => {
+    const { container } = render(
+      <ThemeCards
+        section={{
+          type: 'theme-cards',
+          cards: [],
+        }}
+      />
+    );
+
+    expect(container.firstChild).toBeNull();
+  });
+
+  it('renderiza selo, título serifado, descrição, ilustração decorativa e botão com seta', () => {
+    const { container } = render(
+      <ThemeCards
+        section={{
+          type: 'theme-cards',
+          title: 'Eixos Temáticos',
+          cards: [
+            {
+              badge: 'Eixo 1',
+              title: 'Memória e Sociedade',
+              description: 'Histórico da participação social.',
+              illustration: { src: '/illu/history.svg', alt: 'História' },
+              button: { label: 'Conhecer acervo', href: '/busca' },
+            },
+          ],
+        }}
+      />
+    );
+
+    expect(screen.getByText('Eixos Temáticos')).toBeInTheDocument();
+    expect(screen.getByText('Eixo 1')).toBeInTheDocument();
+    expect(screen.getByText('Memória e Sociedade')).toBeInTheDocument();
+    expect(screen.getByText('Histórico da participação social.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Conhecer acervo/i })).toHaveAttribute('href', '/busca');
+
+    // Ilustração decorativa é aria-hidden
+    const illuWrapper = container.querySelector('[aria-hidden="true"] img');
+    expect(illuWrapper).toBeInTheDocument();
+  });
+
+  it('com fundo sólido escuro, calcula tinta clara automaticamente', () => {
+    const { container } = render(
+      <ThemeCards
+        section={{
+          type: 'theme-cards',
+          cards: [
+            {
+              title: 'Card Escuro',
+              background: { style: 'solid', color: '#8B1E24' },
+              text: { textMode: 'auto' },
+              button: { label: 'Ir', href: '/x' },
+            },
+          ],
+        }}
+      />
+    );
+
+    const article = container.querySelector('article')!;
+    const styleAttr = (article.getAttribute('style') ?? '').toLowerCase();
+    expect(styleAttr).toContain('--surface-ink: #ffffff');
+    // Fundo sólido aplica gradiente suave
+    expect(styleAttr).toMatch(/(#8b1e24|rgb\(139,\s*30,\s*36\))/i);
+  });
+
+  it('com fundo sólido claro, calcula tinta escura automaticamente', () => {
+    const { container } = render(
+      <ThemeCards
+        section={{
+          type: 'theme-cards',
+          cards: [
+            {
+              title: 'Card Claro',
+              background: { style: 'solid', color: '#F8FAFC' },
+              text: { textMode: 'auto' },
+              button: { label: 'Ir', href: '/x' },
+            },
+          ],
+        }}
+      />
+    );
+
+    const article = container.querySelector('article')!;
+    const styleAttr = article.getAttribute('style') ?? '';
+    expect(styleAttr).toContain('--surface-ink: #111827');
+  });
+
+  it('com clickable: true (padrão), botão tem overlay que expande o clique para o cartão', () => {
+    render(
+      <ThemeCards
+        section={{
+          type: 'theme-cards',
+          cards: [
+            {
+              title: 'Card Clicável',
+              button: { label: 'Acessar', href: '/destino' },
+              clickable: true,
+            },
+          ],
+        }}
+      />
+    );
+
+    const link = screen.getByRole('link', { name: /Acessar/i });
+    expect(link.className).toContain('after:absolute after:inset-0');
+  });
+
+  it('com clickable: false, botão não expande sobre o cartão todo', () => {
+    render(
+      <ThemeCards
+        section={{
+          type: 'theme-cards',
+          cards: [
+            {
+              title: 'Card Não Clicável Total',
+              button: { label: 'Apenas Botão', href: '/destino' },
+              clickable: false,
+            },
+          ],
+        }}
+      />
+    );
+
+    const link = screen.getByRole('link', { name: /Apenas Botão/i });
+    expect(link.className).not.toContain('after:absolute after:inset-0');
+  });
+
+  it('com link externo no botão, adiciona target _blank e rel', () => {
+    render(
+      <ThemeCards
+        section={{
+          type: 'theme-cards',
+          cards: [
+            {
+              title: 'Card Externo',
+              button: { label: 'Visitar Site', href: 'https://exemplo.org', external: true },
+            },
+          ],
+        }}
+      />
+    );
+
+    const link = screen.getByRole('link', { name: /Visitar Site/i });
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noreferrer');
+  });
+});
+
 
 
 

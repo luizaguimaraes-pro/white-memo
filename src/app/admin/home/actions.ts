@@ -7,7 +7,7 @@ import { audit, can, CAN_EDIT, getCurrentUser } from '@/lib/auth';
 import { AuditAction, AuditEntity } from '@/lib/constants';
 import { clearSystemSetting, getSystemSetting, setSystemSetting } from '@/lib/system-settings';
 import { storeFiles, deleteStoredFile, downloadExternalImage } from '@/lib/uploads';
-import type { HomeSection, HighlightCard } from '@/lib/brand/contract';
+import type { HomeSection, HighlightCard, ThemeCard } from '@/lib/brand/contract';
 
 const KEY = 'home_sections';
 
@@ -136,7 +136,34 @@ async function ingestExternalImagesInSections(sections: HomeSection[]): Promise<
       continue;
     }
 
-    // 5. Bloco Introdução
+    // 5. Bloco Cartões Temáticos
+    if (section.type === 'theme-cards' && Array.isArray(section.cards)) {
+      const updatedCards: ThemeCard[] = await Promise.all(
+        section.cards.map(async (card): Promise<ThemeCard> => {
+          const illuSrc = card?.illustration?.src?.trim();
+          if (illuSrc && /^https?:\/\//i.test(illuSrc)) {
+            const file = await downloadExternalImage(illuSrc);
+            if (file) {
+              const { stored } = await storeFiles([file], 'home', { subCategory: 'cartoes' });
+              if (stored.length > 0) {
+                return {
+                  ...card,
+                  illustration: {
+                    src: stored[0].url,
+                    alt: card.illustration?.alt ?? '',
+                  },
+                };
+              }
+            }
+          }
+          return card;
+        }),
+      );
+      result.push({ ...section, cards: updatedCards });
+      continue;
+    }
+
+    // 6. Bloco Introdução
     if (section.type === 'intro' && section.image?.src) {
       const src = section.image.src.trim();
       if (/^https?:\/\//i.test(src)) {

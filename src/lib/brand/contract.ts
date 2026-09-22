@@ -180,6 +180,24 @@ export interface HighlightCard {
   external?: boolean;
 }
 
+/** Cartão temático com fundo colorido, ilustração decorativa, selo e botão próprio. */
+export interface ThemeCard {
+  badge?: string;
+  showBadge?: boolean;
+  title: string;
+  description?: string;
+  background?: SurfaceBackground;
+  text?: SurfaceText;
+  /** Arte decorativa, não conteúdo: sai do fluxo de leitura e é aria-hidden. */
+  illustration?: ImageRef;
+  illustrationPosition?: 'right' | 'left' | 'bottom-right';
+  /** 0 a 100. Padrão 100. */
+  illustrationOpacity?: number;
+  button?: { label: string; href: string; external?: boolean };
+  /** Cartão inteiro clicável, além do botão. Padrão: true. */
+  clickable?: boolean;
+}
+
 export type BackgroundStyle = 'auto' | 'solid' | 'gradient' | 'image';
 export type GradientDirection = 'to-b' | 'to-br' | 'to-r' | 'to-tr';
 
@@ -333,6 +351,18 @@ export type HomeSectionBody =
       display?: 'grid' | 'carousel';
       cardStyle?: 'card' | 'cover-only';
       cards: HighlightCard[];
+    }
+  /**
+   * Cartões temáticos de destino livre com fundo colorido, selo, ilustração
+   * decorativa e botão próprio.
+   */
+  | {
+      type: 'theme-cards';
+      title?: string;
+      description?: string;
+      columns?: 2 | 3 | 4;
+      display?: 'grid' | 'carousel';
+      cards: ThemeCard[];
     }
   | {
       type: 'featured-collections';
