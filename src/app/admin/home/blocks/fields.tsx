@@ -27,6 +27,7 @@ import {
 import { NumberInput } from '@/components/ui/number-input';
 import { MediaFramingModal } from '@/components/admin/media-framing-modal';
 import { uploadHomeImageAction, deleteHomeImageAction, importHomeImageByUrlAction } from '../actions';
+import { useMediaScope } from '@/lib/page-sections/media-context';
 
 /**
  * Design Tokens e Estilos dos Campos de Propriedades.
@@ -334,6 +335,7 @@ export function ImageUploadField({
   subCategory?: string;
   help?: React.ReactNode;
 }) {
+  const { mediaScope, uploadImage, importImageByUrl, deleteImage } = useMediaScope();
   const [uploading, setUploading] = useState(false);
   const [activeTab, setActiveTab] = useState<'upload' | 'url'>('upload');
   const [urlInput, setUrlInput] = useState('');
@@ -344,14 +346,19 @@ export function ImageUploadField({
     if (!file) return;
 
     setUploading(true);
-    const toastId = toast.loading(`Enviando imagem para pasta home/${subCategory}...`);
+    const toastId = toast.loading(`Enviando imagem para pasta ${mediaScope}/${subCategory}...`);
 
     try {
-      const formData = new FormData();
-      formData.append('file', file);
-      formData.append('subCategory', subCategory);
+      let res: { success: boolean; url?: string; fileName?: string };
+      if (uploadImage) {
+        res = await uploadImage(file, subCategory);
+      } else {
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('subCategory', subCategory);
+        res = await uploadHomeImageAction(formData);
+      }
 
-      const res = await uploadHomeImageAction(formData);
       if (res.success && res.url) {
         toast.success('Imagem salva no MinIO com sucesso!', { id: toastId });
         onChange(res.url);
@@ -372,10 +379,16 @@ export function ImageUploadField({
     if (!trimmed) return;
 
     setUploading(true);
-    const toastId = toast.loading(`Importando imagem para pasta home/${subCategory}...`);
+    const toastId = toast.loading(`Importando imagem para pasta ${mediaScope}/${subCategory}...`);
 
     try {
-      const res = await importHomeImageByUrlAction(trimmed, subCategory);
+      let res: { success: boolean; url?: string; fileName?: string };
+      if (importImageByUrl) {
+        res = await importImageByUrl(trimmed, subCategory);
+      } else {
+        res = await importHomeImageByUrlAction(trimmed, subCategory);
+      }
+
       if (res.success && res.url) {
         toast.success('Imagem associada com sucesso!', { id: toastId });
         onChange(res.url);
@@ -395,7 +408,9 @@ export function ImageUploadField({
     setUploading(true);
     const toastId = toast.loading('Removendo imagem...');
     try {
-      if (value.startsWith('/api/media/')) {
+      if (deleteImage) {
+        await deleteImage(value);
+      } else if (value.startsWith('/api/media/')) {
         await deleteHomeImageAction(value);
       }
       toast.success('Imagem removida com sucesso!', { id: toastId });
@@ -412,7 +427,7 @@ export function ImageUploadField({
       <div className="flex items-center justify-between">
         <label className={LABEL}>{label}</label>
         <span className="text-[10px] font-mono text-ink-muted/80">
-          pasta: home/{subCategory}
+          pasta: {mediaScope}/{subCategory}
         </span>
       </div>
 

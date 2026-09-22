@@ -7,7 +7,8 @@ import { audit, can, CAN_EDIT, getCurrentUser } from '@/lib/auth';
 import { AuditAction, AuditEntity } from '@/lib/constants';
 import { clearSystemSetting, getSystemSetting, setSystemSetting } from '@/lib/system-settings';
 import { storeFiles, deleteStoredFile, downloadExternalImage } from '@/lib/uploads';
-import type { HomeSection, HighlightCard, ThemeCard } from '@/lib/brand/contract';
+import { ingestExternalImages, extractMediaUrls } from '@/lib/page-sections/ingest';
+import type { HomeSection } from '@/lib/brand/contract';
 
 const KEY = 'home_sections';
 
@@ -22,200 +23,6 @@ async function authorize() {
   const user = await getCurrentUser();
   if (!can(user, CAN_EDIT)) throw new Error('Você não tem permissão para editar a página inicial.');
   return user!;
-}
-
-/**
- * Percorre as seções da Home e garante que qualquer imagem referenciada por link externo
- * (http/https) seja baixada, otimizada e salva no Bucket MinIO na pasta correta
- * (ex: home/patrocinadores/, home/hero/, home/banners/, home/destaques/).
- */
-async function ingestExternalImagesInSections(sections: HomeSection[]): Promise<HomeSection[]> {
-  const result: HomeSection[] = [];
-
-  for (const section of sections) {
-    if (!section || typeof section !== 'object') {
-      result.push(section);
-      continue;
-    }
-
-    // 1. Bloco Patrocinadores & Clientes
-    if (section.type === 'partner-gallery' && Array.isArray(section.logos)) {
-      const updatedLogos = await Promise.all(
-        section.logos.map(async (logo) => {
-          const src = logo?.image?.src?.trim();
-          if (src && /^https?:\/\//i.test(src)) {
-            const file = await downloadExternalImage(src);
-            if (file) {
-              const { stored } = await storeFiles([file], 'home', { subCategory: 'patrocinadores' });
-              if (stored.length > 0) {
-                return {
-                  ...logo,
-                  image: {
-                    ...logo.image,
-                    src: stored[0].url,
-                  },
-                };
-              }
-            }
-          }
-          return logo;
-        }),
-      );
-      result.push({ ...section, logos: updatedLogos });
-      continue;
-    }
-
-    // 2. Bloco Hero Principal
-    if (section.type === 'hero' && section.image?.src) {
-      const src = section.image.src.trim();
-      if (/^https?:\/\//i.test(src)) {
-        const file = await downloadExternalImage(src);
-        if (file) {
-          const { stored } = await storeFiles([file], 'home', { subCategory: 'hero' });
-          if (stored.length > 0) {
-            result.push({
-              ...section,
-              image: { ...section.image, src: stored[0].url },
-            });
-            continue;
-          }
-        }
-      }
-    }
-
-    // 3. Bloco Banner / Mídia
-    if (section.type === 'banner' && section.image?.src) {
-      const src = section.image.src.trim();
-      if (/^https?:\/\//i.test(src)) {
-        const file = await downloadExternalImage(src);
-        if (file) {
-          const { stored } = await storeFiles([file], 'home', { subCategory: 'banners' });
-          if (stored.length > 0) {
-            result.push({
-              ...section,
-              image: { ...section.image, src: stored[0].url },
-            });
-            continue;
-          }
-        }
-      }
-    }
-
-    // 4. Bloco Destaques Livres
-    if (section.type === 'highlights' && Array.isArray(section.cards)) {
-      const updatedCards: HighlightCard[] = await Promise.all(
-        section.cards.map(async (card): Promise<HighlightCard> => {
-          const src = card?.image?.src?.trim();
-          if (src && /^https?:\/\//i.test(src)) {
-            const file = await downloadExternalImage(src);
-            if (file) {
-              const { stored } = await storeFiles([file], 'home', { subCategory: 'destaques' });
-              if (stored.length > 0) {
-                return {
-                  ...card,
-                  image: {
-                    ...card.image,
-                    alt: card.image?.alt ?? card.title ?? '',
-                    src: stored[0].url,
-                  },
-                };
-              }
-            }
-          }
-          return {
-            ...card,
-            image: {
-              ...card.image,
-              src: card.image?.src ?? '',
-              alt: card.image?.alt ?? card.title ?? '',
-            },
-          };
-        }),
-      );
-      result.push({ ...section, cards: updatedCards });
-      continue;
-    }
-
-    // 5. Bloco Cartões Temáticos
-    if (section.type === 'theme-cards' && Array.isArray(section.cards)) {
-      const updatedCards: ThemeCard[] = await Promise.all(
-        section.cards.map(async (card): Promise<ThemeCard> => {
-          const illuSrc = card?.illustration?.src?.trim();
-          if (illuSrc && /^https?:\/\//i.test(illuSrc)) {
-            const file = await downloadExternalImage(illuSrc);
-            if (file) {
-              const { stored } = await storeFiles([file], 'home', { subCategory: 'cartoes' });
-              if (stored.length > 0) {
-                return {
-                  ...card,
-                  illustration: {
-                    src: stored[0].url,
-                    alt: card.illustration?.alt ?? '',
-                  },
-                };
-              }
-            }
-          }
-          return card;
-        }),
-      );
-      result.push({ ...section, cards: updatedCards });
-      continue;
-    }
-
-    // 6. Bloco Introdução
-    if (section.type === 'intro' && section.image?.src) {
-      const src = section.image.src.trim();
-      if (/^https?:\/\//i.test(src)) {
-        const file = await downloadExternalImage(src);
-        if (file) {
-          const { stored } = await storeFiles([file], 'home', { subCategory: 'intro' });
-          if (stored.length > 0) {
-            result.push({
-              ...section,
-              image: { ...section.image, src: stored[0].url },
-            });
-            continue;
-          }
-        }
-      }
-    }
-
-    result.push(section);
-  }
-
-  return result;
-}
-
-/**
- * Extrai recursivamente todas as URLs de mídias de armazenamento (/api/media/home/...)
- * referenciadas nas seções da Home.
- */
-function extractMediaUrlsFromSections(sections: unknown): Set<string> {
-  const urls = new Set<string>();
-
-  function traverse(obj: unknown) {
-    if (!obj || typeof obj !== 'object') return;
-
-    if (Array.isArray(obj)) {
-      for (const item of obj) traverse(item);
-      return;
-    }
-
-    const record = obj as Record<string, unknown>;
-    for (const val of Object.values(record)) {
-      if (typeof val === 'string') {
-        if (val.startsWith('/api/media/home/')) {
-          urls.add(val);
-        }
-      } else if (typeof val === 'object' && val !== null) {
-        traverse(val);
-      }
-    }
-  }
-
-  traverse(sections);
-  return urls;
 }
 
 export async function saveHomeSections(sectionsJson: string) {
@@ -235,15 +42,15 @@ export async function saveHomeSections(sectionsJson: string) {
   const parsed = parseSections(sectionsJson);
 
   // Auto-ingestão de qualquer imagem com link externo para o MinIO
-  const ingestedSections = await ingestExternalImagesInSections(parsed);
+  const ingestedSections = await ingestExternalImages(parsed, 'home');
 
   const before = await getSystemSetting<HomeSection[]>(KEY);
   await setSystemSetting(KEY, ingestedSections);
 
   // Sincronizar armazenamento: remover do MinIO imagens que foram retiradas da composição da Home
   if (before && Array.isArray(before)) {
-    const beforeUrls = extractMediaUrlsFromSections(before);
-    const afterUrls = extractMediaUrlsFromSections(parsed);
+    const beforeUrls = extractMediaUrls(before, 'home');
+    const afterUrls = extractMediaUrls(ingestedSections, 'home');
 
     const orphanedUrls = Array.from(beforeUrls).filter((url) => !afterUrls.has(url));
     if (orphanedUrls.length > 0) {
