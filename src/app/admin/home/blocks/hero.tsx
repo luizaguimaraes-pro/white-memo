@@ -127,16 +127,22 @@ export const heroBlock: BlockDefinition<'hero'> = {
         const textMode: TextColorMode = section.text?.textMode ?? 'auto';
         const warning = contrastWarning(bg, section.text);
         const tenantCtx = ctx();
-        const swatches = [
-          tenantCtx.config.brand.primary,
-          ...(tenantCtx.config.brand.secondary ? [tenantCtx.config.brand.secondary] : []),
-          '#8B1E24',
-          '#1E293B',
-          '#0F172A',
-          '#F0E0B0',
-          '#F8FAFC',
-          '#FFFFFF',
-        ];
+        const swatches = Array.from(
+          new Set(
+            [
+              tenantCtx.config.brand.primary,
+              ...(tenantCtx.config.brand.secondary ? [tenantCtx.config.brand.secondary] : []),
+              '#8B1E24',
+              '#1E293B',
+              '#0F172A',
+              '#F0E0B0',
+              '#F8FAFC',
+              '#FFFFFF',
+            ]
+              .filter((c): c is string => typeof c === 'string' && Boolean(c.trim()))
+              .map((c) => c.trim().toUpperCase()),
+          ),
+        );
 
         return (
           <FieldGroup title="Fundo da Superfície" icon={Palette} description="Cores, degradês, imagem e contraste de leitura">

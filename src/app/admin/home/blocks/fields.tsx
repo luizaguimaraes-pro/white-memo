@@ -712,10 +712,19 @@ export function ColorField({
   help?: string;
 }): React.JSX.Element {
   const currentHex = value || '';
-  const defaultSwatches =
+  const rawSwatches =
     swatches && swatches.length > 0
       ? swatches
       : ['#1E293B', '#0F172A', '#8B1E24', '#B45309', '#047857', '#1D4ED8', '#6D28D9', '#F0E0B0', '#F8FAFC', '#FFFFFF'];
+
+  // Normalizar e deduplicar amostras por valor hexadecimal (case-insensitive)
+  const defaultSwatches = Array.from(
+    new Map(
+      rawSwatches
+        .filter((c): c is string => typeof c === 'string' && Boolean(c.trim()))
+        .map((c) => [c.trim().toUpperCase(), c.trim()]),
+    ).values(),
+  );
 
   return (
     <div>
@@ -723,11 +732,11 @@ export function ColorField({
 
       {/* Amostras rápidas (Swatches) */}
       <div className="mb-2 flex flex-wrap items-center gap-1.5">
-        {defaultSwatches.map((color) => {
+        {defaultSwatches.map((color, index) => {
           const isSelected = currentHex.toUpperCase() === color.toUpperCase();
           return (
             <button
-              key={color}
+              key={`${color}-${index}`}
               type="button"
               title={color}
               onClick={() => onChange(color)}
