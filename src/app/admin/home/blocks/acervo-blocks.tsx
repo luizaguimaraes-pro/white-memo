@@ -140,8 +140,8 @@ export const featuredCollectionsBlock: BlockDefinition<'featured-collections'> =
         value={section.cardStyle ?? 'card'}
         onChange={(cardStyle) => onChange({ cardStyle })}
         options={[
-          { value: 'card', label: 'Cartão padrão (com moldura e textos)' },
-          { value: 'cover-only', label: 'Apenas Capa / Logo (sem moldura)' },
+          { value: 'card', label: 'Cartão padrão' },
+          { value: 'cover-only', label: 'Apenas capa' },
         ]}
       />
       <SelectField<'grid' | 'carousel'>
@@ -149,8 +149,8 @@ export const featuredCollectionsBlock: BlockDefinition<'featured-collections'> =
         value={section.display ?? 'grid'}
         onChange={(display) => onChange({ display })}
         options={[
-          { value: 'grid', label: 'Grade (Grid)' },
-          { value: 'carousel', label: 'Carrossel (Horizontal)' },
+          { value: 'grid', label: 'Grade' },
+          { value: 'carousel', label: 'Carrossel' },
         ]}
       />
       <NumberField
@@ -189,8 +189,8 @@ export const groupShowcaseBlock: BlockDefinition<'group-showcase'> = {
         value={section.display ?? 'grid'}
         onChange={(display) => onChange({ display })}
         options={[
-          { value: 'grid', label: 'Grade (Grid)' },
-          { value: 'carousel', label: 'Carrossel (Horizontal)' },
+          { value: 'grid', label: 'Grade' },
+          { value: 'carousel', label: 'Carrossel' },
         ]}
       />
       <NumberField label="Quantidade" value={section.limit} onChange={(limit) => onChange({ limit })} />
@@ -325,8 +325,8 @@ export const highlightsBlock: BlockDefinition<'highlights'> = {
         value={section.cardStyle ?? 'card'}
         onChange={(cardStyle) => onChange({ cardStyle })}
         options={[
-          { value: 'card', label: 'Cartão padrão (com moldura e textos)' },
-          { value: 'cover-only', label: 'Apenas Capa / Logo (sem moldura)' },
+          { value: 'card', label: 'Cartão padrão' },
+          { value: 'cover-only', label: 'Apenas capa' },
         ]}
       />
       <SelectField<'grid' | 'carousel'>
@@ -334,8 +334,8 @@ export const highlightsBlock: BlockDefinition<'highlights'> = {
         value={section.display ?? 'grid'}
         onChange={(display) => onChange({ display })}
         options={[
-          { value: 'grid', label: 'Grade (Grid)' },
-          { value: 'carousel', label: 'Carrossel (Horizontal)' },
+          { value: 'grid', label: 'Grade' },
+          { value: 'carousel', label: 'Carrossel' },
         ]}
       />
       {/* O contrato deste bloco aceita 2 a 6 colunas */}
@@ -344,11 +344,11 @@ export const highlightsBlock: BlockDefinition<'highlights'> = {
         value={String(section.columns ?? 4)}
         onChange={(v) => onChange({ columns: Number(v) as 2 | 3 | 4 | 5 | 6 })}
         options={[
-          { value: '2', label: '2 itens / colunas' },
-          { value: '3', label: '3 itens / colunas' },
-          { value: '4', label: '4 itens / colunas' },
-          { value: '5', label: '5 itens / colunas' },
-          { value: '6', label: '6 itens / colunas' },
+          { value: '2', label: '2 colunas' },
+          { value: '3', label: '3 colunas' },
+          { value: '4', label: '4 colunas' },
+          { value: '5', label: '5 colunas' },
+          { value: '6', label: '6 colunas' },
         ]}
       />
       <HighlightCardsEditor

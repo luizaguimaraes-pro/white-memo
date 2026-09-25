@@ -9,6 +9,9 @@ import { itemsOfArchive, newLabel } from '@/lib/brand/vocabulary';
 import { ReorderButton } from '@/components/admin/reorder-button';
 import { getCollectionItemsForReorder, reorderCollectionItems } from '@/app/admin/actions';
 
+import { StatusBadge } from '@/components/admin/ui';
+import { HiArrowTopRightOnSquare } from 'react-icons/hi2';
+
 type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Props) {
@@ -72,30 +75,57 @@ export default async function CollectionEditorPage({ params }: Props) {
     : {};
 
   return (
-    <div className="container-memo py-10">
-      <nav className="mb-4 text-sm">
-        <Link href="/admin/colecoes" className="text-ink-muted hover:text-link">
-          ← {vocabulary.collection.many}
-        </Link>
-      </nav>
+    <div className="container-memo py-8 sm:py-10">
+      <div className="mb-6 flex flex-col gap-3">
+        <nav className="text-xs font-semibold text-ink-muted">
+          <Link
+            href="/admin/colecoes"
+            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-ink-muted hover:text-action hover:bg-surface-2 transition-all border border-transparent hover:border-line-subtle"
+          >
+            <span>←</span>
+            <span>{vocabulary.collection.many}</span>
+          </Link>
+        </nav>
 
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold tracking-tight">
-          {isNew ? newLabel(vocabulary.collection) : collection!.title}
-        </h1>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold tracking-tight text-ink break-words">
+                {isNew ? newLabel(vocabulary.collection) : collection!.title}
+              </h1>
+              {!isNew && collection && (
+                <StatusBadge status={collection.status} />
+              )}
+            </div>
+            <p className="mt-1 text-xs sm:text-sm text-ink-muted leading-relaxed break-words">
+              {isNew
+                ? `Cadastre uma nova ${vocabulary.collection.one.toLowerCase()}, organize seu conteúdo temático e configure seus metadados institucionais.`
+                : `Identificador: /c/${collection!.slug} • ${itemCount} ${itemCount === 1 ? 'item catalogado' : 'itens catalogados'}`}
+            </p>
+          </div>
 
-        {/*
-          A ordem dos itens é decisão da coleção, não do item. Antes disto ela
-          só se definia pela sequência em que o curador marcava as coleções no
-          formulário de cada item — o avesso de como o trabalho acontece.
-        */}
-        {!isNew && itemCount > 1 && (
-          <ReorderButton
-            label={itemsOfArchive(vocabulary).toLowerCase()}
-            fetchItems={getCollectionItemsForReorder.bind(null, collection!.id)}
-            onSave={reorderCollectionItems.bind(null, collection!.id)}
-          />
-        )}
+          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+            {!isNew && itemCount > 1 && (
+              <ReorderButton
+                label={itemsOfArchive(vocabulary).toLowerCase()}
+                fetchItems={getCollectionItemsForReorder.bind(null, collection!.id)}
+                onSave={reorderCollectionItems.bind(null, collection!.id)}
+              />
+            )}
+            {!isNew && collection && (
+              <Link
+                href={`/c/${collection.slug}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink hover:text-action hover:bg-surface-2 transition-all shadow-2xs"
+                title="Abrir página pública no portal"
+              >
+                <span>Ver no Portal</span>
+                <HiArrowTopRightOnSquare size={13} />
+              </Link>
+            )}
+          </div>
+        </div>
       </div>
 
       <CollectionForm

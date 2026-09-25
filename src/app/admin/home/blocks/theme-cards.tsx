@@ -15,6 +15,10 @@ import type {
   BackgroundStyle,
   GradientDirection,
   TextColorMode,
+  ThemeCardImageLayout,
+  ThemeCardImageWidth,
+  ThemeCardImageAlign,
+  ThemeCardMobileLayout,
 } from '@/lib/brand/contract';
 import type { BlockDefinition } from './types';
 import {
@@ -26,6 +30,7 @@ import {
   ColorField,
   ContrastWarning,
   ImageUploadField,
+  SliderField,
 } from './fields';
 import { ThemeCards } from '@/components/home/sections/theme-cards';
 import { contrastWarning } from '@/lib/brand/surface';
@@ -244,6 +249,7 @@ function ThemeCardsListEditor({
                             label,
                             href: card.button?.href ?? '',
                             external: card.button?.external,
+                            variant: card.button?.variant,
                           },
                         })
                       }
@@ -258,12 +264,33 @@ function ThemeCardsListEditor({
                             href,
                             label: card.button?.label ?? 'Acessar',
                             external: card.button?.external,
+                            variant: card.button?.variant,
                           },
                         })
                       }
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-2">
+                    <SelectField<'auto' | 'solid' | 'outline' | 'subtle'>
+                      label="Estilo do Botão"
+                      value={card.button?.variant ?? 'auto'}
+                      onChange={(variant) =>
+                        patch(index, {
+                          button: {
+                            href: card.button?.href ?? '',
+                            label: card.button?.label ?? 'Acessar',
+                            external: card.button?.external,
+                            variant,
+                          },
+                        })
+                      }
+                      options={[
+                        { value: 'auto', label: 'Automático' },
+                        { value: 'solid', label: 'Sólido (alto contraste)' },
+                        { value: 'outline', label: 'Contorno em destaque' },
+                        { value: 'subtle', label: 'Translúcido (vidro)' },
+                      ]}
+                    />
                     <BooleanField
                       label="Abrir em nova aba"
                       value={card.button?.external ?? false}
@@ -273,16 +300,17 @@ function ThemeCardsListEditor({
                             href: card.button?.href ?? '',
                             label: card.button?.label ?? 'Acessar',
                             external,
+                            variant: card.button?.variant,
                           },
                         })
                       }
                     />
-                    <BooleanField
-                      label="Cartão inteiro clicável"
-                      value={card.clickable ?? true}
-                      onChange={(clickable) => patch(index, { clickable })}
-                    />
                   </div>
+                  <BooleanField
+                    label="Cartão inteiro clicável"
+                    value={card.clickable ?? true}
+                    onChange={(clickable) => patch(index, { clickable })}
+                  />
                 </div>
 
                 {/* 3. Fundo da Superfície */}
@@ -302,9 +330,9 @@ function ThemeCardsListEditor({
                       })
                     }
                     options={[
-                      { value: 'solid', label: 'Cor sólida (com leve realce)' },
-                      { value: 'gradient', label: 'Degradê personalizado' },
-                      { value: 'auto', label: 'Automático / Padrão da plataforma' },
+                      { value: 'solid', label: 'Cor sólida' },
+                      { value: 'gradient', label: 'Degradê' },
+                      { value: 'auto', label: 'Padrão da plataforma' },
                     ]}
                   />
 
@@ -366,10 +394,10 @@ function ThemeCardsListEditor({
                           })
                         }
                         options={[
-                          { value: 'to-b', label: 'Vertical (de cima para baixo ↓)' },
-                          { value: 'to-br', label: 'Diagonal (para o canto inferior direito ↘)' },
-                          { value: 'to-r', label: 'Horizontal (da esquerda para a direita →)' },
-                          { value: 'to-tr', label: 'Diagonal ascendente (↗)' },
+                          { value: 'to-b', label: 'Vertical (↓)' },
+                          { value: 'to-br', label: 'Diagonal (↘)' },
+                          { value: 'to-r', label: 'Horizontal (→)' },
+                          { value: 'to-tr', label: 'Diagonal invertida (↗)' },
                         ]}
                       />
                     </div>
@@ -393,10 +421,10 @@ function ThemeCardsListEditor({
                       })
                     }
                     options={[
-                      { value: 'auto', label: 'Automático (calcula contraste ideal)' },
-                      { value: 'light', label: 'Sempre Claro (branco / marfim)' },
-                      { value: 'dark', label: 'Sempre Escuro (preto / chumbo)' },
-                      { value: 'custom', label: 'Cor Livre / Personalizada' },
+                      { value: 'auto', label: 'Automático (contraste ideal)' },
+                      { value: 'light', label: 'Sempre claro' },
+                      { value: 'dark', label: 'Sempre escuro' },
+                      { value: 'custom', label: 'Personalizado' },
                     ]}
                   />
 
@@ -422,46 +450,124 @@ function ThemeCardsListEditor({
                   />
                 </div>
 
-                {/* 5. Ilustração Decorativa (Marca d'água) */}
-                <div className="space-y-2 border-t border-line-subtle pt-3">
+                {/* 5. Ilustração & Imagem do Cartão */}
+                <div className="space-y-3 border-t border-line-subtle pt-3">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-ink-muted flex items-center gap-1">
-                    <ImageIcon size={11} /> Ilustração Decorativa (Marca d&apos;água)
+                    <ImageIcon size={11} /> Ilustração & Imagem do Cartão
                   </span>
                   <ImageUploadField
-                    label="Arte / Ilustração decorativa"
+                    label="Arte / Imagem de destaque"
                     value={card.illustration?.src}
                     subCategory="cartoes"
                     onChange={(src) =>
                       patch(index, {
-                        illustration: src ? { src, alt: '' } : undefined,
+                        illustration: src ? { src, alt: card.illustration?.alt ?? '' } : undefined,
                       })
                     }
                   />
 
                   {card.illustration?.src && (
-                    <div className="grid grid-cols-2 gap-2">
-                      <SelectField<'right' | 'left' | 'bottom-right'>
-                        label="Posição"
-                        value={card.illustrationPosition ?? 'right'}
-                        onChange={(illustrationPosition) => patch(index, { illustrationPosition })}
-                        options={[
-                          { value: 'right', label: 'Direita (centro vertical)' },
-                          { value: 'bottom-right', label: 'Canto inferior direito' },
-                          { value: 'left', label: 'Esquerda (inferior)' },
-                        ]}
-                      />
-                      <SelectField<'100' | '80' | '60' | '40' | '20'>
-                        label="Opacidade"
-                        value={String(card.illustrationOpacity ?? 100) as '100' | '80' | '60' | '40' | '20'}
-                        onChange={(v) => patch(index, { illustrationOpacity: Number(v) })}
-                        options={[
-                          { value: '100', label: '100% (total)' },
-                          { value: '80', label: '80% (intensa)' },
-                          { value: '60', label: '60% (suave)' },
-                          { value: '40', label: '40% (marca d’água)' },
-                          { value: '20', label: '20% (sutil)' },
-                        ]}
-                      />
+                    <div className="space-y-2.5">
+                      {(() => {
+                        const currentLayout: ThemeCardImageLayout = card.imageLayout ?? 'side';
+                        return (
+                          <>
+                            <SelectField<ThemeCardImageLayout>
+                              label="Disposição da Imagem"
+                              value={currentLayout}
+                              onChange={(imageLayout) => patch(index, { imageLayout })}
+                              options={[
+                                { value: 'side', label: 'Ao lado do texto' },
+                                { value: 'top', label: 'No topo (destaque acima do texto)' },
+                                { value: 'bottom', label: 'No rodapé (abaixo do texto)' },
+                                { value: 'overlay', label: 'Sobreposta (marca d’água no fundo)' },
+                              ]}
+                            />
+
+                            {currentLayout === 'side' ? (
+                              <>
+                                <SelectField<ThemeCardMobileLayout>
+                                  label="Comportamento no Celular (Mobile)"
+                                  value={card.mobileLayout ?? 'side'}
+                                  onChange={(mobileLayout) => patch(index, { mobileLayout })}
+                                  options={[
+                                    { value: 'side', label: 'Manter lado a lado no celular (com selo no topo)' },
+                                    { value: 'stack', label: 'Empilhar no topo no celular' },
+                                  ]}
+                                />
+                                <div className="grid grid-cols-2 gap-2">
+                                  <SelectField<'right' | 'left'>
+                                    label="Posição Lateral"
+                                    value={card.illustrationPosition === 'left' ? 'left' : 'right'}
+                                    onChange={(illustrationPosition) => patch(index, { illustrationPosition })}
+                                    options={[
+                                      { value: 'right', label: 'Direita →' },
+                                      { value: 'left', label: '← Esquerda' },
+                                    ]}
+                                  />
+                                  <SelectField<ThemeCardImageWidth>
+                                    label="Largura da Imagem"
+                                    value={card.imageWidth ?? 'md'}
+                                    onChange={(imageWidth) => patch(index, { imageWidth })}
+                                    options={[
+                                      { value: 'sm', label: 'Compacta (24%)' },
+                                      { value: 'md', label: 'Média (32%)' },
+                                      { value: 'lg', label: 'Ampla / Grande (40%)' },
+                                      { value: 'xl', label: 'Grande destaque (46%)' },
+                                    ]}
+                                  />
+                                </div>
+                                <SelectField<ThemeCardImageAlign>
+                                  label="Alinhamento Vertical"
+                                  value={card.imageAlign ?? 'start'}
+                                  onChange={(imageAlign) => patch(index, { imageAlign })}
+                                  options={[
+                                    { value: 'start', label: 'Topo (alinhado ao título)' },
+                                    { value: 'center', label: 'Centro vertical' },
+                                  ]}
+                                />
+                              </>
+                            ) : currentLayout === 'top' || currentLayout === 'bottom' ? (
+                              <SelectField<ThemeCardImageWidth>
+                                label="Tamanho da Imagem"
+                                value={card.imageWidth ?? 'md'}
+                                onChange={(imageWidth) => patch(index, { imageWidth })}
+                                options={[
+                                  { value: 'sm', label: 'Compacta' },
+                                  { value: 'md', label: 'Média (padrão)' },
+                                  { value: 'lg', label: 'Grande' },
+                                  { value: 'xl', label: 'Extra grande' },
+                                ]}
+                              />
+                            ) : currentLayout === 'overlay' ? (
+                              <SelectField<'right' | 'left' | 'bottom-right'>
+                                label="Posição da Marca d'água"
+                                value={card.illustrationPosition ?? 'right'}
+                                onChange={(illustrationPosition) => patch(index, { illustrationPosition })}
+                                options={[
+                                  { value: 'right', label: 'Direita (centro)' },
+                                  { value: 'bottom-right', label: 'Canto inferior direito' },
+                                  { value: 'left', label: 'Esquerda' },
+                                ]}
+                              />
+                            ) : null}
+
+                            <SliderField
+                              label="Opacidade da Imagem"
+                              value={card.illustrationOpacity ?? 100}
+                              min={0}
+                              max={100}
+                              step={5}
+                              onChange={(illustrationOpacity) => patch(index, { illustrationOpacity })}
+                              ticks={{
+                                minLabel: '0%',
+                                midLabel: '50%',
+                                maxLabel: '100%',
+                              }}
+                            />
+                          </>
+                        );
+                      })()}
                     </div>
                   )}
                 </div>

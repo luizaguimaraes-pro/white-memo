@@ -28,7 +28,7 @@ import { saveItem, deleteItem } from '@/app/admin/actions';
 import { itemFormSchema, type ItemFormValues, DATE_PERIOD_TYPE, type DatePeriodType } from '@/lib/schemas/item';
 import { PublishStatus, MediaType, type DatePrecision } from '@/generated/prisma';
 import { slugify } from '@/lib/utils/strings';
-import { Field, TextArea, Select, SubmitButton, FormError, SlugField } from '@/components/admin/ui';
+import { Field, TextArea, Select, Card, SubmitButton, FormError, SlugField } from '@/components/admin/ui';
 import { FileDrop } from '@/components/admin/file-drop';
 import { MediaList } from '@/components/admin/media-list';
 import { DateField, type DateFieldValue } from '@/components/admin/date-field';
@@ -237,12 +237,12 @@ function ItemFormFields({
       ref={formRef}
       noValidate
       onSubmit={handleSubmit(onSubmit, onError)}
-      className="pb-8"
+      className="pb-32"
     >
       {item.id && <input type="hidden" name="id" value={item.id} />}
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
-        <div className="flex flex-col gap-8">
+      <div className="grid gap-6 lg:gap-8 lg:grid-cols-[minmax(0,1.75fr)_minmax(330px,1fr)]">
+        <div className="flex flex-col gap-6 lg:gap-8">
           <Card
             title="Arquivos & Mídia do Acervo"
             hint="Defina a imagem de capa e ajuste a área de foco visual clicando em 'Área de foco'. Arraste para reordenar os anexos."
@@ -727,10 +727,12 @@ function ItemFormFields({
         </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line-subtle bg-raised/95 backdrop-blur-xl">
-        <div className="container-memo flex flex-wrap items-center gap-4 py-3">
-          <FormError message={serverError ?? undefined} />
-          <div className="ml-auto flex items-center gap-3">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line-subtle bg-raised/95 backdrop-blur-xl shadow-lg">
+        <div className="container-memo flex flex-wrap items-center justify-between gap-4 py-3">
+          <div className="min-w-0 flex-1">
+            <FormError message={serverError ?? undefined} />
+          </div>
+          <div className="flex items-center gap-3 shrink-0 ml-auto">
             <Link
               href="/admin/itens"
               className="rounded-pill border border-line px-5 py-2.5 text-sm font-semibold text-ink-2 hover:bg-surface-2-hover transition-colors"
@@ -813,74 +815,23 @@ export function ItemForm({
   );
 }
 
-function Card({
-  title,
-  hint,
-  icon,
-  badge,
-  collapsible,
-  children,
-}: {
-  title: string;
-  hint?: string;
-  icon?: React.ReactNode;
-  badge?: React.ReactNode;
-  collapsible?: boolean;
-  children: React.ReactNode;
-}) {
-  const body = (
-    <div className="flex flex-col gap-4 px-6 pb-6">
-      {hint && <p className="text-sm text-ink-muted leading-relaxed">{hint}</p>}
-      {children}
-    </div>
-  );
-
-  if (collapsible) {
-    return (
-      <details className="overflow-hidden rounded-card border border-line-subtle bg-raised">
-        <summary className="flex items-center justify-between cursor-pointer list-none px-6 py-4 text-sm font-bold tracking-wide text-ink-2 uppercase marker:content-none">
-          <span className="flex items-center gap-2">
-            {icon}
-            <span>{title}</span>
-          </span>
-          <span className="ml-1 font-normal text-xs text-ink-muted">(abrir)</span>
-        </summary>
-        {body}
-      </details>
-    );
-  }
-
-  return (
-    <section className="overflow-hidden rounded-card border border-line-subtle bg-raised">
-      <div className="flex items-center justify-between px-6 py-4">
-        <h2 className="flex items-center gap-2 text-sm font-bold tracking-wide text-ink-2 uppercase">
-          {icon}
-          <span>{title}</span>
-        </h2>
-        {badge}
-      </div>
-      {body}
-    </section>
-  );
-}
-
 function DangerZone({ id }: { id: string }) {
   return (
     <div className="mt-8 mb-28">
       <form
         action={deleteItem}
-        className="flex flex-wrap items-center justify-between gap-4 rounded-card border border-danger-ink/20 bg-danger px-6 py-4"
+        className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-danger-ink/20 bg-danger/10 px-6 py-4 shadow-2xs"
       >
         <input type="hidden" name="id" value={id} />
-        <div>
-          <p className="text-sm font-semibold text-danger-ink">Excluir este item</p>
-          <p className="text-xs text-danger-ink/80">
-            Remove também os arquivos enviados. O histórico guarda o estado anterior.
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-bold text-danger-ink">Excluir este item</p>
+          <p className="text-xs text-danger-ink/80 leading-relaxed break-words mt-0.5">
+            Remove também os arquivos enviados. O histórico de auditoria guardará o registro anterior.
           </p>
         </div>
         <button
           type="submit"
-          className="rounded-pill border border-danger-ink/30 px-4 py-2 text-sm font-semibold text-danger-ink hover:bg-danger-ink/10 cursor-pointer transition-colors"
+          className="rounded-pill border border-danger-ink/30 px-4 py-2 text-sm font-semibold text-danger-ink hover:bg-danger-ink/15 cursor-pointer transition-colors shadow-2xs"
         >
           Excluir
         </button>

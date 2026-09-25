@@ -304,10 +304,10 @@ export function PersonPicker({
                     size="md"
                   />
 
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <span
                       className={cn(
-                        'block text-sm font-bold truncate transition-colors',
+                        'block text-xs sm:text-sm font-bold break-words line-clamp-2 leading-snug transition-colors',
                         isChecked ? 'text-ink' : 'text-ink-2 group-hover:text-ink'
                       )}
                       title={person.name}
@@ -315,7 +315,7 @@ export function PersonPicker({
                       {person.name}
                     </span>
                     {person.role && (
-                      <span className="inline-flex items-center rounded-md bg-surface-2/90 px-2 py-0.5 text-[11px] font-medium text-ink-muted border border-line-subtle mt-1 truncate max-w-full">
+                      <span className="inline-flex items-center rounded-md bg-surface-2/90 px-2 py-0.5 text-[11px] font-medium text-ink-muted border border-line-subtle mt-1 break-words line-clamp-1 max-w-full">
                         {person.role}
                       </span>
                     )}

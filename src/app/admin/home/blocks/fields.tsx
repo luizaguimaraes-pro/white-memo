@@ -35,11 +35,11 @@ import { useMediaScope } from '@/lib/page-sections/media-context';
 const INPUT =
   'flex w-full min-w-0 rounded-lg border border-line bg-surface px-3.5 py-2 text-sm text-ink placeholder:text-ink-muted/60 transition-all focus:border-action focus:ring-2 focus:ring-action/20 focus:bg-surface focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed hover:border-line-strong';
 
-const LABEL = 'mb-1.5 block text-xs font-bold uppercase tracking-wider text-ink-2';
+const LABEL = 'mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-ink-2';
 
 function Help({ children }: { children?: React.ReactNode }) {
   if (!children) return null;
-  return <p className="mt-1.5 text-[11px] text-ink-muted leading-normal">{children}</p>;
+  return <p className="mt-1 text-[11px] text-ink-muted leading-relaxed">{children}</p>;
 }
 
 /** Card de Agrupamento Visual de Campos */
@@ -55,7 +55,7 @@ export function FieldGroup({
   children: React.ReactNode;
 }) {
   return (
-    <div className="space-y-3.5 rounded-xl border border-line-subtle bg-surface-2/60 p-4 shadow-xs">
+    <div className="space-y-3.5 rounded-xl border border-line-subtle bg-surface-2/50 p-4 shadow-2xs">
       <div className="flex items-center gap-2 border-b border-line-subtle pb-2.5">
         {Icon && (
           <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-action/10 text-action">
@@ -174,6 +174,60 @@ export function NumberField({
   );
 }
 
+/**
+ * Controle deslizante numérico (Slider) com exibição de porcentagem/unidade e ticks.
+ */
+export function SliderField({
+  label,
+  value,
+  min = 0,
+  max = 100,
+  step = 1,
+  unit = '%',
+  onChange,
+  help,
+  ticks,
+}: {
+  label: string;
+  value: number | undefined;
+  min?: number;
+  max?: number;
+  step?: number;
+  unit?: string;
+  onChange: (value: number) => void;
+  help?: React.ReactNode;
+  ticks?: { minLabel?: string; midLabel?: string; maxLabel?: string };
+}) {
+  const current = value ?? max;
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-1.5 min-w-0">
+        <label className={`${LABEL.replace('mb-1.5 ', '')} truncate mr-2`}>{label}</label>
+        <span className="font-mono text-xs font-semibold text-action px-2 py-0.5 rounded bg-action/10 border border-action/20 shrink-0">
+          {current}{unit}
+        </span>
+      </div>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={current}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="w-full accent-action cursor-pointer h-2 bg-line-strong rounded-lg transition-all"
+      />
+      {ticks && (
+        <div className="flex justify-between items-center text-[10px] text-ink-muted mt-1 select-none font-medium px-0.5">
+          <span className="truncate">{ticks.minLabel ?? `${min}${unit}`}</span>
+          {ticks.midLabel && <span className="truncate text-center px-1">{ticks.midLabel}</span>}
+          <span className="truncate text-right">{ticks.maxLabel ?? `${max}${unit}`}</span>
+        </div>
+      )}
+      <Help>{help}</Help>
+    </div>
+  );
+}
+
 export function SelectField<T extends string>({
   label,
   value,
@@ -190,16 +244,16 @@ export function SelectField<T extends string>({
   const currentValue = value ?? options[0]?.value;
 
   return (
-    <div>
+    <div className="min-w-0">
       <label className={LABEL}>{label}</label>
       <Select
         value={currentValue}
         onValueChange={(val) => onChange(val as T)}
       >
-        <SelectTrigger className="flex h-10 w-full cursor-pointer items-center justify-between rounded-lg border border-line bg-surface px-3.5 py-2 text-sm text-ink transition-all focus:border-action focus:ring-2 focus:ring-action/20 focus:outline-none hover:border-line-strong">
-          <SelectValue />
+        <SelectTrigger className="flex h-10 w-full min-w-0 cursor-pointer items-center justify-between rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink transition-all focus:border-action focus:ring-2 focus:ring-action/20 focus:outline-none hover:border-line-strong">
+          <SelectValue className="truncate text-left" />
         </SelectTrigger>
-        <SelectContent className="border border-line-subtle bg-surface text-ink shadow-md z-[100]">
+        <SelectContent className="border border-line-subtle bg-surface text-ink shadow-md z-[100] max-w-[90vw]">
           {options.map((opt) => (
             <SelectItem key={opt.value} value={opt.value} className="cursor-pointer">
               {opt.label}
@@ -352,11 +406,13 @@ export function ImageUploadField({
       let res: { success: boolean; url?: string; fileName?: string };
       if (uploadImage) {
         res = await uploadImage(file, subCategory);
-      } else {
+      } else if (mediaScope === 'home') {
         const formData = new FormData();
         formData.append('file', file);
         formData.append('subCategory', subCategory);
         res = await uploadHomeImageAction(formData);
+      } else {
+        throw new Error(`Upload de imagem não configurado para o escopo "${mediaScope}".`);
       }
 
       if (res.success && res.url) {
@@ -385,8 +441,10 @@ export function ImageUploadField({
       let res: { success: boolean; url?: string; fileName?: string };
       if (importImageByUrl) {
         res = await importImageByUrl(trimmed, subCategory);
-      } else {
+      } else if (mediaScope === 'home') {
         res = await importHomeImageByUrlAction(trimmed, subCategory);
+      } else {
+        throw new Error(`Importação de imagem não configurada para o escopo "${mediaScope}".`);
       }
 
       if (res.success && res.url) {
@@ -410,7 +468,7 @@ export function ImageUploadField({
     try {
       if (deleteImage) {
         await deleteImage(value);
-      } else if (value.startsWith('/api/media/')) {
+      } else if (mediaScope === 'home' && value.startsWith('/api/media/home/')) {
         await deleteHomeImageAction(value);
       }
       toast.success('Imagem removida com sucesso!', { id: toastId });

@@ -34,6 +34,7 @@ import {
   getRelatedItems,
   searchItems,
   countByType,
+  getPeopleForGrid,
 } from '@/lib/queries';
 
 const utc = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
@@ -476,4 +477,56 @@ describe('getDynamicNavigation', () => {
     ]);
   });
 });
+
+describe('getPeopleForGrid — grade de personalidades', () => {
+  it('sem slugs e sem cargos definidos, retorna array vazio e não consulta o banco', async () => {
+    const res = await getPeopleForGrid({});
+    expect(res).toEqual([]);
+    expect(db.prisma.person.findMany).not.toHaveBeenCalled();
+  });
+
+  it('quando slugs são fornecidos, filtra estritamente pelos slugs especificados', async () => {
+    db.prisma.person.findMany.mockResolvedValue([
+      {
+        id: 'p1',
+        slug: 'carlos-siqueira',
+        name: 'Carlos Siqueira',
+        roles: [],
+        _count: { items: 10 },
+      },
+    ]);
+
+    const res = await getPeopleForGrid({ slugs: ['carlos-siqueira'] });
+    expect(res).toHaveLength(1);
+    expect(res[0].slug).toBe('carlos-siqueira');
+
+    const args = ultimoArgumento(db.prisma.person.findMany);
+    expect(args.where.slug).toEqual({ in: ['carlos-siqueira'] });
+    expect(args.where.status).toBe(PublishStatus.PUBLICADO);
+  });
+
+  it('quando cargos são fornecidos sem slugs, filtra pelos cargos informados', async () => {
+    db.prisma.person.findMany.mockResolvedValue([
+      {
+        id: 'p2',
+        slug: 'miguel-arraes',
+        name: 'Miguel Arraes',
+        roles: [{ title: 'Presidente Nacional', period: '1993-2005', position: 1 }],
+        _count: { items: 25 },
+      },
+    ]);
+
+    const res = await getPeopleForGrid({ roleTitles: ['Presidente Nacional'] });
+    expect(res).toHaveLength(1);
+
+    const args = ultimoArgumento(db.prisma.person.findMany);
+    expect(args.where.roles).toEqual({
+      some: {
+        title: { in: ['Presidente Nacional'] },
+      },
+    });
+    expect(args.where.status).toBe(PublishStatus.PUBLICADO);
+  });
+});
+
 

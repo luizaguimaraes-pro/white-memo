@@ -23,6 +23,7 @@ import { RichText } from '@/components/home/sections/rich-text';
 import { SectionTitle } from '@/components/home/sections/section-title';
 import { Banner } from '@/components/home/sections/banner';
 import { Hero } from '@/components/home/sections/hero';
+import { NavigationBar } from '@/components/home/sections/navigation-bar';
 import { FALLBACK_CONFIG } from '@/lib/brand/fallback';
 import { SKINS } from '@/lib/brand/skins';
 
@@ -98,6 +99,24 @@ describe('SectionHeader', () => {
   it('sem descrição nem ação, renderiza só o título', () => {
     const { container } = render(<SectionHeader title="Só título" align="center" />);
     expect(container.querySelectorAll('a')).toHaveLength(0);
+  });
+
+  it('permite quebra de linha com \\n e aplica whitespace-pre-line no título', () => {
+    const { container } = render(
+      <SectionHeader title={'Galeria dos Presidentes\nNacionais da Instituição'} align="center" />
+    );
+    const heading = container.querySelector('h2');
+    expect(heading).toHaveClass('whitespace-pre-line');
+    expect(heading).toHaveTextContent('Galeria dos Presidentes Nacionais da Instituição');
+  });
+
+  it('permite quebra de linha com <br/> no título', () => {
+    const { container } = render(
+      <SectionHeader title="Galeria dos Presidentes<br/>Nacionais da Instituição" align="center" />
+    );
+    const heading = container.querySelector('h2');
+    expect(heading).toHaveClass('whitespace-pre-line');
+    expect(heading?.querySelector('br')).toBeInTheDocument();
   });
 });
 
@@ -495,6 +514,160 @@ describe('Hero', () => {
     expect(screen.getByText('100 Anos')).toBeInTheDocument();
     expect(screen.getByText('História')).toBeInTheDocument();
   });
+
+  it('renderiza imagem ao lado direito com classes de split layout e opacidade customizada', async () => {
+    const { container } = await renderAsync(
+      Hero({
+        section: secao({
+          title: 'História Viva',
+          image: { src: '/foto-split.jpg', alt: 'Fachada histórica' },
+          imagePlacement: 'right',
+          imageOpacity: 75,
+          imageAspect: 'video',
+          imageRadius: 'lg',
+        }),
+        ctx,
+      }),
+    );
+    const img = screen.getByRole('img', { name: 'Fachada histórica' });
+    expect(img).toHaveAttribute('src', '/foto-split.jpg');
+    expect(container.querySelector('.grid')).toBeInTheDocument();
+    const imgWrapper = img.closest('.backdrop-blur-xs');
+    expect(imgWrapper).toHaveStyle({ opacity: '0.75' });
+  });
+
+  it('renderiza imagem ao lado esquerdo com ordenação de split correspondente', async () => {
+    const { container } = await renderAsync(
+      Hero({
+        section: secao({
+          title: 'Arquivo Central',
+          image: { src: '/foto-esquerda.jpg', alt: 'Arquivo' },
+          imagePlacement: 'left',
+          imageOpacity: 90,
+        }),
+        ctx,
+      }),
+    );
+    const img = screen.getByRole('img', { name: 'Arquivo' });
+    expect(img).toBeInTheDocument();
+    const imgCol = img.closest('[class*="order-2 md:order-1"]');
+    expect(imgCol).toBeInTheDocument();
+    expect(imgCol).toHaveClass('hidden');
+    expect(imgCol).toHaveClass('md:block');
+  });
+
+  it('aplica opacidade customizada na imagem de fundo', async () => {
+    const { container } = await renderAsync(
+      Hero({
+        section: secao({
+          title: 'Hero com Fundo',
+          image: { src: '/fundo-custom.jpg', alt: '' },
+          imagePlacement: 'background',
+          imageOpacity: 40,
+        }),
+        ctx,
+      }),
+    );
+    const img = container.querySelector('img')!;
+    expect(img).toHaveStyle({ opacity: '0.4' });
+  });
+
+  it('por padrão não renderiza brilho aurora glow no hero', async () => {
+    const { container } = await renderAsync(
+      Hero({
+        section: secao({
+          title: 'Hero sem Glow',
+          background: { style: 'auto' },
+        }),
+        ctx,
+      }),
+    );
+    // Não deve conter a div com blur-3xl do glow
+    const glowDiv = container.querySelector('.blur-3xl');
+    expect(glowDiv).toBeNull();
+  });
+
+  it('renderiza brilho aurora glow quando explicitamente configurado com glow: true', async () => {
+    const { container } = await renderAsync(
+      Hero({
+        section: secao({
+          title: 'Hero com Glow',
+          background: { style: 'auto', glow: true },
+        }),
+        ctx,
+      }),
+    );
+    const glowDiv = container.querySelector('.blur-3xl');
+    expect(glowDiv).toBeInTheDocument();
+  });
+
+  it('renderiza imagem ao lado sem moldura quando imageFrame for none', async () => {
+    const { container } = await renderAsync(
+      Hero({
+        section: secao({
+          title: 'Hero Ilustrado',
+          image: { src: '/icon.svg', alt: 'Ícone' },
+          imagePlacement: 'right',
+          imageFrame: 'none',
+        }),
+        ctx,
+      }),
+    );
+    const img = container.querySelector('img[alt="Ícone"]');
+    expect(img).toBeInTheDocument();
+    const imgWrapper = img?.parentElement;
+    expect(imgWrapper?.className).not.toContain('border-[color:var(--surface-line)]');
+    expect(imgWrapper?.className).not.toContain('shadow-2xl');
+  });
+
+  it('mantém o degradê de fundo mesmo quando possui imagem ao lado', async () => {
+    const { container } = await renderAsync(
+      Hero({
+        section: secao({
+          title: 'Hero com Degradê e Imagem ao Lado',
+          image: { src: '/foto.png', alt: 'Foto lateral' },
+          imagePlacement: 'right',
+          background: {
+            style: 'gradient',
+            color: '#ffe28a',
+            colorTo: '#d7c284',
+            direction: 'to-br',
+          },
+        }),
+        ctx,
+      }),
+    );
+    const sectionEl = container.querySelector('section');
+    expect(sectionEl?.style.background).toContain('linear-gradient');
+    expect(sectionEl?.style.background).toContain('255, 226, 138');
+    expect(container.querySelector('img[alt="Foto lateral"]')).toBeInTheDocument();
+  });
+
+  it('mantém o degradê de fundo mesmo quando possui imagem no fundo', async () => {
+    const { container } = await renderAsync(
+      Hero({
+        section: secao({
+          title: 'Hero com Degradê e Imagem de Fundo',
+          image: { src: '/fundo.png', alt: 'Foto de fundo' },
+          imagePlacement: 'background',
+          imageOpacity: 50,
+          background: {
+            style: 'gradient',
+            color: '#ffe28a',
+            colorTo: '#d7c284',
+            direction: 'to-b',
+          },
+        }),
+        ctx,
+      }),
+    );
+    const sectionEl = container.querySelector('section');
+    expect(sectionEl?.style.background).toContain('linear-gradient');
+    expect(sectionEl?.style.background).toContain('255, 226, 138');
+    const img = container.querySelector('img[alt="Foto de fundo"]') as HTMLElement;
+    expect(img).toBeInTheDocument();
+    expect(img.style.opacity).toBe('0.5');
+  });
 });
 
 /* ══ Highlights & CollectionDeck ═════════════════════════════════════ */
@@ -796,6 +969,178 @@ describe('ThemeCards — cartões temáticos', () => {
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', 'noreferrer');
   });
+
+  it('com imageLayout: side, posiciona imagem ao lado do texto sem sobreposição', () => {
+    const { container } = render(
+      <ThemeCards
+        section={{
+          type: 'theme-cards',
+          cards: [
+            {
+              badge: 'Eixo 2',
+              title: 'Fundação Memória',
+              description: 'Fotografias, depoimentos e marcos da construção democrática.',
+              illustration: { src: '/images/logo-institucional.png', alt: 'Logo Institucional' },
+              imageLayout: 'side',
+              illustrationPosition: 'right',
+              imageWidth: 'md',
+              imageAlign: 'center',
+              illustrationOpacity: 85,
+              button: { label: 'Acessar registros', href: '/busca' },
+            },
+          ],
+        }}
+      />
+    );
+
+    expect(screen.getByText('Fundação Memória')).toBeInTheDocument();
+    expect(screen.getByText('Fotografias, depoimentos e marcos da construção democrática.')).toBeInTheDocument();
+
+    const img = screen.getByRole('img', { hidden: true });
+    expect(img).toHaveAttribute('src', '/images/logo-institucional.png');
+
+    // Imagem está dentro de um container shrink-0 ao lado do texto
+    const imgContainer = img.closest('.shrink-0');
+    expect(imgContainer).toBeInTheDocument();
+    expect(imgContainer).toHaveStyle({ opacity: '0.85' });
+
+    // Coluna de texto é flex-1 min-w-0
+    const textColumn = screen.getByText('Fundação Memória').closest('.flex-1');
+    expect(textColumn).toHaveClass('min-w-0');
+  });
+
+  it('com imageLayout: side e illustrationPosition: left, inverte a ordem das colunas', () => {
+    const { container } = render(
+      <ThemeCards
+        section={{
+          type: 'theme-cards',
+          cards: [
+            {
+              title: 'Card Esquerda',
+              illustration: { src: '/images/icon.png', alt: '' },
+              imageLayout: 'side',
+              illustrationPosition: 'left',
+              imageAlign: 'start',
+            },
+          ],
+        }}
+      />
+    );
+
+    const row = container.querySelector('.flex-row-reverse');
+    expect(row).toBeInTheDocument();
+    expect(row).toHaveClass('items-start');
+  });
+
+  it('com imageLayout: top, posiciona a ilustração no topo acima do título e descrição', () => {
+    const { container } = render(
+      <ThemeCards
+        section={{
+          type: 'theme-cards',
+          cards: [
+            {
+              badge: 'Eixo Destaque',
+              title: 'Card com Arte no Topo',
+              description: 'Descrição completa abaixo da arte.',
+              illustration: { src: '/images/top-art.png', alt: 'Arte Topo' },
+              imageLayout: 'top',
+              button: { label: 'Acessar', href: '/busca' },
+            },
+          ],
+        }}
+      />
+    );
+
+    expect(screen.getByText('Card com Arte no Topo')).toBeInTheDocument();
+    const img = screen.getByRole('img', { hidden: true });
+    expect(img).toHaveAttribute('src', '/images/top-art.png');
+    expect(img.className).toContain('max-h-[100px]');
+  });
+
+  it('com imageLayout: bottom, posiciona a ilustração no rodapé antes do botão', () => {
+    render(
+      <ThemeCards
+        section={{
+          type: 'theme-cards',
+          cards: [
+            {
+              title: 'Card com Arte no Rodapé',
+              illustration: { src: '/images/bottom-art.png', alt: 'Arte Rodapé' },
+              imageLayout: 'bottom',
+              button: { label: 'Acessar', href: '/busca' },
+            },
+          ],
+        }}
+      />
+    );
+
+    expect(screen.getByText('Card com Arte no Rodapé')).toBeInTheDocument();
+    const img = screen.getByRole('img', { hidden: true });
+    expect(img).toHaveAttribute('src', '/images/bottom-art.png');
+  });
+
+  it('com imageWidth: lg e xl, aplica classes de largura e altura ampliadas', () => {
+    const { rerender } = render(
+      <ThemeCards
+        section={{
+          type: 'theme-cards',
+          cards: [
+            {
+              title: 'Card com Arte Larga',
+              illustration: { src: '/images/art.png', alt: 'Arte Larga' },
+              imageLayout: 'side',
+              imageWidth: 'lg',
+            },
+          ],
+        }}
+      />
+    );
+
+    let img = screen.getByRole('img', { hidden: true });
+    expect(img.className).toContain('max-h-[135px]');
+    expect(img.closest('.shrink-0')?.className).toContain('w-[40%]');
+
+    rerender(
+      <ThemeCards
+        section={{
+          type: 'theme-cards',
+          cards: [
+            {
+              title: 'Card com Arte Extra Grande',
+              illustration: { src: '/images/art.png', alt: 'Arte Extra Grande' },
+              imageLayout: 'side',
+              imageWidth: 'xl',
+            },
+          ],
+        }}
+      />
+    );
+
+    img = screen.getByRole('img', { hidden: true });
+    expect(img.className).toContain('max-h-[160px]');
+    expect(img.closest('.shrink-0')?.className).toContain('w-[46%]');
+  });
+
+  it('com imageLayout: top e imageWidth: lg, aplica proporção ampliada no topo', () => {
+    render(
+      <ThemeCards
+        section={{
+          type: 'theme-cards',
+          cards: [
+            {
+              title: 'Card Topo Grande',
+              illustration: { src: '/images/top-lg.png', alt: 'Topo Grande' },
+              imageLayout: 'top',
+              imageWidth: 'lg',
+            },
+          ],
+        }}
+      />
+    );
+
+    const img = screen.getByRole('img', { hidden: true });
+    expect(img.className).toContain('max-h-[130px]');
+  });
 });
 
 /* ══ PersonCard & PeopleGrid ══════════════════════════════════════════ */
@@ -873,6 +1218,76 @@ describe('PersonCard — cartão de personalidade', () => {
     rerender(<PersonCard person={person} cardStyle="minimal" />);
     expect(screen.getByText('Secretário Geral')).toBeInTheDocument();
   });
+
+  it('limpa tags HTML da biografia para exibir texto limpo', () => {
+    render(
+      <PersonCard
+        person={{
+          id: '5',
+          slug: 'carlos-siqueira',
+          name: 'Carlos Siqueira',
+          biography: '<p>Carlos Roberto Siqueira de Barros, <strong>advogado</strong> com especialização.</p>',
+        }}
+      />
+    );
+
+    expect(screen.queryByText(/<p>/)).not.toBeInTheDocument();
+    expect(screen.getByText('Carlos Roberto Siqueira de Barros, advogado com especialização.')).toBeInTheDocument();
+  });
+
+  it('exibe apenas os cargos especificados em visibleRoleTitles, ocultando os demais', () => {
+    render(
+      <PersonCard
+        person={{
+          id: '6',
+          slug: 'figura-historica',
+          name: 'Figura Histórica',
+          roles: [
+            { id: 'r1', title: 'Diretor Geral', period: 'desde 2025' },
+            { id: 'r2', title: 'Presidente Nacional', period: '2014 a 2025' },
+            { id: 'r3', title: 'Diretor Geral', period: '2007 a 2014' },
+          ],
+        }}
+        visibleRoleTitles={['Presidente Nacional']}
+      />
+    );
+
+    expect(screen.getByText('Presidente Nacional')).toBeInTheDocument();
+    expect(screen.getByText('2014 a 2025')).toBeInTheDocument();
+    expect(screen.queryByText('Diretor Geral')).not.toBeInTheDocument();
+    expect(screen.queryByText('desde 2025')).not.toBeInTheDocument();
+  });
+
+  it('aplica line-clamp-4 por padrão e customizado via descriptionLines', () => {
+    const { container, rerender } = render(
+      <PersonCard
+        person={{
+          id: '7',
+          slug: 'carlos-siqueira',
+          name: 'Carlos Siqueira',
+          biography: 'Biografia longa com várias linhas de detalhes históricos e políticos.',
+        }}
+      />
+    );
+
+    const pDefault = container.querySelector('p.line-clamp-4');
+    expect(pDefault).toBeInTheDocument();
+
+    rerender(
+      <PersonCard
+        person={{
+          id: '7',
+          slug: 'carlos-siqueira',
+          name: 'Carlos Siqueira',
+          biography: 'Biografia longa com várias linhas de detalhes históricos e políticos.',
+        }}
+        descriptionLines={6}
+      />
+    );
+
+    const p6 = container.querySelector('p.line-clamp-6');
+    expect(p6).toBeInTheDocument();
+  });
 });
 
 describe('PeopleGrid — grade de pessoas', () => {
@@ -890,6 +1305,27 @@ describe('PeopleGrid — grade de pessoas', () => {
     });
 
     expect(el).toBeNull();
+  });
+
+  it('em modo rascunho sem pessoas selecionadas, renderiza título e aviso de rascunho', async () => {
+    const repo = {
+      people: vi.fn().mockResolvedValue([]),
+    };
+
+    const result = await PeopleGrid({
+      section: {
+        type: 'people-grid',
+        title: 'Galeria dos Presidentes Nacionais da Instituição',
+        description: 'Conheça os líderes da nossa história',
+      },
+      ctx: { first: false, repo: repo as never, isDraft: true },
+    });
+
+    render(result as React.ReactElement);
+
+    expect(screen.getByText('Galeria dos Presidentes Nacionais da Instituição')).toBeInTheDocument();
+    expect(screen.getByText('Conheça os líderes da nossa história')).toBeInTheDocument();
+    expect(screen.getByText('Grade de pessoas (em rascunho)')).toBeInTheDocument();
   });
 
   it('renderiza título, descrição e os cartões consultados no repositório', async () => {
@@ -930,7 +1366,90 @@ describe('PeopleGrid — grade de pessoas', () => {
       limit: undefined,
     });
   });
+
+  it('renderiza título com quebra de linha por \\n ou <br/>', async () => {
+    const repo = {
+      people: vi.fn().mockResolvedValue([
+        {
+          id: '1',
+          slug: 'carlos-siqueira',
+          name: 'Carlos Siqueira',
+          roles: [{ id: 'r1', title: 'Presidente Nacional', period: '2014-atual', position: 1 }],
+        },
+      ]),
+    };
+
+    const result = await PeopleGrid({
+      section: {
+        type: 'people-grid',
+        title: 'Galeria dos Presidentes<br/>Nacionais da Instituição',
+        slugs: ['carlos-siqueira'],
+        align: 'center',
+      },
+      ctx: { first: false, repo: repo as never },
+    });
+
+    const { container } = render(result as React.ReactElement);
+    const heading = container.querySelector('h2');
+    expect(heading).toHaveClass('whitespace-pre-line');
+    expect(heading?.querySelector('br')).toBeInTheDocument();
+  });
 });
+
+/* ══ NavigationBar ═══════════════════════════════════════════════════ */
+
+describe('NavigationBar — barra de navegação customizada', () => {
+  it('renderiza logo customizada enviada pelo usuário quando logoUrl é informada', async () => {
+    const result = await NavigationBar({
+      section: {
+        type: 'navigation-bar',
+        showLogo: true,
+        logoUrl: '/api/media/home/logos/minha-logo.webp',
+        items: [{ label: 'Início', href: '/' }, { label: 'Acervo', href: '/busca' }],
+      },
+      ctx: { first: false, repo: {} as never },
+    });
+
+    const { container } = render(result as React.ReactElement);
+    const customImgs = container.querySelectorAll('img[src="/api/media/home/logos/minha-logo.webp"]');
+    expect(customImgs.length).toBeGreaterThan(0);
+    expect(screen.getByText('Início')).toBeInTheDocument();
+    expect(screen.getByText('Acervo')).toBeInTheDocument();
+  });
+
+  it('usa o fallback da logo institucional quando logoUrl não é informada', async () => {
+    const result = await NavigationBar({
+      section: {
+        type: 'navigation-bar',
+        showLogo: true,
+        items: [{ label: 'Início', href: '/' }],
+      },
+      ctx: { first: false, repo: {} as never },
+    });
+
+    const { container } = render(result as React.ReactElement);
+    expect(container.querySelector('img[src*="minha-logo"]')).toBeNull();
+    expect(screen.getByText('Início')).toBeInTheDocument();
+  });
+
+  it('não renderiza nenhuma logo quando showLogo for false', async () => {
+    const { container } = render(
+      (await NavigationBar({
+        section: {
+          type: 'navigation-bar',
+          showLogo: false,
+          logoUrl: '/api/media/home/logos/minha-logo.webp',
+          items: [{ label: 'Início', href: '/' }],
+        },
+        ctx: { first: false, repo: {} as never },
+      })) as React.ReactElement,
+    );
+
+    const customImgs = container.querySelectorAll('img[src="/api/media/home/logos/minha-logo.webp"]');
+    expect(customImgs.length).toBe(0);
+  });
+});
+
 
 
 

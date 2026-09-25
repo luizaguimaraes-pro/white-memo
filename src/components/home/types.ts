@@ -19,6 +19,8 @@ export interface SectionContext {
   first: boolean;
   /** Acesso ao acervo pela porta, nunca pelo Prisma. */
   repo: HomeRepository;
+  /** Indica se a página está sendo exibida em modo de rascunho / pré-visualização. */
+  isDraft?: boolean;
 }
 
 /**

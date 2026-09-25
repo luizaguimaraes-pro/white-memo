@@ -21,7 +21,7 @@ export const bannerBlock: BlockDefinition<"banner"> = {
     Editor: ({ section, onChange }) => (
         <div className="space-y-4">
             <ImageUploadField
-                label="Imagem do Banner (Upload)"
+                label="Imagem do Banner"
                 value={section.image?.src}
                 subCategory="banners"
                 onChange={(src) =>
@@ -31,12 +31,12 @@ export const bannerBlock: BlockDefinition<"banner"> = {
             {section.image?.src && (
                 <>
                     <SelectField<ImageFit>
-                        label="Ajuste da Imagem (Enquadramento)"
+                        label="Enquadramento da Imagem"
                         value={section.fit ?? "cover"}
                         onChange={(fit) => onChange({ fit })}
                         options={[
-                            { value: "cover", label: "Preencher Container (Cover - proporcional)" },
-                            { value: "contain", label: "Ajustar ao Container (Contain - sem cortes)" },
+                            { value: "cover", label: "Preencher (Cover)" },
+                            { value: "contain", label: "Conter (Contain)" },
                         ]}
                     />
                     <FocalPointControl
@@ -55,23 +55,21 @@ export const bannerBlock: BlockDefinition<"banner"> = {
                 value={section.container ?? "full"}
                 onChange={(container) => onChange({ container })}
                 options={[
-                    { value: "full", label: "Largura Total (Full-width)" },
-                    { value: "boxed", label: "Em Cartão / Caixa (Contido no Layout)" },
+                    { value: "full", label: "Largura total" },
+                    { value: "boxed", label: "Caixa contida (Boxed)" },
                 ]}
             />
             <TextField
-                label="Texto alternativo"
+                label="Texto alternativo (Acessibilidade)"
                 value={section.image?.alt}
-                placeholder="Informe a descrição acessível da imagem"
+                placeholder="Descrição acessível para leitores de tela"
                 onChange={(alt) => onChange({ image: { src: section.image?.src ?? "", alt } })}
-                help="Informe o texto alternativo acessível (alt) para leitores de tela e acessibilidade."
             />
             <TextField
                 label="Link de destino"
                 value={section.href}
-                placeholder="Informe o link de destino"
+                placeholder="Ex: /colecoes ou https://"
                 onChange={(href) => onChange({ href: href || undefined })}
-                help="Informe o endereço interno ou URL externa de destino ao clicar na imagem."
             />
         </div>
     ),

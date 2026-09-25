@@ -36,9 +36,11 @@ function sanitizeSectionUrls<T>(obj: T): T {
 export function HomeSections({
     sections,
     repo,
+    isDraft = false,
 }: {
     sections: PageSection[];
     repo: HomeRepository;
+    isDraft?: boolean;
 }) {
     const cleanSections = sanitizeSectionUrls(sections).filter(s => s.type !== 'footer');
 
@@ -48,7 +50,7 @@ export function HomeSections({
                 <SectionSlot
                     key={`${section.type}-${index}`}
                     section={section}
-                    ctx={{ first: index === 0, repo }}
+                    ctx={{ first: index === 0, repo, isDraft }}
                 />
             ))}
         </div>

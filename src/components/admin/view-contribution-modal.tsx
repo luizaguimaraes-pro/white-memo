@@ -16,6 +16,7 @@ import {
   HiUser as UserIcon,
   HiShieldCheck,
   HiArchiveBox,
+  HiPencilSquare,
 } from 'react-icons/hi2';
 import { toast } from 'sonner';
 import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock';
@@ -181,15 +182,28 @@ export function ViewContributionModal({
                   </div>
                 </div>
 
-                <Link
-                  href={`/item/${contribution.item.slug}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-action shadow-2xs transition-colors hover:bg-action/10"
-                >
-                  <span>Ver no Acervo</span>
-                  <HiArrowTopRightOnSquare size={13} />
-                </Link>
+                <div className="flex items-center gap-2 shrink-0">
+                  <Link
+                    href={`/admin/itens/${contribution.item.id}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-action/40 bg-action/10 px-3 py-1.5 text-xs font-semibold text-action shadow-2xs transition-colors hover:bg-action hover:text-white"
+                    title="Editar item diretamente no Acervo"
+                  >
+                    <HiPencilSquare size={14} />
+                    <span>Editar no Acervo</span>
+                  </Link>
+                  <Link
+                    href={`/item/${contribution.item.slug}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink-muted shadow-2xs transition-colors hover:bg-surface-2 hover:text-ink"
+                    title="Ver página pública no Acervo"
+                  >
+                    <span>Ver no Portal</span>
+                    <HiArrowTopRightOnSquare size={13} />
+                  </Link>
+                </div>
               </div>
             ) : (
               <div className="flex items-center gap-3 py-1">

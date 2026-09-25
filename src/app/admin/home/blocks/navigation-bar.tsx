@@ -47,7 +47,7 @@ import {
 } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { BlockDefinition } from './types';
-import { FieldGroup, BooleanField } from './fields';
+import { FieldGroup, BooleanField, ImageUploadField } from './fields';
 
 export interface NavigationBarBlockContext {
   config: MemoriaConfig;
@@ -156,10 +156,14 @@ export const navigationBarBlock: BlockDefinition<'navigation-bar'> = {
       const newSub: NavItemExtended = {
         id: `sub-${Date.now()}`,
         label: 'Sub-item',
-        href: '/',
+        href: '',
       };
       const children = [...(parent.children || []), newSub];
-      updateItem(parentIndex, { children, type: 'DROPDOWN' });
+      updateItem(parentIndex, {
+        children,
+        type: 'DROPDOWN',
+        ...(parent.href === '/' ? { href: '' } : {}),
+      });
       if (parent.id && !expandedIds[parent.id]) {
         toggleExpand(parent.id);
       }
@@ -191,8 +195,19 @@ export const navigationBarBlock: BlockDefinition<'navigation-bar'> = {
             label="Exibir Logo"
             value={section.showLogo !== false}
             onChange={(showLogo: boolean) => onChange({ showLogo })}
-            help="Exibe a logo da instituição na barra de navegação."
+            help="Exibe a logo na barra de navegação."
           />
+          {section.showLogo !== false && (
+            <div className="pt-1">
+              <ImageUploadField
+                label="Logo personalizada da barra"
+                value={section.logoUrl}
+                onChange={(logoUrl) => onChange({ logoUrl })}
+                subCategory="logos"
+                help="Envie uma imagem (PNG, JPG, JPEG, WebP ou SVG) ou informe uma URL direta. Se não informada, será exibida a logo padrão da instituição configurada nas aparências."
+              />
+            </div>
+          )}
           <BooleanField
             label="Fixar no Topo (Sticky)"
             value={section.isSticky ?? false}
@@ -261,7 +276,16 @@ export const navigationBarBlock: BlockDefinition<'navigation-bar'> = {
         {showLogo && (
           <div className="flex w-full items-center justify-center border-b border-line-subtle bg-raised py-6">
             <div className="flex items-center justify-center">
-              <ClientLogo config={context?.config} tone="on-page" />
+              {section.logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={section.logoUrl}
+                  alt="Logo"
+                  className="h-12 md:h-14 lg:h-16 max-h-16 max-w-[300px] md:max-w-[380px] w-auto object-contain transition-opacity duration-150"
+                />
+              ) : (
+                <ClientLogo config={context?.config} tone="on-page" />
+              )}
             </div>
           </div>
         )}
@@ -493,6 +517,7 @@ function SortableNavItemRow({
                   onUpdate({
                     type: val,
                     children: val === NAV_ITEM_TYPE.DROPDOWN ? item.children || [] : undefined,
+                    ...(val === NAV_ITEM_TYPE.DROPDOWN && item.href === '/' ? { href: '' } : {}),
                   });
                 }}
               >

@@ -88,6 +88,15 @@ export interface GetPeopleForGridOptions {
  * ou lista curada de slugs, com ordenação por mandato (cronológico), nome ou manual.
  */
 export async function getPeopleForGrid(opts: GetPeopleForGridOptions = {}) {
+  const hasSlugs = Boolean(opts.slugs && opts.slugs.length > 0);
+  const hasRoles = Boolean(opts.roleTitles && opts.roleTitles.length > 0);
+
+  // O bloco Grade de Pessoas só exibe as personalidades explicitamente selecionadas
+  // ou filtradas por cargo. Se nenhum slug ou cargo for especificado, não lista aleatoriamente.
+  if (!hasSlugs && !hasRoles) {
+    return [];
+  }
+
   const where: Prisma.PersonWhereInput = {
     ...PUBLICADO,
   };

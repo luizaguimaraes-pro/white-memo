@@ -72,11 +72,11 @@ export function ClientPagination({
     <div
       role="navigation"
       aria-label="Navegação da paginação"
-      className={`grid grid-cols-1 sm:grid-cols-2 lg:flex lg:items-center lg:justify-between gap-3 rounded-2xl border border-line-subtle bg-surface/90 p-3 sm:p-3.5 text-xs text-ink-muted backdrop-blur-xs shadow-2xs transition-all ${className}`}
+      className={`grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-center lg:justify-between gap-3 rounded-2xl border border-line-subtle bg-surface/90 p-3 sm:p-3.5 text-xs text-ink-muted backdrop-blur-xs shadow-2xs transition-all ${className}`}
     >
       {/* 1. Contagem / Resumo da Faixa de Itens (Mobile: topo; Tablet: top-left; Desktop: esquerda) */}
-      <div className="order-1 flex items-center justify-between sm:justify-start gap-2 w-full sm:w-auto">
-        <span className="font-medium text-ink">
+      <div className="order-1 flex items-center justify-between sm:justify-start gap-2.5 shrink-0">
+        <span className="font-medium text-ink whitespace-nowrap">
           Exibindo{' '}
           <strong className="text-ink font-semibold">
             {totalItems === 0 ? 0 : startIndex + 1}–{endIndex}
@@ -85,7 +85,7 @@ export function ClientPagination({
           {totalItems === 1 ? itemLabelSingular : itemLabelPlural}
         </span>
         {totalPages > 1 && (
-          <span className="rounded-full bg-sunken px-2.5 py-0.5 text-2xs font-bold text-ink-muted border border-line-subtle shrink-0">
+          <span className="rounded-full bg-sunken px-2.5 py-0.5 text-2xs font-bold text-ink-muted border border-line-subtle shrink-0 whitespace-nowrap">
             Pág. {currentPage} de {totalPages}
           </span>
         )}
@@ -93,8 +93,8 @@ export function ClientPagination({
 
       {/* 2. Seletor de Tamanho de Página (Mobile: base com separador; Tablet: top-right; Desktop: direita) */}
       {onPageSizeChange && totalItems > 12 && (
-        <div className="order-3 sm:order-2 lg:order-3 flex items-center justify-center sm:justify-end gap-1.5 w-full sm:w-auto pt-2 sm:pt-0 border-t border-line-subtle/50 sm:border-t-0">
-          <span className="text-2xs text-ink-muted">Itens:</span>
+        <div className="order-3 sm:order-2 lg:order-3 flex items-center justify-center sm:justify-end gap-1.5 shrink-0 pt-2 sm:pt-0 border-t border-line-subtle/50 sm:border-t-0">
+          <span className="text-2xs text-ink-muted whitespace-nowrap">Itens:</span>
           <div className="inline-flex rounded-lg border border-line-subtle bg-sunken p-0.5">
             {pageSizeOptions.map((opt) => {
               const isSelected = pageSize === opt;
@@ -121,7 +121,7 @@ export function ClientPagination({
 
       {/* 3. Controles Centrais de Navegação Numérica (Mobile: centro; Tablet: linha inferior centralizada span-2; Desktop: centro) */}
       {totalPages > 1 && (
-        <div className="order-2 sm:order-3 lg:order-2 sm:col-span-2 lg:col-span-1 flex items-center justify-center gap-1 w-full lg:w-auto">
+        <div className="order-2 sm:order-3 lg:order-2 sm:col-span-2 lg:col-span-1 flex items-center justify-center gap-1 shrink-0 w-full lg:w-auto">
           {/* Botão Anterior */}
           <button
             type="button"

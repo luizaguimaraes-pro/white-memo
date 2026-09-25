@@ -13,7 +13,7 @@ import { SectionHeading } from '@/components/acervo/section-heading';
 export function Band({
   section,
   children,
-  className = 'py-12',
+  className = 'py-12 md:py-16 lg:py-20',
 }: {
   section: HomeSection;
   children: React.ReactNode;
@@ -68,7 +68,9 @@ export function SectionHeader({
   return (
     <div className="mb-10 flex flex-col items-center text-center">
       <span aria-hidden className="mb-3 block h-1.5 w-12 rounded-pill bg-action shadow-xs" />
-      <h2 className="font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">{title}</h2>
+      <h2 className="font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl break-words whitespace-pre-line">
+        {title.includes('<br') ? <span dangerouslySetInnerHTML={{ __html: title }} /> : title}
+      </h2>
       {description && (
         <div
           className="mt-3 max-w-2xl text-ink-2 font-normal leading-relaxed prose prose-sm sm:prose-base max-w-none prose-p:my-1"

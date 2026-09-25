@@ -42,9 +42,9 @@ export function PropertiesSidebar({
     | undefined;
 
   return (
-    <div className="z-50 flex h-full w-full sm:w-88 md:w-96 max-w-full shrink-0 flex-col border-l border-line-subtle bg-surface shadow-2xl transition-all">
+    <div className="z-50 flex h-full w-full sm:w-[440px] md:w-[480px] lg:w-[520px] max-w-[95vw] shrink-0 flex-col border-l border-line-subtle bg-surface shadow-2xl transition-all">
       {/* Cabeçalho do Painel */}
-      <div className="flex items-center justify-between border-b border-line-subtle bg-surface-2 px-4 py-3.5">
+      <div className="flex items-center justify-between border-b border-line-subtle bg-surface-2 px-4 py-3 sm:px-5">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-action/10 text-action">
             <Icon size={16} />
@@ -63,14 +63,14 @@ export function PropertiesSidebar({
           type="button"
           onClick={onClose}
           aria-label="Fechar painel de propriedades"
-          className="flex h-7 w-7 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-3 hover:text-ink"
+          className="flex h-7 w-7 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-3 hover:text-ink cursor-pointer"
         >
           <X size={16} />
         </button>
       </div>
 
       {/* Conteúdo com Scroll */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-6">
+      <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5 pb-36">
         {/* Identificador Âncora da Seção */}
         <FieldGroup title="Identificação & Navegação" icon={Hash}>
           <TextField

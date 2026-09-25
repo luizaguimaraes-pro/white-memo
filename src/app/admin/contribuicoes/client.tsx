@@ -29,6 +29,7 @@ import {
   HiTableCells as TableIcon,
   HiSquares2X2 as LayoutGrid,
   HiArchiveBox as Archive,
+  HiPencilSquare as Pencil,
 } from "react-icons/hi2";
 import { ConfirmModal } from "@/components/admin/confirm-modal";
 import {
@@ -577,9 +578,21 @@ export function ContributionsClient({
                           </div>
                         )}
                         <div className="min-w-0 flex-1">
-                          <p className="text-[10px] uppercase font-bold tracking-wider text-ink-muted">
-                            Item do Acervo • {c.item.type || MediaType.DOCUMENTO}
-                          </p>
+                          <div className="flex items-center justify-between gap-1">
+                            <p className="text-[10px] uppercase font-bold tracking-wider text-ink-muted">
+                              Item do Acervo • {c.item.type || MediaType.DOCUMENTO}
+                            </p>
+                            <Link
+                              href={`/admin/itens/${c.item.id}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-[10px] font-bold text-action hover:underline"
+                              title="Editar item diretamente no Acervo"
+                            >
+                              <Pencil size={10} />
+                              Editar
+                            </Link>
+                          </div>
                           <Link
                             href={`/item/${c.item.slug}`}
                             target="_blank"
@@ -610,14 +623,28 @@ export function ContributionsClient({
 
                   {/* Rodapé com Ações Claras */}
                   <div className="flex items-center justify-between gap-2 border-t border-line-subtle pt-3.5">
-                    <button
-                      type="button"
-                      onClick={() => setViewTarget(c)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink-muted hover:text-ink hover:bg-surface-2 transition-colors cursor-pointer"
-                    >
-                      <Eye size={13} />
-                      Detalhes
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setViewTarget(c)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink-muted hover:text-ink hover:bg-surface-2 transition-colors cursor-pointer"
+                      >
+                        <Eye size={13} />
+                        Detalhes
+                      </button>
+                      {c.item && (
+                        <Link
+                          href={`/admin/itens/${c.item.id}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink-muted hover:text-action hover:bg-surface-2 transition-colors cursor-pointer"
+                          title="Editar item diretamente no Acervo"
+                        >
+                          <Pencil size={12} />
+                          Editar item
+                        </Link>
+                      )}
+                    </div>
 
                     <div className="flex items-center gap-1.5">
                       {c.status === ContributionStatus.PENDENTE && (
@@ -785,9 +812,21 @@ export function ContributionsClient({
                               >
                                 {c.item.title}
                               </Link>
-                              <span className="inline-block text-[9px] font-bold text-ink-muted uppercase tracking-wider mt-0.5 px-1 py-0.2 rounded bg-surface-2 border border-line-subtle">
-                                {c.item.type || MediaType.DOCUMENTO}
-                              </span>
+                              <div className="flex items-center gap-2 mt-0.5">
+                                <span className="inline-block text-[9px] font-bold text-ink-muted uppercase tracking-wider px-1 py-0.2 rounded bg-surface-2 border border-line-subtle">
+                                  {c.item.type || MediaType.DOCUMENTO}
+                                </span>
+                                <Link
+                                  href={`/admin/itens/${c.item.id}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  title="Editar item diretamente no acervo"
+                                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-action hover:underline hover:text-action/80 transition-colors"
+                                >
+                                  <Pencil size={11} />
+                                  <span>Editar no acervo</span>
+                                </Link>
+                              </div>
                             </div>
                           </div>
                         ) : (
@@ -837,6 +876,18 @@ export function ContributionsClient({
                           >
                             <Eye size={14} />
                           </button>
+
+                          {c.item && (
+                            <Link
+                              href={`/admin/itens/${c.item.id}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title="Editar item diretamente no acervo"
+                              className="inline-flex size-8 items-center justify-center rounded-lg border border-line bg-surface text-ink-muted hover:border-action/40 hover:bg-action/10 hover:text-action transition-all cursor-pointer shadow-2xs active:scale-95"
+                            >
+                              <Pencil size={14} />
+                            </Link>
+                          )}
 
                           {c.status === ContributionStatus.PENDENTE && (
                             <>

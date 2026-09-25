@@ -33,13 +33,13 @@ export function PreviewHeading({
       <span aria-hidden className="mb-3 block h-1 w-10 rounded-pill bg-action" />
       {title && (
         <h2
-          className={
+          className={`${
             centered
               ? 'font-display text-3xl font-extrabold tracking-tight md:text-4xl'
               : 'text-2xl font-bold tracking-tight'
-          }
+          } break-words whitespace-pre-line`}
         >
-          {title}
+          {title.includes('<br') ? <span dangerouslySetInnerHTML={{ __html: title }} /> : title}
         </h2>
       )}
       {description && (

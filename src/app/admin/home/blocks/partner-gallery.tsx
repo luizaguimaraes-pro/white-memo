@@ -85,8 +85,8 @@ export const partnerGalleryBlock: BlockDefinition<'partner-gallery'> = {
           value={section.itemStyle ?? 'clean'}
           onChange={(itemStyle) => onChange({ itemStyle })}
           options={[
-            { value: 'clean', label: 'Apenas Logo (Fundo Transparente)' },
-            { value: 'card', label: 'Cartão (Box com borda e fundo)' },
+            { value: 'clean', label: 'Apenas logo' },
+            { value: 'card', label: 'Cartão com borda' },
           ]}
         />
 
@@ -96,7 +96,7 @@ export const partnerGalleryBlock: BlockDefinition<'partner-gallery'> = {
           onChange={(v) => onChange({ grayscale: v === 'grayscale' })}
           options={[
             { value: 'color', label: 'Cores originais' },
-            { value: 'grayscale', label: 'Monocromático (ganha cor ao passar o mouse)' },
+            { value: 'grayscale', label: 'Monocromático (hover colorido)' },
           ]}
         />
 
@@ -105,8 +105,8 @@ export const partnerGalleryBlock: BlockDefinition<'partner-gallery'> = {
           value={section.display ?? 'grid'}
           onChange={(display) => onChange({ display })}
           options={[
-            { value: 'grid', label: 'Grade (Grid)' },
-            { value: 'carousel', label: 'Carrossel (Horizontal)' },
+            { value: 'grid', label: 'Grade' },
+            { value: 'carousel', label: 'Carrossel' },
           ]}
         />
 

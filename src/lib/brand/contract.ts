@@ -180,6 +180,11 @@ export interface HighlightCard {
   external?: boolean;
 }
 
+export type ThemeCardImageLayout = 'overlay' | 'side' | 'top' | 'bottom';
+export type ThemeCardImageWidth = 'sm' | 'md' | 'lg' | 'xl';
+export type ThemeCardImageAlign = 'center' | 'start';
+export type ThemeCardMobileLayout = 'stack' | 'side';
+
 /** Cartão temático com fundo colorido, ilustração decorativa, selo e botão próprio. */
 export interface ThemeCard {
   badge?: string;
@@ -190,10 +195,18 @@ export interface ThemeCard {
   text?: SurfaceText;
   /** Arte decorativa, não conteúdo: sai do fluxo de leitura e é aria-hidden. */
   illustration?: ImageRef;
+  /** 'overlay' (marca d'água no fundo), 'side' (ao lado), 'top' (no topo) ou 'bottom' (no rodapé). Padrão: 'overlay'. */
+  imageLayout?: ThemeCardImageLayout;
+  /** Comportamento no celular quando 'side': 'stack' (empilha imagem no topo/centro para manter proporção) ou 'side' (mantém lado a lado). Padrão: 'stack'. */
+  mobileLayout?: ThemeCardMobileLayout;
   illustrationPosition?: 'right' | 'left' | 'bottom-right';
+  /** Largura da imagem quando ao lado do texto. */
+  imageWidth?: ThemeCardImageWidth;
+  /** Alinhamento vertical da imagem quando ao lado do texto. */
+  imageAlign?: ThemeCardImageAlign;
   /** 0 a 100. Padrão 100. */
   illustrationOpacity?: number;
-  button?: { label: string; href: string; external?: boolean };
+  button?: { label: string; href: string; external?: boolean; variant?: 'auto' | 'solid' | 'outline' | 'subtle' };
   /** Cartão inteiro clicável, além do botão. Padrão: true. */
   clickable?: boolean;
 }
@@ -273,6 +286,11 @@ export type ImageFit = 'cover' | 'contain';
 export type ImagePosition = 'center' | 'top' | 'bottom';
 export type BannerContainer = 'full' | 'boxed';
 
+export type HeroImagePlacement = 'background' | 'right' | 'left';
+export type HeroImageAspect = 'auto' | 'square' | 'video' | 'portrait' | 'wide';
+export type HeroImageRadius = 'none' | 'sm' | 'md' | 'lg' | 'xl' | 'full';
+export type HeroImageWidth = 'sm' | 'md' | 'lg';
+
 export interface FocalPoint {
   x: number; // 0 a 100%
   y: number; // 0 a 100%
@@ -286,6 +304,12 @@ export type PageSectionBody =
       badge?: string;
       showBadge?: boolean;
       image?: ImageRef;
+      imagePlacement?: HeroImagePlacement;
+      imageOpacity?: number; // 0 a 100 (%)
+      imageAspect?: HeroImageAspect;
+      imageRadius?: HeroImageRadius;
+      imageWidth?: HeroImageWidth;
+      imageFrame?: 'card' | 'none';
       imageFit?: ImageFit;
       imagePosition?: ImagePosition;
       focalPoint?: FocalPoint;
@@ -375,7 +399,7 @@ export type PageSectionBody =
       type: 'people-grid';
       title?: string;
       description?: string;
-      /** Filtra pelo título do cargo em PersonRole. Vazio = todas. */
+      /** Filtra pelo título do cargo em PersonRole. */
       roleTitles?: string[];
       /** Lista curada; tem precedência sobre `roleTitles`. */
       slugs?: string[];
@@ -384,6 +408,8 @@ export type PageSectionBody =
       cardStyle?: 'card' | 'portrait' | 'minimal';
       showRole?: boolean;
       showPeriod?: boolean;
+      /** Quantidade de linhas visíveis da descrição/biografia no cartão (padrão: 4). */
+      descriptionLines?: number;
       limit?: number;
     }
   | {

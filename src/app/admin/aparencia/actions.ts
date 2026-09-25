@@ -5,7 +5,7 @@ import { CAN_EDIT, requireRole } from '@/lib/auth';
 import { setSystemSetting } from '@/lib/system-settings';
 import { TENANT_CONFIG_KEY, getTenantConfig } from '@/lib/brand/tenant';
 import { skinOf } from '@/lib/brand/skins';
-import type { MemoriaConfig, NavItem } from '@/lib/brand/contract';
+import type { MemoriaConfig, NavItem, ImageRef } from '@/lib/brand/contract';
 import { tenantFormSchema, type TenantFormInput } from '@/lib/schemas/tenant';
 import { storeFiles, deleteStoredFile } from '@/lib/uploads';
 import { logger } from '@/lib/logger';
@@ -105,11 +105,17 @@ export async function saveTenantConfig(
     const validData = parsed.data;
 
     // ── Validação de Segurança e Processamento dos Logos ──
+    interface ProcessedLogo {
+      src: string;
+      width?: number;
+      height?: number;
+    }
+
     async function processLogoSlot(
-      currentSrc: string | undefined,
+      currentRef: ImageRef | undefined,
       removeKey: string,
       fileKey: string
-    ): Promise<string | undefined> {
+    ): Promise<ProcessedLogo | undefined> {
       const remove = formData.get(removeKey) === 'on';
       const file = formData.get(fileKey) as File | null;
 
@@ -127,32 +133,47 @@ export async function saveTenantConfig(
 
         const { stored } = await storeFiles([file], 'marca');
         if (stored[0]) {
-          return stored[0].url;
+          return {
+            src: stored[0].url,
+            ...(stored[0].width ? { width: stored[0].width } : {}),
+            ...(stored[0].height ? { height: stored[0].height } : {}),
+          };
         }
       }
-      return currentSrc;
+      return currentRef
+        ? {
+            src: currentRef.src,
+            ...(currentRef.width ? { width: currentRef.width } : {}),
+            ...(currentRef.height ? { height: currentRef.height } : {}),
+          }
+        : undefined;
     }
 
-    const headerLogoUrl = await processLogoSlot(
-      currentConfig.brand.logo?.header?.src,
+    const headerLogo = await processLogoSlot(
+      currentConfig.brand.logo?.header,
       'brand.removeLogoHeader',
       'brand.logoHeaderFile'
     );
-    const darkLogoUrl = await processLogoSlot(
-      currentConfig.brand.logo?.headerDark?.src,
+    const darkLogo = await processLogoSlot(
+      currentConfig.brand.logo?.headerDark,
       'brand.removeLogoDark',
       'brand.logoDarkFile'
     );
-    const markLogoUrl = await processLogoSlot(
-      currentConfig.brand.logo?.mark?.src,
+    const markLogo = await processLogoSlot(
+      currentConfig.brand.logo?.mark,
       'brand.removeLogoMark',
       'brand.logoMarkFile'
     );
-    const secondaryLogoUrl = await processLogoSlot(
-      currentConfig.brand.logo?.secondary?.src,
+    const secondaryLogo = await processLogoSlot(
+      currentConfig.brand.logo?.secondary,
       'brand.removeLogoSecondary',
       'brand.logoSecondaryFile'
     );
+
+    const headerLogoUrl = headerLogo?.src;
+    const darkLogoUrl = darkLogo?.src;
+    const markLogoUrl = markLogo?.src;
+    const secondaryLogoUrl = secondaryLogo?.src;
 
     // Limpeza segura de logos antigos que não são mais referenciados em nenhum slot
     const activeLogoUrls = new Set<string>(
@@ -256,10 +277,38 @@ export async function saveTenantConfig(
         headerStyle: validData.brand.headerStyle,
         favicon: markLogoUrl || currentConfig.brand.favicon,
         logo: {
-          ...(headerLogoUrl && { header: { src: headerLogoUrl, alt: validData.institution.name } }),
-          ...(darkLogoUrl && { headerDark: { src: darkLogoUrl, alt: `${validData.institution.name} (Versão Negativa)` } }),
-          ...(markLogoUrl && { mark: { src: markLogoUrl, alt: validData.institution.name } }),
-          ...(secondaryLogoUrl && { secondary: { src: secondaryLogoUrl, alt: `${validData.institution.name} Secundário` } }),
+          ...(headerLogo && {
+            header: {
+              src: headerLogo.src,
+              alt: validData.institution.name,
+              ...(headerLogo.width ? { width: headerLogo.width } : {}),
+              ...(headerLogo.height ? { height: headerLogo.height } : {}),
+            },
+          }),
+          ...(darkLogo && {
+            headerDark: {
+              src: darkLogo.src,
+              alt: `${validData.institution.name} (Versão Negativa)`,
+              ...(darkLogo.width ? { width: darkLogo.width } : {}),
+              ...(darkLogo.height ? { height: darkLogo.height } : {}),
+            },
+          }),
+          ...(markLogo && {
+            mark: {
+              src: markLogo.src,
+              alt: validData.institution.name,
+              ...(markLogo.width ? { width: markLogo.width } : {}),
+              ...(markLogo.height ? { height: markLogo.height } : {}),
+            },
+          }),
+          ...(secondaryLogo && {
+            secondary: {
+              src: secondaryLogo.src,
+              alt: `${validData.institution.name} Secundário`,
+              ...(secondaryLogo.width ? { width: secondaryLogo.width } : {}),
+              ...(secondaryLogo.height ? { height: secondaryLogo.height } : {}),
+            },
+          }),
         },
       },
       typography: {

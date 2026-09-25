@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { parseMediaFraming } from '@/lib/media/framing';
+import { stripHtml } from '@/lib/utils/strings';
+import { LuCalendar, LuAward, LuArrowRight } from 'react-icons/lu';
 
 export interface PersonCardRole {
   id: string;
@@ -26,8 +28,20 @@ export interface PersonCardProps {
   cardStyle?: 'card' | 'portrait' | 'minimal';
   showRole?: boolean;
   showPeriod?: boolean;
+  visibleRoleTitles?: string[];
+  /** Quantidade máxima de linhas visíveis da descrição (padrão: 4) */
+  descriptionLines?: number;
   className?: string;
 }
+
+const LINE_CLAMP_CLASSES: Record<number, string> = {
+  1: 'line-clamp-1',
+  2: 'line-clamp-2',
+  3: 'line-clamp-3',
+  4: 'line-clamp-4',
+  5: 'line-clamp-5',
+  6: 'line-clamp-6',
+};
 
 export function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -41,24 +55,39 @@ export function getInitials(name: string): string {
  * Cartão de personalidade (acervo público e grade da home).
  *
  * Exibe foto oficial ou monograma de iniciais, selo de destaque, papéis/cargos
- * históricos com suas cores e períodos, contagem de acervo e link para o perfil.
+ * históricos com suas cores e períodos em etiquetas modernas, biografia legível,
+ * contagem de acervo e link para o perfil.
  */
 export function PersonCard({
   person,
   cardStyle = 'card',
   showRole = true,
   showPeriod = true,
+  visibleRoleTitles,
+  descriptionLines = 4,
   className = '',
 }: PersonCardProps) {
   const { cleanUrl, style: framingStyle } = parseMediaFraming(person.coverUrl);
   const itemCount = person.itemCount ?? person._count?.items;
+
+  const filteredRoles = (person.roles || []).filter(
+    (r) => !visibleRoleTitles || visibleRoleTitles.length === 0 || visibleRoleTitles.includes(r.title)
+  );
+
+  const activeRoleTitle =
+    filteredRoles[0]?.title ??
+    (!visibleRoleTitles || visibleRoleTitles.length === 0 || (person.role && visibleRoleTitles.includes(person.role))
+      ? person.role
+      : null);
+
+  const clampClass = LINE_CLAMP_CLASSES[descriptionLines] ?? 'line-clamp-4';
 
   // 1. Estilo Retrato / Poster
   if (cardStyle === 'portrait') {
     return (
       <Link
         href={`/p/${person.slug}`}
-        className={`group relative flex flex-col overflow-hidden rounded-3xl bg-raised shadow-sm ring-1 ring-black/5 transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-xl hover:ring-black/10 aspect-[3/4] ${className}`}
+        className={`group relative flex flex-col overflow-hidden rounded-3xl bg-raised shadow-sm ring-1 ring-black/5 transition-all duration-300 ease-out hover:-translate-y-1.5 hover:shadow-xl hover:ring-black/10 aspect-[3/4] ${className}`}
       >
         <div className="absolute inset-0 bg-sunken">
           {person.coverUrl ? (
@@ -71,7 +100,7 @@ export function PersonCard({
               className="size-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
             />
           ) : (
-            <div className="flex size-full items-center justify-center bg-surface-2 text-4xl font-bold text-ink-muted">
+            <div className="flex size-full items-center justify-center bg-surface-2 font-serif text-4xl font-bold text-ink-muted">
               {getInitials(person.name)}
             </div>
           )}
@@ -79,40 +108,44 @@ export function PersonCard({
         </div>
 
         {person.featured && (
-          <span className="absolute top-3 right-3 rounded-pill bg-action/90 px-2.5 py-0.5 text-[10px] font-bold text-on-action backdrop-blur-xs shadow-xs">
+          <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-action/95 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white shadow-md backdrop-blur-xs">
+            <LuAward className="size-3" aria-hidden="true" />
             Destaque
           </span>
         )}
 
         <div className="relative mt-auto p-5 text-white">
-          {showRole && person.roles && person.roles.length > 0 && (
-            <div className="mb-1.5 flex flex-wrap gap-1.5">
-              {person.roles.map((r) => (
+          {showRole && filteredRoles.length > 0 && (
+            <div className="mb-2 flex flex-wrap gap-1.5">
+              {filteredRoles.map((r) => (
                 <span
                   key={r.id}
-                  className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider backdrop-blur-xs border border-white/20"
+                  className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold tracking-wide backdrop-blur-md border border-white/20 shadow-xs"
                   style={{
-                    backgroundColor: r.color ? `${r.color}35` : 'rgba(255,255,255,0.15)',
+                    backgroundColor: r.color ? `${r.color}35` : 'rgba(255,255,255,0.18)',
                     color: r.color ? r.color : '#FFFFFF',
                   }}
                 >
-                  {r.color && (
-                    <span
-                      className="size-1.5 rounded-full shrink-0"
-                      style={{ backgroundColor: r.color }}
-                      aria-hidden="true"
-                    />
+                  <span
+                    className="size-1.5 rounded-full shrink-0"
+                    style={{ backgroundColor: r.color ?? '#FFFFFF' }}
+                    aria-hidden="true"
+                  />
+                  <span>{r.title}</span>
+                  {showPeriod && r.period && (
+                    <span className="text-[10px] text-white/80 font-normal">
+                      • {r.period}
+                    </span>
                   )}
-                  {r.title}
                 </span>
               ))}
             </div>
           )}
-          <h2 className="text-lg font-bold leading-tight drop-shadow-sm group-hover:text-action-contrast">
+          <h2 className="font-serif text-xl font-bold leading-tight drop-shadow-sm group-hover:text-action-contrast">
             {person.name}
           </h2>
-          {showRole && !person.roles?.length && person.role && (
-            <p className="mt-1 text-xs text-white/80">{person.role}</p>
+          {showRole && !filteredRoles.length && activeRoleTitle && (
+            <p className="mt-1 text-xs text-white/85">{activeRoleTitle}</p>
           )}
         </div>
       </Link>
@@ -144,12 +177,13 @@ export function PersonCard({
         </div>
 
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-sm font-bold text-ink transition-colors group-hover:text-link">
+          <h2 className="truncate text-sm font-bold text-ink transition-colors group-hover:text-action">
             {person.name}
           </h2>
-          {showRole && (person.role || (person.roles && person.roles[0]?.title)) && (
+          {showRole && (activeRoleTitle || (filteredRoles && filteredRoles[0]?.title)) && (
             <p className="truncate text-xs text-ink-muted">
-              {person.roles?.[0]?.title ?? person.role}
+              {filteredRoles?.[0]?.title ?? activeRoleTitle}
+              {showPeriod && filteredRoles?.[0]?.period && ` • ${filteredRoles[0].period}`}
             </p>
           )}
         </div>
@@ -161,10 +195,10 @@ export function PersonCard({
   return (
     <Link
       href={`/p/${person.slug}`}
-      className={`group relative flex flex-col overflow-hidden rounded-3xl bg-raised p-5 shadow-sm ring-1 ring-black/5 transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-lg hover:ring-black/10 ${className}`}
+      className={`group relative flex flex-col overflow-hidden rounded-3xl border border-line-subtle/80 bg-surface p-5 shadow-xs transition-all duration-300 ease-out hover:-translate-y-1.5 hover:border-line hover:shadow-xl dark:hover:shadow-black/40 ${className}`}
     >
       {/* Foto ou Iniciais */}
-      <div className="relative mb-4 aspect-square w-full overflow-hidden rounded-2xl bg-sunken">
+      <div className="relative mb-4 aspect-square w-full overflow-hidden rounded-2xl bg-sunken ring-1 ring-black/5 dark:ring-white/10">
         {person.coverUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -172,15 +206,20 @@ export function PersonCard({
             alt={person.name}
             loading="lazy"
             style={framingStyle}
-            className="size-full transition-transform duration-300 ease-out group-hover:scale-105"
+            className="size-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
           />
         ) : (
-          <div className="flex size-full items-center justify-center bg-surface-2 text-2xl font-bold text-ink-muted">
+          <div className="flex size-full items-center justify-center bg-surface-2 font-serif text-3xl font-bold text-ink-muted">
             {getInitials(person.name)}
           </div>
         )}
+
+        {/* Gradiente sutil no hover */}
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+
         {person.featured && (
-          <span className="absolute top-2 right-2 rounded-pill bg-action/90 px-2.5 py-0.5 text-[10px] font-bold text-on-action backdrop-blur-xs shadow-xs">
+          <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-action/95 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white shadow-md backdrop-blur-xs">
+            <LuAward className="size-3" aria-hidden="true" />
             Destaque
           </span>
         )}
@@ -189,66 +228,89 @@ export function PersonCard({
       {/* Informações da Personalidade */}
       <div className="flex flex-1 flex-col justify-between">
         <div>
-          <h2 className="text-base font-bold leading-snug text-ink transition-colors group-hover:text-link">
+          <h2 className="font-serif text-lg sm:text-xl font-bold leading-tight tracking-tight text-ink transition-colors group-hover:text-action">
             {person.name}
           </h2>
 
           {/* Cargos e papéis históricos com suporte a PersonRole.color */}
           {showRole && (
-            person.roles && person.roles.length > 0 ? (
-              <div className="mt-2 flex flex-wrap gap-1.5 items-center">
-                {person.roles.map((r) => {
+            filteredRoles.length > 0 ? (
+              <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                {filteredRoles.map((r) => {
                   const hasColor = Boolean(r.color);
                   return (
-                    <span
-                      key={r.id}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-line-subtle px-2 py-0.5 text-[11px] font-semibold tracking-wide"
-                      style={
-                        hasColor
-                          ? {
-                              borderColor: `${r.color}40`,
-                              backgroundColor: `${r.color}15`,
-                              color: r.color!,
-                            }
-                          : undefined
-                      }
-                    >
-                      {hasColor && (
+                    <div key={r.id} className="flex flex-wrap items-center gap-1.5">
+                      <span
+                        className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold tracking-tight shadow-2xs transition-all"
+                        style={
+                          hasColor
+                            ? {
+                                borderColor: `${r.color}35`,
+                                backgroundColor: `${r.color}15`,
+                                color: r.color!,
+                                borderWidth: '1px',
+                              }
+                            : {
+                                borderColor: 'var(--t-border-subtle)',
+                                backgroundColor: 'var(--t-action-secondary-bg)',
+                                color: 'var(--t-text-primary)',
+                                borderWidth: '1px',
+                              }
+                        }
+                      >
                         <span
                           className="size-1.5 rounded-full shrink-0"
-                          style={{ backgroundColor: r.color! }}
+                          style={{
+                            backgroundColor: hasColor ? r.color! : 'var(--t-action-primary-bg)',
+                            boxShadow: hasColor ? `0 0 6px ${r.color}80` : undefined,
+                          }}
                           aria-hidden="true"
                         />
-                      )}
-                      <span>{r.title}</span>
+                        <span>{r.title}</span>
+                      </span>
+
                       {showPeriod && r.period && (
-                        <>
-                          <span className="opacity-40">•</span>
-                          <span className="text-[10px] font-normal opacity-75">{r.period}</span>
-                        </>
+                        <span className="inline-flex items-center gap-1 rounded-full border border-line-subtle bg-surface-2/80 px-2.5 py-1 text-[11px] font-medium text-ink-2 shadow-2xs backdrop-blur-xs">
+                          <LuCalendar className="size-3 text-ink-muted/80 shrink-0" aria-hidden="true" />
+                          <span>{r.period}</span>
+                        </span>
                       )}
-                    </span>
+                    </div>
                   );
                 })}
               </div>
-            ) : person.role ? (
-              <p className="mt-1 text-xs font-medium text-ink-muted">{person.role}</p>
+            ) : activeRoleTitle ? (
+              <div className="mt-2.5 flex items-center">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-line-subtle bg-surface-2 px-2.5 py-1 text-xs font-semibold text-ink shadow-2xs">
+                  <span className="size-1.5 rounded-full bg-action shrink-0" aria-hidden="true" />
+                  <span>{activeRoleTitle}</span>
+                </span>
+              </div>
             ) : null
           )}
 
-          {person.biography && (
-            <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-ink-muted">
-              {person.biography}
-            </p>
-          )}
+          {person.biography && (() => {
+            const cleanBio = stripHtml(person.biography);
+            return cleanBio ? (
+              <p
+                className={`mt-3 ${clampClass} text-xs sm:text-[13px] leading-relaxed text-ink-2/85 font-normal`}
+              >
+                {cleanBio}
+              </p>
+            ) : null;
+          })()}
         </div>
 
         {itemCount !== undefined && (
-          <div className="mt-4 flex items-center justify-between border-t border-line-subtle pt-3 text-[11px] font-semibold text-ink-muted">
-            <span>
+          <div className="mt-5 flex items-center justify-between border-t border-line-subtle/80 pt-3.5 text-xs">
+            <span className="inline-flex items-center gap-1.5 font-medium text-ink-muted">
+              <span className="size-1.5 rounded-full bg-ink-muted/40" />
               {itemCount} {itemCount === 1 ? 'item' : 'itens'} no acervo
             </span>
-            <span className="text-link group-hover:underline">Ver perfil →</span>
+            <span className="inline-flex items-center gap-1 font-semibold text-action transition-transform duration-200 group-hover:translate-x-0.5">
+              Ver perfil
+              <LuArrowRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
+            </span>
           </div>
         )}
       </div>

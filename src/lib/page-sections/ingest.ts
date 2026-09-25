@@ -161,6 +161,24 @@ export async function ingestExternalImages(
       }
     }
 
+    // 7. Bloco Barra de Navegação
+    if (section.type === 'navigation-bar' && section.logoUrl) {
+      const src = section.logoUrl.trim();
+      if (/^https?:\/\//i.test(src)) {
+        const file = await downloadExternalImage(src);
+        if (file) {
+          const { stored } = await storeFiles([file], scope, { subCategory: 'logos' });
+          if (stored.length > 0) {
+            result.push({
+              ...section,
+              logoUrl: stored[0].url,
+            });
+            continue;
+          }
+        }
+      }
+    }
+
     result.push(section);
   }
 

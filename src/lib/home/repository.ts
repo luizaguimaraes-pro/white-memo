@@ -184,22 +184,30 @@ export const acervoRepository: HomeRepository = {
 
   async people(opts) {
     const people = await getPeopleForGrid(opts);
-    return people.map((p) => ({
-      id: p.id,
-      slug: p.slug,
-      name: p.name,
-      biography: p.biography,
-      coverUrl: p.coverUrl,
-      role: p.role,
-      featured: p.featured,
-      itemCount: p._count.items,
-      roles: p.roles.map((r) => ({
-        id: r.id,
-        title: r.title,
-        period: r.period,
-        color: r.color,
-        position: r.position,
-      })),
-    }));
+    return people.map((p) => {
+      const targetRoles = opts?.roleTitles;
+      const filteredRoles =
+        targetRoles && targetRoles.length > 0
+          ? p.roles.filter((r) => targetRoles.includes(r.title))
+          : p.roles;
+
+      return {
+        id: p.id,
+        slug: p.slug,
+        name: p.name,
+        biography: p.biography,
+        coverUrl: p.coverUrl,
+        role: filteredRoles[0]?.title ?? p.role,
+        featured: p.featured,
+        itemCount: p._count.items,
+        roles: filteredRoles.map((r) => ({
+          id: r.id,
+          title: r.title,
+          period: r.period,
+          color: r.color,
+          position: r.position,
+        })),
+      };
+    });
   },
 };

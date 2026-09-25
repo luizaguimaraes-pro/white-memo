@@ -89,7 +89,7 @@ export default async function PublicCustomPage({ params }: PageProps) {
           </Link>
         </aside>
       )}
-      <PageSections sections={sections} repo={acervoRepository} />
+      <PageSections sections={sections} repo={acervoRepository} isDraft={!isPublished} />
     </>
   );
 }

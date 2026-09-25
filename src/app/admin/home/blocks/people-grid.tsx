@@ -12,6 +12,7 @@ import {
 } from 'react-icons/lu';
 import type { BlockDefinition } from './types';
 import {
+  AreaField,
   TextField,
   RichField,
   AlignField,
@@ -39,17 +40,21 @@ export const peopleGridBlock: BlockDefinition<'people-grid'> = {
     cardStyle: 'card',
     showRole: true,
     showPeriod: true,
-    order: 'mandate',
-    limit: 8,
+    descriptionLines: 4,
+    order: 'manual',
+    limit: 12,
+    slugs: [],
   }),
 
   Editor: ({ section, onChange }) => (
     <>
-      <TextField
+      <AreaField
         label="Título"
         value={section.title}
         placeholder="Informe o título da seção"
+        rows={2}
         onChange={(title) => onChange({ title })}
+        help="Pressione Enter ou use <br/> para quebrar a linha do título."
       />
       <RichField
         label="Descrição"
@@ -58,19 +63,29 @@ export const peopleGridBlock: BlockDefinition<'people-grid'> = {
       />
       <AlignField value={section.align} onChange={(align) => onChange({ align })} />
 
+      <CuratedPeopleSelector
+        slugs={section.slugs ?? []}
+        onChange={(slugs) => onChange({ slugs })}
+      />
+
+      <RoleTitlesSelector
+        selectedRoles={section.roleTitles ?? []}
+        onChange={(roleTitles) => onChange({ roleTitles })}
+      />
+
       <SelectField<'card' | 'portrait' | 'minimal'>
         label="Estilo do Cartão"
         value={section.cardStyle ?? 'card'}
         onChange={(cardStyle) => onChange({ cardStyle })}
         options={[
-          { value: 'card', label: 'Cartão padrão (com moldura e foto quadrada)' },
-          { value: 'portrait', label: 'Retrato / Pôster (foto vertical 3:4 com degradê)' },
-          { value: 'minimal', label: 'Minimalista (lista compacta com avatar)' },
+          { value: 'card', label: 'Cartão padrão' },
+          { value: 'portrait', label: 'Retrato (3:4)' },
+          { value: 'minimal', label: 'Lista compacta' },
         ]}
       />
 
       <SelectField<'2' | '3' | '4' | '5' | '6'>
-        label="Colunas por Linha"
+        label="Colunas"
         value={String(section.columns ?? 4) as '2' | '3' | '4' | '5' | '6'}
         onChange={(v) => onChange({ columns: Number(v) as 2 | 3 | 4 | 5 | 6 })}
         options={[
@@ -82,14 +97,14 @@ export const peopleGridBlock: BlockDefinition<'people-grid'> = {
         ]}
       />
 
-      <SelectField<'mandate' | 'name' | 'manual'>
+      <SelectField<'manual' | 'mandate' | 'name'>
         label="Critério de Ordenação"
-        value={section.order ?? 'mandate'}
+        value={section.order ?? 'manual'}
         onChange={(order) => onChange({ order })}
         options={[
-          { value: 'mandate', label: 'Período do Mandato / Cargo (cronológico)' },
-          { value: 'name', label: 'Alfabética (por nome)' },
-          { value: 'manual', label: 'Manual (pela ordem da lista curada)' },
+          { value: 'manual', label: 'Ordem manual (definida na lista)' },
+          { value: 'mandate', label: 'Período do mandato' },
+          { value: 'name', label: 'Alfabética (A-Z)' },
         ]}
       />
 
@@ -106,25 +121,28 @@ export const peopleGridBlock: BlockDefinition<'people-grid'> = {
         />
       </div>
 
+      <SelectField<'2' | '3' | '4' | '5' | '6'>
+        label="Linhas da Descrição no Cartão"
+        value={String(section.descriptionLines ?? 4) as '2' | '3' | '4' | '5' | '6'}
+        onChange={(v) => onChange({ descriptionLines: Number(v) as 2 | 3 | 4 | 5 | 6 })}
+        options={[
+          { value: '2', label: '2 linhas' },
+          { value: '3', label: '3 linhas' },
+          { value: '4', label: '4 linhas (padrão)' },
+          { value: '5', label: '5 linhas' },
+          { value: '6', label: '6 linhas' },
+        ]}
+      />
+
       <TextField
         label="Limite Máximo de Pessoas"
-        value={String(section.limit ?? 8)}
+        value={String(section.limit ?? 12)}
         placeholder="Ex: 8 ou 12"
         onChange={(v) => {
           const num = parseInt(v, 10);
           onChange({ limit: isNaN(num) || num <= 0 ? undefined : num });
         }}
         help="Quantidade máxima de pessoas exibidas na seção."
-      />
-
-      <RoleTitlesSelector
-        selectedRoles={section.roleTitles ?? []}
-        onChange={(roleTitles) => onChange({ roleTitles })}
-      />
-
-      <CuratedPeopleSelector
-        slugs={section.slugs ?? []}
-        onChange={(slugs) => onChange({ slugs })}
       />
     </>
   ),
@@ -146,19 +164,34 @@ function PeopleGridPreview({ section }: { section: import('./types').SectionOf<'
   useEffect(() => {
     let active = true;
 
-    if (!section.slugs || section.slugs.length === 0) return;
+    if (!section.slugs || section.slugs.length === 0) {
+      setCards([]);
+      return;
+    }
 
     getPeopleBySlugs(section.slugs)
       .then((people) => {
         if (!active) return;
         setCards(
-          people.map((p) => ({
-            title: p.name,
-            description: p.role ?? p.roles?.[0]?.title ?? undefined,
-            href: `/p/${p.slug}`,
-            image: p.coverUrl ? { src: p.coverUrl, alt: p.name } : undefined,
-            eyebrow: p.roles?.[0]?.period ?? undefined,
-          }))
+          people.map((p) => {
+            const visibleRoles =
+              section.roleTitles && section.roleTitles.length > 0
+                ? p.roles.filter((r) => section.roleTitles!.includes(r.title))
+                : p.roles;
+            const primaryRole =
+              visibleRoles?.[0] ??
+              (!section.roleTitles || section.roleTitles.length === 0 || (p.role && section.roleTitles.includes(p.role))
+                ? { title: p.role, period: undefined }
+                : undefined);
+
+            return {
+              title: p.name,
+              description: primaryRole?.title ?? p.role ?? undefined,
+              href: `/p/${p.slug}`,
+              image: p.coverUrl ? { src: p.coverUrl, alt: p.name } : undefined,
+              eyebrow: primaryRole?.period ?? undefined,
+            };
+          })
         );
       })
       .catch(() => {});
@@ -166,7 +199,7 @@ function PeopleGridPreview({ section }: { section: import('./types').SectionOf<'
     return () => {
       active = false;
     };
-  }, [section.slugs]);
+  }, [section.slugs, section.roleTitles]);
 
   const activeCards = section.slugs && section.slugs.length > 0 ? cards : [];
 
@@ -177,11 +210,21 @@ function PeopleGridPreview({ section }: { section: import('./types').SectionOf<'
         description={section.description}
         align={section.align}
       />
-      <CardGridPreview
-        count={activeCards.length > 0 ? activeCards.length : (section.limit ?? 4)}
-        columns={section.columns}
-        customCards={activeCards.length > 0 ? activeCards : undefined}
-      />
+      {activeCards.length > 0 ? (
+        <CardGridPreview
+          count={activeCards.length}
+          columns={section.columns}
+          customCards={activeCards}
+        />
+      ) : (
+        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-line p-8 text-center bg-surface-2/40">
+          <Users className="h-8 w-8 text-ink-muted mb-2 opacity-50" />
+          <p className="text-sm font-medium text-ink">Nenhuma personalidade selecionada</p>
+          <p className="text-xs text-ink-muted mt-1 max-w-sm">
+            Busque e adicione personalidades no painel de edição para que apareçam nesta grade. O bloco só exibirá quem você adicionar.
+          </p>
+        </div>
+      )}
     </PreviewBand>
   );
 }
@@ -224,7 +267,7 @@ function RoleTitlesSelector({
       <div className="mb-2 flex items-center justify-between">
         <label className="flex items-center gap-1.5 text-xs font-semibold text-ink-2">
           <Briefcase size={12} />
-          Filtrar por Cargos
+          Cargos a Exibir no Bloco
         </label>
         {selectedRoles.length > 0 && (
           <button
@@ -232,13 +275,13 @@ function RoleTitlesSelector({
             onClick={() => onChange([])}
             className="text-[10px] text-danger-ink hover:underline cursor-pointer"
           >
-            Limpar filtro (todas)
+            Limpar seleção
           </button>
         )}
       </div>
 
       <p className="mb-2 text-[10px] text-ink-muted">
-        Quando selecionado, apenas pessoas que ocuparam estes cargos serão exibidas. Deixe vazio para não filtrar.
+        Opcional. Selecione quais cargos devem ser exibidos nos cartões deste bloco (ex: selecione apenas o cargo principal para ocultar outros cargos nesta seção).
       </p>
 
       {availableRoles.length > 0 && (
@@ -384,7 +427,7 @@ function CuratedPeopleSelector({
       <div className="mb-2 flex items-center justify-between">
         <label className="flex items-center gap-1.5 text-xs font-semibold text-ink-2">
           <Users size={12} />
-          Lista Curada de Pessoas {slugs.length > 0 && <span className="text-ink-muted">({slugs.length})</span>}
+          Personalidades do Bloco {slugs.length > 0 && <span className="text-ink-muted">({slugs.length})</span>}
         </label>
         {slugs.length > 0 && (
           <button
@@ -398,7 +441,7 @@ function CuratedPeopleSelector({
       </div>
 
       <p className="mb-2 text-[10px] text-ink-muted">
-        Opcional. Se informada, tem precedência sobre o filtro de cargos e exibe exatamente as personalidades escolhidas.
+        Adicione as personalidades que você deseja exibir nesta grade. O bloco só exibirá as pessoas selecionadas.
       </p>
 
       {/* Lista ordenada de pessoas selecionadas */}

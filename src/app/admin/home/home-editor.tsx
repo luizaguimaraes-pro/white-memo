@@ -1,7 +1,13 @@
 'use client';
 
 import { PageEditor } from '@/components/admin/page-editor';
-import { saveHomeSections, resetHomeSections } from './actions';
+import {
+  saveHomeSections,
+  resetHomeSections,
+  uploadHomeImageAction,
+  importHomeImageByUrlAction,
+  deleteHomeImageAction,
+} from './actions';
 import type { MemoriaConfig, PageSection } from '@/lib/brand/contract';
 import type { SkinPreset } from '@/lib/brand/skins';
 
@@ -30,6 +36,18 @@ export function HomeEditor({
       title="Construtor da Página Inicial"
       backHref="/admin"
       backLabel="Voltar ao painel"
+      uploadImage={async (file, subCategory) => {
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('subCategory', subCategory || 'geral');
+        return uploadHomeImageAction(formData);
+      }}
+      importImageByUrl={async (url, subCategory) => {
+        return importHomeImageByUrlAction(url, subCategory || 'geral');
+      }}
+      deleteImage={async (url) => {
+        return deleteHomeImageAction(url);
+      }}
     />
   );
 }
