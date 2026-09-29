@@ -5,10 +5,11 @@ import { notFound } from 'next/navigation';
 import { PublishStatus } from '@/generated/prisma';
 import { getPerson } from '@/lib/queries';
 import { Breadcrumbs, CollectionCard, ItemCard, SectionHeading, Pagination } from '@/components/acervo';
-import { getTenantVocabulary } from '@/lib/brand/tenant';
+import { getTenantVocabulary, getTenantConfig } from '@/lib/brand/tenant';
 import { parseMediaFraming } from '@/lib/media/framing';
 import { HiOutlinePhoto, HiArrowTopRightOnSquare, HiOutlineMagnifyingGlass } from 'react-icons/hi2';
 import { AlbumSearchInput } from './album-search';
+import { PersonStructuredData } from '@/components/seo';
 
 interface PersonPageProps {
   readonly params: Promise<{ readonly slug: string }>;
@@ -19,12 +20,64 @@ export async function generateMetadata({ params }: PersonPageProps): Promise<Met
   const { slug } = await params;
   const person = await getPerson(slug, { itemsPerPage: 0 });
   if (!person) return {};
+
+  const config = await getTenantConfig();
+  const rawInstitutionUrl = config.institution.url?.replace(/\/$/, '');
+  const fallbackUrl =
+    (process.env.APP_URL || process.env.NEXT_PUBLIC_SITE_URL)?.replace(/\/$/, '') || 'http://localhost:3000';
+  const baseUrl = rawInstitutionUrl && rawInstitutionUrl.startsWith('http') ? rawInstitutionUrl : fallbackUrl;
+  const canonicalUrl = `${baseUrl}/p/${encodeURIComponent(person.slug)}`;
+
   const cleanBio = person.biography
     ? person.biography.replace(/<[^>]*>/g, '').trim()
     : undefined;
+  const description = cleanBio?.slice(0, 160) ?? person.role ?? undefined;
+
+  const coverUrl = person.coverUrl;
+  const coverAbsolute = coverUrl
+    ? coverUrl.startsWith('http')
+      ? coverUrl
+      : `${baseUrl}${coverUrl.startsWith('/') ? '' : '/'}${coverUrl}`
+    : undefined;
+
   return {
     title: person.name,
-    description: cleanBio?.slice(0, 160) ?? person.role ?? undefined,
+    description,
+    alternates: {
+      canonical: canonicalUrl,
+    },
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        'max-image-preview': 'large',
+        'max-video-preview': -1,
+        'max-snippet': -1,
+      },
+    },
+    openGraph: {
+      title: `${person.name} — ${person.role || 'Personalidade do Acervo'}`,
+      description,
+      url: canonicalUrl,
+      images: coverAbsolute ? [{ url: coverAbsolute, alt: person.name }] : undefined,
+      type: 'profile',
+      siteName: config.institution.name,
+      locale: config.institution.locale ? config.institution.locale.replace('-', '_') : 'pt_BR',
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: person.name,
+      description,
+      images: coverAbsolute ? [coverAbsolute] : undefined,
+    },
+    other: {
+      'DC.title': person.name,
+      'DC.description': description || person.name,
+      'DC.identifier': canonicalUrl,
+      'DC.type': 'Person',
+    },
   };
 }
 
@@ -35,6 +88,7 @@ export async function generateMetadata({ params }: PersonPageProps): Promise<Met
  * vinculadas.
  */
 export default async function PersonPage({ params, searchParams }: PersonPageProps) {
+  const config = await getTenantConfig();
   const vocabulary = await getTenantVocabulary();
   const { slug } = await params;
   const resolvedSearchParams = searchParams ? await searchParams : {};
@@ -157,8 +211,10 @@ export default async function PersonPage({ params, searchParams }: PersonPagePro
         ]}
       />
 
+      <PersonStructuredData person={person} config={config} />
+
       <header className="mb-16 relative overflow-hidden rounded-3xl bg-surface-elevated border border-line-subtle shadow-sm">
-        {/* Decorative background element inspired by FJM */}
+        {/* Decorative background element */}
         <div className="pointer-events-none absolute top-0 right-0 h-64 w-64 rounded-bl-[100px] bg-gradient-to-bl from-surface-muted to-transparent opacity-50"></div>
         
         <div className="relative z-10 flex flex-col items-center gap-8 p-8 md:flex-row md:items-start md:gap-12 md:p-12 lg:p-16">

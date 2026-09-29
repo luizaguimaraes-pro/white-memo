@@ -12,6 +12,9 @@ vi.mock('next/navigation', () => ({
 }));
 
 vi.mock('@/lib/brand/tenant', () => ({
+  getTenantConfig: vi.fn().mockResolvedValue({
+    institution: { name: 'Acervo Histórico', url: 'https://memoria.exemplo.org' },
+  }),
   getTenantSkin: vi.fn().mockResolvedValue({
     id: 'institucional-moderno',
     layout: { itemDisplay: 'grid', proseWidth: 65 },

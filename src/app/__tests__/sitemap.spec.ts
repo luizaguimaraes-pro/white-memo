@@ -76,4 +76,65 @@ describe('sitemap', () => {
     expect(urls).toContain('https://memoria.exemplo.org/p');
     expect(urls.length).toBe(3);
   });
+
+  it('inclui imagens e vídeos nas rotas de itens, coleções e personalidades', async () => {
+    const updatedAt = new Date('2026-09-20T12:00:00Z');
+
+    db.prisma.group.findMany.mockResolvedValue([]);
+    db.prisma.page.findMany.mockResolvedValue([]);
+    db.prisma.collection.findMany.mockResolvedValue([
+      { slug: 'colecao-fotos', updatedAt, coverUrl: '/uploads/colecao.jpg' },
+    ]);
+    db.prisma.person.findMany.mockResolvedValue([
+      {
+        slug: 'pesquisador',
+        updatedAt,
+        coverUrl: '/uploads/pesquisador.jpg',
+        albumImages: [{ url: '/uploads/foto-album-1.jpg' }],
+      },
+    ]);
+    db.prisma.item.findMany.mockResolvedValue([
+      {
+        slug: 'foto-historica',
+        updatedAt,
+        title: 'Foto Histórica',
+        description: 'Descrição da foto',
+        type: 'IMAGEM',
+        files: [
+          {
+            url: '/uploads/foto-hd.jpg',
+            thumbnailUrl: '/uploads/foto-thumb.jpg',
+            mimeType: 'image/jpeg',
+            fileName: 'foto.jpg',
+          },
+        ],
+      },
+      {
+        slug: 'video-entrevista',
+        updatedAt,
+        title: 'Entrevista Exclusiva',
+        description: 'Vídeo da entrevista',
+        type: 'VIDEO',
+        embedUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+        files: [],
+      },
+    ]);
+
+    const routes = await sitemap();
+
+    const collectionRoute = routes.find((r) => r.url.endsWith('/c/colecao-fotos'));
+    expect(collectionRoute?.images).toContain('https://memoria.exemplo.org/uploads/colecao.jpg');
+
+    const personRoute = routes.find((r) => r.url.endsWith('/p/pesquisador'));
+    expect(personRoute?.images).toContain('https://memoria.exemplo.org/uploads/pesquisador.jpg');
+    expect(personRoute?.images).toContain('https://memoria.exemplo.org/uploads/foto-album-1.jpg');
+
+    const itemImageRoute = routes.find((r) => r.url.endsWith('/item/foto-historica'));
+    expect(itemImageRoute?.images).toContain('https://memoria.exemplo.org/uploads/foto-thumb.jpg');
+
+    const itemVideoRoute = routes.find((r) => r.url.endsWith('/item/video-entrevista'));
+    expect(itemVideoRoute?.videos).toBeDefined();
+    expect(itemVideoRoute?.videos?.[0].title).toBe('Entrevista Exclusiva');
+    expect(itemVideoRoute?.videos?.[0].player_loc).toContain('youtube-nocookie.com/embed');
+  });
 });

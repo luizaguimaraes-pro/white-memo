@@ -8,6 +8,7 @@ import { ItemDetailLayout } from '@/components/acervo/item-detail-layout';
 import { MediaViewer } from '@/components/acervo/media-viewer';
 import { parseMediaFraming } from '@/lib/media/framing';
 import { HiOutlinePhoto, HiArrowDownTray, HiArrowLeft } from 'react-icons/hi2';
+import { getTenantConfig } from '@/lib/brand/tenant';
 
 interface AlbumImagePageProps {
   readonly params: Promise<{ readonly slug: string; readonly imageId: string }>;
@@ -26,23 +27,67 @@ export async function generateMetadata({ params }: AlbumImagePageProps): Promise
   const currentImage = person.albumImages.find((img) => img.id === imageId);
   if (!currentImage) return {};
 
+  const config = await getTenantConfig();
+  const rawInstitutionUrl = config.institution.url?.replace(/\/$/, '');
+  const fallbackUrl =
+    (process.env.APP_URL || process.env.NEXT_PUBLIC_SITE_URL)?.replace(/\/$/, '') || 'http://localhost:3000';
+  const baseUrl = rawInstitutionUrl && rawInstitutionUrl.startsWith('http') ? rawInstitutionUrl : fallbackUrl;
+  const canonicalUrl = `${baseUrl}/p/${encodeURIComponent(person.slug)}/album/${encodeURIComponent(currentImage.id)}`;
+
   const title = currentImage.caption
     ? `${currentImage.caption} | Álbum de ${person.name}`
     : `Fotografia | Álbum de ${person.name}`;
+  const description = currentImage.caption || `Fotografia do acervo e álbum pessoal de ${person.name}`;
+
+  const imageAbsolute = currentImage.url.startsWith('http')
+    ? currentImage.url
+    : `${baseUrl}${currentImage.url.startsWith('/') ? '' : '/'}${currentImage.url}`;
 
   return {
     title,
-    description: currentImage.caption || `Fotografia do acervo e álbum pessoal de ${person.name}`,
+    description,
+    alternates: {
+      canonical: canonicalUrl,
+    },
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        'max-image-preview': 'large',
+        'max-video-preview': -1,
+        'max-snippet': -1,
+      },
+    },
     openGraph: {
       title,
-      description: currentImage.caption || `Fotografia do acervo e álbum pessoal de ${person.name}`,
-      images: [{ url: currentImage.url }],
+      description,
+      url: canonicalUrl,
+      images: [{ url: imageAbsolute, alt: title }],
+      type: 'article',
+      siteName: config.institution.name,
+      locale: config.institution.locale ? config.institution.locale.replace('-', '_') : 'pt_BR',
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [imageAbsolute],
+    },
+    other: {
+      'DC.title': title,
+      'DC.description': description,
+      'DC.creator': person.name,
+      'DC.identifier': canonicalUrl,
+      'DC.type': 'Image',
     },
   };
 }
 
 export default async function AlbumImagePage({ params }: AlbumImagePageProps) {
   const { slug, imageId } = await params;
+  const config = await getTenantConfig();
 
   const person = await prisma.person.findUnique({
     where: { slug },
@@ -73,8 +118,57 @@ export default async function AlbumImagePage({ params }: AlbumImagePageProps) {
 
   const itemTitle = `Fotografia de ${person.name}`;
 
+  const rawInstitutionUrl = config.institution.url?.replace(/\/$/, '');
+  const fallbackUrl =
+    (process.env.APP_URL || process.env.NEXT_PUBLIC_SITE_URL)?.replace(/\/$/, '') || 'http://localhost:3000';
+  const baseUrl = rawInstitutionUrl && rawInstitutionUrl.startsWith('http') ? rawInstitutionUrl : fallbackUrl;
+  const canonicalUrl = `${baseUrl}/p/${encodeURIComponent(person.slug)}/album/${encodeURIComponent(currentImage.id)}`;
+  const imageAbsolute = currentImage.url.startsWith('http')
+    ? currentImage.url
+    : `${baseUrl}${currentImage.url.startsWith('/') ? '' : '/'}${currentImage.url}`;
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'ImageObject',
+        '@id': `${canonicalUrl}#image`,
+        contentUrl: imageAbsolute,
+        url: canonicalUrl,
+        name: currentImage.caption || `Fotografia de ${person.name}`,
+        caption: currentImage.caption || `Fotografia de ${person.name}`,
+        author: {
+          '@type': 'Person',
+          name: person.name,
+        },
+        copyrightHolder: {
+          '@type': 'Organization',
+          name: config.institution.name,
+          url: baseUrl,
+        },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${canonicalUrl}#breadcrumb`,
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Início', item: baseUrl },
+          { '@type': 'ListItem', position: 2, name: 'Personalidades', item: `${baseUrl}/p` },
+          { '@type': 'ListItem', position: 3, name: person.name, item: `${baseUrl}/p/${encodeURIComponent(person.slug)}` },
+          { '@type': 'ListItem', position: 4, name: 'Álbum', item: `${baseUrl}/p/${encodeURIComponent(person.slug)}#album` },
+          { '@type': 'ListItem', position: 5, name: `Foto ${currentIndex + 1}`, item: canonicalUrl },
+        ],
+      },
+    ],
+  };
+
   return (
     <div className="container-memo py-6 sm:py-12">
+      <script
+        type="application/ld+json"
+        id="album-image-structured-data"
+        suppressHydrationWarning
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <Breadcrumbs
         trail={[
           { label: 'Início', href: '/' },

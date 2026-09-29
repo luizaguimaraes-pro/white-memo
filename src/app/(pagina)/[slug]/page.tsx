@@ -8,7 +8,7 @@ import { PageSections } from '@/components/home/home-sections';
 import { acervoRepository } from '@/lib/home/repository';
 import type { PageSection } from '@/lib/brand/contract';
 import { getCurrentUser, can, CAN_EDIT } from '@/lib/auth';
-import { getTenantVocabulary } from '@/lib/brand/tenant';
+import { getTenantVocabulary, getTenantConfig } from '@/lib/brand/tenant';
 import { Breadcrumbs } from '@/components/acervo';
 import { resolvePageBreadcrumbs } from '@/lib/acervo/breadcrumbs';
 import { LuFilePenLine as FileEdit } from 'react-icons/lu';
@@ -37,15 +37,63 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     if (!user || !can(user, CAN_EDIT)) return {};
   }
 
+  const config = await getTenantConfig();
+  const rawInstitutionUrl = config.institution.url?.replace(/\/$/, '');
+  const fallbackUrl =
+    (process.env.APP_URL || process.env.NEXT_PUBLIC_SITE_URL)?.replace(/\/$/, '') || 'http://localhost:3000';
+  const baseUrl = rawInstitutionUrl && rawInstitutionUrl.startsWith('http') ? rawInstitutionUrl : fallbackUrl;
+  const canonicalUrl = `${baseUrl}/${encodeURIComponent(page.slug)}`;
+
   const titlePrefix = isPublished ? '' : '[Rascunho] ';
+  const pageTitle = `${titlePrefix}${page.title}`;
+  const coverAbsolute = page.coverUrl
+    ? page.coverUrl.startsWith('http')
+      ? page.coverUrl
+      : `${baseUrl}${page.coverUrl.startsWith('/') ? '' : '/'}${page.coverUrl}`
+    : undefined;
 
   return {
-    title: `${titlePrefix}${page.title}`,
+    title: pageTitle,
     description: page.description ?? undefined,
+    alternates: {
+      canonical: canonicalUrl,
+    },
+    robots: isPublished
+      ? {
+          index: true,
+          follow: true,
+          googleBot: {
+            index: true,
+            follow: true,
+            'max-image-preview': 'large',
+            'max-video-preview': -1,
+            'max-snippet': -1,
+          },
+        }
+      : {
+          index: false,
+          follow: false,
+        },
     openGraph: {
-      title: `${titlePrefix}${page.title}`,
+      title: pageTitle,
       description: page.description ?? undefined,
-      images: page.coverUrl ? [{ url: page.coverUrl }] : undefined,
+      url: canonicalUrl,
+      images: coverAbsolute ? [{ url: coverAbsolute, alt: page.title }] : undefined,
+      type: 'website',
+      siteName: config.institution.name,
+      locale: config.institution.locale ? config.institution.locale.replace('-', '_') : 'pt_BR',
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: pageTitle,
+      description: page.description ?? undefined,
+      images: coverAbsolute ? [coverAbsolute] : undefined,
+    },
+    other: {
+      'DC.title': page.title,
+      'DC.description': page.description ?? page.title,
+      'DC.identifier': canonicalUrl,
+      'DC.type': 'WebPage',
     },
   };
 }

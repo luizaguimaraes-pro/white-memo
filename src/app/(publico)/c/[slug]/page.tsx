@@ -14,6 +14,7 @@ import {
   type FilterDropdownOption,
   type FilterIconKind,
 } from './collection-filter-dropdowns';
+import { CollectionStructuredData } from '@/components/seo';
 
 const TYPES: readonly { readonly value: MediaType; readonly label: string }[] = [
   { value: MediaType.IMAGEM, label: 'Imagens' },
@@ -54,28 +55,62 @@ export async function generateMetadata({ params }: CollectionPageProps): Promise
   if (!result) return {};
   
   const config = await getTenantConfig();
+  const rawInstitutionUrl = config.institution.url?.replace(/\/$/, '');
+  const fallbackUrl =
+    (process.env.APP_URL || process.env.NEXT_PUBLIC_SITE_URL)?.replace(/\/$/, '') || 'http://localhost:3000';
+  const baseUrl = rawInstitutionUrl && rawInstitutionUrl.startsWith('http') ? rawInstitutionUrl : fallbackUrl;
+  const canonicalUrl = `${baseUrl}/c/${encodeURIComponent(result.collection.slug)}`;
+
   const coverUrl = result.collection.coverUrl;
+  const coverAbsolute = coverUrl
+    ? coverUrl.startsWith('http')
+      ? coverUrl
+      : `${baseUrl}${coverUrl.startsWith('/') ? '' : '/'}${coverUrl}`
+    : undefined;
 
   return {
     title: result.collection.title,
     description: result.collection.description ?? undefined,
+    alternates: {
+      canonical: canonicalUrl,
+    },
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        'max-image-preview': 'large',
+        'max-video-preview': -1,
+        'max-snippet': -1,
+      },
+    },
     openGraph: {
       title: result.collection.title,
       description: result.collection.description ?? undefined,
-      images: coverUrl ? [{ url: coverUrl }] : undefined,
+      url: canonicalUrl,
+      images: coverAbsolute ? [{ url: coverAbsolute, alt: result.collection.title }] : undefined,
       type: 'article',
       siteName: config.institution.name,
+      locale: config.institution.locale ? config.institution.locale.replace('-', '_') : 'pt_BR',
     },
     twitter: {
       card: 'summary_large_image',
       title: result.collection.title,
       description: result.collection.description ?? undefined,
-      images: coverUrl ? [coverUrl] : undefined,
-    }
+      images: coverAbsolute ? [coverAbsolute] : undefined,
+    },
+    other: {
+      'DC.title': result.collection.title,
+      'DC.description': result.collection.description ?? result.collection.title,
+      'DC.identifier': canonicalUrl,
+      'DC.type': 'Collection',
+    },
   };
 }
 
 export default async function CollectionPage({ params, searchParams }: CollectionPageProps) {
+  const config = await getTenantConfig();
   const skin = await getTenantSkin();
   const vocabulary = await getTenantVocabulary();
   const { slug } = await params;
@@ -188,6 +223,18 @@ export default async function CollectionPage({ params, searchParams }: Collectio
             : []),
           { label: collection.title, kind: 'collection' },
         ]}
+      />
+
+      <CollectionStructuredData
+        collection={collection}
+        items={items.map(({ item }) => ({
+          id: item.id,
+          slug: item.slug,
+          title: item.title,
+          description: item.description,
+          coverUrl: item.files[0]?.thumbnailUrl || item.files[0]?.url,
+        }))}
+        config={config}
       />
 
       <header className="mb-12 max-w-4xl mx-auto flex flex-col items-center text-center">

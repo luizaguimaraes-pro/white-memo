@@ -63,6 +63,9 @@ const dbMock = vi.hoisted(() => ({
 vi.mock('@/lib/db', () => dbMock);
 
 vi.mock('@/lib/brand/tenant', () => ({
+  getTenantConfig: vi.fn().mockResolvedValue({
+    institution: { name: 'Acervo Histórico', url: 'https://memoria.exemplo.org' },
+  }),
   getTenantVocabulary: vi.fn().mockResolvedValue({
     person: { one: 'Personalidade', many: 'Personalidades' },
     collection: { one: 'Coleção', many: 'Coleções' },

@@ -4,8 +4,9 @@ import { getTenantConfig } from '@/lib/brand/tenant';
 /**
  * Geração dinâmica de `robots.txt` orientada pelo tenant.
  *
- * Permite indexação de todas as páginas públicas e mídias de acervo,
- * resguardando áreas administrativas internas e rotas privadas de API.
+ * Permite indexação completa de todas as páginas públicas, imagens e vídeos do acervo
+ * pelos robôs do Google (Googlebot, Googlebot-Image, Googlebot-Video),
+ * resguardando áreas administrativas internas e rotas privadas de autenticação.
  */
 export default async function robots(): Promise<MetadataRoute.Robots> {
   const config = await getTenantConfig();
@@ -21,7 +22,12 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
       {
         userAgent: '*',
         allow: ['/', '/api/media/'],
-        disallow: ['/admin/', '/api/'],
+        disallow: ['/admin/', '/api/auth/'],
+      },
+      {
+        userAgent: ['Googlebot', 'Googlebot-Image', 'Googlebot-Video'],
+        allow: ['/', '/api/media/'],
+        disallow: ['/admin/', '/api/auth/'],
       },
     ],
     sitemap: `${baseUrl}/sitemap.xml`,
