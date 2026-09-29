@@ -702,7 +702,11 @@ export const heroBlock: BlockDefinition<'hero'> = {
         {titleText && (
           <h1
             className={`font-display font-black tracking-tight text-balance text-[color:var(--surface-ink)] ${
-              isFullscreen ? 'text-4xl md:text-6xl max-w-4xl' : isCompact ? 'text-3xl max-w-3xl' : 'text-4xl md:text-5xl max-w-4xl'
+              isFullscreen
+                ? 'text-2xl sm:text-5xl md:text-7xl lg:max-w-4xl'
+                : isCompact
+                ? 'text-2xl sm:text-3xl md:text-5xl max-w-3xl'
+                : 'text-2xl sm:text-4xl md:text-6xl lg:max-w-4xl'
             }`}
           >
             {titleText}

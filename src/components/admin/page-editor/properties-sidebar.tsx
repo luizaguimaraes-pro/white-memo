@@ -5,6 +5,8 @@ import {
   LuX as X,
   LuSlidersHorizontal as SlidersHorizontal,
   LuHash as Hash,
+  LuCopy as Copy,
+  LuTrash2 as Trash2,
 } from 'react-icons/lu';
 import type { PageSection } from '@/lib/brand/contract';
 import { HOME_BLOCKS } from '@/app/admin/home/blocks/registry';
@@ -22,10 +24,14 @@ export function PropertiesSidebar({
   section,
   onChange,
   onClose,
+  onDuplicate,
+  onDelete,
 }: {
   section: SectionWithUid;
   onChange: (updated: SectionWithUid) => void;
   onClose: () => void;
+  onDuplicate?: () => void;
+  onDelete?: () => void;
 }) {
   const block = HOME_BLOCKS[section.type];
   const Icon = block?.icon ?? SlidersHorizontal;
@@ -59,14 +65,38 @@ export function PropertiesSidebar({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Fechar painel de propriedades"
-          className="flex h-7 w-7 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-3 hover:text-ink cursor-pointer"
-        >
-          <X size={16} />
-        </button>
+        <div className="flex items-center gap-1">
+          {onDuplicate && (
+            <button
+              type="button"
+              onClick={onDuplicate}
+              aria-label="Duplicar bloco"
+              title="Duplicar bloco"
+              className="flex h-7 w-7 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-3 hover:text-ink cursor-pointer"
+            >
+              <Copy size={15} />
+            </button>
+          )}
+          {onDelete && (
+            <button
+              type="button"
+              onClick={onDelete}
+              aria-label="Remover bloco"
+              title="Remover bloco"
+              className="flex h-7 w-7 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-red-500/10 hover:text-red-500 cursor-pointer"
+            >
+              <Trash2 size={15} />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Fechar painel de propriedades"
+            className="flex h-7 w-7 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-3 hover:text-ink cursor-pointer"
+          >
+            <X size={16} />
+          </button>
+        </div>
       </div>
 
       {/* Conteúdo com Scroll */}
@@ -93,6 +123,44 @@ export function PropertiesSidebar({
             Este bloco não possui opções configuráveis.
           </div>
         )}
+      </div>
+
+      {/* Rodapé com Ações Rápidas */}
+      <div className="border-t border-line-subtle bg-surface-2/80 backdrop-blur-sm p-3 flex items-center justify-between gap-2 shrink-0">
+        {onDelete ? (
+          <button
+            type="button"
+            onClick={onDelete}
+            className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors cursor-pointer"
+            title="Excluir este bloco"
+          >
+            <Trash2 size={14} />
+            Remover
+          </button>
+        ) : (
+          <div />
+        )}
+
+        <div className="flex items-center gap-2">
+          {onDuplicate && (
+            <button
+              type="button"
+              onClick={onDuplicate}
+              className="flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-surface-2 hover:border-line-strong cursor-pointer shadow-xs"
+              title="Duplicar este bloco"
+            >
+              <Copy size={13} />
+              Duplicar
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex items-center gap-1.5 rounded-lg bg-action px-3.5 py-1.5 text-xs font-semibold text-on-action shadow-xs hover:bg-action-hover transition-colors cursor-pointer"
+          >
+            Concluir
+          </button>
+        </div>
       </div>
     </div>
   );

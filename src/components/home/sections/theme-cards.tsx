@@ -93,12 +93,12 @@ export function ThemeCardItem({ card }: { card: ThemeCard }) {
 
   const sideWidthClass =
     imageWidth === 'sm'
-      ? 'w-[24%] min-w-[70px] max-w-[100px] sm:w-28 md:w-36 lg:w-40 sm:max-w-none'
+      ? 'w-[24%] min-w-[65px] max-w-[100px] sm:w-28 md:w-36 lg:w-40'
       : imageWidth === 'lg'
-        ? 'w-[40%] min-w-[125px] max-w-[180px] sm:w-48 md:w-60 lg:w-68 sm:max-w-none'
+        ? 'w-[40%] min-w-[95px] max-w-[180px] sm:w-44 md:max-w-[200px]'
         : imageWidth === 'xl'
-          ? 'w-[46%] min-w-[145px] max-w-[220px] sm:w-56 md:w-72 lg:w-80 sm:max-w-none'
-          : 'w-[32%] min-w-[95px] max-w-[140px] sm:w-36 md:w-48 lg:w-56 sm:max-w-none';
+          ? 'w-[46%] min-w-[110px] max-w-[220px] sm:w-48 md:max-w-[220px]'
+          : 'w-[32%] min-w-[85px] max-w-[140px] sm:w-36 md:max-w-[160px]';
 
   const sideImageHeightClass =
     mobileLayout === 'stack'
@@ -280,7 +280,7 @@ export function ThemeCardItem({ card }: { card: ThemeCard }) {
           )}
 
           <div
-            className={`flex gap-3 sm:gap-5 md:gap-6 ${
+            className={`flex gap-3 sm:gap-4 md:gap-5 ${
               mobileLayout === 'stack' ? 'flex-col sm:flex-row' : 'flex-row'
             } ${
               imageAlign === 'center' ? 'items-center' : 'items-start'
@@ -288,7 +288,7 @@ export function ThemeCardItem({ card }: { card: ThemeCard }) {
           >
             {/* Coluna textual */}
             <div className="flex-1 min-w-0 flex flex-col gap-1.5 sm:gap-2.5">
-              <h3 className="font-display text-lg sm:text-2xl md:text-3xl font-bold tracking-tight text-[color:var(--surface-ink)] leading-snug break-words whitespace-pre-line">
+              <h3 className="font-display text-base sm:text-xl md:text-2xl font-bold tracking-tight text-[color:var(--surface-ink)] leading-snug break-normal sm:break-words whitespace-pre-line">
                 {card.title.includes('<br') ? (
                   <span dangerouslySetInnerHTML={{ __html: card.title }} />
                 ) : (
