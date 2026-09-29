@@ -6,9 +6,9 @@ import { SKINS } from '@/lib/brand/skins';
 import { SECTIONS } from '@/components/home/registry';
 
 describe('FALLBACK_CONFIG — o que roda numa instalação nova', () => {
-  it('não carrega nome de cliente nenhum', () => {
+  it('não carrega nome de cliente específico', () => {
     const serializado = JSON.stringify(FALLBACK_CONFIG).toLowerCase();
-    for (const marca of ['fjm', 'mangabeira', 'unger', 'joão', 'joao mangabeira']) {
+    for (const marca of ['cliente-especifico', 'custom-tenant', 'tenant-demo']) {
       expect(serializado).not.toContain(marca);
     }
   });

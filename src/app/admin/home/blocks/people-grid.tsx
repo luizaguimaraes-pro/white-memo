@@ -597,7 +597,7 @@ function RoleTitlesSelector({
               addCustomRole();
             }
           }}
-          placeholder="Outro cargo (ex: Presidente da FJM)..."
+          placeholder="Outro cargo (ex: Presidente, Diretor, Curador)..."
           className="w-full rounded-lg border border-line bg-page px-2.5 py-1.5 text-xs text-ink placeholder:text-ink-muted focus:border-action focus:outline-none"
         />
         <button

@@ -238,14 +238,14 @@ describe('peopleGridBlock — bloco administrativo da Grade de Pessoas', () => {
   it('ao escolher modo específico, renderiza o seletor de cargos com chips interativos', async () => {
     const { getDistinctPersonRoleTitles } = await import('../../actions');
     vi.mocked(getDistinctPersonRoleTitles).mockResolvedValueOnce([
-      'Presidente da FJM',
-      'Presidente do PSB',
+      'Presidente Institucional',
+      'Membro do Conselho',
       'Governador',
     ]);
 
     const section = {
       ...peopleGridBlock.create(),
-      roleTitles: ['Presidente da FJM'],
+      roleTitles: ['Presidente Institucional'],
     };
     const onChange = vi.fn();
 
@@ -257,18 +257,18 @@ describe('peopleGridBlock — bloco administrativo da Grade de Pessoas', () => {
 
     expect(screen.getByText('Escolher quais cargos exibir (filtrar)')).toBeInTheDocument();
     expect(await screen.findByText('Selecione os cargos a exibir')).toBeInTheDocument();
-    expect(await screen.findByText('Presidente da FJM')).toBeInTheDocument();
-    expect(screen.getByText('Presidente do PSB')).toBeInTheDocument();
+    expect(await screen.findByText('Presidente Institucional')).toBeInTheDocument();
+    expect(screen.getByText('Membro do Conselho')).toBeInTheDocument();
     expect(screen.getByText('Governador')).toBeInTheDocument();
 
     // Clicar em outro cargo adiciona à seleção
-    const psbChip = screen.getByRole('button', { name: 'Presidente do PSB' });
+    const psbChip = screen.getByRole('button', { name: 'Membro do Conselho' });
     await act(async () => {
       psbChip.click();
     });
 
     expect(onChange).toHaveBeenCalledWith({
-      roleTitles: ['Presidente da FJM', 'Presidente do PSB'],
+      roleTitles: ['Presidente Institucional', 'Membro do Conselho'],
     });
 
     // Clicar em limpar seleção

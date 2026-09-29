@@ -1,9 +1,9 @@
-name: white-memo-fjm
+name: white-memo
 
 services:
   db:
     image: postgres:16-alpine
-    container_name: white_memo_fjm_db
+    container_name: white_memo_db
     environment:
       POSTGRES_USER: snm_admin
       POSTGRES_PASSWORD: snm_password_2026_sec!
@@ -11,12 +11,12 @@ services:
     ports:
       - "5434:5432"
     volumes:
-      - white_memo_fjm_postgres_data:/var/lib/postgresql/data
+      - white_memo_postgres_data:/var/lib/postgresql/data
     restart: unless-stopped
 
   minio:
     image: minio/minio:latest
-    container_name: white_memo_fjm_minio
+    container_name: white_memo_minio
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: admin
@@ -26,12 +26,12 @@ services:
       - "9002:9000"
       - "9003:9001"
     volumes:
-      - white_memo_fjm_minio_data:/data
+      - white_memo_minio_data:/data
     restart: unless-stopped
 
   minio-setup:
     image: minio/mc:latest
-    container_name: white_memo_fjm_minio_setup
+    container_name: white_memo_minio_setup
     depends_on:
       - minio
     entrypoint: >
@@ -39,12 +39,12 @@ services:
       echo 'Waiting for MinIO...';
       until mc alias set local http://minio:9000 admin admin123; do sleep 1; done;
       echo 'Creating bucket...';
-      mc mb local/whitememo-fjm || true;
+      mc mb local/whitememo || true;
       echo 'Setting private policy...';
-      mc anonymous set private local/whitememo-fjm;
+      mc anonymous set private local/whitememo;
       echo 'Done.';
       "
 
 volumes:
-  white_memo_fjm_postgres_data:
-  white_memo_fjm_minio_data:
+  white_memo_postgres_data:
+  white_memo_minio_data:

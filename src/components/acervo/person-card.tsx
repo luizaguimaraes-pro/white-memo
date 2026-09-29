@@ -56,24 +56,24 @@ export function getInitials(name: string): string {
 
 /**
  * Retorna o símbolo institucional correspondente ao cargo histórico:
- * - FJM (Fundação João Mangabeira): pomba com sol oficial da FJM (/fjm-brasao.png).
- * - PSB (Partido Socialista Brasileiro) e mandatos eletivos: pomba clássica transparente do PSB (/brasao-psb.png).
+ * - Entidades do acervo (fundações, institutos, memoriais): emblema institucional (/brasao-institucional.svg).
+ * - Organização mantenedora e mandatos: símbolo da organização (/brasao-organizacao.svg).
  */
 export function getRoleSymbol(title?: string | null): { src: string; alt: string } {
   const normalized = (title ?? '').toLowerCase();
   if (
-    normalized.includes('fjm') ||
-    normalized.includes('mangabeira') ||
     normalized.includes('fundação') ||
-    normalized.includes('fundacao')
+    normalized.includes('fundacao') ||
+    normalized.includes('instituto') ||
+    normalized.includes('memorial')
   ) {
-    return { src: '/fjm-brasao.png', alt: 'Fundação João Mangabeira' };
+    return { src: '/brasao-institucional.svg', alt: 'Emblema Institucional' };
   }
-  return { src: '/brasao-psb.png', alt: 'Partido Socialista Brasileiro' };
+  return { src: '/brasao-organizacao.svg', alt: 'Símbolo da Organização' };
 }
 
 /**
- * Ícone oficial institucional do cargo (FJM ou PSB).
+ * Ícone oficial institucional do cargo ou mandato.
  */
 export function RoleIcon({
   title,

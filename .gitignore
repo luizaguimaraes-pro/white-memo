@@ -55,3 +55,6 @@ scripts/ingest-*
 scripts/clients/
 scripts/*abipem*
 
+# Ativos institucionais e configurações de ambientes locais de clientes
+docker-compose.override.yml
+public/*-brasao.png

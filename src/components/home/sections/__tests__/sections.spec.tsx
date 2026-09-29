@@ -1633,13 +1633,13 @@ describe('PeopleGrid — grade de pessoas', () => {
     const repo = {
       people: vi.fn().mockResolvedValue([
         {
-          id: 'p-carlos',
-          slug: 'carlos-siqueira',
-          name: 'Carlos Siqueira',
+          id: 'p-personalidade',
+          slug: 'personalidade-historica',
+          name: 'Personalidade Histórica',
           roles: [
-            { id: 'r1', title: 'Presidente da FJM', period: 'desde 2025' },
-            { id: 'r2', title: 'Presidente do PSB', period: '2014 a 2025' },
-            { id: 'r3', title: 'Presidente da FJM', period: '2007 a 2014' },
+            { id: 'r1', title: 'Presidente Institucional', period: 'desde 2025' },
+            { id: 'r2', title: 'Membro do Conselho', period: '2014 a 2025' },
+            { id: 'r3', title: 'Presidente Institucional', period: '2007 a 2014' },
           ],
         },
       ]),
@@ -1652,13 +1652,13 @@ describe('PeopleGrid — grade de pessoas', () => {
         cardSize: 'compact',
         photoWidth: 'wide',
         rolesDisplay: 'primary',
-        slugs: ['carlos-siqueira'],
+        slugs: ['personalidade-historica'],
       },
       ctx: { first: false, repo: repo as never },
     });
 
     render(result as React.ReactElement);
-    expect(screen.getByText('Presidente da FJM')).toBeInTheDocument();
+    expect(screen.getByText('Presidente Institucional')).toBeInTheDocument();
     expect(screen.getByText('desde 2025')).toBeInTheDocument();
     expect(screen.getByText('+ 2 outros mandatos')).toBeInTheDocument();
   });
@@ -1667,12 +1667,12 @@ describe('PeopleGrid — grade de pessoas', () => {
     const repo = {
       people: vi.fn().mockResolvedValue([
         {
-          id: 'p-carlos',
-          slug: 'carlos-siqueira',
-          name: 'Carlos Siqueira',
+          id: 'p-personalidade',
+          slug: 'personalidade-historica',
+          name: 'Personalidade Histórica',
           roles: [
-            { id: 'r1', title: 'Presidente da FJM', period: 'desde 2025' },
-            { id: 'r2', title: 'Presidente do PSB', period: '2014 a 2025' },
+            { id: 'r1', title: 'Presidente Institucional', period: 'desde 2025' },
+            { id: 'r2', title: 'Membro do Conselho', period: '2014 a 2025' },
           ],
         },
       ]),
@@ -1683,14 +1683,14 @@ describe('PeopleGrid — grade de pessoas', () => {
         type: 'people-grid',
         cardStyle: 'horizontal',
         rolesDisplay: 'all',
-        slugs: ['carlos-siqueira'],
+        slugs: ['personalidade-historica'],
       },
       ctx: { first: false, repo: repo as never },
     });
 
     render(result as React.ReactElement);
-    expect(screen.getByText('Presidente da FJM')).toBeInTheDocument();
-    expect(screen.getByText('Presidente do PSB')).toBeInTheDocument();
+    expect(screen.getByText('Presidente Institucional')).toBeInTheDocument();
+    expect(screen.getByText('Membro do Conselho')).toBeInTheDocument();
   });
 });
 
