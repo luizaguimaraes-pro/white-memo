@@ -58,3 +58,7 @@ scripts/*abipem*
 # Ativos institucionais e configurações de ambientes locais de clientes
 docker-compose.override.yml
 public/*-brasao.png
+public/brasao-*.png
+public/*abipem*
+public/logo-abipem*
+
