@@ -136,12 +136,28 @@ export async function getCollectionsBySlugs(slugs: string[]) {
 
 export async function getDistinctPersonRoleTitles(): Promise<string[]> {
   await authorize();
-  const roles = await prisma.personRole.findMany({
-    distinct: ['title'],
-    select: { title: true },
-    orderBy: { title: 'asc' },
-  });
-  return roles.map((r) => r.title).filter(Boolean);
+  const [roleTable, personTable] = await Promise.all([
+    prisma.personRole.findMany({
+      distinct: ['title'],
+      select: { title: true },
+      orderBy: { title: 'asc' },
+    }),
+    prisma.person.findMany({
+      where: { role: { not: null } },
+      distinct: ['role'],
+      select: { role: true },
+    }),
+  ]);
+
+  const titlesSet = new Set<string>();
+  for (const r of roleTable) {
+    if (r.title?.trim()) titlesSet.add(r.title.trim());
+  }
+  for (const p of personTable) {
+    if (p.role?.trim()) titlesSet.add(p.role.trim());
+  }
+
+  return Array.from(titlesSet).sort((a, b) => a.localeCompare(b, 'pt-BR'));
 }
 
 export async function searchPeople(q: string) {

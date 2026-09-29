@@ -25,11 +25,14 @@ export interface PersonCardData {
 
 export interface PersonCardProps {
   person: PersonCardData;
-  cardStyle?: 'card' | 'portrait' | 'minimal';
+  cardStyle?: 'card' | 'horizontal' | 'portrait' | 'minimal';
+  cardSize?: 'compact' | 'normal' | 'expanded';
+  photoWidth?: 'narrow' | 'medium' | 'wide';
+  rolesDisplay?: 'primary' | 'all';
   showRole?: boolean;
   showPeriod?: boolean;
   visibleRoleTitles?: string[];
-  /** Quantidade máxima de linhas visíveis da descrição (padrão: 4) */
+  /** Quantidade máxima de linhas visíveis da descrição (0 para ocultar, padrão: 4) */
   descriptionLines?: number;
   className?: string;
 }
@@ -52,6 +55,62 @@ export function getInitials(name: string): string {
 }
 
 /**
+ * Retorna o símbolo institucional correspondente ao cargo histórico:
+ * - FJM (Fundação João Mangabeira): pomba com sol oficial da FJM (/fjm-brasao.png).
+ * - PSB (Partido Socialista Brasileiro) e mandatos eletivos: pomba clássica transparente do PSB (/brasao-psb.png).
+ */
+export function getRoleSymbol(title?: string | null): { src: string; alt: string } {
+  const normalized = (title ?? '').toLowerCase();
+  if (
+    normalized.includes('fjm') ||
+    normalized.includes('mangabeira') ||
+    normalized.includes('fundação') ||
+    normalized.includes('fundacao')
+  ) {
+    return { src: '/fjm-brasao.png', alt: 'Fundação João Mangabeira' };
+  }
+  return { src: '/brasao-psb.png', alt: 'Partido Socialista Brasileiro' };
+}
+
+/**
+ * Ícone oficial institucional do cargo (FJM ou PSB).
+ */
+export function RoleIcon({
+  title,
+  className = 'size-5 shrink-0 object-contain',
+}: {
+  title?: string | null;
+  className?: string;
+}): React.JSX.Element {
+  const { src, alt } = getRoleSymbol(title);
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt={alt}
+      width={24}
+      height={24}
+      loading="lazy"
+      className={className}
+    />
+  );
+}
+
+/**
+ * Ícone institucional do cargo (alias mantido para retrocompatibilidade).
+ */
+export function DoveIcon({
+  title,
+  className = 'size-5 shrink-0 object-contain',
+}: {
+  title?: string | null;
+  className?: string;
+  style?: React.CSSProperties;
+}): React.JSX.Element {
+  return <RoleIcon title={title} className={className} />;
+}
+
+/**
  * Cartão de personalidade (acervo público e grade da home).
  *
  * Exibe foto oficial ou monograma de iniciais, selo de destaque, papéis/cargos
@@ -61,6 +120,9 @@ export function getInitials(name: string): string {
 export function PersonCard({
   person,
   cardStyle = 'card',
+  cardSize = 'normal',
+  photoWidth = 'medium',
+  rolesDisplay = 'primary',
   showRole = true,
   showPeriod = true,
   visibleRoleTitles,
@@ -82,7 +144,162 @@ export function PersonCard({
 
   const clampClass = LINE_CLAMP_CLASSES[descriptionLines] ?? 'line-clamp-4';
 
-  // 1. Estilo Retrato / Poster
+  // 1. Estilo Horizontal ("Deitado") — foto 3:4 à esquerda e dados com caixa de cargo à direita
+  if (cardStyle === 'horizontal') {
+    const maxWidthClass =
+      cardSize === 'compact'
+        ? 'max-w-xl'
+        : cardSize === 'expanded'
+          ? 'max-w-3xl'
+          : 'max-w-2xl';
+
+    const photoWidthClass =
+      photoWidth === 'narrow'
+        ? (cardSize === 'compact' ? 'w-28 sm:w-36' : cardSize === 'expanded' ? 'w-36 sm:w-44' : 'w-32 sm:w-40')
+        : photoWidth === 'wide'
+          ? (cardSize === 'compact' ? 'w-36 sm:w-44' : cardSize === 'expanded' ? 'w-48 sm:w-56' : 'w-44 sm:w-48')
+          : (cardSize === 'compact' ? 'w-32 sm:w-40' : cardSize === 'expanded' ? 'w-44 sm:w-48' : 'w-36 sm:w-44');
+
+    const paddingClass =
+      cardSize === 'compact'
+        ? 'p-4 sm:p-5'
+        : cardSize === 'expanded'
+          ? 'p-6 sm:p-8'
+          : 'p-5 sm:p-6 md:p-8';
+
+    const titleClass =
+      cardSize === 'compact'
+        ? 'line-clamp-2 font-serif text-lg sm:text-xl font-bold leading-tight tracking-tight text-ink transition-colors group-hover:text-action'
+        : cardSize === 'expanded'
+          ? 'line-clamp-2 font-serif text-2xl sm:text-3xl font-bold leading-tight tracking-tight text-ink transition-colors group-hover:text-action'
+          : 'line-clamp-2 font-serif text-xl sm:text-2xl font-bold leading-tight tracking-tight text-ink transition-colors group-hover:text-action';
+
+    return (
+      <Link
+        href={`/p/${person.slug}`}
+        className={`group relative flex w-full ${maxWidthClass} flex-row overflow-hidden rounded-xl border border-line-subtle bg-surface shadow-xs transition-all duration-300 ease-out hover:-translate-y-1 hover:border-line hover:shadow-lg dark:hover:shadow-black/40 ${className}`}
+      >
+        {/* Foto à Esquerda — aspect-[3/4] fixo para nunca espichar verticalmente */}
+        <div className={`relative ${photoWidthClass} shrink-0 overflow-hidden bg-sunken aspect-[3/4]`}>
+          {person.coverUrl ? (
+            <div className="relative size-full">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={cleanUrl || person.coverUrl}
+                alt={person.name}
+                loading="lazy"
+                style={framingStyle}
+                className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-40 transition-opacity duration-300 group-hover:opacity-20" />
+            </div>
+          ) : (
+            <div className="flex size-full items-center justify-center bg-surface-2 font-serif text-3xl sm:text-4xl font-bold text-ink-muted">
+              {getInitials(person.name)}
+            </div>
+          )}
+
+          {person.featured && (
+            <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-action/95 px-2 py-0.5 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-white shadow-md backdrop-blur-xs">
+              <LuAward className="size-3" aria-hidden="true" />
+              Destaque
+            </span>
+          )}
+        </div>
+
+        {/* Informações à Direita */}
+        <div className={`flex flex-1 flex-col justify-center ${paddingClass} min-w-0`}>
+          <h2 className={titleClass}>
+            {person.name}
+          </h2>
+
+          {/* Caixa de Cargo & Mandato */}
+          {showRole && (filteredRoles.length > 0 || activeRoleTitle) && (
+            <div className="mt-3.5 sm:mt-4 flex w-full flex-col gap-2.5">
+              {rolesDisplay === 'all' && filteredRoles.length > 1 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {filteredRoles.map((r) => {
+                    return (
+                      <div
+                        key={r.id}
+                        className="rounded-xl border border-line-subtle/80 bg-surface-2/40 p-2.5 sm:px-3 sm:py-2.5 flex flex-col gap-1 transition-colors group-hover:bg-surface-2/70"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <RoleIcon
+                            title={r.title}
+                            className="size-4 shrink-0 object-contain"
+                          />
+                          <span className="text-xs font-bold uppercase tracking-wider text-ink truncate">
+                            {r.title}
+                          </span>
+                        </div>
+                        {showPeriod && r.period && (
+                          <div className="mt-1 ml-5.5 flex items-center gap-1.5 text-[11px] font-medium text-ink-muted">
+                            <LuCalendar className="size-3 shrink-0 text-ink-muted/80" aria-hidden="true" />
+                            <span>{r.period}</span>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                (() => {
+                  const primary = filteredRoles[0];
+                  const title = primary?.title ?? activeRoleTitle;
+                  const period = primary?.period;
+                  const extraCount = filteredRoles.length - 1;
+
+                  if (!title) return null;
+
+                  return (
+                    <div className="flex flex-col gap-2">
+                      <div className="flex flex-col rounded-xl border border-line-subtle/80 bg-surface-2/40 p-3 sm:p-4 transition-colors group-hover:bg-surface-2/70">
+                        <div className="flex items-center gap-2.5 sm:gap-3">
+                          <RoleIcon
+                            title={title}
+                            className="size-5 shrink-0 object-contain"
+                          />
+                          <span className="truncate text-xs sm:text-sm font-bold uppercase tracking-wider text-ink">
+                            {title}
+                          </span>
+                        </div>
+
+                        {showPeriod && period && (
+                          <div className="mt-2 ml-6.5 sm:ml-8 flex items-center gap-2 text-xs sm:text-sm font-semibold text-ink-muted">
+                            <LuCalendar className="size-3.5 shrink-0 text-ink-muted/70" aria-hidden="true" />
+                            <span>{period}</span>
+                          </div>
+                        )}
+                      </div>
+
+                      {extraCount > 0 && (
+                        <p className="text-[11px] font-medium text-ink-muted/80 pl-1">
+                          + {extraCount} {extraCount === 1 ? 'outro mandato' : 'outros mandatos'}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })()
+              )}
+            </div>
+          )}
+
+          {/* Biografia resumida (se houver e descriptionLines > 0) */}
+          {descriptionLines > 0 && person.biography && (() => {
+            const cleanBio = stripHtml(person.biography);
+            return cleanBio ? (
+              <p className={`mt-3 ${clampClass} text-xs sm:text-sm leading-relaxed text-ink-2/85 font-normal`}>
+                {cleanBio}
+              </p>
+            ) : null;
+          })()}
+        </div>
+      </Link>
+    );
+  }
+
+  // 2. Estilo Retrato / Poster
   if (cardStyle === 'portrait') {
     return (
       <Link

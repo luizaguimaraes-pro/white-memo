@@ -24,17 +24,25 @@ export const PeopleGrid: SectionComponent<'people-grid'> = async ({ section, ctx
       : [];
 
   const hasPeople = Boolean(people && people.length > 0);
+  const isBadgeVisible = section.showBadge !== undefined ? section.showBadge : Boolean(section.badge?.trim());
+  const badgeText = isBadgeVisible ? (section.badge?.trim() || null) : null;
+  const hasHeader = Boolean(section.title || section.description || badgeText || section.action);
 
   if (!hasPeople) {
     if (!ctx.isDraft) return null;
 
     return (
       <Band section={section}>
-        {section.title && (
+        {hasHeader && (
           <SectionHeader
             title={section.title}
+            badge={badgeText ?? undefined}
+            badgeIcon={section.badgeIcon}
+            badgeVariant={section.badgeVariant}
+            badgeHref={section.badgeHref}
             description={section.description}
             align={section.align}
+            action={section.action}
           />
         )}
         <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-amber-300/80 bg-amber-50/50 dark:border-amber-700/50 dark:bg-amber-950/20 p-8 text-center my-4">
@@ -50,27 +58,39 @@ export const PeopleGrid: SectionComponent<'people-grid'> = async ({ section, ctx
     );
   }
 
-  const cols = section.columns ?? 4;
+  const isHorizontal = section.cardStyle === 'horizontal';
+  const defaultCols = isHorizontal ? 2 : 4;
+  // Para cartões horizontais, limitar a no máximo 2 colunas para nunca espremer o cartão em formato vertical
+  const rawCols = section.columns ?? defaultCols;
+  const cols = isHorizontal ? Math.min(rawCols, 2) : rawCols;
 
   return (
     <Band section={section}>
-      {section.title && (
+      {hasHeader && (
         <SectionHeader
           title={section.title}
+          badge={badgeText ?? undefined}
+          badgeIcon={section.badgeIcon}
+          badgeVariant={section.badgeVariant}
+          badgeHref={section.badgeHref}
           description={section.description}
           align={section.align}
+          action={section.action}
         />
       )}
-      <div className={`grid gap-gutter ${GRID_COLUMNS[cols] ?? GRID_COLUMNS[4]}`}>
+      <div className={`grid gap-gutter ${GRID_COLUMNS[cols] ?? GRID_COLUMNS[defaultCols]}`}>
         {people.map((person) => (
           <PersonCard
             key={person.id}
             person={person}
             cardStyle={section.cardStyle ?? 'card'}
+            cardSize={section.cardSize ?? 'normal'}
+            photoWidth={section.photoWidth ?? 'medium'}
+            rolesDisplay={section.rolesDisplay ?? 'primary'}
             showRole={section.showRole ?? true}
             showPeriod={section.showPeriod ?? true}
             visibleRoleTitles={section.roleTitles}
-            descriptionLines={section.descriptionLines ?? 4}
+            descriptionLines={section.descriptionLines ?? (isHorizontal ? 0 : 4)}
           />
         ))}
       </div>

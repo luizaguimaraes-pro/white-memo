@@ -20,6 +20,11 @@ export const RecentItems: SectionComponent<'recent-items'> = async ({ section, c
       <SectionHeader
         title={section.title}
         align={section.align}
+        badge={section.badge}
+        showBadge={section.showBadge}
+        badgeIcon={section.badgeIcon}
+        badgeVariant={section.badgeVariant}
+        badgeHref={section.badgeHref}
         action={{ label: 'Buscar no acervo', href: '/busca' }}
       />
       {items.length === 0 ? (

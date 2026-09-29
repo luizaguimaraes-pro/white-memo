@@ -2,17 +2,28 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PublishStatus } from '@/generated/prisma';
+import { prisma } from '@/lib/db';
 import { getPageBySlug } from '@/lib/pages';
 import { PageSections } from '@/components/home/home-sections';
 import { acervoRepository } from '@/lib/home/repository';
 import type { PageSection } from '@/lib/brand/contract';
 import { getCurrentUser, can, CAN_EDIT } from '@/lib/auth';
+import { getTenantVocabulary } from '@/lib/brand/tenant';
+import { Breadcrumbs } from '@/components/acervo';
+import { resolvePageBreadcrumbs } from '@/lib/acervo/breadcrumbs';
 import { LuFilePenLine as FileEdit } from 'react-icons/lu';
 
 export const revalidate = 60;
 
 interface PageProps {
   readonly params: Promise<{ readonly slug: string }>;
+  readonly searchParams?: Promise<{
+    readonly g?: string;
+    readonly c?: string;
+    readonly p?: string;
+    readonly from?: string;
+    readonly q?: string;
+  }>;
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -42,9 +53,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 /**
  * Rota pública para páginas personalizáveis montadas pela curadoria.
  * Permite que curadores autenticados pré-visualizem páginas em modo RASCUNHO.
+ * Renderiza a trilha de navegação (breadcrumb) contextual caso hideSiteChrome seja falso.
  */
-export default async function PublicCustomPage({ params }: PageProps) {
+export default async function PublicCustomPage({ params, searchParams }: PageProps) {
   const { slug } = await params;
+  const sParams = searchParams ? await searchParams : {};
   const page = await getPageBySlug(slug);
 
   if (!page) {
@@ -63,6 +76,69 @@ export default async function PublicCustomPage({ params }: PageProps) {
   }
 
   const sections = (Array.isArray(page.sections) ? page.sections : []) as unknown as PageSection[];
+
+  let trail: ReturnType<typeof resolvePageBreadcrumbs> = [];
+  if (!page.hideSiteChrome) {
+    const vocabulary = await getTenantVocabulary();
+
+    const contextData: {
+      group?: { readonly name: string; readonly slug: string } | null;
+      collection?: {
+        readonly title: string;
+        readonly slug: string;
+        readonly group?: { readonly name: string; readonly slug: string } | null;
+      } | null;
+      person?: { readonly name: string; readonly slug: string } | null;
+      fromPage?: { readonly title: string; readonly slug: string } | null;
+    } = {};
+
+    if (sParams.p) {
+      const person = await prisma.person.findUnique({
+        where: { slug: sParams.p },
+        select: { name: true, slug: true },
+      });
+      if (person) contextData.person = person;
+    } else if (sParams.c) {
+      const collection = await prisma.collection.findUnique({
+        where: { slug: sParams.c },
+        select: {
+          title: true,
+          slug: true,
+          group: { select: { name: true, slug: true } },
+        },
+      });
+      if (collection) {
+        contextData.collection = collection;
+        if (collection.group) {
+          contextData.group = collection.group;
+        } else if (sParams.g) {
+          const group = await prisma.group.findUnique({
+            where: { slug: sParams.g },
+            select: { name: true, slug: true },
+          });
+          if (group) contextData.group = group;
+        }
+      }
+    } else if (sParams.g) {
+      const group = await prisma.group.findUnique({
+        where: { slug: sParams.g },
+        select: { name: true, slug: true },
+      });
+      if (group) contextData.group = group;
+    } else if (sParams.from) {
+      const fromPage = await getPageBySlug(sParams.from);
+      if (fromPage) {
+        contextData.fromPage = { title: fromPage.title, slug: fromPage.slug };
+      }
+    }
+
+    trail = resolvePageBreadcrumbs({
+      pageTitle: page.title,
+      searchParams: sParams,
+      contextData,
+      vocabulary,
+    });
+  }
 
   return (
     <>
@@ -89,7 +165,13 @@ export default async function PublicCustomPage({ params }: PageProps) {
           </Link>
         </aside>
       )}
+      {!page.hideSiteChrome && trail.length > 0 && (
+        <div className="container-memo pt-6 pb-2 sm:pt-8 sm:pb-3">
+          <Breadcrumbs trail={trail} className="mb-0" />
+        </div>
+      )}
       <PageSections sections={sections} repo={acervoRepository} isDraft={!isPublished} />
     </>
   );
 }
+

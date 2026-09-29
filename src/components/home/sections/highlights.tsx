@@ -20,10 +20,25 @@ export const Highlights: SectionComponent<'highlights'> = ({ section }) => {
   const perView = (section.columns ?? 4) as 2 | 3 | 4 | 5 | 6;
   const isCoverOnly = section.cardStyle === 'cover-only';
 
+  const hasHeader = Boolean(
+    section.title ||
+    section.description ||
+    (section.showBadge !== false && section.badge?.trim())
+  );
+
   return (
     <Band section={section}>
-      {section.title && (
-        <SectionHeader title={section.title} description={section.description} align={section.align} />
+      {hasHeader && (
+        <SectionHeader
+          title={section.title}
+          description={section.description}
+          align={section.align}
+          badge={section.badge}
+          showBadge={section.showBadge}
+          badgeIcon={section.badgeIcon}
+          badgeVariant={section.badgeVariant}
+          badgeHref={section.badgeHref}
+        />
       )}
       {display === 'carousel' ? (
         <Carousel label={section.title || 'Destaques'} perView={perView}>

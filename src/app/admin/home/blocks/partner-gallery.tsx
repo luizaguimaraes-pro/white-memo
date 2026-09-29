@@ -11,7 +11,7 @@ import {
   LuChevronRight as ChevronRight,
 } from 'react-icons/lu';
 import type { BlockDefinition } from './types';
-import { AlignField, ImageUploadField, SelectField, TextField } from './fields';
+import { AlignField, ImageUploadField, SelectField, TextField, SectionBadgeFields } from './fields';
 import { PreviewBand, PreviewHeading, PreviewMissing } from './previews';
 import { parseMediaFraming } from '@/lib/media/framing';
 
@@ -68,6 +68,15 @@ export const partnerGalleryBlock: BlockDefinition<'partner-gallery'> = {
 
     return (
       <>
+        <SectionBadgeFields
+          showBadge={section.showBadge}
+          badge={section.badge}
+          badgeIcon={section.badgeIcon}
+          badgeVariant={section.badgeVariant}
+          badgeHref={section.badgeHref}
+          suggestions={['Parcerias', 'Apoiadores', 'Rede', 'Institucional']}
+          onChange={(patch) => onChange(patch)}
+        />
         <TextField
           label="Título da Seção"
           value={section.title}
@@ -293,6 +302,11 @@ export const partnerGalleryBlock: BlockDefinition<'partner-gallery'> = {
         <PreviewBand>
           <PreviewHeading
             title={section.title}
+            badge={section.badge}
+            showBadge={section.showBadge}
+            badgeIcon={section.badgeIcon}
+            badgeVariant={section.badgeVariant}
+            badgeHref={section.badgeHref}
             description={section.description}
             align={section.align}
           />
@@ -357,6 +371,11 @@ export const partnerGalleryBlock: BlockDefinition<'partner-gallery'> = {
       <PreviewBand>
         <PreviewHeading
           title={section.title}
+          badge={section.badge}
+          showBadge={section.showBadge}
+          badgeIcon={section.badgeIcon}
+          badgeVariant={section.badgeVariant}
+          badgeHref={section.badgeHref}
           description={section.description}
           align={section.align}
         />

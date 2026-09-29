@@ -16,6 +16,7 @@ import {
   LuX as CloseIcon,
 } from 'react-icons/lu';
 import { toast } from 'sonner';
+import type { SectionBadgeIcon, SectionBadgeVariant } from '@/lib/brand/contract';
 import { RichTextEditor } from '@/components/admin/rich-text-editor';
 import {
   Select,
@@ -868,4 +869,173 @@ export function ContrastWarning({
     </div>
   );
 }
+
+const DEFAULT_BADGE_SUGGESTIONS = ['Destaque', 'Especial', 'Acervo', 'Coleções', 'Novidades'] as const;
+
+export interface SectionBadgeFieldsProps {
+  readonly showBadge?: boolean;
+  readonly badge?: string;
+  readonly badgeIcon?: SectionBadgeIcon;
+  readonly badgeVariant?: SectionBadgeVariant;
+  readonly badgeHref?: string;
+  readonly suggestions?: readonly string[];
+  readonly placeholder?: string;
+  readonly onChange: (updates: {
+    showBadge?: boolean;
+    badge?: string;
+    badgeIcon?: SectionBadgeIcon;
+    badgeVariant?: SectionBadgeVariant;
+    badgeHref?: string;
+  }) => void;
+}
+
+/**
+ * Painel completo de configuração de etiqueta/selo destacado da seção.
+ */
+export function SectionBadgeFields({
+  showBadge,
+  badge,
+  badgeIcon = 'dot',
+  badgeVariant = 'subtle',
+  badgeHref,
+  suggestions = DEFAULT_BADGE_SUGGESTIONS,
+  placeholder = 'Ex: Em Destaque, Coleções, Especial',
+  onChange,
+}: SectionBadgeFieldsProps): React.JSX.Element {
+  const isVisible = showBadge ?? Boolean(badge?.trim());
+
+  return (
+    <div className="rounded-xl border border-line bg-surface p-3.5 space-y-3">
+      <BooleanField
+        label="Exibir etiqueta no início"
+        value={isVisible}
+        onChange={(val) => onChange({ showBadge: val })}
+        help="Ativa ou oculta a etiqueta de destaque no topo da seção."
+      />
+
+      {isVisible && (
+        <div className="space-y-3 pt-2 border-t border-line-subtle">
+          <div>
+            <TextField
+              label="Texto da etiqueta"
+              value={badge}
+              placeholder={placeholder}
+              onChange={(b) => onChange({ badge: b })}
+              help="Texto curto da etiqueta em destaque acima do título."
+            />
+            {suggestions && suggestions.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                <span className="text-[11px] font-medium text-ink-muted mr-1">Sugestões rápidas:</span>
+                {suggestions.map((suggestion) => (
+                  <button
+                    key={suggestion}
+                    type="button"
+                    onClick={() => onChange({ badge: suggestion, showBadge: true })}
+                    className={`text-[11px] px-2.5 py-0.5 rounded-full border transition-all cursor-pointer ${
+                      badge === suggestion
+                        ? 'bg-action text-on-action border-action font-semibold shadow-xs'
+                        : 'bg-surface-2 text-ink-muted hover:text-ink hover:border-line-strong border-line-subtle'
+                    }`}
+                  >
+                    {suggestion}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <SelectField<SectionBadgeIcon>
+              label="Ícone decorativo"
+              value={badgeIcon ?? 'dot'}
+              onChange={(icon) => onChange({ badgeIcon: icon })}
+              options={[
+                { value: 'dot', label: 'Pontinho luminoso (Padrão)' },
+                { value: 'users', label: 'Pessoas (Users)' },
+                { value: 'award', label: 'Prêmio / Destaque (Award)' },
+                { value: 'sparkles', label: 'Especial / Brilho (Sparkles)' },
+                { value: 'book', label: 'Livro / Biografia (Book)' },
+                { value: 'history', label: 'História / Relógio (History)' },
+              ]}
+            />
+
+            <SelectField<SectionBadgeVariant>
+              label="Estilo visual"
+              value={badgeVariant ?? 'subtle'}
+              onChange={(variant) => onChange({ badgeVariant: variant })}
+              options={[
+                { value: 'subtle', label: 'Sutil translúcido' },
+                { value: 'brand', label: 'Tom da marca' },
+                { value: 'solid', label: 'Sólido preenchido' },
+              ]}
+            />
+          </div>
+
+          <TextField
+            label="Link de destino da etiqueta (opcional)"
+            value={badgeHref}
+            placeholder="Ex: /c/colecoes ou /busca?tipo=documentos"
+            onChange={(href) => onChange({ badgeHref: href.trim() ? href : undefined })}
+            help="Se informado, a etiqueta torna-se clicável redirecionando para a rota indicada."
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+export interface SectionActionFieldsProps {
+  readonly action?: { readonly label: string; readonly href: string };
+  readonly onChange: (action?: { label: string; href: string }) => void;
+  readonly defaultLabelPlaceholder?: string;
+  readonly defaultHrefPlaceholder?: string;
+  readonly help?: React.ReactNode;
+}
+
+/**
+ * Painel para configurar link de ação / CTA no cabeçalho da seção.
+ */
+export function SectionActionFields({
+  action,
+  onChange,
+  defaultLabelPlaceholder = 'Ex: Ver todas as personalidades',
+  defaultHrefPlaceholder = 'Ex: /p ou /busca',
+  help = 'Link de ação ou CTA exibido no canto do cabeçalho da seção.',
+}: SectionActionFieldsProps): React.JSX.Element {
+  const isEnabled = Boolean(action);
+
+  return (
+    <div className="rounded-xl border border-line bg-surface p-3.5 space-y-3">
+      <BooleanField
+        label="Exibir link de ação no cabeçalho"
+        value={isEnabled}
+        onChange={(val) => {
+          if (!val) {
+            onChange(undefined);
+          } else {
+            onChange({ label: '', href: '' });
+          }
+        }}
+        help={help}
+      />
+      {isEnabled && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-line-subtle">
+          <TextField
+            label="Texto do link"
+            value={action?.label}
+            placeholder={defaultLabelPlaceholder}
+            onChange={(label) => onChange({ label, href: action?.href ?? '' })}
+          />
+          <TextField
+            label="Destino (URL ou rota)"
+            value={action?.href}
+            placeholder={defaultHrefPlaceholder}
+            onChange={(href) => onChange({ label: action?.label ?? '', href })}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
 

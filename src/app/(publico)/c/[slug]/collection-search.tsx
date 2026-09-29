@@ -3,14 +3,19 @@
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { HiMagnifyingGlass, HiXMark } from 'react-icons/hi2';
+import { cn } from '@/lib/utils';
+
+export interface CollectionSearchInputProps {
+  readonly defaultValue?: string;
+  readonly placeholder?: string;
+  readonly className?: string;
+}
 
 export function CollectionSearchInput({
   defaultValue = '',
   placeholder = 'Buscar nesta coleção…',
-}: {
-  defaultValue?: string;
-  placeholder?: string;
-}) {
+  className,
+}: CollectionSearchInputProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -45,7 +50,7 @@ export function CollectionSearchInput({
   }
 
   return (
-    <form onSubmit={handleSubmit} role="search" className="relative w-full max-w-md">
+    <form onSubmit={handleSubmit} role="search" className={cn('relative w-full max-w-md', className)}>
       <HiMagnifyingGlass
         size={18}
         aria-hidden="true"

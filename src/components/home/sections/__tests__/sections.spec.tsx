@@ -118,6 +118,34 @@ describe('SectionHeader', () => {
     expect(heading).toHaveClass('whitespace-pre-line');
     expect(heading?.querySelector('br')).toBeInTheDocument();
   });
+
+  it('renderiza etiqueta (badge) quando informada e respeita showBadge=false', () => {
+    const { container, rerender } = render(
+      <SectionHeader
+        title="Coleções em Destaque"
+        badge="Destaque Especial"
+        badgeIcon="sparkles"
+        badgeVariant="brand"
+        badgeHref="/c/destaque"
+        align="center"
+      />
+    );
+    const link = screen.getByRole('link', { name: /Destaque Especial/ });
+    expect(link).toBeInTheDocument();
+    expect(link).toHaveAttribute('href', '/c/destaque');
+    expect(link.querySelector('svg')).toBeInTheDocument();
+
+    rerender(
+      <SectionHeader
+        title="Coleções em Destaque"
+        badge="Destaque Especial"
+        showBadge={false}
+        align="center"
+      />
+    );
+    expect(screen.queryByText('Destaque Especial')).not.toBeInTheDocument();
+    expect(container.querySelector('span.rounded-pill')).toBeTruthy();
+  });
 });
 
 describe('GRID_COLUMNS', () => {
@@ -537,7 +565,7 @@ describe('Hero', () => {
   });
 
   it('renderiza imagem ao lado esquerdo com ordenação de split correspondente', async () => {
-    const { container } = await renderAsync(
+    await renderAsync(
       Hero({
         section: secao({
           title: 'Arquivo Central',
@@ -971,7 +999,7 @@ describe('ThemeCards — cartões temáticos', () => {
   });
 
   it('com imageLayout: side, posiciona imagem ao lado do texto sem sobreposição', () => {
-    const { container } = render(
+    render(
       <ThemeCards
         section={{
           type: 'theme-cards',
@@ -1033,7 +1061,7 @@ describe('ThemeCards — cartões temáticos', () => {
   });
 
   it('com imageLayout: top, posiciona a ilustração no topo acima do título e descrição', () => {
-    const { container } = render(
+    render(
       <ThemeCards
         section={{
           type: 'theme-cards',
@@ -1393,6 +1421,276 @@ describe('PeopleGrid — grade de pessoas', () => {
     const heading = container.querySelector('h2');
     expect(heading).toHaveClass('whitespace-pre-line');
     expect(heading?.querySelector('br')).toBeInTheDocument();
+  });
+
+  it('renderiza etiqueta (badge) no início quando informada e showBadge não for false', async () => {
+    const repo = {
+      people: vi.fn().mockResolvedValue([
+        {
+          id: '1',
+          slug: 'miguel-arraes',
+          name: 'Miguel Arraes',
+          roles: [],
+        },
+      ]),
+    };
+
+    const result = await PeopleGrid({
+      section: {
+        type: 'people-grid',
+        title: 'Galeria',
+        badge: 'Personalidades Notáveis',
+        showBadge: true,
+        slugs: ['miguel-arraes'],
+      },
+      ctx: { first: false, repo: repo as never },
+    });
+
+    render(result as React.ReactElement);
+    expect(screen.getByText('Personalidades Notáveis')).toBeInTheDocument();
+  });
+
+  it('oculta a etiqueta quando showBadge for false mesmo com texto preenchido', async () => {
+    const repo = {
+      people: vi.fn().mockResolvedValue([
+        {
+          id: '1',
+          slug: 'miguel-arraes',
+          name: 'Miguel Arraes',
+          roles: [],
+        },
+      ]),
+    };
+
+    const result = await PeopleGrid({
+      section: {
+        type: 'people-grid',
+        title: 'Galeria',
+        badge: 'Personalidades Ocultas',
+        showBadge: false,
+        slugs: ['miguel-arraes'],
+      },
+      ctx: { first: false, repo: repo as never },
+    });
+
+    render(result as React.ReactElement);
+    expect(screen.queryByText('Personalidades Ocultas')).not.toBeInTheDocument();
+  });
+
+  it('renderiza etiqueta centralizada quando align for center', async () => {
+    const repo = {
+      people: vi.fn().mockResolvedValue([
+        {
+          id: '1',
+          slug: 'miguel-arraes',
+          name: 'Miguel Arraes',
+          roles: [],
+        },
+      ]),
+    };
+
+    const result = await PeopleGrid({
+      section: {
+        type: 'people-grid',
+        title: 'Galeria Central',
+        badge: 'Equipe Histórica',
+        align: 'center',
+        slugs: ['miguel-arraes'],
+      },
+      ctx: { first: false, repo: repo as never },
+    });
+
+    const { container } = render(result as React.ReactElement);
+    expect(screen.getByText('Equipe Histórica')).toBeInTheDocument();
+    expect(container.querySelector('.text-center')).toBeTruthy();
+  });
+
+  it('em modo rascunho sem pessoas selecionadas, renderiza a etiqueta no início quando ativa', async () => {
+    const repo = {
+      people: vi.fn().mockResolvedValue([]),
+    };
+
+    const result = await PeopleGrid({
+      section: {
+        type: 'people-grid',
+        title: 'Galeria Vazia',
+        badge: 'Em Construção',
+        showBadge: true,
+      },
+      ctx: { first: false, repo: repo as never, isDraft: true },
+    });
+
+    render(result as React.ReactElement);
+    expect(screen.getByText('Em Construção')).toBeInTheDocument();
+    expect(screen.getByText('Grade de pessoas (em rascunho)')).toBeInTheDocument();
+  });
+
+  it('renderiza etiqueta como link quando badgeHref é informado', async () => {
+    const repo = {
+      people: vi.fn().mockResolvedValue([
+        {
+          id: '1',
+          slug: 'miguel-arraes',
+          name: 'Miguel Arraes',
+          roles: [],
+        },
+      ]),
+    };
+
+    const result = await PeopleGrid({
+      section: {
+        type: 'people-grid',
+        title: 'Galeria',
+        badge: 'Ver Biografias',
+        badgeHref: '/p',
+        badgeIcon: 'users',
+        badgeVariant: 'brand',
+        showBadge: true,
+        slugs: ['miguel-arraes'],
+      },
+      ctx: { first: false, repo: repo as never },
+    });
+
+    render(result as React.ReactElement);
+    const link = screen.getByRole('link', { name: /Ver Biografias/ });
+    expect(link).toBeInTheDocument();
+    expect(link).toHaveAttribute('href', '/p');
+  });
+
+  it('renderiza cartões no estilo horizontal ("deitado") com foto, nome e caixa de cargo/mandato', async () => {
+    const repo = {
+      people: vi.fn().mockResolvedValue([
+        {
+          id: 'p-ronaldo',
+          slug: 'ronaldo-lessa',
+          name: 'Ronaldo Lessa',
+          coverUrl: '/uploads/ronaldo.jpg',
+          roles: [
+            {
+              id: 'r1',
+              title: 'Governador',
+              period: '1999 a 2006',
+              color: '#DC2626',
+            },
+          ],
+        },
+      ]),
+    };
+
+    const result = await PeopleGrid({
+      section: {
+        type: 'people-grid',
+        title: 'Governadores',
+        cardStyle: 'horizontal',
+        showRole: true,
+        showPeriod: true,
+        slugs: ['ronaldo-lessa'],
+      },
+      ctx: { first: false, repo: repo as never },
+    });
+
+    const { container } = render(result as React.ReactElement);
+    expect(screen.getByText('Ronaldo Lessa')).toBeInTheDocument();
+    expect(screen.getByText('Governador')).toBeInTheDocument();
+    expect(screen.getByText('1999 a 2006')).toBeInTheDocument();
+
+    const link = container.querySelector('a[href="/p/ronaldo-lessa"]');
+    expect(link).toHaveClass('flex-row');
+
+    // Colunas padrão para horizontal é 2 (sm:grid-cols-2)
+    const grid = container.querySelector('.grid');
+    expect(grid).toHaveClass('sm:grid-cols-2');
+  });
+
+  it('permite configurar 1 coluna na grade de pessoas com estilo horizontal', async () => {
+    const repo = {
+      people: vi.fn().mockResolvedValue([
+        {
+          id: 'p-ronaldo',
+          slug: 'ronaldo-lessa',
+          name: 'Ronaldo Lessa',
+          roles: [{ id: 'r1', title: 'Governador', period: '1999 a 2006' }],
+        },
+      ]),
+    };
+
+    const result = await PeopleGrid({
+      section: {
+        type: 'people-grid',
+        cardStyle: 'horizontal',
+        columns: 1,
+        slugs: ['ronaldo-lessa'],
+      },
+      ctx: { first: false, repo: repo as never },
+    });
+
+    const { container } = render(result as React.ReactElement);
+    const grid = container.querySelector('.grid');
+    expect(grid).toHaveClass('grid-cols-1');
+  });
+
+  it('no estilo horizontal com rolesDisplay="primary", exibe apenas o mandato principal e indicador de extras', async () => {
+    const repo = {
+      people: vi.fn().mockResolvedValue([
+        {
+          id: 'p-carlos',
+          slug: 'carlos-siqueira',
+          name: 'Carlos Siqueira',
+          roles: [
+            { id: 'r1', title: 'Presidente da FJM', period: 'desde 2025' },
+            { id: 'r2', title: 'Presidente do PSB', period: '2014 a 2025' },
+            { id: 'r3', title: 'Presidente da FJM', period: '2007 a 2014' },
+          ],
+        },
+      ]),
+    };
+
+    const result = await PeopleGrid({
+      section: {
+        type: 'people-grid',
+        cardStyle: 'horizontal',
+        cardSize: 'compact',
+        photoWidth: 'wide',
+        rolesDisplay: 'primary',
+        slugs: ['carlos-siqueira'],
+      },
+      ctx: { first: false, repo: repo as never },
+    });
+
+    render(result as React.ReactElement);
+    expect(screen.getByText('Presidente da FJM')).toBeInTheDocument();
+    expect(screen.getByText('desde 2025')).toBeInTheDocument();
+    expect(screen.getByText('+ 2 outros mandatos')).toBeInTheDocument();
+  });
+
+  it('no estilo horizontal com rolesDisplay="all", exibe todos os mandatos em grade compacta', async () => {
+    const repo = {
+      people: vi.fn().mockResolvedValue([
+        {
+          id: 'p-carlos',
+          slug: 'carlos-siqueira',
+          name: 'Carlos Siqueira',
+          roles: [
+            { id: 'r1', title: 'Presidente da FJM', period: 'desde 2025' },
+            { id: 'r2', title: 'Presidente do PSB', period: '2014 a 2025' },
+          ],
+        },
+      ]),
+    };
+
+    const result = await PeopleGrid({
+      section: {
+        type: 'people-grid',
+        cardStyle: 'horizontal',
+        rolesDisplay: 'all',
+        slugs: ['carlos-siqueira'],
+      },
+      ctx: { first: false, repo: repo as never },
+    });
+
+    render(result as React.ReactElement);
+    expect(screen.getByText('Presidente da FJM')).toBeInTheDocument();
+    expect(screen.getByText('Presidente do PSB')).toBeInTheDocument();
   });
 });
 

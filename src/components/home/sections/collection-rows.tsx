@@ -20,10 +20,25 @@ export const CollectionRows: SectionComponent<'collection-rows'> = async ({ sect
 
   if (rows.length === 0) return null;
 
+  const hasHeader = Boolean(
+    section.title ||
+    section.description ||
+    (section.showBadge !== false && section.badge?.trim())
+  );
+
   return (
     <Band section={section}>
-      {section.title && (
-        <SectionHeader title={section.title} description={section.description} align={section.align} />
+      {hasHeader && (
+        <SectionHeader
+          title={section.title}
+          description={section.description}
+          align={section.align}
+          badge={section.badge}
+          showBadge={section.showBadge}
+          badgeIcon={section.badgeIcon}
+          badgeVariant={section.badgeVariant}
+          badgeHref={section.badgeHref}
+        />
       )}
 
       <div className="flex flex-col gap-14">
@@ -73,6 +88,7 @@ function Row({ row }: { row: CollectionRow }) {
               type={item.type}
               dateLabel={item.dateLabel}
               coverUrl={item.coverUrl}
+              href={`/item/${item.slug}?c=${row.slug}`}
             />
           </Slide>
         ))}

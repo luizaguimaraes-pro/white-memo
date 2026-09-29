@@ -47,11 +47,38 @@ const authMock = vi.hoisted(() => ({
 }));
 vi.mock('@/lib/auth', () => authMock);
 
+const dbMock = vi.hoisted(() => ({
+  prisma: {
+    person: {
+      findUnique: vi.fn().mockResolvedValue(null),
+    },
+    collection: {
+      findUnique: vi.fn().mockResolvedValue(null),
+    },
+    group: {
+      findUnique: vi.fn().mockResolvedValue(null),
+    },
+  },
+}));
+vi.mock('@/lib/db', () => dbMock);
+
+vi.mock('@/lib/brand/tenant', () => ({
+  getTenantVocabulary: vi.fn().mockResolvedValue({
+    person: { one: 'Personalidade', many: 'Personalidades' },
+    collection: { one: 'Coleção', many: 'Coleções' },
+    archive: { one: 'Acervo', many: 'Acervo' },
+    group: { one: 'Grupo', many: 'Grupos' },
+  }),
+}));
+
 import PublicCustomPage, { generateMetadata } from '../page';
 import PaginaLayout from '../layout';
 
 beforeEach(() => {
   vi.clearAllMocks();
+  dbMock.prisma.person.findUnique.mockResolvedValue(null);
+  dbMock.prisma.collection.findUnique.mockResolvedValue(null);
+  dbMock.prisma.group.findUnique.mockResolvedValue(null);
 });
 
 describe('PublicCustomPage', () => {
@@ -117,6 +144,158 @@ describe('PublicCustomPage', () => {
     expect(screen.getByTestId('page-sections')).toBeDefined();
     expect(screen.getByTestId('section-hero')).toBeDefined();
     expect(screen.getByTestId('section-rich-text')).toBeDefined();
+  });
+
+  it('renderiza breadcrumbs canônico por padrão quando hideSiteChrome é false', async () => {
+    pagesMock.getPageBySlug.mockResolvedValue({
+      id: '1',
+      slug: 'historia',
+      title: 'História do Instituto',
+      status: PublishStatus.PUBLICADO,
+      hideSiteChrome: false,
+      sections: [],
+    });
+
+    const jsx = await PublicCustomPage({
+      params: Promise.resolve({ slug: 'historia' }),
+    });
+    render(jsx);
+
+    const nav = screen.getByRole('navigation', { name: 'Trilha de navegação' });
+    expect(nav).toBeDefined();
+    expect(screen.getByRole('link', { name: /Início/i })).toBeDefined();
+    expect(screen.getByText('História do Instituto')).toBeDefined();
+  });
+
+  it('renderiza breadcrumbs contextual de personalidade quando ?p= é informado', async () => {
+    pagesMock.getPageBySlug.mockResolvedValue({
+      id: '1',
+      slug: 'memorial',
+      title: 'Memorial do Líder',
+      status: PublishStatus.PUBLICADO,
+      hideSiteChrome: false,
+      sections: [],
+    });
+    dbMock.prisma.person.findUnique.mockResolvedValue({
+      name: 'Miguel Arraes',
+      slug: 'miguel-arraes',
+    });
+
+    const jsx = await PublicCustomPage({
+      params: Promise.resolve({ slug: 'memorial' }),
+      searchParams: Promise.resolve({ p: 'miguel-arraes' }),
+    });
+    render(jsx);
+
+    expect(screen.getByRole('link', { name: /Personalidades/i })).toBeDefined();
+    const personLink = screen.getByRole('link', { name: /Miguel Arraes/i });
+    expect(personLink.getAttribute('href')).toBe('/p/miguel-arraes');
+    expect(screen.getByText('Memorial do Líder')).toBeDefined();
+  });
+
+  it('renderiza breadcrumbs contextual de coleção com grupo quando ?c= é informado', async () => {
+    pagesMock.getPageBySlug.mockResolvedValue({
+      id: '1',
+      slug: 'documentos',
+      title: 'Documentos Históricos',
+      status: PublishStatus.PUBLICADO,
+      hideSiteChrome: false,
+      sections: [],
+    });
+    dbMock.prisma.collection.findUnique.mockResolvedValue({
+      title: 'Congressos Nacionais',
+      slug: 'congressos-nacionais',
+      group: {
+        name: 'Memória Política',
+        slug: 'memoria-politica',
+      },
+    });
+
+    const jsx = await PublicCustomPage({
+      params: Promise.resolve({ slug: 'documentos' }),
+      searchParams: Promise.resolve({ c: 'congressos-nacionais' }),
+    });
+    render(jsx);
+
+    const groupLink = screen.getByRole('link', { name: /Memória Política/i });
+    expect(groupLink.getAttribute('href')).toBe('/g/memoria-politica');
+
+    const colLink = screen.getByRole('link', { name: /Congressos Nacionais/i });
+    expect(colLink.getAttribute('href')).toBe('/c/congressos-nacionais?g=memoria-politica');
+
+    expect(screen.getByText('Documentos Históricos')).toBeDefined();
+  });
+
+  it('renderiza breadcrumbs contextual de outra página de origem (?from=)', async () => {
+    pagesMock.getPageBySlug.mockImplementation(async (slug: string) => {
+      if (slug === 'origem') {
+        return {
+          id: 'p-origem',
+          slug: 'origem',
+          title: 'Página de Origem',
+          status: PublishStatus.PUBLICADO,
+          hideSiteChrome: false,
+          sections: [],
+        };
+      }
+      return {
+        id: 'p-destino',
+        slug: 'destino',
+        title: 'Página Destino',
+        status: PublishStatus.PUBLICADO,
+        hideSiteChrome: false,
+        sections: [],
+      };
+    });
+
+    const jsx = await PublicCustomPage({
+      params: Promise.resolve({ slug: 'destino' }),
+      searchParams: Promise.resolve({ from: 'origem' }),
+    });
+    render(jsx);
+
+    const fromLink = screen.getByRole('link', { name: /Página de Origem/i });
+    expect(fromLink.getAttribute('href')).toBe('/origem');
+    expect(screen.getByText('Página Destino')).toBeDefined();
+  });
+
+  it('renderiza breadcrumbs contextual de busca (?q=)', async () => {
+    pagesMock.getPageBySlug.mockResolvedValue({
+      id: '1',
+      slug: 'resultado',
+      title: 'Página Encontrada',
+      status: PublishStatus.PUBLICADO,
+      hideSiteChrome: false,
+      sections: [],
+    });
+
+    const jsx = await PublicCustomPage({
+      params: Promise.resolve({ slug: 'resultado' }),
+      searchParams: Promise.resolve({ q: 'liberdade' }),
+    });
+    render(jsx);
+
+    const searchLink = screen.getByRole('link', { name: /Busca: "liberdade"/i });
+    expect(searchLink.getAttribute('href')).toBe('/busca?q=liberdade');
+    expect(screen.getByText('Página Encontrada')).toBeDefined();
+  });
+
+  it('não renderiza breadcrumbs quando hideSiteChrome é true', async () => {
+    pagesMock.getPageBySlug.mockResolvedValue({
+      id: '1',
+      slug: 'landing',
+      title: 'Landing Page Sem Chrome',
+      status: PublishStatus.PUBLICADO,
+      hideSiteChrome: true,
+      sections: [{ type: 'hero' }],
+    });
+
+    const jsx = await PublicCustomPage({
+      params: Promise.resolve({ slug: 'landing' }),
+    });
+    render(jsx);
+
+    expect(screen.queryByRole('navigation', { name: 'Trilha de navegação' })).toBeNull();
   });
 
   it('generateMetadata devolve título e descrição da página publicada', async () => {

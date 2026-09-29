@@ -14,7 +14,15 @@ import {
 } from 'react-icons/lu';
 import type { HighlightCard } from '@/lib/brand/contract';
 import type { BlockDefinition } from './types';
-import { AlignField, NumberField, RichField, SelectField, TextField, ImageUploadField } from './fields';
+import {
+  AlignField,
+  NumberField,
+  RichField,
+  SelectField,
+  TextField,
+  ImageUploadField,
+  SectionBadgeFields,
+} from './fields';
 import { CardGridPreview, PreviewBand, PreviewHeading, PreviewMissing } from './previews';
 import { CollectionsPicker, GroupPicker } from './pickers';
 import { getFeaturedCollectionsPreview } from '../actions';
@@ -29,6 +37,11 @@ function FeaturedCollectionsPreview({
     title?: string;
     description?: string;
     align?: 'left' | 'center';
+    badge?: string;
+    showBadge?: boolean;
+    badgeIcon?: import('@/lib/brand/contract').SectionBadgeIcon;
+    badgeVariant?: import('@/lib/brand/contract').SectionBadgeVariant;
+    badgeHref?: string;
     limit?: number;
     columns?: number;
     display?: 'grid' | 'carousel';
@@ -72,6 +85,11 @@ function FeaturedCollectionsPreview({
     <PreviewBand>
       <PreviewHeading
         title={section.title}
+        badge={section.badge}
+        showBadge={section.showBadge}
+        badgeIcon={section.badgeIcon}
+        badgeVariant={section.badgeVariant}
+        badgeHref={section.badgeHref}
         description={section.description}
         align={section.align}
       />
@@ -128,6 +146,15 @@ export const featuredCollectionsBlock: BlockDefinition<'featured-collections'> =
 
   Editor: ({ section, onChange }) => (
     <>
+      <SectionBadgeFields
+        showBadge={section.showBadge}
+        badge={section.badge}
+        badgeIcon={section.badgeIcon}
+        badgeVariant={section.badgeVariant}
+        badgeHref={section.badgeHref}
+        suggestions={['Coleções', 'Acervo Temático', 'Explorar', 'Em Destaque']}
+        onChange={(patch) => onChange(patch)}
+      />
       <TextField label="Título" value={section.title} onChange={(title) => onChange({ title })} />
       <RichField
         label="Descrição"
@@ -177,6 +204,15 @@ export const groupShowcaseBlock: BlockDefinition<'group-showcase'> = {
 
   Editor: ({ section, onChange }) => (
     <>
+      <SectionBadgeFields
+        showBadge={section.showBadge}
+        badge={section.badge}
+        badgeIcon={section.badgeIcon}
+        badgeVariant={section.badgeVariant}
+        badgeHref={section.badgeHref}
+        suggestions={['Grupo', 'Temas', 'Destaque']}
+        onChange={(patch) => onChange(patch)}
+      />
       <TextField label="Título" value={section.title} onChange={(title) => onChange({ title })} />
       <RichField
         label="Descrição"
@@ -204,8 +240,14 @@ export const groupShowcaseBlock: BlockDefinition<'group-showcase'> = {
       <PreviewBand>
         <PreviewHeading
           title={section.title}
+          badge={section.badge}
+          showBadge={section.showBadge}
+          badgeIcon={section.badgeIcon}
+          badgeVariant={section.badgeVariant}
+          badgeHref={section.badgeHref}
           description={section.description}
           align={section.align}
+          action={{ label: 'Ver tudo', href: `/g/${section.groupSlug}` }}
         />
         <CardGridPreview
           count={section.limit ?? 4}
@@ -225,6 +267,15 @@ export const collectionRowsBlock: BlockDefinition<'collection-rows'> = {
 
   Editor: ({ section, onChange }) => (
     <>
+      <SectionBadgeFields
+        showBadge={section.showBadge}
+        badge={section.badge}
+        badgeIcon={section.badgeIcon}
+        badgeVariant={section.badgeVariant}
+        badgeHref={section.badgeHref}
+        suggestions={['Categorias', 'Explorar', 'Acervo']}
+        onChange={(patch) => onChange(patch)}
+      />
       <TextField label="Título" value={section.title} onChange={(title) => onChange({ title })} />
       <RichField
         label="Descrição"
@@ -247,6 +298,11 @@ export const collectionRowsBlock: BlockDefinition<'collection-rows'> = {
       <PreviewBand>
         <PreviewHeading
           title={section.title}
+          badge={section.badge}
+          showBadge={section.showBadge}
+          badgeIcon={section.badgeIcon}
+          badgeVariant={section.badgeVariant}
+          badgeHref={section.badgeHref}
           description={section.description}
           align={section.align}
         />
@@ -266,6 +322,15 @@ export const recentItemsBlock: BlockDefinition<'recent-items'> = {
 
   Editor: ({ section, onChange }) => (
     <>
+      <SectionBadgeFields
+        showBadge={section.showBadge}
+        badge={section.badge}
+        badgeIcon={section.badgeIcon}
+        badgeVariant={section.badgeVariant}
+        badgeHref={section.badgeHref}
+        suggestions={['Novidades', 'Recém Adicionados', 'Últimos Itens']}
+        onChange={(patch) => onChange(patch)}
+      />
       <TextField label="Título" value={section.title} onChange={(title) => onChange({ title })} />
       <AlignField value={section.align} onChange={(align) => onChange({ align })} />
       <SelectField<'grid' | 'carousel'>
@@ -289,7 +354,16 @@ export const recentItemsBlock: BlockDefinition<'recent-items'> = {
 
   Preview: ({ section }) => (
     <PreviewBand>
-      <PreviewHeading title={section.title} align={section.align} />
+      <PreviewHeading
+        title={section.title}
+        badge={section.badge}
+        showBadge={section.showBadge}
+        badgeIcon={section.badgeIcon}
+        badgeVariant={section.badgeVariant}
+        badgeHref={section.badgeHref}
+        align={section.align}
+        action={{ label: 'Buscar no acervo', href: '/busca' }}
+      />
       <CardGridPreview
         count={section.limit ?? 8}
         columns={section.columns ?? 4}
@@ -313,6 +387,15 @@ export const highlightsBlock: BlockDefinition<'highlights'> = {
 
   Editor: ({ section, onChange }) => (
     <>
+      <SectionBadgeFields
+        showBadge={section.showBadge}
+        badge={section.badge}
+        badgeIcon={section.badgeIcon}
+        badgeVariant={section.badgeVariant}
+        badgeHref={section.badgeHref}
+        suggestions={['Destaques', 'Acervo', 'Em Foco', 'Seleção Especial']}
+        onChange={(patch) => onChange(patch)}
+      />
       <TextField label="Título" value={section.title} onChange={(title) => onChange({ title })} />
       <RichField
         label="Descrição"
@@ -362,6 +445,11 @@ export const highlightsBlock: BlockDefinition<'highlights'> = {
     <PreviewBand bordered={false}>
       <PreviewHeading
         title={section.title}
+        badge={section.badge}
+        showBadge={section.showBadge}
+        badgeIcon={section.badgeIcon}
+        badgeVariant={section.badgeVariant}
+        badgeHref={section.badgeHref}
         description={section.description}
         align={section.align}
       />

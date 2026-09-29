@@ -244,6 +244,12 @@ export interface SurfaceText {
   textColor?: string;
 }
 
+/** Ícones suportados nas etiquetas/selos das seções da home. */
+export type SectionBadgeIcon = 'dot' | 'users' | 'award' | 'sparkles' | 'book' | 'history';
+
+/** Estilos visuais da etiqueta/selo das seções. */
+export type SectionBadgeVariant = 'subtle' | 'brand' | 'solid';
+
 /**
  * Campos comuns a toda seção da home.
  *
@@ -264,6 +270,16 @@ export interface PageSectionBase {
   tone?: 'page' | 'muted';
   /** Alinhamento do cabeçalho da seção. O corpo segue o eixo de leitura. */
   align?: 'left' | 'center';
+  /** Etiqueta ou selo destacado no topo da seção. */
+  badge?: string;
+  /** Controla se a etiqueta no início é exibida ou ocultada. */
+  showBadge?: boolean;
+  /** Ícone decorativo exibido junto ao texto da etiqueta. */
+  badgeIcon?: SectionBadgeIcon;
+  /** Variante visual do selo (sutil, cor de marca ou preenchido sólido). */
+  badgeVariant?: SectionBadgeVariant;
+  /** Link opcional que torna a etiqueta clicável. */
+  badgeHref?: string;
 }
 
 /** @deprecated Use PageSectionBase. Alias mantido durante a transição. */
@@ -399,16 +415,24 @@ export type PageSectionBody =
       type: 'people-grid';
       title?: string;
       description?: string;
+      /** Link de ação no canto superior direito do cabeçalho. */
+      action?: { label: string; href: string };
       /** Filtra pelo título do cargo em PersonRole. */
       roleTitles?: string[];
       /** Lista curada; tem precedência sobre `roleTitles`. */
       slugs?: string[];
       order?: 'mandate' | 'name' | 'manual';
-      columns?: 2 | 3 | 4 | 5 | 6;
-      cardStyle?: 'card' | 'portrait' | 'minimal';
+      columns?: 1 | 2 | 3 | 4 | 5 | 6;
+      cardStyle?: 'card' | 'horizontal' | 'portrait' | 'minimal';
+      /** Tamanho / altura do cartão horizontal: 'compact' (mais deitado/baixo), 'normal' (padrão) ou 'expanded' (amplo). */
+      cardSize?: 'compact' | 'normal' | 'expanded';
+      /** Proporção da foto no cartão horizontal: 'narrow' (25%), 'medium' (33%) ou 'wide' (40%). */
+      photoWidth?: 'narrow' | 'medium' | 'wide';
+      /** Modo de exibição dos cargos no cartão: 'primary' (apenas o principal/mais recente) ou 'all' (todos em grade). */
+      rolesDisplay?: 'primary' | 'all';
       showRole?: boolean;
       showPeriod?: boolean;
-      /** Quantidade de linhas visíveis da descrição/biografia no cartão (padrão: 4). */
+      /** Quantidade de linhas visíveis da descrição/biografia no cartão (0 para ocultar, padrão: 4). */
       descriptionLines?: number;
       limit?: number;
     }

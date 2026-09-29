@@ -23,13 +23,24 @@ export function ThemeCards({
   const display = section.display ?? 'grid';
   const perView = (section.columns ?? 2) as 2 | 3 | 4;
 
+  const hasHeader = Boolean(
+    section.title ||
+    section.description ||
+    (section.showBadge !== false && section.badge?.trim())
+  );
+
   return (
     <Band section={section}>
-      {section.title && (
+      {hasHeader && (
         <SectionHeader
           title={section.title}
           description={section.description}
           align={section.align}
+          badge={section.badge}
+          showBadge={section.showBadge}
+          badgeIcon={section.badgeIcon}
+          badgeVariant={section.badgeVariant}
+          badgeHref={section.badgeHref}
         />
       )}
       {display === 'carousel' ? (

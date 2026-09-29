@@ -1,6 +1,7 @@
 import Link from 'next/link';
-import type { HomeSection } from '@/lib/brand/contract';
+import type { HomeSection, SectionBadgeIcon, SectionBadgeVariant } from '@/lib/brand/contract';
 import { SectionHeading } from '@/components/acervo/section-heading';
+import { SectionBadge } from './section-badge';
 
 /**
  * Casca da seção: âncora, fundo e respiro.
@@ -50,27 +51,65 @@ export function Band({
  * inteiro; centralizado é a variante de home institucional. Duas formas do
  * mesmo elemento, não dois elementos.
  */
+export interface SectionHeaderProps {
+  readonly title?: string;
+  readonly description?: string;
+  readonly align?: 'left' | 'center';
+  readonly action?: { readonly label: string; readonly href: string };
+  readonly badge?: string;
+  readonly showBadge?: boolean;
+  readonly badgeIcon?: SectionBadgeIcon;
+  readonly badgeVariant?: SectionBadgeVariant;
+  readonly badgeHref?: string;
+}
+
 export function SectionHeader({
   title,
   description,
   align,
   action,
-}: {
-  title: string;
-  description?: string;
-  align?: 'left' | 'center';
-  action?: { label: string; href: string };
-}) {
+  badge,
+  showBadge,
+  badgeIcon,
+  badgeVariant,
+  badgeHref,
+}: SectionHeaderProps): React.JSX.Element {
+  const isBadgeVisible = showBadge !== undefined ? showBadge : Boolean(badge?.trim());
+  const effectiveBadge = isBadgeVisible ? (badge?.trim() || undefined) : undefined;
+
   if (align !== 'center') {
-    return <SectionHeading title={title} description={description} action={action} />;
+    return (
+      <SectionHeading
+        title={title}
+        description={description}
+        action={action}
+        badge={effectiveBadge}
+        badgeIcon={badgeIcon}
+        badgeVariant={badgeVariant}
+        badgeHref={badgeHref}
+      />
+    );
   }
 
   return (
     <div className="mb-10 flex flex-col items-center text-center">
-      <span aria-hidden className="mb-3 block h-1.5 w-12 rounded-pill bg-action shadow-xs" />
-      <h2 className="font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl break-words whitespace-pre-line">
-        {title.includes('<br') ? <span dangerouslySetInnerHTML={{ __html: title }} /> : title}
-      </h2>
+      {effectiveBadge ? (
+        <div className="mb-3">
+          <SectionBadge
+            text={effectiveBadge}
+            icon={badgeIcon}
+            variant={badgeVariant}
+            href={badgeHref}
+          />
+        </div>
+      ) : (
+        <span aria-hidden className="mb-3 block h-1.5 w-12 rounded-pill bg-action shadow-xs" />
+      )}
+      {title && (
+        <h2 className="font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl break-words whitespace-pre-line">
+          {title.includes('<br') ? <span dangerouslySetInnerHTML={{ __html: title }} /> : title}
+        </h2>
+      )}
       {description && (
         <div
           className="mt-3 max-w-2xl text-ink-2 font-normal leading-relaxed prose prose-sm sm:prose-base max-w-none prose-p:my-1"
@@ -91,6 +130,7 @@ export function SectionHeader({
 
 /** Colunas da grade por quantidade pedida na configuração. */
 export const GRID_COLUMNS: Record<number, string> = {
+  1: 'grid-cols-1 sm:grid-cols-1',
   2: 'sm:grid-cols-2',
   3: 'sm:grid-cols-2 lg:grid-cols-3',
   4: 'sm:grid-cols-2 lg:grid-cols-4',

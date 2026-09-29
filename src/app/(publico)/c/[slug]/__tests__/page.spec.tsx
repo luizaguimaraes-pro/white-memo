@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import CollectionPage from '../page';
 
 vi.mock('next/navigation', () => ({
@@ -68,7 +68,7 @@ vi.mock('@/lib/queries', () => ({
 }));
 
 describe('CollectionPage (Página de Coleção Paginada e com Filtros)', () => {
-  it('renderiza título, filtros de tipo e ordenação, busca e paginação', async () => {
+  it('renderiza título, filtros em dropdown de tipo e ordenação, busca e paginação', async () => {
     const pageComponent = await CollectionPage({
       params: Promise.resolve({ slug: '59-congresso-2-dia-paineis' }),
       searchParams: Promise.resolve({}),
@@ -79,8 +79,22 @@ describe('CollectionPage (Página de Coleção Paginada e com Filtros)', () => {
     expect(screen.getByText('2º Dia — Painéis Técnicos e Palestras')).toBeDefined();
     expect(screen.getByText(/Exibindo 1–24 de 732 itens/i)).toBeDefined();
     expect(screen.getByRole('search')).toBeDefined();
+
+    // Botões dos dropdowns ao lado da barra de busca
+    const typeBtn = screen.getByRole('button', { name: /Filtrar tipo de mídia/i });
+    expect(typeBtn).toBeDefined();
+
+    const sortBtn = screen.getByRole('button', { name: /Ordenar acervo/i });
+    expect(sortBtn).toBeDefined();
+
+    // Ao clicar no dropdown de Tipo, exibe as opções
+    fireEvent.click(typeBtn);
     expect(screen.getByRole('link', { name: /Imagens/i })).toBeDefined();
+
+    // Ao clicar no dropdown de Ordenação, exibe as opções
+    fireEvent.click(sortBtn);
     expect(screen.getByRole('link', { name: /Mais recentes/i })).toBeDefined();
+
     expect(screen.getByRole('navigation', { name: /Paginação da coleção/i })).toBeDefined();
   });
 });

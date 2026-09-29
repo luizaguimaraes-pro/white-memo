@@ -13,6 +13,11 @@ export const GroupShowcase: SectionComponent<'group-showcase'> = async ({ sectio
         title={section.title}
         description={section.description}
         align={section.align}
+        badge={section.badge}
+        showBadge={section.showBadge}
+        badgeIcon={section.badgeIcon}
+        badgeVariant={section.badgeVariant}
+        badgeHref={section.badgeHref}
         action={{ label: 'Ver tudo', href: `/g/${section.groupSlug}` }}
       />
       <CollectionDeck

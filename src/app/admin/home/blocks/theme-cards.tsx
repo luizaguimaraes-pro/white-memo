@@ -31,6 +31,7 @@ import {
   ContrastWarning,
   ImageUploadField,
   SliderField,
+  SectionBadgeFields,
 } from './fields';
 import { ThemeCards } from '@/components/home/sections/theme-cards';
 import { contrastWarning } from '@/lib/brand/surface';
@@ -71,6 +72,15 @@ export const themeCardsBlock: BlockDefinition<'theme-cards'> = {
 
   Editor: ({ section, onChange }) => (
     <>
+      <SectionBadgeFields
+        showBadge={section.showBadge}
+        badge={section.badge}
+        badgeIcon={section.badgeIcon}
+        badgeVariant={section.badgeVariant}
+        badgeHref={section.badgeHref}
+        suggestions={['Eixos', 'Temas', 'Explorar', 'Acervo']}
+        onChange={(patch) => onChange(patch)}
+      />
       <TextField
         label="Título da Seção"
         value={section.title}

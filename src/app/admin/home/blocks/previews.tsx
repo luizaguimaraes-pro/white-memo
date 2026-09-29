@@ -15,30 +15,91 @@
 import { useEffect, useRef, useState } from 'react';
 import { LuChevronLeft as ChevronLeft, LuChevronRight as ChevronRight } from 'react-icons/lu';
 import { parseMediaFraming } from '@/lib/media/framing';
+import type { SectionBadgeIcon, SectionBadgeVariant } from '@/lib/brand/contract';
+import { SectionBadge } from '@/components/home/section-badge';
+
+export interface PreviewHeadingProps {
+  readonly title?: string;
+  readonly description?: string;
+  readonly align?: 'left' | 'center';
+  readonly badge?: string;
+  readonly showBadge?: boolean;
+  readonly badgeIcon?: SectionBadgeIcon;
+  readonly badgeVariant?: SectionBadgeVariant;
+  readonly badgeHref?: string;
+  readonly action?: { readonly label: string; readonly href: string };
+}
 
 export function PreviewHeading({
   title,
   description,
   align,
-}: {
-  title?: string;
-  description?: string;
-  align?: 'left' | 'center';
-}) {
-  if (!title && !description) return null;
+  badge,
+  showBadge,
+  badgeIcon,
+  badgeVariant,
+  badgeHref,
+  action,
+}: PreviewHeadingProps): React.JSX.Element | null {
+  const isBadgeVisible = showBadge !== undefined ? showBadge : Boolean(badge?.trim());
+  const effectiveBadge = isBadgeVisible ? (badge?.trim() || undefined) : undefined;
+
+  if (!title && !description && !effectiveBadge && !action) return null;
   const centered = align === 'center';
 
+  if (!centered) {
+    return (
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          {effectiveBadge ? (
+            <div className="mb-3">
+              <SectionBadge
+                text={effectiveBadge}
+                icon={badgeIcon}
+                variant={badgeVariant}
+                href={badgeHref}
+              />
+            </div>
+          ) : (
+            <span aria-hidden className="mb-3 block h-1 w-10 rounded-pill bg-action" />
+          )}
+          {title && (
+            <h2 className="text-2xl font-bold tracking-tight break-words whitespace-pre-line">
+              {title.includes('<br') ? <span dangerouslySetInnerHTML={{ __html: title }} /> : title}
+            </h2>
+          )}
+          {description && (
+            <div
+              className="prose prose-sm mt-2 max-w-2xl text-ink-muted prose-p:my-1"
+              dangerouslySetInnerHTML={{ __html: description }}
+            />
+          )}
+        </div>
+        {action && (
+          <span className="text-sm font-semibold text-link underline-offset-4">
+            {action.label} →
+          </span>
+        )}
+      </div>
+    );
+  }
+
   return (
-    <div className={`mb-8 flex flex-col ${centered ? 'items-center text-center' : ''}`}>
-      <span aria-hidden className="mb-3 block h-1 w-10 rounded-pill bg-action" />
+    <div className="mb-8 flex flex-col items-center text-center">
+      {effectiveBadge ? (
+        <div className="mb-3">
+          <SectionBadge
+            text={effectiveBadge}
+            icon={badgeIcon}
+            variant={badgeVariant}
+            href={badgeHref}
+          />
+        </div>
+      ) : (
+        <span aria-hidden className="mb-3 block h-1.5 w-12 rounded-pill bg-action" />
+      )}
       {title && (
-        <h2
-          className={`${
-            centered
-              ? 'font-display text-3xl font-extrabold tracking-tight md:text-4xl'
-              : 'text-2xl font-bold tracking-tight'
-          } break-words whitespace-pre-line`}
-        >
+        <h2 className="font-display text-3xl font-extrabold tracking-tight md:text-4xl break-words whitespace-pre-line">
           {title.includes('<br') ? <span dangerouslySetInnerHTML={{ __html: title }} /> : title}
         </h2>
       )}
@@ -47,6 +108,11 @@ export function PreviewHeading({
           className="prose prose-sm mt-2 max-w-2xl text-ink-muted prose-p:my-1"
           dangerouslySetInnerHTML={{ __html: description }}
         />
+      )}
+      {action && (
+        <span className="mt-4 text-sm font-semibold text-link underline-offset-4">
+          {action.label} →
+        </span>
       )}
     </div>
   );

@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getTenantConfig } from '@/lib/brand/tenant';
+import { getTenantConfig, getTenantVocabulary } from '@/lib/brand/tenant';
 import { prisma } from '@/lib/db';
 import { MediaType, PublishStatus, OcrStatus } from '@/generated/prisma';
 import { getItem, getRelatedItems } from '@/lib/queries';
 import { Breadcrumbs, ItemCard, MediaBadge, SectionHeading } from '@/components/acervo';
+import { resolveItemBreadcrumbs } from '@/lib/acervo/breadcrumbs';
 import { DownloadManager } from '@/components/acervo/download-manager';
 import { MediaViewer } from '@/components/acervo/media-viewer';
 import { ItemDetailLayout } from '@/components/acervo/item-detail-layout';
@@ -21,6 +22,9 @@ interface ItemPageProps {
     readonly fileId?: string;
     readonly pagina?: string;
     readonly q?: string;
+    readonly c?: string;
+    readonly g?: string;
+    readonly p?: string;
   }>;
 }
 
@@ -57,8 +61,10 @@ export async function generateMetadata({ params }: ItemPageProps): Promise<Metad
 
 export default async function ItemPage({ params, searchParams }: ItemPageProps) {
   const config = await getTenantConfig();
+  const vocabulary = await getTenantVocabulary();
   const { slug } = await params;
-  const { fileId, pagina } = (await searchParams) ?? {};
+  const sp = (await searchParams) ?? {};
+  const { fileId, pagina } = sp;
   const parsedPage = pagina ? parseInt(pagina, 10) : undefined;
   const initialPage = parsedPage && !isNaN(parsedPage) && parsedPage >= 1 ? parsedPage : undefined;
   const item = await getItem(slug);
@@ -89,10 +95,16 @@ export default async function ItemPage({ params, searchParams }: ItemPageProps) 
     });
   }
 
-  // A primeira coleção define a trilha de navegação; as demais aparecem como
-  // vínculos na ficha. Um item pode estar em várias, mas a trilha precisa de
-  // um caminho só para não confundir de onde o visitante veio.
-  const primary = item.collections[0]?.collection;
+  const resolvedBreadcrumbs = resolveItemBreadcrumbs({
+    item,
+    searchParams: {
+      c: sp.c,
+      g: sp.g,
+      p: sp.p,
+      q: sp.q,
+    },
+    vocabulary,
+  });
 
   const publishedPersons = await prisma.person.findMany({
     where: { status: PublishStatus.PUBLICADO },
@@ -104,12 +116,9 @@ export default async function ItemPage({ params, searchParams }: ItemPageProps) 
   return (
     <div className="container-memo py-6 sm:py-12">
       <Breadcrumbs
-        trail={[
-          { label: 'Início', href: '/' },
-          ...(primary?.group ? [{ label: primary.group.name, href: `/g/${primary.group.slug}` }] : []),
-          ...(primary ? [{ label: primary.title, href: `/c/${primary.slug}` }] : []),
-          { label: item.title },
-        ]}
+        trail={resolvedBreadcrumbs.trail}
+        alternateCollections={resolvedBreadcrumbs.alternateCollections}
+        itemSlug={item.slug}
       />
 
       <ItemDetailLayout
@@ -244,6 +253,15 @@ export default async function ItemPage({ params, searchParams }: ItemPageProps) 
                 type={other.type}
                 dateLabel={formatItemDate(other.datePrecision, other.dateStart, other.dateEnd)}
                 coverUrl={other.files[0]?.thumbnailUrl ?? other.files[0]?.url}
+                href={
+                  resolvedBreadcrumbs.activeCollection
+                    ? `/item/${other.slug}?c=${resolvedBreadcrumbs.activeCollection.slug}${
+                        resolvedBreadcrumbs.activeCollection.groupSlug
+                          ? `&g=${resolvedBreadcrumbs.activeCollection.groupSlug}`
+                          : ''
+                      }`
+                    : undefined
+                }
               />
             ))}
           </div>
