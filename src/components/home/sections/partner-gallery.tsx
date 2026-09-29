@@ -78,13 +78,24 @@ export const PartnerGallery: SectionComponent<'partner-gallery'> = ({ section })
     return <div key={idx} className="size-full">{content}</div>;
   };
 
+  const hasHeader = Boolean(
+    title ||
+    description ||
+    (section.showBadge !== false && section.badge?.trim())
+  );
+
   return (
     <Band section={section} className="py-12 md:py-16">
-      {title && (
+      {hasHeader && (
         <SectionHeader
           title={title}
           description={description}
           align={align}
+          badge={section.badge}
+          showBadge={section.showBadge}
+          badgeIcon={section.badgeIcon}
+          badgeVariant={section.badgeVariant}
+          badgeHref={section.badgeHref}
         />
       )}
 

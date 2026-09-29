@@ -153,12 +153,23 @@ export function buildStorageKey(
       return `home/${sub}/${cleanName}`;
     }
 
+    case StorageFolder.PAGES:
+    case 'pages': {
+      const slug = options.slug ? options.slug.replace(/[^a-z0-9-]/g, '') : 'geral';
+      const sub = options.subCategory || STORAGE_SUBCATEGORY.GERAL;
+      return `pages/${slug}/${sub}/${cleanName}`;
+    }
+
     case StorageFolder.TMP:
     case 'tmp': {
       return `tmp/${fileId}/${cleanName}`;
     }
 
     default: {
+      if (typeof folder === 'string' && folder.startsWith('pages/')) {
+        const sub = options.subCategory || STORAGE_SUBCATEGORY.GERAL;
+        return `${folder}/${sub}/${cleanName}`;
+      }
       return `${folder}/${fileId}/${cleanName}`;
     }
   }

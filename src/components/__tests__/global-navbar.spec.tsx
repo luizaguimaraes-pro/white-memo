@@ -137,4 +137,62 @@ describe('GlobalNavbar — navegação principal e dropdowns', () => {
     expect(subItem).toHaveAttribute('aria-current', 'page');
     expect(subItem.className).toContain('text-action');
   });
+
+  it('não ativa menus dropdown na rota raiz mesmo se tiverem href="/" ou vazio', () => {
+    mockPathname = '/';
+    window.location.hash = '';
+
+    const itemsWithDropdowns: NavItem[] = [
+      {
+        label: 'Eventos',
+        href: '/',
+        children: [
+          { label: 'Seminários', href: '' },
+          { label: 'Debates', href: '' },
+        ],
+      },
+      {
+        label: 'Atividades Institucionais',
+        href: '/',
+        children: [
+          { label: 'Reuniões', href: '' },
+        ],
+      },
+    ];
+
+    render(<GlobalNavbar navItems={itemsWithDropdowns} variant="band" />);
+
+    const eventosTrigger = screen.getAllByRole('button', { name: /Eventos/i })[0] ||
+      screen.getAllByRole('link', { name: /Eventos/i })[0];
+    expect(eventosTrigger).not.toHaveAttribute('aria-current');
+    expect(eventosTrigger.className).toContain('border-transparent');
+    expect(eventosTrigger.classList.contains('border-action')).toBe(false);
+
+    const atividadesTrigger = screen.getAllByRole('button', { name: /Atividades Institucionais/i })[0] ||
+      screen.getAllByRole('link', { name: /Atividades Institucionais/i })[0];
+    expect(atividadesTrigger).not.toHaveAttribute('aria-current');
+    expect(atividadesTrigger.className).toContain('border-transparent');
+    expect(atividadesTrigger.classList.contains('border-action')).toBe(false);
+  });
+
+  it('não ativa múltiplos itens simultâneos quando mais de um item simples aponta para "/"', () => {
+    mockPathname = '/';
+    window.location.hash = '';
+
+    const multipleRootItems: NavItem[] = [
+      { label: 'Início', href: '/' },
+      { label: 'Home Duplicada', href: '/' },
+    ];
+
+    render(<GlobalNavbar navItems={multipleRootItems} variant="band" />);
+
+    const inicioLink = screen.getAllByRole('link', { name: 'Início' })[0];
+    expect(inicioLink).toHaveAttribute('aria-current', 'page');
+    expect(inicioLink.className).toContain('border-action');
+
+    const duplicadaLink = screen.getAllByRole('link', { name: 'Home Duplicada' })[0];
+    expect(duplicadaLink).not.toHaveAttribute('aria-current');
+    expect(duplicadaLink.className).toContain('border-transparent');
+  });
 });
+

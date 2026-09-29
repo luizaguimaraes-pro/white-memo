@@ -10,7 +10,13 @@ import {
   LuGripVertical as GripVertical,
   LuExternalLink as ExternalLink,
   LuLayers as Layers,
+  LuFileText as FileText,
+  LuSearch as Search,
+  LuLoader as Loader,
 } from 'react-icons/lu';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { getPublishedPages } from '../actions';
+import { cn } from '@/lib/utils';
 import {
   DndContext,
   closestCenter,
@@ -41,7 +47,7 @@ import {
 } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { BlockDefinition } from './types';
-import { FieldGroup, BooleanField } from './fields';
+import { FieldGroup, BooleanField, ImageUploadField } from './fields';
 
 export interface NavigationBarBlockContext {
   config: MemoriaConfig;
@@ -150,10 +156,14 @@ export const navigationBarBlock: BlockDefinition<'navigation-bar'> = {
       const newSub: NavItemExtended = {
         id: `sub-${Date.now()}`,
         label: 'Sub-item',
-        href: '/',
+        href: '',
       };
       const children = [...(parent.children || []), newSub];
-      updateItem(parentIndex, { children, type: 'DROPDOWN' });
+      updateItem(parentIndex, {
+        children,
+        type: 'DROPDOWN',
+        ...(parent.href === '/' ? { href: '' } : {}),
+      });
       if (parent.id && !expandedIds[parent.id]) {
         toggleExpand(parent.id);
       }
@@ -185,8 +195,19 @@ export const navigationBarBlock: BlockDefinition<'navigation-bar'> = {
             label="Exibir Logo"
             value={section.showLogo !== false}
             onChange={(showLogo: boolean) => onChange({ showLogo })}
-            help="Exibe a logo da instituição na barra de navegação."
+            help="Exibe a logo na barra de navegação."
           />
+          {section.showLogo !== false && (
+            <div className="pt-1">
+              <ImageUploadField
+                label="Logo personalizada da barra"
+                value={section.logoUrl}
+                onChange={(logoUrl) => onChange({ logoUrl })}
+                subCategory="logos"
+                help="Envie uma imagem (PNG, JPG, JPEG, WebP ou SVG) ou informe uma URL direta. Se não informada, será exibida a logo padrão da instituição configurada nas aparências."
+              />
+            </div>
+          )}
           <BooleanField
             label="Fixar no Topo (Sticky)"
             value={section.isSticky ?? false}
@@ -212,7 +233,7 @@ export const navigationBarBlock: BlockDefinition<'navigation-bar'> = {
 
           {items.length === 0 ? (
             <div className="rounded-xl border border-dashed border-line p-6 text-center text-xs text-ink-muted">
-              Nenhum item na navegação. Clique em "Adicionar Item" acima.
+              Nenhum item na navegação. Clique em &quot;Adicionar Item&quot; acima.
             </div>
           ) : (
             <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
@@ -255,7 +276,16 @@ export const navigationBarBlock: BlockDefinition<'navigation-bar'> = {
         {showLogo && (
           <div className="flex w-full items-center justify-center border-b border-line-subtle bg-raised py-6">
             <div className="flex items-center justify-center">
-              <ClientLogo config={context?.config} tone="on-page" />
+              {section.logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={section.logoUrl}
+                  alt="Logo"
+                  className="h-12 md:h-14 lg:h-16 max-h-16 max-w-[300px] md:max-w-[380px] w-auto object-contain transition-opacity duration-150"
+                />
+              ) : (
+                <ClientLogo config={context?.config} tone="on-page" />
+              )}
             </div>
           </div>
         )}
@@ -284,6 +314,109 @@ export const navigationBarBlock: BlockDefinition<'navigation-bar'> = {
     );
   },
 };
+
+interface PageItem {
+  id: string;
+  title: string;
+  slug: string;
+}
+
+function PagePickerButton({
+  onSelect,
+  compact = false,
+}: {
+  onSelect: (page: PageItem) => void;
+  compact?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [pages, setPages] = useState<PageItem[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [filter, setFilter] = useState('');
+
+  const loadPages = async () => {
+    if (pages.length > 0) return;
+    setLoading(true);
+    try {
+      const data = await getPublishedPages();
+      setPages(data);
+    } catch {
+      // ignore
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const filtered = pages.filter(
+    (p) =>
+      p.title.toLowerCase().includes(filter.toLowerCase()) ||
+      p.slug.toLowerCase().includes(filter.toLowerCase())
+  );
+
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(val) => {
+        setOpen(val);
+        if (val) loadPages();
+      }}
+    >
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          className={cn(
+            'inline-flex items-center gap-1 font-semibold text-action hover:text-action-hover hover:underline cursor-pointer',
+            compact ? 'text-[10px]' : 'text-[11px]'
+          )}
+        >
+          <FileText size={compact ? 11 : 12} />
+          Escolher página
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-64 p-2 shadow-xl z-[150] border-line bg-surface">
+        <div className="space-y-2">
+          <div className="relative">
+            <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-muted" />
+            <input
+              type="text"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+              placeholder="Filtrar páginas..."
+              className="w-full rounded-md border border-line bg-surface-2 pl-7 pr-2.5 py-1 text-xs text-ink placeholder:text-ink-muted focus:border-action focus:outline-none"
+            />
+          </div>
+
+          <div className="max-h-48 overflow-y-auto space-y-1 scrollbar-thin">
+            {loading ? (
+              <div className="flex items-center justify-center py-4 text-xs text-ink-muted gap-1.5">
+                <Loader size={14} className="animate-spin text-action" />
+                Carregando...
+              </div>
+            ) : filtered.length === 0 ? (
+              <p className="py-3 text-center text-xs text-ink-muted italic">
+                {pages.length === 0 ? 'Nenhuma página publicada.' : 'Nenhum resultado.'}
+              </p>
+            ) : (
+              filtered.map((page) => (
+                <button
+                  key={page.id}
+                  type="button"
+                  onClick={() => {
+                    onSelect(page);
+                    setOpen(false);
+                  }}
+                  className="w-full text-left rounded p-1.5 text-xs hover:bg-surface-2 transition-colors cursor-pointer group"
+                >
+                  <p className="font-semibold text-ink group-hover:text-action truncate">{page.title}</p>
+                  <p className="text-[10px] text-ink-muted truncate">/{page.slug}</p>
+                </button>
+              ))
+            )}
+          </div>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
 
 function SortableNavItemRow({
   item,
@@ -384,6 +517,7 @@ function SortableNavItemRow({
                   onUpdate({
                     type: val,
                     children: val === NAV_ITEM_TYPE.DROPDOWN ? item.children || [] : undefined,
+                    ...(val === NAV_ITEM_TYPE.DROPDOWN && item.href === '/' ? { href: '' } : {}),
                   });
                 }}
               >
@@ -412,9 +546,19 @@ function SortableNavItemRow({
           </div>
 
           <div>
-            <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-ink-muted">
-              URL / Destino {isDropdown && '(Opcional)'}
-            </label>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+                URL / Destino {isDropdown && '(Opcional)'}
+              </label>
+              <PagePickerButton
+                onSelect={(page) => {
+                  onUpdate({
+                    href: `/${page.slug}`,
+                    label: !item.label || item.label === 'Novo Link' ? page.title : item.label,
+                  });
+                }}
+              />
+            </div>
             <input
               type="text"
               value={item.href || ''}
@@ -484,13 +628,29 @@ function SortableNavItemRow({
                         <Trash2 size={13} />
                       </button>
                     </div>
-                    <input
-                      type="text"
-                      value={sub.href}
-                      onChange={(e) => onUpdateSubItem(sIdx, { href: e.target.value })}
-                      placeholder="Informe o endereço de destino"
-                      className="flex h-8 w-full min-w-0 rounded-lg border border-line bg-surface px-2.5 py-1 text-xs text-ink placeholder:text-ink-muted/60 transition-all focus:border-action focus:ring-1 focus:ring-action/20 focus:outline-none hover:border-line-strong"
-                    />
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-[9px] font-bold uppercase tracking-wider text-ink-muted">
+                          Destino
+                        </span>
+                        <PagePickerButton
+                          compact
+                          onSelect={(page) => {
+                            onUpdateSubItem(sIdx, {
+                              href: `/${page.slug}`,
+                              label: !sub.label || sub.label === 'Sub-item' ? page.title : sub.label,
+                            });
+                          }}
+                        />
+                      </div>
+                      <input
+                        type="text"
+                        value={sub.href}
+                        onChange={(e) => onUpdateSubItem(sIdx, { href: e.target.value })}
+                        placeholder="Informe o endereço de destino"
+                        className="flex h-8 w-full min-w-0 rounded-lg border border-line bg-surface px-2.5 py-1 text-xs text-ink placeholder:text-ink-muted/60 transition-all focus:border-action focus:ring-1 focus:ring-action/20 focus:outline-none hover:border-line-strong"
+                      />
+                    </div>
                   </div>
                 ))}
               </div>

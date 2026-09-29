@@ -6,6 +6,7 @@ import { HiOutlineBookOpen, HiOutlineDocumentText, HiArrowTopRightOnSquare } fro
 import { parseMediaFraming } from '@/lib/media/framing';
 
 export { MediaBadge, MEDIA_TOKEN };
+export { PersonCard } from './acervo/person-card';
 
 /**
  * Duração de transição vinda do tema.
@@ -25,33 +26,7 @@ export function Eyebrow({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function SectionHeading({
-  title,
-  description,
-  action,
-}: {
-  title: string;
-  description?: string;
-  action?: { label: string; href: string };
-}) {
-  return (
-    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <span aria-hidden className="mb-3 block h-1 w-10 rounded-pill bg-action" />
-        <h2 className="text-2xl font-bold tracking-tight">{title}</h2>
-        {description && <div className="mt-2 max-w-2xl text-ink-muted prose prose-sm max-w-none prose-p:my-1" dangerouslySetInnerHTML={{ __html: description }} />}
-      </div>
-      {action && (
-        <Link
-          href={action.href}
-          className="text-sm font-semibold text-link underline-offset-4 hover:underline"
-        >
-          {action.label} →
-        </Link>
-      )}
-    </div>
-  );
-}
+export { SectionHeading } from './acervo/section-heading';
 
 interface CardMedia {
   readonly coverUrl?: string | null;
@@ -84,6 +59,16 @@ async function Cover({ coverUrl, title, type = MediaType.IMAGEM, aspect = 'aspec
   );
 }
 
+export interface CollectionCardProps {
+  readonly slug: string;
+  readonly title: string;
+  readonly description?: string | null;
+  readonly eyebrow?: string | null;
+  readonly coverUrl?: string | null;
+  readonly itemCount?: number;
+  readonly href?: string;
+}
+
 export function CollectionCard({
   slug,
   title,
@@ -91,14 +76,10 @@ export function CollectionCard({
   eyebrow,
   coverUrl,
   itemCount,
-}: {
-  slug: string;
-  title: string;
-  description?: string | null;
-  eyebrow?: string | null;
-  coverUrl?: string | null;
-  itemCount?: number;
-}) {
+  href,
+}: CollectionCardProps) {
+  const collectionHref = href || `/c/${slug}`;
+
   return (
     <article
       style={MOTION}
@@ -122,7 +103,7 @@ export function CollectionCard({
           title={title}
           className="text-base sm:text-lg font-bold leading-snug tracking-tight transition-colors group-hover:text-link break-words line-clamp-2 group-hover:line-clamp-none min-h-[2.75rem]"
         >
-          <Link href={`/c/${slug}`} className="after:absolute after:inset-0">
+          <Link href={collectionHref} className="after:absolute after:inset-0">
             {title}
           </Link>
         </h3>
@@ -154,6 +135,7 @@ export interface ItemCardProps {
   readonly layout?: 'grid' | 'list';
   readonly pageMatches?: ReadonlyArray<{ readonly mediaFileId: string; readonly pageNumber: number; readonly snippet: string }>;
   readonly searchQuery?: string;
+  readonly href?: string;
 }
 
 export function ItemCard({
@@ -167,8 +149,9 @@ export function ItemCard({
   layout = 'grid',
   pageMatches,
   searchQuery,
+  href,
 }: ItemCardProps) {
-  const itemHref = `/item/${slug}${searchQuery ? `?q=${encodeURIComponent(searchQuery)}` : ''}`;
+  const itemHref = href || `/item/${slug}${searchQuery ? `?q=${encodeURIComponent(searchQuery)}` : ''}`;
 
   if (layout === 'list') {
     return (
@@ -340,36 +323,8 @@ export function ItemCard({
   );
 }
 
-
-export function Breadcrumbs({ trail }: { trail: Array<{ label: string; href?: string }> }) {
-  return (
-    <nav aria-label="Trilha de navegação" className="mb-6">
-      <ol className="flex flex-wrap items-center gap-2 text-sm">
-        {trail.map((crumb, index) => {
-          const last = index === trail.length - 1;
-          return (
-            <li key={`${crumb.label}-${index}`} className="flex items-center gap-2">
-              {crumb.href && !last ? (
-                <Link href={crumb.href} className="text-ink-muted hover:text-link">
-                  {crumb.label}
-                </Link>
-              ) : (
-                <span className={last ? 'font-semibold text-ink' : 'text-ink-muted'} aria-current={last ? 'page' : undefined}>
-                  {crumb.label}
-                </span>
-              )}
-              {!last && (
-                <span aria-hidden className="text-ink-muted">
-                  ›
-                </span>
-              )}
-            </li>
-          );
-        })}
-      </ol>
-    </nav>
-  );
-}
+export { Breadcrumbs } from './acervo/breadcrumbs';
+export type { BreadcrumbsProps, BreadcrumbItem } from './acervo/breadcrumbs';
 
 export function EmptyState({ title, description }: { title: string; description?: string }) {
   return (

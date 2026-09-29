@@ -7,7 +7,8 @@ import { audit, can, CAN_EDIT, getCurrentUser } from '@/lib/auth';
 import { AuditAction, AuditEntity } from '@/lib/constants';
 import { clearSystemSetting, getSystemSetting, setSystemSetting } from '@/lib/system-settings';
 import { storeFiles, deleteStoredFile, downloadExternalImage } from '@/lib/uploads';
-import type { HomeSection, HighlightCard } from '@/lib/brand/contract';
+import { ingestExternalImages, extractMediaUrls } from '@/lib/page-sections/ingest';
+import type { HomeSection } from '@/lib/brand/contract';
 
 const KEY = 'home_sections';
 
@@ -22,173 +23,6 @@ async function authorize() {
   const user = await getCurrentUser();
   if (!can(user, CAN_EDIT)) throw new Error('Você não tem permissão para editar a página inicial.');
   return user!;
-}
-
-/**
- * Percorre as seções da Home e garante que qualquer imagem referenciada por link externo
- * (http/https) seja baixada, otimizada e salva no Bucket MinIO na pasta correta
- * (ex: home/patrocinadores/, home/hero/, home/banners/, home/destaques/).
- */
-async function ingestExternalImagesInSections(sections: HomeSection[]): Promise<HomeSection[]> {
-  const result: HomeSection[] = [];
-
-  for (const section of sections) {
-    if (!section || typeof section !== 'object') {
-      result.push(section);
-      continue;
-    }
-
-    // 1. Bloco Patrocinadores & Clientes
-    if (section.type === 'partner-gallery' && Array.isArray(section.logos)) {
-      const updatedLogos = await Promise.all(
-        section.logos.map(async (logo) => {
-          const src = logo?.image?.src?.trim();
-          if (src && /^https?:\/\//i.test(src)) {
-            const file = await downloadExternalImage(src);
-            if (file) {
-              const { stored } = await storeFiles([file], 'home', { subCategory: 'patrocinadores' });
-              if (stored.length > 0) {
-                return {
-                  ...logo,
-                  image: {
-                    ...logo.image,
-                    src: stored[0].url,
-                  },
-                };
-              }
-            }
-          }
-          return logo;
-        }),
-      );
-      result.push({ ...section, logos: updatedLogos });
-      continue;
-    }
-
-    // 2. Bloco Hero Principal
-    if (section.type === 'hero' && section.image?.src) {
-      const src = section.image.src.trim();
-      if (/^https?:\/\//i.test(src)) {
-        const file = await downloadExternalImage(src);
-        if (file) {
-          const { stored } = await storeFiles([file], 'home', { subCategory: 'hero' });
-          if (stored.length > 0) {
-            result.push({
-              ...section,
-              image: { ...section.image, src: stored[0].url },
-            });
-            continue;
-          }
-        }
-      }
-    }
-
-    // 3. Bloco Banner / Mídia
-    if (section.type === 'banner' && section.image?.src) {
-      const src = section.image.src.trim();
-      if (/^https?:\/\//i.test(src)) {
-        const file = await downloadExternalImage(src);
-        if (file) {
-          const { stored } = await storeFiles([file], 'home', { subCategory: 'banners' });
-          if (stored.length > 0) {
-            result.push({
-              ...section,
-              image: { ...section.image, src: stored[0].url },
-            });
-            continue;
-          }
-        }
-      }
-    }
-
-    // 4. Bloco Destaques Livres
-    if (section.type === 'highlights' && Array.isArray(section.cards)) {
-      const updatedCards: HighlightCard[] = await Promise.all(
-        section.cards.map(async (card): Promise<HighlightCard> => {
-          const src = card?.image?.src?.trim();
-          if (src && /^https?:\/\//i.test(src)) {
-            const file = await downloadExternalImage(src);
-            if (file) {
-              const { stored } = await storeFiles([file], 'home', { subCategory: 'destaques' });
-              if (stored.length > 0) {
-                return {
-                  ...card,
-                  image: {
-                    ...card.image,
-                    alt: card.image?.alt ?? card.title ?? '',
-                    src: stored[0].url,
-                  },
-                };
-              }
-            }
-          }
-          return {
-            ...card,
-            image: {
-              ...card.image,
-              src: card.image?.src ?? '',
-              alt: card.image?.alt ?? card.title ?? '',
-            },
-          };
-        }),
-      );
-      result.push({ ...section, cards: updatedCards });
-      continue;
-    }
-
-    // 5. Bloco Introdução
-    if (section.type === 'intro' && section.image?.src) {
-      const src = section.image.src.trim();
-      if (/^https?:\/\//i.test(src)) {
-        const file = await downloadExternalImage(src);
-        if (file) {
-          const { stored } = await storeFiles([file], 'home', { subCategory: 'intro' });
-          if (stored.length > 0) {
-            result.push({
-              ...section,
-              image: { ...section.image, src: stored[0].url },
-            });
-            continue;
-          }
-        }
-      }
-    }
-
-    result.push(section);
-  }
-
-  return result;
-}
-
-/**
- * Extrai recursivamente todas as URLs de mídias de armazenamento (/api/media/home/...)
- * referenciadas nas seções da Home.
- */
-function extractMediaUrlsFromSections(sections: unknown): Set<string> {
-  const urls = new Set<string>();
-
-  function traverse(obj: unknown) {
-    if (!obj || typeof obj !== 'object') return;
-
-    if (Array.isArray(obj)) {
-      for (const item of obj) traverse(item);
-      return;
-    }
-
-    const record = obj as Record<string, unknown>;
-    for (const val of Object.values(record)) {
-      if (typeof val === 'string') {
-        if (val.startsWith('/api/media/home/')) {
-          urls.add(val);
-        }
-      } else if (typeof val === 'object' && val !== null) {
-        traverse(val);
-      }
-    }
-  }
-
-  traverse(sections);
-  return urls;
 }
 
 export async function saveHomeSections(sectionsJson: string) {
@@ -208,15 +42,15 @@ export async function saveHomeSections(sectionsJson: string) {
   const parsed = parseSections(sectionsJson);
 
   // Auto-ingestão de qualquer imagem com link externo para o MinIO
-  const ingestedSections = await ingestExternalImagesInSections(parsed);
+  const ingestedSections = await ingestExternalImages(parsed, 'home');
 
   const before = await getSystemSetting<HomeSection[]>(KEY);
   await setSystemSetting(KEY, ingestedSections);
 
   // Sincronizar armazenamento: remover do MinIO imagens que foram retiradas da composição da Home
   if (before && Array.isArray(before)) {
-    const beforeUrls = extractMediaUrlsFromSections(before);
-    const afterUrls = extractMediaUrlsFromSections(parsed);
+    const beforeUrls = extractMediaUrls(before, 'home');
+    const afterUrls = extractMediaUrls(ingestedSections, 'home');
 
     const orphanedUrls = Array.from(beforeUrls).filter((url) => !afterUrls.has(url));
     if (orphanedUrls.length > 0) {
@@ -300,6 +134,71 @@ export async function getCollectionsBySlugs(slugs: string[]) {
   });
 }
 
+export async function getDistinctPersonRoleTitles(): Promise<string[]> {
+  await authorize();
+  const [roleTable, personTable] = await Promise.all([
+    prisma.personRole.findMany({
+      distinct: ['title'],
+      select: { title: true },
+      orderBy: { title: 'asc' },
+    }),
+    prisma.person.findMany({
+      where: { role: { not: null } },
+      distinct: ['role'],
+      select: { role: true },
+    }),
+  ]);
+
+  const titlesSet = new Set<string>();
+  for (const r of roleTable) {
+    if (r.title?.trim()) titlesSet.add(r.title.trim());
+  }
+  for (const p of personTable) {
+    if (p.role?.trim()) titlesSet.add(p.role.trim());
+  }
+
+  return Array.from(titlesSet).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+}
+
+export async function searchPeople(q: string) {
+  await authorize();
+  return prisma.person.findMany({
+    where: { name: { contains: q, mode: 'insensitive' } },
+    orderBy: { name: 'asc' },
+    take: 20,
+    select: {
+      id: true,
+      slug: true,
+      name: true,
+      role: true,
+      coverUrl: true,
+      roles: {
+        select: { id: true, title: true, period: true, color: true },
+        orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
+      },
+    },
+  });
+}
+
+export async function getPeopleBySlugs(slugs: string[]) {
+  await authorize();
+  if (!slugs || slugs.length === 0) return [];
+  return prisma.person.findMany({
+    where: { slug: { in: slugs } },
+    select: {
+      id: true,
+      slug: true,
+      name: true,
+      role: true,
+      coverUrl: true,
+      roles: {
+        select: { id: true, title: true, period: true, color: true },
+        orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
+      },
+    },
+  });
+}
+
 export async function getFeaturedCollectionsPreview(slugs?: string[], limit: number = 6) {
   await authorize();
   if (slugs && slugs.length > 0) {
@@ -342,6 +241,16 @@ export async function searchGroups(q: string) {
     orderBy: { name: 'asc' },
     take: 20,
     select: { id: true, slug: true, name: true },
+  });
+}
+
+export async function getPublishedPages() {
+  await authorize();
+  return prisma.page.findMany({
+    where: { status: PublishStatus.PUBLICADO },
+    select: { id: true, title: true, slug: true },
+    orderBy: [{ title: 'asc' }],
+    take: 100,
   });
 }
 

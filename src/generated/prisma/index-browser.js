@@ -331,6 +331,22 @@ exports.Prisma.SystemSettingScalarFieldEnum = {
   updatedAt: 'updatedAt'
 };
 
+exports.Prisma.PageScalarFieldEnum = {
+  id: 'id',
+  slug: 'slug',
+  title: 'title',
+  description: 'description',
+  sections: 'sections',
+  status: 'status',
+  publishedAt: 'publishedAt',
+  coverUrl: 'coverUrl',
+  showInNav: 'showInNav',
+  position: 'position',
+  hideSiteChrome: 'hideSiteChrome',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
 exports.Prisma.ContributionScalarFieldEnum = {
   id: 'id',
   itemId: 'itemId',
@@ -455,6 +471,7 @@ exports.Prisma.ModelName = {
   User: 'User',
   AuditLog: 'AuditLog',
   SystemSetting: 'SystemSetting',
+  Page: 'Page',
   Contribution: 'Contribution',
   SearchLog: 'SearchLog'
 };

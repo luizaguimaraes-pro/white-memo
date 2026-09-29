@@ -31,6 +31,7 @@ export enum StorageFolder {
   PERSONALIDADES = 'personalidades',
   MARCA = 'marca',
   HOME = 'home',
+  PAGES = 'pages',
   GERAL = 'geral',
   TMP = 'tmp',
 }

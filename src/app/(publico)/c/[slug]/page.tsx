@@ -9,6 +9,11 @@ import { Breadcrumbs, EmptyState, Eyebrow, ItemCard, Pagination } from '@/compon
 import { formatItemDate } from '@/lib/acervo';
 import { parseMediaFraming } from '@/lib/media/framing';
 import { CollectionSearchInput } from './collection-search';
+import {
+  CollectionFilterDropdowns,
+  type FilterDropdownOption,
+  type FilterIconKind,
+} from './collection-filter-dropdowns';
 
 const TYPES: readonly { readonly value: MediaType; readonly label: string }[] = [
   { value: MediaType.IMAGEM, label: 'Imagens' },
@@ -31,6 +36,7 @@ interface CollectionPageProps {
     readonly tipo?: string;
     readonly ordem?: string;
     readonly pagina?: string;
+    readonly g?: string;
   }>;
 }
 
@@ -105,6 +111,7 @@ export default async function CollectionPage({ params, searchParams }: Collectio
       tipo: type,
       ordem: sort === 'padrao' ? null : sort,
       pagina: page > 1 ? String(page) : null,
+      g: sParams.g || null,
       ...Object.fromEntries(
         Object.entries(next).map(([k, v]) => [k, v === null || v === undefined ? null : String(v)])
       ),
@@ -121,13 +128,65 @@ export default async function CollectionPage({ params, searchParams }: Collectio
 
   const hasFilters = Boolean(query || type || sort !== 'padrao');
 
+  const typeIcons: Record<MediaType, FilterIconKind> = {
+    [MediaType.IMAGEM]: 'image',
+    [MediaType.DOCUMENTO]: 'document',
+    [MediaType.VIDEO]: 'video',
+    [MediaType.AUDIO]: 'audio',
+    [MediaType.LIVRO]: 'document',
+    [MediaType.MULTIMIDIA]: 'all',
+  };
+
+  const typeOptions: FilterDropdownOption[] = [
+    {
+      id: 'todos',
+      label: 'Todos',
+      count: totalAllTypes,
+      href: buildHref({ tipo: null, pagina: '1' }),
+      active: !type,
+      icon: 'all',
+    },
+    ...TYPES.map((entry) => ({
+      id: entry.value,
+      label: entry.label,
+      count: typeCounts[entry.value] ?? 0,
+      href: buildHref({ tipo: entry.value, pagina: '1' }),
+      active: type === entry.value,
+      icon: typeIcons[entry.value] ?? 'all',
+    })),
+  ];
+
+  const currentTypeEntry = TYPES.find((entry) => entry.value === type);
+  const activeTypeCount = type ? (typeCounts[type] ?? 0) : totalAllTypes;
+  const activeTypeLabel = currentTypeEntry
+    ? `${currentTypeEntry.label} (${activeTypeCount})`
+    : `Todos (${totalAllTypes})`;
+
+  const sortOptions: FilterDropdownOption[] = SORTS.map((entry) => ({
+    id: entry.value,
+    label: entry.label,
+    href: buildHref({ ordem: entry.value === 'padrao' ? null : entry.value, pagina: '1' }),
+    active: sort === entry.value,
+  }));
+
+  const currentSortEntry = SORTS.find((entry) => entry.value === sort);
+  const activeSortLabel = currentSortEntry?.label ?? 'Ordem original';
+
   return (
     <div className="container-memo max-w-7xl py-12">
       <Breadcrumbs
         trail={[
-          { label: 'Início', href: '/' },
-          ...(collection.group ? [{ label: collection.group.name, href: `/g/${collection.group.slug}` }] : []),
-          { label: collection.title },
+          { label: 'Início', href: '/', kind: 'home' },
+          ...(collection.group
+            ? [
+                {
+                  label: collection.group.name,
+                  href: `/g/${collection.group.slug}`,
+                  kind: 'group' as const,
+                },
+              ]
+            : []),
+          { label: collection.title, kind: 'collection' },
         ]}
       />
 
@@ -191,14 +250,28 @@ export default async function CollectionPage({ params, searchParams }: Collectio
         </section>
       )}
 
-      {/* Barra de Filtros e Busca da Coleção */}
-      <section aria-label="Filtros da coleção" className="mb-8 flex flex-col gap-5 border-b border-line-subtle pb-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <Suspense fallback={null}>
-            <CollectionSearchInput defaultValue={query} />
-          </Suspense>
+      {/* Barra de Busca e Filtros da Coleção */}
+      <section aria-label="Filtros e busca da coleção" className="mb-8 border-b border-line-subtle pb-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+          {/* Lado esquerdo: Busca + Dropdowns de Tipo e Ordem */}
+          <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
+            <Suspense fallback={null}>
+              <CollectionSearchInput defaultValue={query} className="w-full sm:w-64 md:w-72 shrink-0" />
+            </Suspense>
 
-          <div className="flex items-center gap-2">
+            <CollectionFilterDropdowns
+              typeLabel={activeTypeLabel}
+              isTypeFiltered={Boolean(type)}
+              typeOptions={typeOptions}
+              sortLabel={activeSortLabel}
+              isSortFiltered={sort !== 'padrao'}
+              sortOptions={sortOptions}
+              clearHref={hasFilters ? `/c/${slug}${sParams.g ? `?g=${sParams.g}` : ''}` : null}
+            />
+          </div>
+
+          {/* Lado direito: Contador de Itens */}
+          <div className="flex items-center shrink-0">
             <span className="text-xs font-bold tracking-widest text-ink-muted uppercase">
               {total === 0
                 ? '0 itens'
@@ -206,44 +279,6 @@ export default async function CollectionPage({ params, searchParams }: Collectio
                   ? '1 item'
                   : `Exibindo ${(page - 1) * perPage + 1}–${Math.min(page * perPage, total)} de ${total} itens`}
             </span>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-          {/* Filtro por Tipo de Mídia */}
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-bold tracking-widest text-ink-muted uppercase mr-1">Tipo:</span>
-            <FilterChip href={buildHref({ tipo: null, pagina: '1' })} active={!type}>
-              Todos
-              <span className="ml-1.5 opacity-60">({totalAllTypes})</span>
-            </FilterChip>
-            {TYPES.map((entry) => {
-              const count = typeCounts[entry.value] ?? 0;
-              return (
-                <FilterChip
-                  key={entry.value}
-                  href={buildHref({ tipo: entry.value, pagina: '1' })}
-                  active={type === entry.value}
-                >
-                  {entry.label}
-                  <span className="ml-1.5 opacity-60">({count})</span>
-                </FilterChip>
-              );
-            })}
-          </div>
-
-          {/* Filtro de Ordenação */}
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-bold tracking-widest text-ink-muted uppercase mr-1">Ordem:</span>
-            {SORTS.map((entry) => (
-              <FilterChip
-                key={entry.value}
-                href={buildHref({ ordem: entry.value === 'padrao' ? null : entry.value, pagina: '1' })}
-                active={sort === entry.value}
-              >
-                {entry.label}
-              </FilterChip>
-            ))}
           </div>
         </div>
       </section>
@@ -283,6 +318,7 @@ export default async function CollectionPage({ params, searchParams }: Collectio
               type={item.type}
               dateLabel={formatItemDate(item.datePrecision, item.dateStart, item.dateEnd)}
               coverUrl={item.files[0]?.thumbnailUrl ?? item.files[0]?.url}
+              href={`/item/${item.slug}?c=${slug}${collection.group ? `&g=${collection.group.slug}` : ''}`}
             />
           ))}
         </div>
@@ -297,6 +333,7 @@ export default async function CollectionPage({ params, searchParams }: Collectio
               type={item.type}
               dateLabel={formatItemDate(item.datePrecision, item.dateStart, item.dateEnd)}
               coverUrl={item.files[0]?.thumbnailUrl ?? item.files[0]?.url}
+              href={`/item/${item.slug}?c=${slug}${collection.group ? `&g=${collection.group.slug}` : ''}`}
             />
           ))}
         </div>
@@ -313,28 +350,5 @@ export default async function CollectionPage({ params, searchParams }: Collectio
         />
       )}
     </div>
-  );
-}
-
-function FilterChip({
-  href,
-  active,
-  children,
-}: {
-  href: string;
-  active: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <Link
-      href={href}
-      className={`inline-flex items-center rounded-pill px-3 py-1 text-xs sm:text-sm font-medium transition-colors ${
-        active
-          ? 'bg-action text-on-action font-semibold shadow-sm'
-          : 'border border-line-subtle bg-raised text-ink-2 hover:border-line hover:bg-surface-2-hover'
-      }`}
-    >
-      {children}
-    </Link>
   );
 }

@@ -12,6 +12,7 @@ interface NavigationBarClientProps {
     items: NavItem[];
     logo: ReactNode;
     compactLogo?: ReactNode;
+    customLogoUrl?: string;
 }
 
 /**
@@ -27,6 +28,7 @@ export function NavigationBarClient({
     items,
     logo,
     compactLogo,
+    customLogoUrl,
 }: NavigationBarClientProps) {
     const [headerHeight, setHeaderHeight] = useState(0);
 
@@ -53,7 +55,16 @@ export function NavigationBarClient({
                     className="hidden lg:flex w-full items-center justify-center border-b border-line-subtle bg-raised py-6"
                 >
                     <Link href="/" aria-label="Início" className="flex items-center justify-center">
-                        {logo}
+                        {customLogoUrl ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                                src={customLogoUrl}
+                                alt="Logo"
+                                className="h-16 md:h-20 max-h-20 max-w-[450px] w-auto object-contain transition-opacity duration-150 hover:opacity-95"
+                            />
+                        ) : (
+                            logo
+                        )}
                     </Link>
                 </div>
             )}
@@ -70,7 +81,16 @@ export function NavigationBarClient({
                     {showLogo && (
                         <div className="flex justify-center items-center lg:hidden shrink-0 min-w-0 pr-4">
                             <Link href="/" aria-label="Início" className="flex items-center min-w-0">
-                                {compactLogo ?? logo}
+                                {customLogoUrl ? (
+                                    // eslint-disable-next-line @next/next/no-img-element
+                                    <img
+                                        src={customLogoUrl}
+                                        alt="Logo"
+                                        className="h-9 md:h-10 max-h-10 max-w-[200px] w-auto object-contain transition-opacity duration-150 hover:opacity-95"
+                                    />
+                                ) : (
+                                    compactLogo ?? logo
+                                )}
                             </Link>
                         </div>
                     )}

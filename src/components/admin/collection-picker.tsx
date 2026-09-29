@@ -39,52 +39,61 @@ export function CollectionPicker({
 
   return (
     <div className="flex flex-col gap-3">
-      {collections.length > 6 && (
-        <input
-          type="text"
-          value={filter}
-          onChange={(event) => setFilter(event.target.value)}
-          placeholder="Informe o nome da coleção para filtrar"
-          className="w-full rounded-sm border border-line bg-page px-3 py-2 text-sm"
-          style={{ borderWidth: 'var(--t-border-width)' }}
-        />
+      {collections.length > 4 && (
+        <div className="relative">
+          <input
+            type="text"
+            value={filter}
+            onChange={(event) => setFilter(event.target.value)}
+            placeholder="Filtrar coleção por nome ou grupo..."
+            className="w-full rounded-xl border border-line-subtle bg-surface px-3 py-2 text-xs sm:text-sm text-ink placeholder:text-ink-muted focus:border-action focus:outline-none focus:ring-1 focus:ring-action/20 transition-all shadow-2xs"
+          />
+        </div>
       )}
 
       {collections.length === 0 ? (
-        <p className="text-sm text-ink-muted">
-          Nenhuma coleção cadastrada ainda. O item pode ser criado assim mesmo e vinculado depois.
-        </p>
+        <div className="rounded-xl border border-dashed border-line bg-surface-1/40 p-4 text-center">
+          <p className="text-xs text-ink-muted leading-relaxed">
+            Nenhuma coleção cadastrada ainda. O item pode ser criado assim mesmo e vinculado depois.
+          </p>
+        </div>
       ) : (
-        <ul className="max-h-64 overflow-y-auto rounded-sm border border-line-subtle">
+        <ul className="max-h-64 overflow-y-auto rounded-xl border border-line-subtle bg-surface-1/30 divide-y divide-line-subtle/50">
           {visible.map((collection) => (
-            <li key={collection.id} className="border-b border-line-subtle last:border-b-0">
-              <label className="flex cursor-pointer items-start gap-3 px-3 py-2.5 hover:bg-surface-2-hover">
+            <li key={collection.id}>
+              <label className="flex cursor-pointer items-start gap-3 px-3.5 py-2.5 hover:bg-surface-2 transition-colors">
                 <input
                   type="checkbox"
                   name="collectionIds"
                   value={collection.id}
                   checked={checked.includes(collection.id)}
                   onChange={() => toggle(collection.id)}
-                  className="mt-0.5 size-4 accent-[var(--t-action-primary-bg)]"
+                  className="mt-0.5 size-4 rounded border-line text-action accent-action focus:ring-action cursor-pointer shrink-0"
                 />
-                <span className="min-w-0">
-                  <span className="block text-sm font-medium">{collection.title}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-xs sm:text-sm font-semibold text-ink break-words leading-snug">
+                    {collection.title}
+                  </span>
                   {collection.groupName && (
-                    <span className="block text-xs text-ink-muted">{collection.groupName}</span>
+                    <span className="block text-[11px] text-ink-muted break-words mt-0.5">
+                      {collection.groupName}
+                    </span>
                   )}
                 </span>
               </label>
             </li>
           ))}
           {visible.length === 0 && (
-            <li className="px-3 py-3 text-sm text-ink-muted">Nenhuma coleção com esse termo.</li>
+            <li className="px-4 py-4 text-xs text-ink-muted text-center">
+              Nenhuma coleção encontrada com o termo &ldquo;{filter}&rdquo;.
+            </li>
           )}
         </ul>
       )}
 
       {checked.length > 0 && (
-        <p className="text-xs text-ink-muted">
-          {checked.length} {checked.length === 1 ? 'coleção selecionada' : 'coleções selecionadas'}.
+        <p className="text-xs text-ink-muted leading-relaxed">
+          <span className="font-semibold text-action">{checked.length}</span> {checked.length === 1 ? 'coleção selecionada' : 'coleções selecionadas'}.
           A primeira define a trilha de navegação do item.
         </p>
       )}

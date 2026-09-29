@@ -2,7 +2,7 @@
 
 import { LuMilestone as Milestone, LuCalendar as Calendar } from 'react-icons/lu';
 import type { BlockDefinition } from './types';
-import { AlignField, SelectField, TextField } from './fields';
+import { AlignField, SelectField, TextField, SectionBadgeFields } from './fields';
 import { PreviewBand, PreviewHeading } from './previews';
 import { GroupPicker } from './pickers';
 
@@ -22,6 +22,16 @@ export const timelineBlock: BlockDefinition<'timeline'> = {
   Editor({ section, onChange }) {
     return (
       <div className="space-y-4">
+        <SectionBadgeFields
+          showBadge={section.showBadge}
+          badge={section.badge}
+          badgeIcon={section.badgeIcon}
+          badgeVariant={section.badgeVariant}
+          badgeHref={section.badgeHref}
+          suggestions={['História', 'Cronologia', 'Linha do Tempo', 'Trajetória']}
+          onChange={(patch) => onChange({ ...section, ...patch })}
+        />
+
         <TextField
           label="Título da seção"
           value={section.title ?? ''}
@@ -83,6 +93,11 @@ export const timelineBlock: BlockDefinition<'timeline'> = {
       <PreviewBand>
         <PreviewHeading
           title={section.title || 'Linha do Tempo'}
+          badge={section.badge}
+          showBadge={section.showBadge}
+          badgeIcon={section.badgeIcon}
+          badgeVariant={section.badgeVariant}
+          badgeHref={section.badgeHref}
           description={section.description}
           align={section.align}
         />

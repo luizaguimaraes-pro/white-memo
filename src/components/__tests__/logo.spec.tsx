@@ -117,8 +117,8 @@ describe('Logo — com logotipo completo', () => {
     });
     await renderLogo();
     const img = screen.getByAltText('Marca');
-    expect(img).toHaveAttribute('width', '200');
-    expect(img).toHaveAttribute('height', '48');
+    expect(img).toHaveAttribute('width', '600');
+    expect(img).toHaveAttribute('height', '160');
   });
 
   it('sobre fundo escuro, prefere a versão para fundo escuro', async () => {

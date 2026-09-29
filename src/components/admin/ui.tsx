@@ -149,7 +149,7 @@ export const Field = React.forwardRef<HTMLInputElement, FieldProps>(
     const fieldName = name ?? id;
     return (
       <div className="flex flex-col gap-1.5">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <label htmlFor={inputId} className={cn("text-sm font-semibold transition-colors", error ? "text-danger-ink" : "text-ink-2")}>
             {label} {required && <span className="text-danger-ink">*</span>}
           </label>
@@ -297,7 +297,7 @@ export const TextArea = React.forwardRef<HTMLTextAreaElement, TextAreaProps>(
     const inputId = id ?? name;
     return (
       <div className="flex flex-col gap-1.5">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <label htmlFor={inputId} className={cn("text-sm font-semibold transition-colors", error ? "text-danger-ink" : "text-ink-2")}>
             {label} {required && <span className="text-danger-ink">*</span>}
           </label>
@@ -536,35 +536,44 @@ export function Card({
   className?: string;
 }) {
   const body = (
-    <div className="flex flex-col gap-4 px-6 pb-6">
-      {hint && <p className="text-sm text-ink-muted leading-relaxed">{hint}</p>}
+    <div className="flex flex-col gap-5 px-5 sm:px-6 pb-6 pt-5">
+      {hint && (
+        <p className="text-xs sm:text-sm text-ink-muted leading-relaxed break-words">
+          {hint}
+        </p>
+      )}
       {children}
     </div>
   );
 
   if (collapsible) {
     return (
-      <details className={cn("overflow-hidden rounded-card border border-line-subtle bg-raised", className)}>
-        <summary className="flex items-center justify-between cursor-pointer list-none px-6 py-4 text-sm font-bold tracking-wide text-ink-2 uppercase marker:content-none border-b border-line/30">
-          <span className="flex items-center gap-2">
-            {icon}
-            <span>{title}</span>
+      <details className={cn("overflow-hidden rounded-2xl border border-line bg-raised shadow-2xs transition-all", className)}>
+        <summary className="flex flex-wrap items-center justify-between gap-3 cursor-pointer list-none px-5 sm:px-6 py-4 text-xs sm:text-sm font-bold tracking-wider text-ink uppercase marker:content-none border-b border-line-subtle/50 bg-surface-1/40 hover:bg-surface-1/70 transition-colors">
+          <span className="flex items-center gap-2.5 min-w-0 flex-1 break-words">
+            {icon && <span className="text-action shrink-0">{icon}</span>}
+            <span className="break-words leading-snug">{title}</span>
           </span>
-          <span className="ml-1 font-normal text-xs text-ink-muted">(abrir)</span>
+          <div className="flex items-center gap-2 shrink-0">
+            {badge}
+            <span className="font-normal text-xs text-ink-muted lowercase">(abrir)</span>
+          </div>
         </summary>
-        <div className="pt-4">{body}</div>
+        <div>{body}</div>
       </details>
     );
   }
 
   return (
-    <section className={cn("overflow-hidden rounded-card border border-line-subtle bg-raised", className)}>
-      <div className="flex items-center justify-between px-6 py-4 border-b border-line/30 mb-2">
-        <h2 className="flex items-center gap-2 text-sm font-bold tracking-wide text-ink-2 uppercase">
-          {icon}
-          <span>{title}</span>
-        </h2>
-        {badge}
+    <section className={cn("overflow-hidden rounded-2xl border border-line bg-raised shadow-2xs transition-all", className)}>
+      <div className="flex flex-wrap items-center justify-between gap-3 px-5 sm:px-6 py-4 border-b border-line-subtle/50 bg-surface-1/40">
+        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+          {icon && <span className="text-action shrink-0">{icon}</span>}
+          <h2 className="text-xs sm:text-sm font-bold tracking-wider text-ink uppercase break-words leading-snug min-w-0">
+            {title}
+          </h2>
+        </div>
+        {badge && <div className="shrink-0 flex items-center flex-wrap gap-2">{badge}</div>}
       </div>
       {body}
     </section>

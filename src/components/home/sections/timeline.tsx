@@ -27,7 +27,16 @@ export const Timeline: SectionComponent<'timeline'> = async ({ section, ctx }) =
   if (events.length === 0) {
     return (
       <Band section={sectionWithId}>
-        <SectionHeader title={title} description={description} align={section.align} />
+        <SectionHeader
+          title={title}
+          description={description}
+          align={section.align}
+          badge={section.badge}
+          showBadge={section.showBadge}
+          badgeIcon={section.badgeIcon}
+          badgeVariant={section.badgeVariant}
+          badgeHref={section.badgeHref}
+        />
         <div className="rounded-card border border-dashed border-line bg-surface/50 p-12 text-center text-ink-muted shadow-xs">
           <HiCalendar className="mx-auto size-10 text-ink-muted/60 mb-3" aria-hidden="true" />
           <p className="text-base font-semibold text-ink">Nenhum marco cronológico encontrado</p>
@@ -45,7 +54,16 @@ export const Timeline: SectionComponent<'timeline'> = async ({ section, ctx }) =
 
   return (
     <Band section={sectionWithId}>
-      <SectionHeader title={title} description={description} align={section.align} />
+      <SectionHeader
+        title={title}
+        description={description}
+        align={section.align}
+        badge={section.badge}
+        showBadge={section.showBadge}
+        badgeIcon={section.badgeIcon}
+        badgeVariant={section.badgeVariant}
+        badgeHref={section.badgeHref}
+      />
 
       {years.length > 1 && (
         <nav

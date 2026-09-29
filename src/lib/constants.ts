@@ -77,6 +77,12 @@ export const AuditAction = {
   PESSOA_EDITADA: 'PESSOA_EDITADA',
   PESSOA_EXCLUIDA: 'PESSOA_EXCLUIDA',
 
+  // Páginas Personalizáveis
+  PAGINA_CRIADA: 'PAGINA_CRIADA',
+  PAGINA_ATUALIZADA: 'PAGINA_ATUALIZADA',
+  PAGINA_REMOVIDA: 'PAGINA_REMOVIDA',
+  PAGINA_PUBLICADA: 'PAGINA_PUBLICADA',
+
   // Configuração da Home & Sistema
   HOME_ATUALIZADA: 'HOME_ATUALIZADA',
   HOME_RESTAURADA: 'HOME_RESTAURADA',
@@ -102,6 +108,7 @@ export const AuditEntity = {
   Collection: 'Collection',
   Group: 'Group',
   Person: 'Person',
+  Page: 'Page',
   SystemSetting: 'SystemSetting',
   AuditLog: 'AuditLog',
   Storage: 'Storage',

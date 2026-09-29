@@ -450,11 +450,11 @@ export function MediaList({
       ))}
 
       {/* Barra de Ferramentas Executiva: Estatísticas, Busca Rápida, Ações em Lote, Paginação e Seletor de Modo */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-2xl border border-line bg-raised p-3 sm:p-3.5 shadow-2xs">
-        {/* Lado Esquerdo: Estatísticas, Busca e Ação em Lote com Altura h-9 Padronizada */}
-        <div className="flex flex-wrap items-center gap-2.5">
+      <div className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-3.5 sm:p-4 shadow-2xs">
+        {/* Linha 1: Resumo dos Arquivos e Alternador Grade/Lista */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
           {/* Badge Resumo do Lote */}
-          <div className="inline-flex h-9 items-center gap-2 rounded-xl border border-line-subtle bg-surface px-3 text-xs shadow-2xs">
+          <div className="inline-flex h-9 items-center gap-2 rounded-xl border border-line-subtle bg-surface px-3 text-xs shadow-2xs shrink-0">
             <span className="font-bold text-action whitespace-nowrap">
               {search.trim() ? `${filteredItems.length} de ` : ''}
               {stats.total} {stats.total === 1 ? 'arquivo' : 'arquivos'}
@@ -468,75 +468,108 @@ export function MediaList({
             </span>
           </div>
 
-          {/* Campo de Busca Rápida em Tempo Real */}
-          {ordered.length > 3 && (
-            <div className="relative flex h-9 items-center min-w-[160px] sm:w-48">
-              <Search size={14} className="absolute left-3 text-ink-muted pointer-events-none" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Informe o nome ou termo para filtrar"
-                className="h-full w-full rounded-xl border border-line-subtle bg-surface pl-8.5 pr-7 text-xs text-ink placeholder:text-ink-muted focus:border-action focus:outline-none transition-colors shadow-2xs"
-                aria-label="Filtrar arquivos deste acervo"
-              />
-              {search && (
-                <button
-                  type="button"
-                  onClick={() => setSearch('')}
-                  className="absolute right-2.5 text-ink-muted hover:text-ink cursor-pointer"
-                  aria-label="Limpar filtro de arquivos"
-                >
-                  <XMark size={14} />
-                </button>
-              )}
+          <div className="flex items-center gap-2 shrink-0 ml-auto">
+            {/* Alternador de Visualização (Grade / Lista, h-9 com altura e cantos combinando) */}
+            <div className="inline-flex h-9 items-center gap-1 rounded-xl border border-line-subtle bg-surface p-1 shadow-2xs">
+              <button
+                type="button"
+                onClick={() => setViewMode('grid')}
+                aria-label="Visualização em Grade"
+                className={`flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-all cursor-pointer ${
+                  viewMode === 'grid'
+                    ? 'bg-raised text-ink shadow-xs border border-line/60'
+                    : 'text-ink-muted hover:text-ink'
+                }`}
+              >
+                <LayoutGrid size={13} />
+                <span>Grade</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setViewMode('list')}
+                aria-label="Visualização em Lista"
+                className={`flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-all cursor-pointer ${
+                  viewMode === 'list'
+                    ? 'bg-raised text-ink shadow-xs border border-line/60'
+                    : 'text-ink-muted hover:text-ink'
+                }`}
+              >
+                <List size={13} />
+                <span>Lista</span>
+              </button>
             </div>
-          )}
-
-          {/* Ação em lote de remoção estilizada como Pill Button */}
-          <button
-            type="button"
-            onClick={toggleSelectAllRemoval}
-            className={`inline-flex h-9 items-center gap-2 rounded-xl border px-3 text-xs font-medium transition-all cursor-pointer shadow-2xs active:scale-98 whitespace-nowrap ${
-              removedIds.size === ordered.length
-                ? 'border-danger-ink/30 bg-danger-ink/10 text-danger-ink font-semibold'
-                : removedIds.size > 0
-                ? 'border-action/30 bg-action/10 text-action font-semibold'
-                : 'border-line-subtle bg-surface text-ink-2 hover:bg-surface-2-hover hover:text-ink'
-            }`}
-          >
-            {removedIds.size === ordered.length ? (
-              <CheckSquare size={15} className="text-danger-ink shrink-0" />
-            ) : removedIds.size > 0 ? (
-              <CheckSquare size={15} className="text-action shrink-0" />
-            ) : (
-              <Square size={15} className="text-ink-muted shrink-0" />
-            )}
-            <span>
-              {removedIds.size === ordered.length
-                ? 'Desmarcar todos'
-                : removedIds.size > 0
-                ? `${removedIds.size} selecionado(s) para remoção`
-                : 'Selecionar todos para remoção'}
-            </span>
-          </button>
-
-          {/* Botão de Adicionar Vídeo ou Transmissão por URL */}
-          <button
-            type="button"
-            onClick={() => setIsExternalMediaOpen(true)}
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-action/30 bg-action-subtle px-3 text-xs font-semibold text-action transition-all hover:bg-action/20 active:scale-98 cursor-pointer shadow-2xs whitespace-nowrap"
-          >
-            <VideoCamera size={15} />
-            <span>+ Adicionar por URL</span>
-          </button>
+          </div>
         </div>
 
-        {/* Lado Direito: Mini Paginação sem quebras e Alternador Grade/Lista perfeitamente alinhados */}
-        <div className="flex items-center justify-between sm:justify-end gap-2.5 w-full sm:w-auto pt-2.5 sm:pt-0 border-t border-line-subtle/50 sm:border-t-0">
-          {/* Mini Indicador de Página no Topo (h-9, horizontal e sem quebras) */}
+        {/* Linha 2: Campo de Busca Full-Width */}
+        <div className="relative flex h-9.5 w-full items-center">
+          <Search size={15} className="absolute left-3 text-ink-muted pointer-events-none" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Filtrar arquivos por nome ou legenda..."
+            className="h-full w-full rounded-xl border border-line-subtle bg-surface pl-9 pr-8 text-xs text-ink placeholder:text-ink-muted focus:border-action focus:outline-none transition-colors shadow-2xs"
+            aria-label="Filtrar arquivos deste acervo"
+          />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch('')}
+              className="absolute right-2.5 text-ink-muted hover:text-ink cursor-pointer"
+              aria-label="Limpar filtro de arquivos"
+            >
+              <XMark size={14} />
+            </button>
+          )}
+        </div>
+
+        {/* Linha 3: Barra de Ações Rápidas & Paginação Superior */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2.5 border-t border-line-subtle/50">
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Ação em lote de remoção */}
+            <button
+              type="button"
+              onClick={toggleSelectAllRemoval}
+              className={`inline-flex h-8.5 items-center gap-2 rounded-xl border px-3 text-xs font-medium transition-all cursor-pointer shadow-2xs active:scale-98 whitespace-nowrap ${
+                removedIds.size === ordered.length
+                  ? 'border-danger-ink/30 bg-danger-ink/10 text-danger-ink font-semibold'
+                  : removedIds.size > 0
+                  ? 'border-action/30 bg-action/10 text-action font-semibold'
+                  : 'border-line-subtle bg-surface text-ink-2 hover:bg-surface-2-hover hover:text-ink'
+              }`}
+            >
+              {removedIds.size === ordered.length ? (
+                <CheckSquare size={14} className="text-danger-ink shrink-0" />
+              ) : removedIds.size > 0 ? (
+                <CheckSquare size={14} className="text-action shrink-0" />
+              ) : (
+                <Square size={14} className="text-ink-muted shrink-0" />
+              )}
+              <span>
+                {removedIds.size === ordered.length
+                  ? 'Desmarcar todos'
+                  : removedIds.size > 0
+                  ? `${removedIds.size} selecionado(s)`
+                  : 'Selecionar todos para remoção'}
+              </span>
+            </button>
+
+            {/* Botão de Adicionar Vídeo ou Transmissão por URL */}
+            <button
+              type="button"
+              onClick={() => setIsExternalMediaOpen(true)}
+              className="inline-flex h-8.5 items-center gap-1.5 rounded-xl border border-action/30 bg-action-subtle px-3 text-xs font-semibold text-action transition-all hover:bg-action/20 active:scale-98 cursor-pointer shadow-2xs whitespace-nowrap"
+            >
+              <VideoCamera size={14} />
+              <span>+ Adicionar por URL</span>
+            </button>
+          </div>
+
+          {/* Mini Paginação no Topo (alinhada à direita na Linha 3 quando houver múltiplas páginas) */}
           {totalPages > 1 && (
-            <div className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-line-subtle bg-surface px-2 shadow-2xs">
+            <div className="inline-flex h-8.5 items-center gap-1.5 rounded-xl border border-line-subtle bg-surface px-2 shadow-2xs ml-auto shrink-0">
               <button
                 type="button"
                 onClick={() => setCurrentPage(Math.max(1, safeCurrentPage - 1))}
@@ -546,9 +579,9 @@ export function MediaList({
               >
                 <ChevronLeft size={13} />
               </button>
-              <div className="flex items-center gap-1 px-1.5 text-xs font-semibold text-ink whitespace-nowrap select-none">
-                <span>Pág. {safeCurrentPage}/{totalPages}</span>
-              </div>
+              <span className="px-1 text-xs font-semibold text-ink whitespace-nowrap select-none">
+                Pág. {safeCurrentPage}/{totalPages}
+              </span>
               <button
                 type="button"
                 onClick={() => setCurrentPage(Math.min(totalPages, safeCurrentPage + 1))}
@@ -560,37 +593,6 @@ export function MediaList({
               </button>
             </div>
           )}
-
-          {/* Alternador de Visualização (Grade / Lista, h-9 com altura e cantos combinando) */}
-          <div className="inline-flex h-9 items-center gap-1 rounded-xl border border-line-subtle bg-surface p-1 shadow-2xs">
-            <button
-              type="button"
-              onClick={() => setViewMode('grid')}
-              aria-label="Visualização em Grade"
-              className={`flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-all cursor-pointer ${
-                viewMode === 'grid'
-                  ? 'bg-raised text-ink shadow-xs border border-line/60'
-                  : 'text-ink-muted hover:text-ink'
-              }`}
-            >
-              <LayoutGrid size={13} />
-              <span>Grade</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setViewMode('list')}
-              aria-label="Visualização em Lista"
-              className={`flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-all cursor-pointer ${
-                viewMode === 'list'
-                  ? 'bg-raised text-ink shadow-xs border border-line/60'
-                  : 'text-ink-muted hover:text-ink'
-              }`}
-            >
-              <List size={13} />
-              <span>Lista</span>
-            </button>
-          </div>
         </div>
       </div>
 
@@ -620,7 +622,7 @@ export function MediaList({
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
             {viewMode === 'grid' ? (
               <SortableContext items={paginatedItems.map((m) => m.id)} strategy={rectSortingStrategy}>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
                   {paginatedItems.map((media, index) => {
                     const globalIndex = pageSize === 'all' ? index : (safeCurrentPage - 1) * effectivePageSize + index;
                     const docCover = docCovers[media.id];
@@ -999,7 +1001,7 @@ function GridCard({
               target="_blank"
               rel="noreferrer"
               title={media.originalName || media.fileName}
-              className="truncate block text-xs font-semibold text-ink hover:text-link transition-colors flex-1"
+              className="line-clamp-2 break-all text-xs font-semibold text-ink hover:text-action transition-colors flex-1 leading-snug"
             >
               {media.originalName || media.fileName}
             </a>

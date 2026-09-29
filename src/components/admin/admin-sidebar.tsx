@@ -21,6 +21,7 @@ import {
   HiOutlineArrowTopRightOnSquare,
   HiOutlineArrowRightOnRectangle,
   HiOutlineCommandLine,
+  HiOutlineDocumentDuplicate,
 } from 'react-icons/hi2';
 import { ROLE_LABEL } from '@/lib/constants';
 import type { Role } from '@/generated/prisma';
@@ -66,6 +67,7 @@ export enum AdminSectionId {
 export enum AdminRoute {
   Overview = '/admin',
   Home = '/admin/home',
+  Pages = '/admin/paginas',
   Items = '/admin/itens',
   Collections = '/admin/colecoes',
   Groups = '/admin/grupos',
@@ -170,6 +172,7 @@ export function AdminSidebar({
         items: [
           { href: AdminRoute.Overview, label: 'Visão geral', icon: HiOutlineSquares2X2, exact: true },
           { href: AdminRoute.Home, label: 'Construtor de Página Inicial', icon: HiOutlineHome },
+          { href: AdminRoute.Pages, label: 'Páginas', icon: HiOutlineDocumentDuplicate },
         ],
       },
       {

@@ -39,7 +39,12 @@ export default async function GroupPage({ params, searchParams }: Props) {
 
   return (
     <div className="container-memo max-w-7xl py-12">
-      <Breadcrumbs trail={[{ label: 'Início', href: '/' }, { label: group.name }]} />
+      <Breadcrumbs
+        trail={[
+          { label: 'Início', href: '/', kind: 'home' },
+          { label: group.name, kind: 'group' },
+        ]}
+      />
 
       <header className="mb-12 max-w-4xl mx-auto flex flex-col items-center text-center">
         {group.eyebrow && <Eyebrow>{group.eyebrow}</Eyebrow>}
@@ -70,6 +75,7 @@ export default async function GroupPage({ params, searchParams }: Props) {
                 eyebrow={collection.eyebrow}
                 coverUrl={collection.coverUrl}
                 itemCount={collection._count.items}
+                href={`/c/${collection.slug}?g=${group.slug}`}
               />
             ))}
           </div>

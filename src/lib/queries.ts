@@ -74,6 +74,91 @@ export async function getPublishedPeople(limit = 100) {
   });
 }
 
+export interface GetPeopleForGridOptions {
+  roleTitles?: string[];
+  slugs?: string[];
+  order?: 'mandate' | 'name' | 'manual';
+  limit?: number;
+}
+
+/**
+ * Consulta personalidades para a grade da home / páginas customizadas.
+ *
+ * Filtra sempre por PUBLICADO. Suporta filtragem por título de cargo (PersonRole)
+ * ou lista curada de slugs, com ordenação por mandato (cronológico), nome ou manual.
+ */
+export async function getPeopleForGrid(opts: GetPeopleForGridOptions = {}) {
+  const hasSlugs = Boolean(opts.slugs && opts.slugs.length > 0);
+  const hasRoles = Boolean(opts.roleTitles && opts.roleTitles.length > 0);
+
+  // O bloco Grade de Pessoas só exibe as personalidades explicitamente selecionadas
+  // ou filtradas por cargo. Se nenhum slug ou cargo for especificado, não lista aleatoriamente.
+  if (!hasSlugs && !hasRoles) {
+    return [];
+  }
+
+  const where: Prisma.PersonWhereInput = {
+    ...PUBLICADO,
+  };
+
+  if (opts.slugs && opts.slugs.length > 0) {
+    where.slug = { in: opts.slugs };
+  } else if (opts.roleTitles && opts.roleTitles.length > 0) {
+    where.roles = {
+      some: {
+        title: { in: opts.roleTitles },
+      },
+    };
+  }
+
+  const people = await prisma.person.findMany({
+    where,
+    include: {
+      roles: {
+        orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
+      },
+      _count: {
+        select: { items: true },
+      },
+    },
+    take: opts.limit ?? 100,
+  });
+
+  if (opts.order === 'name') {
+    return people.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+  }
+
+  if (opts.order === 'manual' && opts.slugs && opts.slugs.length > 0) {
+    const slugMap = new Map(opts.slugs.map((s, idx) => [s, idx]));
+    return people.sort((a, b) => (slugMap.get(a.slug) ?? 999) - (slugMap.get(b.slug) ?? 999));
+  }
+
+  // Padrão ou 'mandate': ordenar por período do mandato / cargo
+  return people.sort((a, b) => {
+    const roleA =
+      opts.roleTitles && opts.roleTitles.length > 0
+        ? a.roles.find((r) => opts.roleTitles!.includes(r.title)) ?? a.roles[0]
+        : a.roles[0];
+    const roleB =
+      opts.roleTitles && opts.roleTitles.length > 0
+        ? b.roles.find((r) => opts.roleTitles!.includes(r.title)) ?? b.roles[0]
+        : b.roles[0];
+
+    const yearA = roleA?.period ? parseInt(roleA.period.match(/\d{4}/)?.[0] ?? '', 10) : NaN;
+    const yearB = roleB?.period ? parseInt(roleB.period.match(/\d{4}/)?.[0] ?? '', 10) : NaN;
+
+    if (!isNaN(yearA) && !isNaN(yearB) && yearA !== yearB) {
+      return yearA - yearB;
+    }
+
+    if (roleA && roleB && roleA.position !== roleB.position) {
+      return roleA.position - roleB.position;
+    }
+
+    return a.name.localeCompare(b.name, 'pt-BR');
+  });
+}
+
 /**
  * Grupo com as coleções que o visitante vê.
  *
@@ -617,7 +702,7 @@ export async function countByType() {
  * Se o acervo estiver vazio, preserva o fallback para a busca.
  */
 export async function getDynamicNavigation(): Promise<NavItem[]> {
-  const [groups, standaloneCollections, publishedPeopleCount] = await Promise.all([
+  const [groups, standaloneCollections, publishedPeopleCount, pagesInNav] = await Promise.all([
     prisma.group.findMany({
       where: {
         collections: {
@@ -643,6 +728,14 @@ export async function getDynamicNavigation(): Promise<NavItem[]> {
     }),
     prisma.person.count({
       where: PUBLICADO,
+    }),
+    prisma.page.findMany({
+      where: {
+        status: PublishStatus.PUBLICADO,
+        showInNav: true,
+      },
+      orderBy: [{ position: 'asc' }, { title: 'asc' }],
+      select: { slug: true, title: true },
     }),
   ]);
 
@@ -681,7 +774,15 @@ export async function getDynamicNavigation(): Promise<NavItem[]> {
     });
   }
 
-  // 4. Se não houver nenhum grupo ou coleção ainda, preserva links padrão para busca
+  // 4. Páginas personalizadas que a curadoria marcou para exibir no menu
+  for (const p of pagesInNav) {
+    nav.push({
+      label: p.title,
+      href: `/${p.slug}`,
+    });
+  }
+
+  // 5. Se não houver nenhum grupo, coleção ou página ainda, preserva links padrão para busca
   if (nav.length === 0) {
     nav.push({ label: 'Acervo', href: '/busca' });
   }

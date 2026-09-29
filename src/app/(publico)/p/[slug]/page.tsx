@@ -150,7 +150,11 @@ export default async function PersonPage({ params, searchParams }: PersonPagePro
   return (
     <div className="container-memo py-12">
       <Breadcrumbs
-        trail={[{ label: 'Início', href: '/' }, { label: person.name }]}
+        trail={[
+          { label: 'Início', href: '/', kind: 'home' },
+          { label: vocabulary.person.many, href: '/p', kind: 'person' },
+          { label: person.name, kind: 'person' },
+        ]}
       />
 
       <header className="mb-16 relative overflow-hidden rounded-3xl bg-surface-elevated border border-line-subtle shadow-sm">
@@ -425,6 +429,7 @@ export default async function PersonPage({ params, searchParams }: PersonPagePro
                 description={item.description}
                 type={item.type}
                 coverUrl={item.files[0]?.url}
+                href={`/item/${item.slug}?p=${person.slug}`}
               />
             ))}
           </div>

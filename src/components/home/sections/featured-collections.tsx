@@ -16,7 +16,16 @@ export const FeaturedCollections: SectionComponent<'featured-collections'> = asy
 
   return (
     <Band section={section}>
-      <SectionHeader title={section.title} description={section.description} align={section.align} />
+      <SectionHeader
+        title={section.title}
+        description={section.description}
+        align={section.align}
+        badge={section.badge}
+        showBadge={section.showBadge}
+        badgeIcon={section.badgeIcon}
+        badgeVariant={section.badgeVariant}
+        badgeHref={section.badgeHref}
+      />
       <CollectionDeck
         collections={collections}
         display={section.display}

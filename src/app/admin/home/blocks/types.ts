@@ -41,6 +41,8 @@ export interface BlockDefinition<K extends HomeSection['type']> {
   create: () => SectionOf<K>;
   Editor: ComponentType<BlockEditorProps<K>>;
   Preview: ComponentType<{ section: SectionOf<K> }>;
+  /** Onde o bloco é oferecido na paleta. Padrão: 'both'. */
+  scope?: 'both' | 'page-only';
 }
 
 /**

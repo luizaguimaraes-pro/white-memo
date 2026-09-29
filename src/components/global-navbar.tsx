@@ -8,30 +8,33 @@ import type { NavItem } from "@/lib/brand/contract";
 import { cn } from "@/lib/utils";
 
 /**
- * Normaliza o link, assumindo que textos soltos sem barra ou protocolo
- * são IDs de seções (âncoras).
+ * Normaliza o link, tratando links vazios como '#' e adicionando
+ * '/#' para IDs soltos de âncora.
  */
-function normalizeHref(href: string): string {
-    if (!href) return "/";
+function normalizeHref(href?: string): string {
+    if (!href || href === "#") return "#";
+    const trimmed = href.trim();
+    if (!trimmed || trimmed === "#") return "#";
     if (
-        href.startsWith("/") ||
-        href.startsWith("http://") ||
-        href.startsWith("https://") ||
-        href.startsWith("mailto:") ||
-        href.startsWith("tel:") ||
-        href.startsWith("#")
+        trimmed.startsWith("/") ||
+        trimmed.startsWith("http://") ||
+        trimmed.startsWith("https://") ||
+        trimmed.startsWith("mailto:") ||
+        trimmed.startsWith("tel:") ||
+        trimmed.startsWith("#")
     ) {
-        return href;
+        return trimmed;
     }
-    return `/#${href}`;
+    return `/#${trimmed}`;
 }
 
 /**
  * Avalia se uma URL de item ou sub-item corresponde à página ou âncora ativa.
  */
-function isUrlActive(href: string, pathname: string, activeHash: string): boolean {
+function isUrlActive(href: string | undefined, pathname: string, activeHash: string): boolean {
     if (!href) return false;
     const normalized = normalizeHref(href);
+    if (!normalized || normalized === "#") return false;
 
     // Link com âncora (ex.: /#linha-do-tempo ou #linha-do-tempo)
     if (normalized.includes("#")) {
@@ -40,9 +43,9 @@ function isUrlActive(href: string, pathname: string, activeHash: string): boolea
         const isPathMatching =
             pathname === expectedPath || (expectedPath === "/" && (pathname === "" || pathname === "/"));
 
-        if (isPathMatching && activeHash) {
+        if (isPathMatching && activeHash && hashPart) {
             const cleanHash = activeHash.replace(/^#/, "");
-            return cleanHash.toLowerCase() === hashPart?.toLowerCase();
+            return cleanHash.toLowerCase() === hashPart.toLowerCase();
         }
         return false;
     }
@@ -61,24 +64,56 @@ function isUrlActive(href: string, pathname: string, activeHash: string): boolea
 
 /**
  * Avalia se o item pai ou algum de seus filhos está atualmente ativo.
+ * Garante que apenas um único item na raiz '/' receba o estado ativo.
  */
-function isItemOrChildrenActive(item: NavItem, pathname: string, activeHash: string): boolean {
-    if (isUrlActive(item.href, pathname, activeHash)) return true;
-    if (item.children?.length) {
-        return item.children.some((child) => isUrlActive(child.href, pathname, activeHash));
+function isItemOrChildrenActive(
+    item: NavItem,
+    pathname: string,
+    activeHash: string,
+    isRootActiveTaken: boolean
+): boolean {
+    const hasChildren = Boolean(item.children?.length);
+
+    if (hasChildren) {
+        // Se tem subitens, o menu dropdown só fica ativo se um dos subitens estiver ativo
+        const anyChildActive = item.children!.some((child) => isUrlActive(child.href, pathname, activeHash));
+        if (anyChildActive) return true;
+
+        // Ou se o próprio dropdown tiver uma URL específica (que NÃO seja a raiz '/' ou '#')
+        const rawHref = item.href?.trim();
+        if (rawHref && rawHref !== "/" && rawHref !== "#") {
+            return isUrlActive(rawHref, pathname, activeHash);
+        }
+
+        // Dropdown com link vazio ou '/' NUNCA deve ser considerado ativo na home
+        return false;
     }
-    return false;
+
+    // Item simples sem subitens
+    const rawHref = item.href?.trim();
+    if (!rawHref || rawHref === "#") return false;
+
+    const normalized = normalizeHref(rawHref);
+    if (normalized === "/") {
+        if (isRootActiveTaken) return false;
+        return (pathname === "/" || pathname === "") && !activeHash;
+    }
+
+    return isUrlActive(rawHref, pathname, activeHash);
 }
 
 /**
  * Intercepta cliques em links com âncora (#) para scroll suave com offset
- * do header fixo. Resolve dois problemas:
- * 1. Re-clique no mesmo hash (o browser ignora por padrão)
- * 2. Overshoot por não compensar headers sticky
+ * do header fixo. Remove o foco do botão para não manter estados de hover/focus presos.
  */
-function handleAnchorClick(e: React.MouseEvent<HTMLAnchorElement>, rawUrl: string) {
+function handleAnchorClick(e: React.MouseEvent<HTMLElement>, rawUrl?: string) {
+    if (e.currentTarget) {
+        e.currentTarget.blur();
+    }
+
+    if (!rawUrl || rawUrl === "#" || rawUrl === "/") return;
     const url = normalizeHref(rawUrl);
-    if (!url) return;
+    if (!url || url === "#") return;
 
     // Extrai o hash da URL (pode ser absoluta ou relativa)
     let hash: string | null = null;
@@ -149,13 +184,21 @@ export function GlobalNavbar({
             setActiveHash(window.location.hash || "");
         }
 
+        function handleScroll() {
+            // Se rolou próximo do topo e não há hash explícito, limpa o hash ativo
+            if (window.scrollY < 80 && !window.location.hash) {
+                setActiveHash("");
+            }
+        }
+
         window.addEventListener("hashchange", handleHashChange);
+        window.addEventListener("scroll", handleScroll, { passive: true });
 
         // Mapeia IDs de seções da home presentes nos links de navegação
         const anchorIds = navItems
             .flatMap((it) => [it.href, ...(it.children?.map((c) => c.href) ?? [])])
             .map((href) => {
-                const match = href.match(/#([a-zA-Z0-9_-]+)/);
+                const match = href?.match(/#([a-zA-Z0-9_-]+)/);
                 return match ? match[1] : null;
             })
             .filter((id): id is string => Boolean(id));
@@ -168,6 +211,7 @@ export function GlobalNavbar({
         if (elements.length === 0) {
             return () => {
                 window.removeEventListener("hashchange", handleHashChange);
+                window.removeEventListener("scroll", handleScroll);
             };
         }
 
@@ -186,6 +230,7 @@ export function GlobalNavbar({
 
         return () => {
             window.removeEventListener("hashchange", handleHashChange);
+            window.removeEventListener("scroll", handleScroll);
             observer.disconnect();
         };
     }, [navItems, pathname]);
@@ -197,19 +242,25 @@ export function GlobalNavbar({
                 <ul
                     className={`flex flex-wrap items-center ${variant === "clean" ? "justify-start gap-1" : "justify-center"}`}
                 >
-                    {navItems.map((item, index) => {
-                        const isActive = isItemOrChildrenActive(item, pathname, activeHash);
-                        return (
-                            <DesktopNavItem
-                                key={item.href + item.label + index}
-                                item={item}
-                                variant={variant}
-                                isActive={isActive}
-                                pathname={pathname}
-                                activeHash={activeHash}
-                            />
-                        );
-                    })}
+                    {(() => {
+                        let isRootActiveTaken = false;
+                        return navItems.map((item, index) => {
+                            const isActive = isItemOrChildrenActive(item, pathname, activeHash, isRootActiveTaken);
+                            if (isActive && normalizeHref(item.href) === "/" && !item.children?.length) {
+                                isRootActiveTaken = true;
+                            }
+                            return (
+                                <DesktopNavItem
+                                    key={item.href + item.label + index}
+                                    item={item}
+                                    variant={variant}
+                                    isActive={isActive}
+                                    pathname={pathname}
+                                    activeHash={activeHash}
+                                />
+                            );
+                        });
+                    })()}
                 </ul>
             </nav>
 
@@ -227,19 +278,25 @@ export function GlobalNavbar({
                 <div className="absolute top-full left-0 right-0 z-50 flex max-h-[75vh] w-full flex-col overflow-y-auto border-t border-line-subtle bg-raised shadow-overlay lg:hidden">
                     {navItems.length > 0 ? (
                         <div className="flex flex-col">
-                            {navItems.map((item, index) => {
-                                const isActive = isItemOrChildrenActive(item, pathname, activeHash);
-                                return (
-                                    <MobileNavItem
-                                        key={item.href + item.label + index}
-                                        item={item}
-                                        isActive={isActive}
-                                        pathname={pathname}
-                                        activeHash={activeHash}
-                                        onNavigate={() => setIsMobileMenuOpen(false)}
-                                    />
-                                );
-                            })}
+                            {(() => {
+                                let isRootActiveTaken = false;
+                                return navItems.map((item, index) => {
+                                    const isActive = isItemOrChildrenActive(item, pathname, activeHash, isRootActiveTaken);
+                                    if (isActive && normalizeHref(item.href) === "/" && !item.children?.length) {
+                                        isRootActiveTaken = true;
+                                    }
+                                    return (
+                                        <MobileNavItem
+                                            key={item.href + item.label + index}
+                                            item={item}
+                                            isActive={isActive}
+                                            pathname={pathname}
+                                            activeHash={activeHash}
+                                            onNavigate={() => setIsMobileMenuOpen(false)}
+                                        />
+                                    );
+                                });
+                            })()}
                         </div>
                     ) : (
                         <div className="px-6 py-4 text-xs text-ink-3 italic">
@@ -266,12 +323,13 @@ function DesktopNavItem({
     activeHash: string;
 }) {
     const hasChildren = Boolean(item.children?.length);
+    const isLinkDisabled = !item.href || item.href === "/" || item.href === "#";
 
     const baseClasses = cn(
         "group relative flex items-center border-t-2 px-4 py-3.5 text-[11px] tracking-wider whitespace-nowrap uppercase transition-colors",
         isActive
             ? "border-action text-action font-semibold"
-            : "border-transparent font-medium text-ink-2 hover:border-action hover:text-action",
+            : "border-transparent font-medium text-ink-2 group-hover:border-action group-hover:text-action hover:border-action hover:text-action",
         variant === "clean" && !isActive && "hover:bg-surface"
     );
 
@@ -297,17 +355,26 @@ function DesktopNavItem({
     return (
         <li className={wrapperClasses}>
             <Link
-                href={normalizeHref(item.href)}
+                href={isLinkDisabled ? "#" : normalizeHref(item.href)}
                 target={item.external ? "_blank" : undefined}
                 rel={item.external ? "noreferrer" : undefined}
-                onClick={(e) => handleAnchorClick(e, item.href)}
+                onClick={(e) => {
+                    if (isLinkDisabled) {
+                        e.preventDefault();
+                    } else {
+                        handleAnchorClick(e, item.href);
+                    }
+                    e.currentTarget.blur();
+                }}
                 className={baseClasses}
                 aria-current={isActive ? "page" : undefined}
+                role={isLinkDisabled ? "button" : undefined}
+                aria-haspopup={hasChildren ? "menu" : undefined}
             >
                 {item.label}
                 <HiChevronDown
                     className={cn(
-                        "ml-1 h-3 w-3 opacity-70 transition-opacity group-hover:opacity-100",
+                        "ml-1 h-3 w-3 opacity-70 transition-opacity group-hover:opacity-100 group-hover:text-action",
                         isActive && "text-action opacity-100"
                     )}
                 />
@@ -318,13 +385,21 @@ function DesktopNavItem({
                 <div className="flex min-w-[240px] flex-col border border-t-2 border-line-subtle border-t-action bg-raised py-2 shadow-overlay">
                     {item.children!.map((sub, index) => {
                         const isSubActive = isUrlActive(sub.href, pathname, activeHash);
+                        const isSubDisabled = !sub.href || sub.href === "#";
                         return (
                             <Link
                                 key={sub.href + sub.label + index}
-                                href={normalizeHref(sub.href)}
+                                href={isSubDisabled ? "#" : normalizeHref(sub.href)}
                                 target={sub.external ? "_blank" : undefined}
                                 rel={sub.external ? "noreferrer" : undefined}
-                                onClick={(e) => handleAnchorClick(e, sub.href)}
+                                onClick={(e) => {
+                                    if (isSubDisabled) {
+                                        e.preventDefault();
+                                    } else {
+                                        handleAnchorClick(e, sub.href);
+                                    }
+                                    e.currentTarget.blur();
+                                }}
                                 className={cn(
                                     "block border-b border-line-subtle px-6 py-3 text-[11px] tracking-widest whitespace-nowrap uppercase transition-colors last:border-0",
                                     isSubActive
@@ -358,6 +433,7 @@ function MobileNavItem({
 }) {
     const [subOpen, setSubOpen] = useState(false);
     const hasChildren = Boolean(item.children?.length);
+    const isLinkDisabled = !item.href || item.href === "/" || item.href === "#";
 
     if (!hasChildren) {
         return (
@@ -392,22 +468,33 @@ function MobileNavItem({
                         : "border-l-4 border-l-transparent text-ink hover:bg-surface-2-hover"
                 )}
             >
-                <Link
-                    href={normalizeHref(item.href)}
-                    target={item.external ? "_blank" : undefined}
-                    rel={item.external ? "noreferrer" : undefined}
-                    onClick={(e) => {
-                        handleAnchorClick(e, item.href);
-                        onNavigate?.();
-                    }}
-                    className="flex-1 text-[11.5px] font-semibold tracking-wider uppercase hover:text-action focus:text-action"
-                    aria-current={isActive ? "page" : undefined}
-                >
-                    {item.label}
-                </Link>
+                {isLinkDisabled ? (
+                    <button
+                        type="button"
+                        onClick={() => setSubOpen(!subOpen)}
+                        className="flex-1 text-left text-[11.5px] font-semibold tracking-wider uppercase hover:text-action focus:text-action cursor-pointer"
+                        aria-current={isActive ? "page" : undefined}
+                    >
+                        {item.label}
+                    </button>
+                ) : (
+                    <Link
+                        href={normalizeHref(item.href)}
+                        target={item.external ? "_blank" : undefined}
+                        rel={item.external ? "noreferrer" : undefined}
+                        onClick={(e) => {
+                            handleAnchorClick(e, item.href);
+                            onNavigate?.();
+                        }}
+                        className="flex-1 text-[11.5px] font-semibold tracking-wider uppercase hover:text-action focus:text-action"
+                        aria-current={isActive ? "page" : undefined}
+                    >
+                        {item.label}
+                    </Link>
+                )}
                 <button
                     onClick={() => setSubOpen(!subOpen)}
-                    className="py-1 pl-4 hover:text-action focus:outline-none"
+                    className="py-1 pl-4 hover:text-action focus:outline-none cursor-pointer"
                     aria-label={`Expandir submenu de ${item.label}`}
                 >
                     <HiChevronDown
@@ -420,15 +507,20 @@ function MobileNavItem({
                 <div className="flex flex-col border-t border-line bg-surface py-2 shadow-inner">
                     {item.children!.map((sub, index) => {
                         const isSubActive = isUrlActive(sub.href, pathname, activeHash);
+                        const isSubDisabled = !sub.href || sub.href === "#";
                         return (
                             <Link
                                 key={sub.href + sub.label + index}
-                                href={normalizeHref(sub.href)}
+                                href={isSubDisabled ? "#" : normalizeHref(sub.href)}
                                 target={sub.external ? "_blank" : undefined}
                                 rel={sub.external ? "noreferrer" : undefined}
                                 onClick={(e) => {
-                                    handleAnchorClick(e, sub.href);
-                                    onNavigate?.();
+                                    if (isSubDisabled) {
+                                        e.preventDefault();
+                                    } else {
+                                        handleAnchorClick(e, sub.href);
+                                        onNavigate?.();
+                                    }
                                 }}
                                 className={cn(
                                     "block border-b border-line-subtle px-8 py-3 text-[11px] tracking-wider uppercase transition-colors last:border-0",

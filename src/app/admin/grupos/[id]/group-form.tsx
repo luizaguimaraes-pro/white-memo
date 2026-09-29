@@ -137,17 +137,22 @@ function GroupFormFields({
       ref={formRef}
       noValidate
       onSubmit={handleSubmit(onSubmit, onError)}
-      className="pb-24"
+      className="pb-32"
     >
       {group.id && <input type="hidden" name="id" value={group.id} />}
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:gap-8 lg:grid-cols-[minmax(0,1.8fr)_minmax(330px,1fr)]">
         {/* Coluna Principal: Identificação e Capa */}
-        <div className="flex flex-col gap-8 lg:col-span-2">
+        <div className="flex flex-col gap-6 lg:gap-8 min-w-0">
           <Card
             title="Identificação Principal"
             hint="Informe a denominação oficial, endereço amigável permanente na URL e descrição contextual deste grupo ou fundo arquivístico."
             icon={<HiOutlineIdentification className="size-4 text-action" />}
+            badge={
+              <span className="text-xs font-mono text-ink-muted">
+                {(watch('name') ?? '').length}/255
+              </span>
+            }
           >
             <Field
               label="Nome"
@@ -191,6 +196,11 @@ function GroupFormFields({
               label="Descrição"
               placeholder="Informe a descrição detalhada do grupo"
               rows={5}
+              badge={
+                <span className="text-xs font-mono text-ink-muted">
+                  {(watch('description') ?? '').length}/5000
+                </span>
+              }
               {...register('description')}
               error={errors.description?.message}
               help="Informe a descrição explicativa que contextualiza este conjunto documental de primeiro nível."
@@ -201,6 +211,13 @@ function GroupFormFields({
             title="Capa Institucional"
             hint="Defina a imagem de apresentação e destaque do grupo na listagem geral e na vitrine do acervo."
             icon={<HiOutlinePhoto className="size-4 text-action" />}
+            badge={
+              group.coverUrl ? (
+                <span className="inline-flex items-center gap-1.5 rounded-pill bg-action/10 px-2.5 py-0.5 text-[11px] font-semibold text-action border border-action/20">
+                  Capa configurada
+                </span>
+              ) : undefined
+            }
           >
             <CoverField
               name="capa"
@@ -213,7 +230,7 @@ function GroupFormFields({
         </div>
 
         {/* Coluna Lateral: Organização & Exibição */}
-        <div className="flex flex-col gap-8">
+        <div className="flex flex-col gap-6 lg:gap-8 min-w-0">
           <Card
             title="Organização & Exibição"
             hint="Defina a ordem numérica e a visibilidade de destaque deste fundo na vitrine do acervo."
@@ -237,10 +254,12 @@ function GroupFormFields({
         </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line-subtle bg-raised/95 backdrop-blur-xl">
-        <div className="container-memo flex flex-wrap items-center gap-4 py-3">
-          <FormError message={serverError ?? undefined} />
-          <div className="ml-auto flex items-center gap-3">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line-subtle bg-raised/95 backdrop-blur-xl shadow-lg">
+        <div className="container-memo flex flex-wrap items-center justify-between gap-4 py-3">
+          <div className="min-w-0 flex-1">
+            <FormError message={serverError ?? undefined} />
+          </div>
+          <div className="flex items-center gap-3 shrink-0 ml-auto">
             <Link
               href="/admin/grupos"
               className="rounded-pill border border-line px-5 py-2.5 text-sm font-semibold text-ink-2 hover:bg-surface-2-hover transition-colors"

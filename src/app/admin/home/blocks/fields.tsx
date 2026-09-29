@@ -12,8 +12,11 @@ import {
   LuRotateCcw as RotateCcw,
   LuLink as LinkIcon,
   LuCheck as Check,
+  LuTriangleAlert as AlertTriangle,
+  LuX as CloseIcon,
 } from 'react-icons/lu';
 import { toast } from 'sonner';
+import type { SectionBadgeIcon, SectionBadgeVariant } from '@/lib/brand/contract';
 import { RichTextEditor } from '@/components/admin/rich-text-editor';
 import {
   Select,
@@ -25,6 +28,7 @@ import {
 import { NumberInput } from '@/components/ui/number-input';
 import { MediaFramingModal } from '@/components/admin/media-framing-modal';
 import { uploadHomeImageAction, deleteHomeImageAction, importHomeImageByUrlAction } from '../actions';
+import { useMediaScope } from '@/lib/page-sections/media-context';
 
 /**
  * Design Tokens e Estilos dos Campos de Propriedades.
@@ -32,11 +36,11 @@ import { uploadHomeImageAction, deleteHomeImageAction, importHomeImageByUrlActio
 const INPUT =
   'flex w-full min-w-0 rounded-lg border border-line bg-surface px-3.5 py-2 text-sm text-ink placeholder:text-ink-muted/60 transition-all focus:border-action focus:ring-2 focus:ring-action/20 focus:bg-surface focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed hover:border-line-strong';
 
-const LABEL = 'mb-1.5 block text-xs font-bold uppercase tracking-wider text-ink-2';
+const LABEL = 'mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-ink-2';
 
 function Help({ children }: { children?: React.ReactNode }) {
   if (!children) return null;
-  return <p className="mt-1.5 text-[11px] text-ink-muted leading-normal">{children}</p>;
+  return <p className="mt-1 text-[11px] text-ink-muted leading-relaxed">{children}</p>;
 }
 
 /** Card de Agrupamento Visual de Campos */
@@ -52,7 +56,7 @@ export function FieldGroup({
   children: React.ReactNode;
 }) {
   return (
-    <div className="space-y-3.5 rounded-xl border border-line-subtle bg-surface-2/60 p-4 shadow-xs">
+    <div className="space-y-3.5 rounded-xl border border-line-subtle bg-surface-2/50 p-4 shadow-2xs">
       <div className="flex items-center gap-2 border-b border-line-subtle pb-2.5">
         {Icon && (
           <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-action/10 text-action">
@@ -171,6 +175,60 @@ export function NumberField({
   );
 }
 
+/**
+ * Controle deslizante numérico (Slider) com exibição de porcentagem/unidade e ticks.
+ */
+export function SliderField({
+  label,
+  value,
+  min = 0,
+  max = 100,
+  step = 1,
+  unit = '%',
+  onChange,
+  help,
+  ticks,
+}: {
+  label: string;
+  value: number | undefined;
+  min?: number;
+  max?: number;
+  step?: number;
+  unit?: string;
+  onChange: (value: number) => void;
+  help?: React.ReactNode;
+  ticks?: { minLabel?: string; midLabel?: string; maxLabel?: string };
+}) {
+  const current = value ?? max;
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-1.5 min-w-0">
+        <label className={`${LABEL.replace('mb-1.5 ', '')} truncate mr-2`}>{label}</label>
+        <span className="font-mono text-xs font-semibold text-action px-2 py-0.5 rounded bg-action/10 border border-action/20 shrink-0">
+          {current}{unit}
+        </span>
+      </div>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={current}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="w-full accent-action cursor-pointer h-2 bg-line-strong rounded-lg transition-all"
+      />
+      {ticks && (
+        <div className="flex justify-between items-center text-[10px] text-ink-muted mt-1 select-none font-medium px-0.5">
+          <span className="truncate">{ticks.minLabel ?? `${min}${unit}`}</span>
+          {ticks.midLabel && <span className="truncate text-center px-1">{ticks.midLabel}</span>}
+          <span className="truncate text-right">{ticks.maxLabel ?? `${max}${unit}`}</span>
+        </div>
+      )}
+      <Help>{help}</Help>
+    </div>
+  );
+}
+
 export function SelectField<T extends string>({
   label,
   value,
@@ -187,16 +245,16 @@ export function SelectField<T extends string>({
   const currentValue = value ?? options[0]?.value;
 
   return (
-    <div>
+    <div className="min-w-0">
       <label className={LABEL}>{label}</label>
       <Select
         value={currentValue}
         onValueChange={(val) => onChange(val as T)}
       >
-        <SelectTrigger className="flex h-10 w-full cursor-pointer items-center justify-between rounded-lg border border-line bg-surface px-3.5 py-2 text-sm text-ink transition-all focus:border-action focus:ring-2 focus:ring-action/20 focus:outline-none hover:border-line-strong">
-          <SelectValue />
+        <SelectTrigger className="flex h-10 w-full min-w-0 cursor-pointer items-center justify-between rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink transition-all focus:border-action focus:ring-2 focus:ring-action/20 focus:outline-none hover:border-line-strong">
+          <SelectValue className="truncate text-left" />
         </SelectTrigger>
-        <SelectContent className="border border-line-subtle bg-surface text-ink shadow-md z-[100]">
+        <SelectContent className="border border-line-subtle bg-surface text-ink shadow-md z-[100] max-w-[90vw]">
           {options.map((opt) => (
             <SelectItem key={opt.value} value={opt.value} className="cursor-pointer">
               {opt.label}
@@ -332,6 +390,7 @@ export function ImageUploadField({
   subCategory?: string;
   help?: React.ReactNode;
 }) {
+  const { mediaScope, uploadImage, importImageByUrl, deleteImage } = useMediaScope();
   const [uploading, setUploading] = useState(false);
   const [activeTab, setActiveTab] = useState<'upload' | 'url'>('upload');
   const [urlInput, setUrlInput] = useState('');
@@ -342,14 +401,21 @@ export function ImageUploadField({
     if (!file) return;
 
     setUploading(true);
-    const toastId = toast.loading(`Enviando imagem para pasta home/${subCategory}...`);
+    const toastId = toast.loading(`Enviando imagem para pasta ${mediaScope}/${subCategory}...`);
 
     try {
-      const formData = new FormData();
-      formData.append('file', file);
-      formData.append('subCategory', subCategory);
+      let res: { success: boolean; url?: string; fileName?: string };
+      if (uploadImage) {
+        res = await uploadImage(file, subCategory);
+      } else if (mediaScope === 'home') {
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('subCategory', subCategory);
+        res = await uploadHomeImageAction(formData);
+      } else {
+        throw new Error(`Upload de imagem não configurado para o escopo "${mediaScope}".`);
+      }
 
-      const res = await uploadHomeImageAction(formData);
       if (res.success && res.url) {
         toast.success('Imagem salva no MinIO com sucesso!', { id: toastId });
         onChange(res.url);
@@ -370,10 +436,18 @@ export function ImageUploadField({
     if (!trimmed) return;
 
     setUploading(true);
-    const toastId = toast.loading(`Importando imagem para pasta home/${subCategory}...`);
+    const toastId = toast.loading(`Importando imagem para pasta ${mediaScope}/${subCategory}...`);
 
     try {
-      const res = await importHomeImageByUrlAction(trimmed, subCategory);
+      let res: { success: boolean; url?: string; fileName?: string };
+      if (importImageByUrl) {
+        res = await importImageByUrl(trimmed, subCategory);
+      } else if (mediaScope === 'home') {
+        res = await importHomeImageByUrlAction(trimmed, subCategory);
+      } else {
+        throw new Error(`Importação de imagem não configurada para o escopo "${mediaScope}".`);
+      }
+
       if (res.success && res.url) {
         toast.success('Imagem associada com sucesso!', { id: toastId });
         onChange(res.url);
@@ -393,7 +467,9 @@ export function ImageUploadField({
     setUploading(true);
     const toastId = toast.loading('Removendo imagem...');
     try {
-      if (value.startsWith('/api/media/')) {
+      if (deleteImage) {
+        await deleteImage(value);
+      } else if (mediaScope === 'home' && value.startsWith('/api/media/home/')) {
         await deleteHomeImageAction(value);
       }
       toast.success('Imagem removida com sucesso!', { id: toastId });
@@ -410,7 +486,7 @@ export function ImageUploadField({
       <div className="flex items-center justify-between">
         <label className={LABEL}>{label}</label>
         <span className="text-[10px] font-mono text-ink-muted/80">
-          pasta: home/{subCategory}
+          pasta: {mediaScope}/{subCategory}
         </span>
       </div>
 
@@ -673,4 +749,293 @@ export function FocalPointControl({
     </div>
   );
 }
+
+/**
+ * Seletor de cor com amostras do tema.
+ *
+ * Abre com a paleta da marca já pronta porque cor livre em toda página é como
+ * uma identidade visual se desfaz — mas aceita hex, que é o que o `PersonRole`
+ * já faz nas etiquetas de cargo.
+ */
+export function ColorField({
+  label,
+  value,
+  onChange,
+  swatches,
+  help,
+}: {
+  label: string;
+  value?: string;
+  onChange: (hex: string | undefined) => void;
+  swatches?: string[];
+  help?: string;
+}): React.JSX.Element {
+  const currentHex = value || '';
+  const rawSwatches =
+    swatches && swatches.length > 0
+      ? swatches
+      : ['#1E293B', '#0F172A', '#8B1E24', '#B45309', '#047857', '#1D4ED8', '#6D28D9', '#F0E0B0', '#F8FAFC', '#FFFFFF'];
+
+  // Normalizar e deduplicar amostras por valor hexadecimal (case-insensitive)
+  const defaultSwatches = Array.from(
+    new Map(
+      rawSwatches
+        .filter((c): c is string => typeof c === 'string' && Boolean(c.trim()))
+        .map((c) => [c.trim().toUpperCase(), c.trim()]),
+    ).values(),
+  );
+
+  return (
+    <div>
+      <label className={LABEL}>{label}</label>
+
+      {/* Amostras rápidas (Swatches) */}
+      <div className="mb-2 flex flex-wrap items-center gap-1.5">
+        {defaultSwatches.map((color, index) => {
+          const isSelected = currentHex.toUpperCase() === color.toUpperCase();
+          return (
+            <button
+              key={`${color}-${index}`}
+              type="button"
+              title={color}
+              onClick={() => onChange(color)}
+              className={`size-6 rounded-full border border-black/15 shadow-2xs transition-transform hover:scale-110 cursor-pointer ${
+                isSelected ? 'ring-2 ring-action ring-offset-2 scale-105' : ''
+              }`}
+              style={{ backgroundColor: color }}
+            />
+          );
+        })}
+      </div>
+
+      {/* Input de Hex com Color Picker nativo embutido */}
+      <div className="relative flex items-center">
+        <label
+          htmlFor={`color-picker-${label.replace(/[^a-zA-Z0-9]/g, '-')}`}
+          className="absolute left-2 flex size-6 cursor-pointer items-center justify-center overflow-hidden rounded-md border border-line-subtle shadow-2xs"
+          style={{ backgroundColor: currentHex || '#FFFFFF' }}
+        >
+          <input
+            id={`color-picker-${label.replace(/[^a-zA-Z0-9]/g, '-')}`}
+            type="color"
+            value={currentHex.startsWith('#') && currentHex.length === 7 ? currentHex : '#FFFFFF'}
+            onChange={(e) => onChange(e.target.value)}
+            className="opacity-0 cursor-pointer size-full"
+          />
+        </label>
+        <input
+          type="text"
+          value={currentHex}
+          placeholder="#RRGGBB"
+          onChange={(e) => {
+            const val = e.target.value.trim();
+            onChange(val || undefined);
+          }}
+          className={`${INPUT} pl-10 pr-8 uppercase font-mono text-xs`}
+        />
+        {currentHex ? (
+          <button
+            type="button"
+            title="Limpar cor"
+            onClick={() => onChange(undefined)}
+            className="absolute right-2.5 text-ink-muted hover:text-ink cursor-pointer"
+          >
+            <CloseIcon size={14} />
+          </button>
+        ) : null}
+      </div>
+
+      <Help>{help}</Help>
+    </div>
+  );
+}
+
+/** Aviso de contraste. Não bloqueia salvamento. */
+export function ContrastWarning({
+  ratio,
+  message,
+}: {
+  ratio: number;
+  message: string;
+}): React.JSX.Element | null {
+  if (!message) return null;
+  return (
+    <div className="flex items-start gap-2.5 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-900 dark:text-amber-200">
+      <AlertTriangle size={16} className="shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+      <div className="flex-1">
+        <span className="font-semibold block mb-0.5">Aviso de Contraste ({ratio}:1)</span>
+        <p className="leading-relaxed opacity-90">{message}</p>
+      </div>
+    </div>
+  );
+}
+
+const DEFAULT_BADGE_SUGGESTIONS = ['Destaque', 'Especial', 'Acervo', 'Coleções', 'Novidades'] as const;
+
+export interface SectionBadgeFieldsProps {
+  readonly showBadge?: boolean;
+  readonly badge?: string;
+  readonly badgeIcon?: SectionBadgeIcon;
+  readonly badgeVariant?: SectionBadgeVariant;
+  readonly badgeHref?: string;
+  readonly suggestions?: readonly string[];
+  readonly placeholder?: string;
+  readonly onChange: (updates: {
+    showBadge?: boolean;
+    badge?: string;
+    badgeIcon?: SectionBadgeIcon;
+    badgeVariant?: SectionBadgeVariant;
+    badgeHref?: string;
+  }) => void;
+}
+
+/**
+ * Painel completo de configuração de etiqueta/selo destacado da seção.
+ */
+export function SectionBadgeFields({
+  showBadge,
+  badge,
+  badgeIcon = 'dot',
+  badgeVariant = 'subtle',
+  badgeHref,
+  suggestions = DEFAULT_BADGE_SUGGESTIONS,
+  placeholder = 'Ex: Em Destaque, Coleções, Especial',
+  onChange,
+}: SectionBadgeFieldsProps): React.JSX.Element {
+  const isVisible = showBadge ?? Boolean(badge?.trim());
+
+  return (
+    <div className="rounded-xl border border-line bg-surface p-3.5 space-y-3">
+      <BooleanField
+        label="Exibir etiqueta no início"
+        value={isVisible}
+        onChange={(val) => onChange({ showBadge: val })}
+        help="Ativa ou oculta a etiqueta de destaque no topo da seção."
+      />
+
+      {isVisible && (
+        <div className="space-y-3 pt-2 border-t border-line-subtle">
+          <div>
+            <TextField
+              label="Texto da etiqueta"
+              value={badge}
+              placeholder={placeholder}
+              onChange={(b) => onChange({ badge: b })}
+              help="Texto curto da etiqueta em destaque acima do título."
+            />
+            {suggestions && suggestions.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                <span className="text-[11px] font-medium text-ink-muted mr-1">Sugestões rápidas:</span>
+                {suggestions.map((suggestion) => (
+                  <button
+                    key={suggestion}
+                    type="button"
+                    onClick={() => onChange({ badge: suggestion, showBadge: true })}
+                    className={`text-[11px] px-2.5 py-0.5 rounded-full border transition-all cursor-pointer ${
+                      badge === suggestion
+                        ? 'bg-action text-on-action border-action font-semibold shadow-xs'
+                        : 'bg-surface-2 text-ink-muted hover:text-ink hover:border-line-strong border-line-subtle'
+                    }`}
+                  >
+                    {suggestion}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <SelectField<SectionBadgeIcon>
+              label="Ícone decorativo"
+              value={badgeIcon ?? 'dot'}
+              onChange={(icon) => onChange({ badgeIcon: icon })}
+              options={[
+                { value: 'dot', label: 'Pontinho luminoso (Padrão)' },
+                { value: 'users', label: 'Pessoas (Users)' },
+                { value: 'award', label: 'Prêmio / Destaque (Award)' },
+                { value: 'sparkles', label: 'Especial / Brilho (Sparkles)' },
+                { value: 'book', label: 'Livro / Biografia (Book)' },
+                { value: 'history', label: 'História / Relógio (History)' },
+              ]}
+            />
+
+            <SelectField<SectionBadgeVariant>
+              label="Estilo visual"
+              value={badgeVariant ?? 'subtle'}
+              onChange={(variant) => onChange({ badgeVariant: variant })}
+              options={[
+                { value: 'subtle', label: 'Sutil translúcido' },
+                { value: 'brand', label: 'Tom da marca' },
+                { value: 'solid', label: 'Sólido preenchido' },
+              ]}
+            />
+          </div>
+
+          <TextField
+            label="Link de destino da etiqueta (opcional)"
+            value={badgeHref}
+            placeholder="Ex: /c/colecoes ou /busca?tipo=documentos"
+            onChange={(href) => onChange({ badgeHref: href.trim() ? href : undefined })}
+            help="Se informado, a etiqueta torna-se clicável redirecionando para a rota indicada."
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+export interface SectionActionFieldsProps {
+  readonly action?: { readonly label: string; readonly href: string };
+  readonly onChange: (action?: { label: string; href: string }) => void;
+  readonly defaultLabelPlaceholder?: string;
+  readonly defaultHrefPlaceholder?: string;
+  readonly help?: React.ReactNode;
+}
+
+/**
+ * Painel para configurar link de ação / CTA no cabeçalho da seção.
+ */
+export function SectionActionFields({
+  action,
+  onChange,
+  defaultLabelPlaceholder = 'Ex: Ver todas as personalidades',
+  defaultHrefPlaceholder = 'Ex: /p ou /busca',
+  help = 'Link de ação ou CTA exibido no canto do cabeçalho da seção.',
+}: SectionActionFieldsProps): React.JSX.Element {
+  const isEnabled = Boolean(action);
+
+  return (
+    <div className="rounded-xl border border-line bg-surface p-3.5 space-y-3">
+      <BooleanField
+        label="Exibir link de ação no cabeçalho"
+        value={isEnabled}
+        onChange={(val) => {
+          if (!val) {
+            onChange(undefined);
+          } else {
+            onChange({ label: '', href: '' });
+          }
+        }}
+        help={help}
+      />
+      {isEnabled && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-line-subtle">
+          <TextField
+            label="Texto do link"
+            value={action?.label}
+            placeholder={defaultLabelPlaceholder}
+            onChange={(label) => onChange({ label, href: action?.href ?? '' })}
+          />
+          <TextField
+            label="Destino (URL ou rota)"
+            value={action?.href}
+            placeholder={defaultHrefPlaceholder}
+            onChange={(href) => onChange({ label: action?.label ?? '', href })}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
 

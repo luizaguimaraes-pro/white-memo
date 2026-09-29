@@ -7,6 +7,7 @@ const db = vi.hoisted(() => ({
     person: { findMany: vi.fn(), findUnique: vi.fn(), count: vi.fn() },
     group: { findUnique: vi.fn(), findMany: vi.fn() },
     item: { findMany: vi.fn(), findUnique: vi.fn(), count: vi.fn(), groupBy: vi.fn() },
+    page: { findMany: vi.fn(), findUnique: vi.fn() },
     searchLog: { create: vi.fn() },
     $transaction: vi.fn(),
     $executeRawUnsafe: vi.fn(),
@@ -33,6 +34,7 @@ import {
   getRelatedItems,
   searchItems,
   countByType,
+  getPeopleForGrid,
 } from '@/lib/queries';
 
 const utc = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
@@ -47,6 +49,7 @@ beforeEach(() => {
   db.prisma.person.findMany.mockResolvedValue([]);
   db.prisma.item.findMany.mockResolvedValue([]);
   db.prisma.item.count.mockResolvedValue(0);
+  db.prisma.page.findMany.mockResolvedValue([]);
   db.prisma.searchLog.create.mockResolvedValue({});
 });
 
@@ -436,6 +439,7 @@ describe('getDynamicNavigation', () => {
     db.prisma.group.findMany.mockResolvedValue([]);
     db.prisma.collection.findMany.mockResolvedValue([]);
     db.prisma.person.count.mockResolvedValue(0);
+    db.prisma.page.findMany.mockResolvedValue([]);
 
     const nav = await getDynamicNavigation();
 
@@ -446,5 +450,83 @@ describe('getDynamicNavigation', () => {
       },
     ]);
   });
+
+  it('inclui páginas personalizadas publicadas que possuem showInNav: true', async () => {
+    db.prisma.group.findMany.mockResolvedValue([]);
+    db.prisma.collection.findMany.mockResolvedValue([]);
+    db.prisma.person.count.mockResolvedValue(0);
+    db.prisma.page.findMany.mockResolvedValue([
+      { slug: 'historia', title: 'Nossa História' },
+      { slug: 'galeria-presidentes', title: 'Presidentes' },
+    ]);
+
+    const nav = await getDynamicNavigation();
+
+    expect(db.prisma.page.findMany).toHaveBeenCalledWith({
+      where: {
+        status: PublishStatus.PUBLICADO,
+        showInNav: true,
+      },
+      orderBy: [{ position: 'asc' }, { title: 'asc' }],
+      select: { slug: true, title: true },
+    });
+
+    expect(nav).toEqual([
+      { label: 'Nossa História', href: '/historia' },
+      { label: 'Presidentes', href: '/galeria-presidentes' },
+    ]);
+  });
 });
+
+describe('getPeopleForGrid — grade de personalidades', () => {
+  it('sem slugs e sem cargos definidos, retorna array vazio e não consulta o banco', async () => {
+    const res = await getPeopleForGrid({});
+    expect(res).toEqual([]);
+    expect(db.prisma.person.findMany).not.toHaveBeenCalled();
+  });
+
+  it('quando slugs são fornecidos, filtra estritamente pelos slugs especificados', async () => {
+    db.prisma.person.findMany.mockResolvedValue([
+      {
+        id: 'p1',
+        slug: 'carlos-siqueira',
+        name: 'Carlos Siqueira',
+        roles: [],
+        _count: { items: 10 },
+      },
+    ]);
+
+    const res = await getPeopleForGrid({ slugs: ['carlos-siqueira'] });
+    expect(res).toHaveLength(1);
+    expect(res[0].slug).toBe('carlos-siqueira');
+
+    const args = ultimoArgumento(db.prisma.person.findMany);
+    expect(args.where.slug).toEqual({ in: ['carlos-siqueira'] });
+    expect(args.where.status).toBe(PublishStatus.PUBLICADO);
+  });
+
+  it('quando cargos são fornecidos sem slugs, filtra pelos cargos informados', async () => {
+    db.prisma.person.findMany.mockResolvedValue([
+      {
+        id: 'p2',
+        slug: 'miguel-arraes',
+        name: 'Miguel Arraes',
+        roles: [{ title: 'Presidente Nacional', period: '1993-2005', position: 1 }],
+        _count: { items: 25 },
+      },
+    ]);
+
+    const res = await getPeopleForGrid({ roleTitles: ['Presidente Nacional'] });
+    expect(res).toHaveLength(1);
+
+    const args = ultimoArgumento(db.prisma.person.findMany);
+    expect(args.where.roles).toEqual({
+      some: {
+        title: { in: ['Presidente Nacional'] },
+      },
+    });
+    expect(args.where.status).toBe(PublishStatus.PUBLICADO);
+  });
+});
+
 

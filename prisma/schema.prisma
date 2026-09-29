@@ -473,6 +473,35 @@ model SystemSetting {
   updatedAt DateTime @updatedAt
 }
 
+// ─── Páginas Personalizáveis ─────────────────────────────────────────────
+
+/// Página montada pela curadoria no painel. O conteúdo é a mesma lista de
+/// seções da home — o que muda é que aqui existem várias, com endereço e
+/// ciclo de publicação próprios.
+model Page {
+  id             String        @id @default(cuid())
+  slug           String        @unique
+  title          String
+  description    String?
+  /// Lista de PageSection. Json pelo mesmo motivo de `home_sections`: a forma
+  /// do conteúdo é contrato de quem grava, não do banco.
+  sections       Json          @default("[]")
+  status         PublishStatus @default(RASCUNHO)
+  publishedAt    DateTime?
+  coverUrl       String?
+  /// Exibe no menu do site sem exigir edição manual da navegação.
+  showInNav      Boolean       @default(false)
+  position       Int           @default(0)
+  /// Oculta cabeçalho e rodapé globais — para páginas que trazem os próprios.
+  hideSiteChrome Boolean       @default(false)
+
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([status, position])
+}
+
+
 model Contribution {
   id          String             @id @default(cuid())
   itemId      String?

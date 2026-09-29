@@ -180,13 +180,83 @@ export interface HighlightCard {
   external?: boolean;
 }
 
+export type ThemeCardImageLayout = 'overlay' | 'side' | 'top' | 'bottom';
+export type ThemeCardImageWidth = 'sm' | 'md' | 'lg' | 'xl';
+export type ThemeCardImageAlign = 'center' | 'start';
+export type ThemeCardMobileLayout = 'stack' | 'side';
+
+/** Cartão temático com fundo colorido, ilustração decorativa, selo e botão próprio. */
+export interface ThemeCard {
+  badge?: string;
+  showBadge?: boolean;
+  title: string;
+  description?: string;
+  background?: SurfaceBackground;
+  text?: SurfaceText;
+  /** Arte decorativa, não conteúdo: sai do fluxo de leitura e é aria-hidden. */
+  illustration?: ImageRef;
+  /** 'overlay' (marca d'água no fundo), 'side' (ao lado), 'top' (no topo) ou 'bottom' (no rodapé). Padrão: 'overlay'. */
+  imageLayout?: ThemeCardImageLayout;
+  /** Comportamento no celular quando 'side': 'stack' (empilha imagem no topo/centro para manter proporção) ou 'side' (mantém lado a lado). Padrão: 'stack'. */
+  mobileLayout?: ThemeCardMobileLayout;
+  illustrationPosition?: 'right' | 'left' | 'bottom-right';
+  /** Largura da imagem quando ao lado do texto. */
+  imageWidth?: ThemeCardImageWidth;
+  /** Alinhamento vertical da imagem quando ao lado do texto. */
+  imageAlign?: ThemeCardImageAlign;
+  /** 0 a 100. Padrão 100. */
+  illustrationOpacity?: number;
+  button?: { label: string; href: string; external?: boolean; variant?: 'auto' | 'solid' | 'outline' | 'subtle' };
+  /** Cartão inteiro clicável, além do botão. Padrão: true. */
+  clickable?: boolean;
+}
+
+export type BackgroundStyle = 'auto' | 'solid' | 'gradient' | 'image';
+export type GradientDirection = 'to-b' | 'to-br' | 'to-r' | 'to-tr';
+
+/** Como a curadoria decide a cor do texto sobre um fundo escolhido. */
+export type TextColorMode = 'auto' | 'light' | 'dark' | 'custom';
+
+/**
+ * Fundo de uma superfície (faixa do hero, cartão temático, futuramente
+ * qualquer bloco).
+ *
+ * `style` ausente significa `auto`: o degradê de marca que o hero já desenha
+ * hoje. Isso é o que mantém intactas as composições existentes.
+ */
+export interface SurfaceBackground {
+  style?: BackgroundStyle;
+  /** Cor única (solid) ou primeira parada (gradient). Hex. */
+  color?: string;
+  /** Segunda parada do degradê. Hex. */
+  colorTo?: string;
+  direction?: GradientDirection;
+  /** Brilho difuso de marca ("aurora glow"). Padrão: true em `auto`. */
+  glow?: boolean;
+  /** Textura de pontos. Padrão: true em `auto`. */
+  texture?: boolean;
+}
+
+/** Cor do texto sobre a superfície. `auto` calcula pelo fundo. */
+export interface SurfaceText {
+  textMode?: TextColorMode;
+  /** Só usado quando `textMode === 'custom'`. Hex. */
+  textColor?: string;
+}
+
+/** Ícones suportados nas etiquetas/selos das seções da home. */
+export type SectionBadgeIcon = 'dot' | 'users' | 'award' | 'sparkles' | 'book' | 'history';
+
+/** Estilos visuais da etiqueta/selo das seções. */
+export type SectionBadgeVariant = 'subtle' | 'brand' | 'solid';
+
 /**
  * Campos comuns a toda seção da home.
  *
  * Separados do corpo porque valem para qualquer tipo: uma faixa de vídeos e um
  * bloco de texto precisam igualmente de âncora e de fundo.
  */
-export interface HomeSectionBase {
+export interface PageSectionBase {
   /**
    * Âncora da seção (`id` no HTML). É o que permite um item de navegação
    * apontar para `#videos` em vez de exigir uma página nova só para existir
@@ -200,7 +270,20 @@ export interface HomeSectionBase {
   tone?: 'page' | 'muted';
   /** Alinhamento do cabeçalho da seção. O corpo segue o eixo de leitura. */
   align?: 'left' | 'center';
+  /** Etiqueta ou selo destacado no topo da seção. */
+  badge?: string;
+  /** Controla se a etiqueta no início é exibida ou ocultada. */
+  showBadge?: boolean;
+  /** Ícone decorativo exibido junto ao texto da etiqueta. */
+  badgeIcon?: SectionBadgeIcon;
+  /** Variante visual do selo (sutil, cor de marca ou preenchido sólido). */
+  badgeVariant?: SectionBadgeVariant;
+  /** Link opcional que torna a etiqueta clicável. */
+  badgeHref?: string;
 }
+
+/** @deprecated Use PageSectionBase. Alias mantido durante a transição. */
+export type HomeSectionBase = PageSectionBase;
 
 export interface HeroCta {
   label: string;
@@ -219,12 +302,17 @@ export type ImageFit = 'cover' | 'contain';
 export type ImagePosition = 'center' | 'top' | 'bottom';
 export type BannerContainer = 'full' | 'boxed';
 
+export type HeroImagePlacement = 'background' | 'right' | 'left';
+export type HeroImageAspect = 'auto' | 'square' | 'video' | 'portrait' | 'wide';
+export type HeroImageRadius = 'none' | 'sm' | 'md' | 'lg' | 'xl' | 'full';
+export type HeroImageWidth = 'sm' | 'md' | 'lg';
+
 export interface FocalPoint {
   x: number; // 0 a 100%
   y: number; // 0 a 100%
 }
 
-export type HomeSectionBody =
+export type PageSectionBody =
   | {
       type: 'hero';
       title?: string;
@@ -232,6 +320,12 @@ export type HomeSectionBody =
       badge?: string;
       showBadge?: boolean;
       image?: ImageRef;
+      imagePlacement?: HeroImagePlacement;
+      imageOpacity?: number; // 0 a 100 (%)
+      imageAspect?: HeroImageAspect;
+      imageRadius?: HeroImageRadius;
+      imageWidth?: HeroImageWidth;
+      imageFrame?: 'card' | 'none';
       imageFit?: ImageFit;
       imagePosition?: ImagePosition;
       focalPoint?: FocalPoint;
@@ -244,6 +338,8 @@ export type HomeSectionBody =
       showSearch?: boolean;
       searchPlaceholder?: string;
       stats?: HeroStat[];
+      background?: SurfaceBackground;
+      text?: SurfaceText;
     }
   /**
    * Imagem institucional de largura total — a peça que a comunicação do cliente
@@ -298,6 +394,47 @@ export type HomeSectionBody =
       display?: 'grid' | 'carousel';
       cardStyle?: 'card' | 'cover-only';
       cards: HighlightCard[];
+    }
+  /**
+   * Cartões temáticos de destino livre com fundo colorido, selo, ilustração
+   * decorativa e botão próprio.
+   */
+  | {
+      type: 'theme-cards';
+      title?: string;
+      description?: string;
+      columns?: 2 | 3 | 4;
+      display?: 'grid' | 'carousel';
+      cards: ThemeCard[];
+    }
+  /**
+   * Grade de personalidades do acervo, filtrada por cargo ou seleção curada,
+   * ordenada por mandato ou nome.
+   */
+  | {
+      type: 'people-grid';
+      title?: string;
+      description?: string;
+      /** Link de ação no canto superior direito do cabeçalho. */
+      action?: { label: string; href: string };
+      /** Filtra pelo título do cargo em PersonRole. */
+      roleTitles?: string[];
+      /** Lista curada; tem precedência sobre `roleTitles`. */
+      slugs?: string[];
+      order?: 'mandate' | 'name' | 'manual';
+      columns?: 1 | 2 | 3 | 4 | 5 | 6;
+      cardStyle?: 'card' | 'horizontal' | 'portrait' | 'minimal';
+      /** Tamanho / altura do cartão horizontal: 'compact' (mais deitado/baixo), 'normal' (padrão) ou 'expanded' (amplo). */
+      cardSize?: 'compact' | 'normal' | 'expanded';
+      /** Proporção da foto no cartão horizontal: 'narrow' (25%), 'medium' (33%) ou 'wide' (40%). */
+      photoWidth?: 'narrow' | 'medium' | 'wide';
+      /** Modo de exibição dos cargos no cartão: 'primary' (apenas o principal/mais recente) ou 'all' (todos em grade). */
+      rolesDisplay?: 'primary' | 'all';
+      showRole?: boolean;
+      showPeriod?: boolean;
+      /** Quantidade de linhas visíveis da descrição/biografia no cartão (0 para ocultar, padrão: 4). */
+      descriptionLines?: number;
+      limit?: number;
     }
   | {
       type: 'featured-collections';
@@ -357,7 +494,11 @@ export type HomeSectionBody =
   | { type: 'rich-text'; title?: string; body: string }
   | { type: 'footer'; navigation?: NavItem[]; contact?: ContactConfig };
 
-export type HomeSection = HomeSectionBase & HomeSectionBody;
+export type HomeSectionBody = PageSectionBody;
+
+export type PageSection = PageSectionBase & PageSectionBody;
+/** @deprecated Use PageSection. Alias mantido durante a transição. */
+export type HomeSection = PageSection;
 
 export interface AiConfig {
   enabled: boolean;

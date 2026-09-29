@@ -113,7 +113,7 @@ function CollectionFormFields({
 
   return (
     <>
-      <div className="flex flex-col gap-8 lg:col-span-2">
+      <div className="flex flex-col gap-6 lg:gap-8 min-w-0">
         <Card
           title="Identificação da Coleção"
           hint="Título oficial, identificador permanente na URL e contextualização documental para orientação dos pesquisadores."
@@ -218,7 +218,7 @@ function CollectionFormFields({
         </Card>
       </div>
 
-      <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-6 lg:gap-8 min-w-0">
         <Card
           title="Organização & Publicação"
           hint="Defina a tipologia, fundo documental, situação de publicação e ordem de apresentação."
@@ -311,10 +311,12 @@ function CollectionFormFields({
         </Card>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line-subtle bg-raised/95 backdrop-blur-xl">
-        <div className="container-memo flex flex-wrap items-center gap-4 py-3">
-          <FormError message={serverError ?? undefined} />
-          <div className="ml-auto flex items-center gap-3">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line-subtle bg-raised/95 backdrop-blur-xl shadow-lg">
+        <div className="container-memo flex flex-wrap items-center justify-between gap-4 py-3">
+          <div className="min-w-0 flex-1">
+            <FormError message={serverError ?? undefined} />
+          </div>
+          <div className="flex items-center gap-3 shrink-0 ml-auto">
             <Link
               href="/admin/colecoes"
               className="rounded-pill border border-line px-5 py-2.5 text-sm font-semibold text-ink-2 hover:bg-surface-2-hover transition-colors"
@@ -417,7 +419,7 @@ export function CollectionForm({
         ref={formRef}
         noValidate
         onSubmit={onSubmit}
-        className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-3 pb-24"
+        className="mt-6 grid grid-cols-1 gap-6 lg:gap-8 lg:grid-cols-[minmax(0,1.8fr)_minmax(330px,1fr)] pb-32"
       >
         {collection.id && <input type="hidden" name="id" value={collection.id} />}
 
