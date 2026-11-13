@@ -4,6 +4,7 @@ import { getSharedPDFDocument, clearSharedPDFDocumentCache } from '../pdf-loader
 
 vi.mock('pdfjs-dist', () => {
   return {
+    version: '4.10.38',
     GlobalWorkerOptions: { workerSrc: '' },
     getDocument: vi.fn(({ url, disableRange, disableStream, disableAutoFetch }) => {
       return {
@@ -40,7 +41,7 @@ describe('getSharedPDFDocument (Deduplicação e Eliminação de Chamadas Repeti
     expect(doc.numPages).toBe(10);
   });
 
-  it('desativa Range Requests, streaming e autoFetch para evitar chamadas de rede repetidas', async () => {
+  it('permite streaming e range requests para suporte a arquivos grandes, mas desativa autoFetch', async () => {
     const url = 'https://exemplo.com/ata.pdf';
     const doc = (await getSharedPDFDocument(url)) as unknown as {
       disableRange: boolean;
@@ -48,8 +49,8 @@ describe('getSharedPDFDocument (Deduplicação e Eliminação de Chamadas Repeti
       disableAutoFetch: boolean;
     };
 
-    expect(doc.disableRange).toBe(true);
-    expect(doc.disableStream).toBe(true);
+    expect(doc.disableRange).toBe(false);
+    expect(doc.disableStream).toBe(false);
     expect(doc.disableAutoFetch).toBe(true);
   });
 

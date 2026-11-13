@@ -48,7 +48,7 @@ export function PDFPageCanvas({
     const pW = pageWidth || 595;
     const pH = pageHeight || 842;
     const availW = Math.max(maxWidth || pW, 160);
-    const availH = Math.max(maxHeight || Math.round(availW * (pH / pW)), 220);
+    const availH = Math.max(maxHeight || Math.round(availW * (pH / pW)), 180);
     const scaleW = availW / pW;
     const scaleH = availH / pH;
     const baseScale = Math.min(scaleW, scaleH);
@@ -88,7 +88,7 @@ export function PDFPageCanvas({
         const availW = Math.max(maxWidth || unscaledViewport.width, 160);
         const availH = Math.max(
           maxHeight || Math.round(availW * (unscaledViewport.height / unscaledViewport.width)),
-          220
+          180
         );
 
         const scaleW = availW / unscaledViewport.width;

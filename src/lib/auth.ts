@@ -160,7 +160,12 @@ export async function requireUser(destination = "/admin"): Promise<User> {
 /** Exige sessão com um dos papéis informados. */
 export async function requireRole(allowed: readonly Role[], destination = "/admin"): Promise<User> {
     const user = await requireUser(destination);
-    if (!can(user, allowed)) redirect("/admin?erro=permissao");
+    if (!can(user, allowed)) {
+        if (!can(user, CAN_EDIT)) {
+            redirect("/?erro=permissao");
+        }
+        redirect("/admin?erro=permissao");
+    }
     return user;
 }
 

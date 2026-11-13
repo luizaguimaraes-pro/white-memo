@@ -18,7 +18,7 @@ export interface MediaFraming {
 /** Remove protocolo e host de URLs internas para garantir caminhos relativos seguros. */
 export function sanitizeLocalMediaUrl(url?: string | null): string {
   if (!url) return '';
-  return url.replace(/^https?:\/\/[^\/]+(\/api\/(media|placeholder)[^"'\s]*)/i, '$1');
+  return url.replace(/^https?:\/\/[^\/]+(\/api\/(media|placeholder|uploads)[^"'\s]*)/i, '$1');
 }
 
 /** Decodifica diretivas de enquadramento (focal e fit) da URL. */

@@ -1330,9 +1330,11 @@ function Preview({
                 onClick={() => setIsOpen(false)}
                 aria-label="Fechar visualização (Esc)"
                 title="Fechar (Esc)"
-                className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white/10 text-white/70 hover:bg-white/20 hover:text-white transition-all hover:scale-105 active:scale-95 cursor-pointer"
+                className="group flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-white/90 shadow-md backdrop-blur-md transition-all duration-200 hover:scale-105 hover:bg-red-600 hover:text-white hover:border-red-400 active:scale-95 cursor-pointer shrink-0"
               >
-                <X size={16} />
+                <X size={15} className="transition-transform duration-300 group-hover:rotate-90" />
+                <span className="hidden sm:inline">Fechar</span>
+                <kbd className="hidden sm:inline-block rounded bg-white/20 px-1 py-0.5 text-[9px] font-mono text-white/90">ESC</kbd>
               </button>
             </div>
 

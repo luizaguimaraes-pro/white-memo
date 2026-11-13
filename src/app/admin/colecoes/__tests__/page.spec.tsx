@@ -85,15 +85,10 @@ describe('CollectionsPage (Server Component)', () => {
           groupId: 'grp-1',
           featured: true,
           kind: CollectionKind.PADRAO,
-          OR: [
-            { title: { contains: 'congresso', mode: 'insensitive' } },
-            { description: { contains: 'congresso', mode: 'insensitive' } },
-            { group: { name: { contains: 'congresso', mode: 'insensitive' } } },
-          ],
         }),
         orderBy: { title: 'asc' },
-        skip: 12,
-        take: 12,
+        skip: undefined,
+        take: undefined,
       })
     );
   });

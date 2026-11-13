@@ -11,11 +11,12 @@ import { DownloadManager } from '@/components/acervo/download-manager';
 import { MediaViewer } from '@/components/acervo/media-viewer';
 import { ItemDetailLayout } from '@/components/acervo/item-detail-layout';
 import { MediaViewMode } from '@/components/book-reader/types';
-import { formatItemDate, formatLocation, toEmbedUrl, isImageMedia, getYoutubeThumbnail, detectVideoMimeType, isExternalVideoUrl } from '@/lib/acervo';
+import { formatItemDate, formatLocation, toEmbedUrl, isImageMedia, getYoutubeThumbnail, detectVideoMimeType, isExternalVideoUrl, getItemCoverUrl } from '@/lib/acervo';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { ContributionForm } from '@/components/public/contribution-form';
 import { ItemStructuredData } from '@/components/seo';
+import { isBookReadableAsset } from '@/lib/constants';
 
 interface ItemPageProps {
   readonly params: Promise<{ readonly slug: string }>;
@@ -135,7 +136,12 @@ export default async function ItemPage({ params, searchParams }: ItemPageProps) 
   const location = formatLocation(item.locationState, item.locationCity);
   const embed = toEmbedUrl(item.embedUrl);
 
-  const allFiles = [...item.files];
+  const allFiles = item.files.filter(
+    (f) =>
+      f.caption !== '$$custom_cover$$' &&
+      f.fileName !== '$$custom_cover$$' &&
+      f.originalName !== '$$custom_cover$$',
+  );
   if (embed && !allFiles.some((f) => f.url === item.embedUrl || toEmbedUrl(f.url) === embed)) {
     allFiles.unshift({
       id: 'legacy-embed',
@@ -173,7 +179,7 @@ export default async function ItemPage({ params, searchParams }: ItemPageProps) 
   const session = await getServerSession(authOptions);
 
   return (
-    <div className="container-memo py-6 sm:py-12">
+    <div className="container-memo py-3 sm:py-6 lg:py-8">
       <Breadcrumbs
         trail={resolvedBreadcrumbs.trail}
         alternateCollections={resolvedBreadcrumbs.alternateCollections}
@@ -182,14 +188,29 @@ export default async function ItemPage({ params, searchParams }: ItemPageProps) 
 
       <ItemDetailLayout
         mediaType={item.type}
-        defaultMode={item.type === MediaType.LIVRO ? MediaViewMode.BOOK : MediaViewMode.STANDARD}
+        isDocument={isBookReadableAsset(item) || item.type === MediaType.LIVRO || item.type === MediaType.DOCUMENTO}
+        defaultMode={isBookReadableAsset(item) ? MediaViewMode.BOOK : MediaViewMode.STANDARD}
+        headerSlot={
+          <div className="w-full">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <MediaBadge type={item.type} files={allFiles} />
+              {dateLabel && <span className="text-xs sm:text-sm font-semibold text-ink-muted">{dateLabel}</span>}
+            </div>
+
+            <h1 className="mt-3 text-2xl sm:text-3xl lg:text-4xl leading-tight font-extrabold tracking-tight text-gray-900 break-words">
+              {item.title}
+            </h1>
+          </div>
+        }
         mediaSlot={
           allFiles.length > 0 ? (
             <MediaViewer
+              key={item.id}
               files={allFiles}
               itemTitle={item.title}
               rights={item.rights}
               mediaType={item.type}
+              viewMode={isBookReadableAsset(item) ? MediaViewMode.BOOK : MediaViewMode.STANDARD}
               initialFileId={fileId}
               initialPage={initialPage}
             />
@@ -199,20 +220,20 @@ export default async function ItemPage({ params, searchParams }: ItemPageProps) 
             </p>
           )
         }
-        infoSlot={
-          <div>
-            <div className="flex flex-wrap items-center gap-3">
-              <MediaBadge type={item.type} />
-              {dateLabel && <span className="text-sm font-medium text-ink-muted">{dateLabel}</span>}
-            </div>
-
-            <h1 className="mt-4 text-2xl sm:text-3xl leading-tight font-bold tracking-tight break-words">{item.title}</h1>
-
+        downloadsSlot={
+          config.features.downloads && allFiles.length > 0 ? (
+            <DownloadManager files={allFiles} itemTitle={item.title} />
+          ) : null
+        }
+        detailsSlot={
+          <div className="w-full max-w-4xl">
             {item.description && (
-              <p className="prose-memo mt-5 break-words whitespace-pre-wrap">{item.description}</p>
+              <p className="prose-memo mb-6 break-words whitespace-pre-wrap text-sm sm:text-base leading-relaxed text-gray-700">
+                {item.description}
+              </p>
             )}
 
-            <dl className="mt-8 divide-y divide-line-subtle border-t border-line-subtle">
+            <dl className="divide-y divide-line-subtle border-t border-line-subtle">
               {location && <Row label="Localização">{location}</Row>}
 
               {item.event && (
@@ -245,12 +266,19 @@ export default async function ItemPage({ params, searchParams }: ItemPageProps) 
                             {person ? (
                               <Link
                                 href={`/p/${person.slug}`}
+                                title={`Ver perfil biográfico de ${name}`}
                                 className="text-link underline-offset-4 hover:underline"
                               >
                                 {name}
                               </Link>
                             ) : (
-                              name
+                              <Link
+                                href={`/busca?q=${encodeURIComponent(name)}`}
+                                title={`Ver acervos relacionados a ${name}`}
+                                className="text-gray-700 underline-offset-4 hover:text-red-600 hover:underline"
+                              >
+                                {name}
+                              </Link>
                             )}
                             {index < names.length - 1 && ','}
                           </span>
@@ -291,136 +319,27 @@ export default async function ItemPage({ params, searchParams }: ItemPageProps) 
                 </Row>
               )}
             </dl>
-
-            {config.features.downloads && item.files.length > 0 && (
-              <DownloadManager files={item.files} itemTitle={item.title} />
-            )}
           </div>
         }
       />
 
       <ItemStructuredData item={item} config={config} />
 
-      {/* Galeria semântica de mídias e documentos para rastreabilidade e indexação pelo Googlebot */}
-      {allFiles.length > 0 && (
-        <section
-          id="midias-anexadas"
-          aria-label="Documentos e mídias digitalizadas do item"
-          className="mt-8 rounded-2xl border border-line-subtle bg-surface-elevated p-6 shadow-xs scroll-mt-24"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-subtle pb-4">
-            <div>
-              <h2 className="text-base font-bold text-ink-1">
-                Documentos e Mídias Digitais ({allFiles.length})
-              </h2>
-              <p className="mt-0.5 text-xs text-ink-muted">
-                Arquivos de imagem, vídeo, áudio e documentos históricos vinculados a este registro.
-              </p>
-            </div>
-            {item.rights && (
-              <span className="text-[11px] font-medium text-ink-muted">
-                {item.rights}
-              </span>
-            )}
-          </div>
-
-          <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-            {allFiles.map((file, idx) => {
-              const isImg = isImageMedia(file.mimeType, file.fileName || file.url);
-              const isVid = file.mimeType?.startsWith('video/') || isExternalVideoUrl(file.url);
-              const isPdf = file.mimeType === 'application/pdf' || file.fileName?.endsWith('.pdf');
-              const isAud = file.mimeType?.startsWith('audio/');
-              const fileThumb = file.thumbnailUrl || (isImg ? file.url : undefined);
-              const fileLabel = file.caption || file.originalName || file.fileName || `Arquivo ${idx + 1}`;
-
-              return (
-                <figure
-                  key={file.id}
-                  className="group relative flex flex-col overflow-hidden rounded-xl border border-line-subtle bg-surface-muted/30 p-2.5 text-xs transition-all hover:border-line hover:shadow-sm"
-                >
-                  <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-surface-muted">
-                    {fileThumb ? (
-                      /* eslint-disable-next-line @next/next/no-img-element */
-                      <img
-                        src={fileThumb}
-                        alt={fileLabel}
-                        loading="lazy"
-                        className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
-                      />
-                    ) : (
-                      <div className="flex size-full flex-col items-center justify-center p-2 text-center text-ink-muted">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-ink-2">
-                          {isPdf ? 'Documento PDF' : isVid ? 'Vídeo' : isAud ? 'Áudio' : 'Arquivo'}
-                        </span>
-                        {file.sizeBytes && (
-                          <span className="mt-1 text-[10px] text-ink-muted">
-                            {(file.sizeBytes / (1024 * 1024)).toFixed(1)} MB
-                          </span>
-                        )}
-                      </div>
-                    )}
-
-                    <span className="absolute top-1.5 left-1.5 rounded-full bg-black/60 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white backdrop-blur-xs">
-                      {isImg ? 'Foto' : isVid ? 'Vídeo' : isPdf ? 'PDF' : isAud ? 'Áudio' : 'Mídia'}
-                    </span>
-                  </div>
-
-                  <figcaption className="mt-2.5 flex flex-1 flex-col justify-between">
-                    <div>
-                      <Link
-                        href={`/item/${item.slug}?fileId=${file.id}`}
-                        className="font-medium text-ink-1 line-clamp-2 hover:text-action hover:underline"
-                        title={fileLabel}
-                      >
-                        {fileLabel}
-                      </Link>
-                      {file.caption && (
-                        <p className="mt-0.5 text-[10px] text-ink-muted truncate" title={file.caption}>
-                          {file.caption}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="mt-2 flex flex-wrap items-center gap-2 pt-1 border-t border-line-subtle/40">
-                      <Link
-                        href={`/item/${item.slug}?fileId=${file.id}`}
-                        className="text-[11px] font-semibold text-link hover:underline"
-                      >
-                        Visualizar
-                      </Link>
-                      {isPdf && (
-                        <a
-                          href={file.url}
-                          target="_blank"
-                          rel="noopener noreferrer alternate"
-                          type="application/pdf"
-                          className="text-[11px] font-semibold text-ink-muted hover:text-ink-1 hover:underline"
-                        >
-                          PDF ↗
-                        </a>
-                      )}
-                    </div>
-                  </figcaption>
-                </figure>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
       {related.length > 0 && (
         <section id="relacionado" className="mt-section scroll-mt-24">
           <SectionHeading title="Relacionados no acervo" />
-          <div className="grid gap-gutter sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
             {related.map((other) => (
               <ItemCard
                 key={other.id}
+                compact
                 slug={other.slug}
                 title={other.title}
                 description={other.description}
                 type={other.type}
+                files={other.files}
                 dateLabel={formatItemDate(other.datePrecision, other.dateStart, other.dateEnd)}
-                coverUrl={other.files[0]?.thumbnailUrl ?? other.files[0]?.url}
+                coverUrl={getItemCoverUrl(other)}
                 href={
                   resolvedBreadcrumbs.activeCollection
                     ? `/item/${other.slug}?c=${resolvedBreadcrumbs.activeCollection.slug}${

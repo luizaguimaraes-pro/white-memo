@@ -32,6 +32,9 @@ describe('ItemForm (React Hook Form + Zod)', () => {
   const dummyCollections = [
     { id: 'col-1', title: 'Coleção Teste', groupName: 'Grupo A' },
   ];
+  const dummyGroups = [
+    { id: 'grp-1', name: 'Movimento Institucional' },
+  ];
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -257,5 +260,24 @@ describe('ItemForm (React Hook Form + Zod)', () => {
     fireEvent.click(hideBtn);
 
     expect(screen.queryByTitle('Pré-visualização do vídeo incorporado')).toBeNull();
+  });
+
+  it('renderiza o seletor de agrupamentos permitindo vincular o item a agrupamentos', () => {
+    render(
+      <ItemForm
+        item={{ ...baseItem, groupIds: ['grp-1'] }}
+        files={dummyFiles}
+        collections={dummyCollections}
+        groups={dummyGroups}
+        canPublish={true}
+        accept="image/*,application/pdf"
+        maxBytes={10485760}
+      />
+    );
+
+    expect(screen.getByText('Agrupamentos')).toBeInTheDocument();
+    expect(screen.getByText('Movimento Institucional')).toBeInTheDocument();
+    const checkbox = screen.getByRole('checkbox', { name: /Movimento Institucional/i });
+    expect(checkbox).toBeChecked();
   });
 });

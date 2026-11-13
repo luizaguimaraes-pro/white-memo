@@ -89,11 +89,12 @@ const envSchema = z.object({
       });
     }
 
-    if (data.S3_ACCESS_KEY === 'admin' || data.S3_SECRET_KEY === 'admin123') {
+    const isLocalS3 = data.S3_ENDPOINT.includes('localhost') || data.S3_ENDPOINT.includes('127.0.0.1');
+    if (!isLocalS3 && (data.S3_ACCESS_KEY === 'admin' || data.S3_SECRET_KEY === 'admin123')) {
       ctx.addIssue({
         code: 'custom',
         path: ['S3_ACCESS_KEY'],
-        message: 'Em produção, credenciais padrão do S3/MinIO (admin/admin123) são proibidas.',
+        message: 'Em produção com S3 público/remoto, credenciais padrão do S3/MinIO (admin/admin123) são proibidas.',
       });
     }
   }

@@ -17,7 +17,7 @@ import { HiArrowTopRightOnSquare } from 'react-icons/hi2';
 
 type Props = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ recusados?: string }>;
+  searchParams: Promise<{ recusados?: string; salvo?: string }>;
 };
 
 export async function generateMetadata({ params }: Props) {
@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: Props) {
 export default async function ItemEditorPage({ params, searchParams }: Props) {
   const vocabulary = await getTenantVocabulary();
   const { id } = await params;
-  const { recusados } = await searchParams;
+  const { recusados, salvo } = await searchParams;
   const user = await requireRole(CAN_EDIT, '/admin/itens');
 
   const isNew = id === 'novo';
@@ -41,6 +41,7 @@ export default async function ItemEditorPage({ params, searchParams }: Props) {
         include: {
           files: { orderBy: { position: 'asc' } },
           collections: { orderBy: { position: 'asc' } },
+          groups: { orderBy: { position: 'asc' } },
           people: { include: { person: true } },
           event: true,
         },
@@ -48,10 +49,16 @@ export default async function ItemEditorPage({ params, searchParams }: Props) {
 
   if (!isNew && !item) notFound();
 
-  const collections = await prisma.collection.findMany({
-    orderBy: [{ group: { position: 'asc' } }, { position: 'asc' }],
-    select: { id: true, title: true, group: { select: { name: true } } },
-  });
+  const [collections, groups] = await Promise.all([
+    prisma.collection.findMany({
+      orderBy: [{ group: { position: 'asc' } }, { position: 'asc' }],
+      select: { id: true, title: true, group: { select: { name: true } } },
+    }),
+    prisma.group.findMany({
+      orderBy: [{ position: 'asc' }, { name: 'asc' }],
+      select: { id: true, name: true },
+    }),
+  ]);
 
   const isPeriod = item?.datePrecision === DatePrecision.PERIODO && item.dateStart;
   const periodType = isPeriod ? inferPeriodGranularity(item.dateStart, item.dateEnd) : null;
@@ -84,6 +91,7 @@ export default async function ItemEditorPage({ params, searchParams }: Props) {
           dayEnd,
         },
         collectionIds: item.collections.map((link) => link.collectionId),
+        groupIds: item.groups.map((link) => link.groupId),
         people: item.peopleText ?? item.people.map((link) => link.person.name).join(', '),
         event: item.event?.name ?? null,
         locationState: item.locationState,
@@ -104,6 +112,7 @@ export default async function ItemEditorPage({ params, searchParams }: Props) {
           dayEnd: null,
         },
         collectionIds: [],
+        groupIds: [],
       };
 
   const files: ExistingFile[] =
@@ -166,6 +175,16 @@ export default async function ItemEditorPage({ params, searchParams }: Props) {
         </div>
       </div>
 
+      {salvo && !recusados && (
+        <div
+          role="status"
+          className="mb-6 flex items-center gap-2.5 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 text-sm font-semibold text-emerald-700 shadow-2xs"
+        >
+          <span className="inline-block size-2 rounded-full bg-emerald-500" />
+          <span>Alterações salvas com sucesso! Você permanece na tela de edição deste item.</span>
+        </div>
+      )}
+
       {recusados && (
         <p
           role="alert"
@@ -184,6 +203,7 @@ export default async function ItemEditorPage({ params, searchParams }: Props) {
             title: collection.title,
             groupName: collection.group?.name ?? null,
           }))}
+          groups={groups}
           canPublish={can(user, CAN_PUBLISH)}
           accept={ACCEPT_ATTRIBUTE}
           maxBytes={MAX_FILE_BYTES}

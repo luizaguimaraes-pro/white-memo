@@ -1,8 +1,9 @@
 'use client';
 
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { useState, useEffect, useRef, useTransition, useCallback } from 'react';
 import { HiMagnifyingGlass, HiXMark } from 'react-icons/hi2';
+import { LuLoaderCircle } from 'react-icons/lu';
 import { cn } from '@/lib/utils';
 
 export interface CollectionSearchInputProps {
@@ -20,49 +21,99 @@ export function CollectionSearchInput({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [query, setQuery] = useState(defaultValue);
-  const [, startTransition] = useTransition();
+  const [isPending, startTransition] = useTransition();
+  const isTypingRef = useRef(false);
+  const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  useEffect(() => {
+    if (!isTypingRef.current) {
+      setQuery(defaultValue);
+    }
+  }, [defaultValue]);
+
+  useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
+    };
+  }, []);
+
+  const applySearch = useCallback(
+    (newQuery: string) => {
+      const nextParams = new URLSearchParams(searchParams ? searchParams.toString() : '');
+      const trimmed = newQuery.trim();
+      if (trimmed) {
+        nextParams.set('q', trimmed);
+      } else {
+        nextParams.delete('q');
+      }
+      nextParams.delete('pagina');
+      const qs = nextParams.toString();
+      const targetUrl = qs ? `${pathname}?${qs}` : pathname;
+      startTransition(() => {
+        router.replace(targetUrl, { scroll: false });
+      });
+    },
+    [pathname, router, searchParams]
+  );
+
+  function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const val = e.target.value;
+    isTypingRef.current = true;
+    setQuery(val);
+
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+
+    debounceTimerRef.current = setTimeout(() => {
+      applySearch(val);
+      isTypingRef.current = false;
+    }, 200);
+  }
 
   function handleSubmit(e: React.SyntheticEvent) {
     e.preventDefault();
-    const nextParams = new URLSearchParams(searchParams.toString());
-    const trimmed = query.trim();
-    if (trimmed) {
-      nextParams.set('q', trimmed);
-    } else {
-      nextParams.delete('q');
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
     }
-    nextParams.delete('pagina');
-    const qs = nextParams.toString();
-    startTransition(() => {
-      router.push(qs ? `${pathname}?${qs}` : pathname);
-    });
+    isTypingRef.current = false;
+    applySearch(query);
   }
 
   function handleClear() {
+    isTypingRef.current = false;
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
     setQuery('');
-    const nextParams = new URLSearchParams(searchParams.toString());
-    nextParams.delete('q');
-    nextParams.delete('pagina');
-    const qs = nextParams.toString();
-    startTransition(() => {
-      router.push(qs ? `${pathname}?${qs}` : pathname);
-    });
+    applySearch('');
   }
 
   return (
     <form onSubmit={handleSubmit} role="search" className={cn('relative w-full max-w-md', className)}>
-      <HiMagnifyingGlass
-        size={18}
-        aria-hidden="true"
-        className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted"
-      />
+      {isPending ? (
+        <LuLoaderCircle
+          size={18}
+          aria-hidden="true"
+          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 animate-spin text-action"
+        />
+      ) : (
+        <HiMagnifyingGlass
+          size={18}
+          aria-hidden="true"
+          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted"
+        />
+      )}
       <input
         type="search"
         value={query}
-        onChange={(e) => setQuery(e.target.value)}
+        onChange={handleChange}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="h-10 w-full rounded-pill border border-line bg-raised pl-10 pr-9 text-sm text-ink placeholder:text-ink-muted transition-all hover:border-link focus:border-link focus:bg-page focus:shadow-[0_0_0_3px_var(--color-brand-soft)] outline-none"
+        autoComplete="off"
+        className="h-10 w-full rounded-pill border border-line bg-raised pl-10 pr-9 text-sm text-ink placeholder:text-ink-muted transition-all hover:border-link focus:border-link focus:bg-page focus:shadow-[0_0_0_3px_var(--color-brand-soft)] outline-none [&::-webkit-search-cancel-button]:hidden"
       />
       {query && (
         <button

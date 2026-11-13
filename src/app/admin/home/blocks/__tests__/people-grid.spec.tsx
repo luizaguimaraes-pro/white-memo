@@ -262,9 +262,9 @@ describe('peopleGridBlock — bloco administrativo da Grade de Pessoas', () => {
     expect(screen.getByText('Governador')).toBeInTheDocument();
 
     // Clicar em outro cargo adiciona à seleção
-    const psbChip = screen.getByRole('button', { name: 'Membro do Conselho' });
+    const secondChip = screen.getByRole('button', { name: 'Membro do Conselho' });
     await act(async () => {
-      psbChip.click();
+      secondChip.click();
     });
 
     expect(onChange).toHaveBeenCalledWith({

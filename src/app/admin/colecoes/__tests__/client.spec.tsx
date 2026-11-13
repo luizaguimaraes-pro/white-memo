@@ -43,7 +43,7 @@ const mockCollections = [
     status: PublishStatus.PUBLICADO,
     position: 0,
     updatedAt: new Date('2026-09-07T10:00:00Z'),
-    group: { id: 'grp-1', name: '59º Congresso Nacional da ABIPEM' },
+    group: { id: 'grp-1', name: 'Congresso Nacional Institucional' },
     _count: { items: 461 },
   },
   {
@@ -77,7 +77,7 @@ const defaultProps: CollectionsClientProps = {
   currentViewMode: 'lista',
   stats: mockStats,
   groups: [
-    { id: 'grp-1', name: '59º Congresso Nacional da ABIPEM' },
+    { id: 'grp-1', name: 'Congresso Nacional Institucional' },
     { id: 'grp-2', name: 'Biblioteca e Publicações Técnicas' },
   ],
   vocabulary: DEFAULT_VOCABULARY,
@@ -98,7 +98,7 @@ describe('CollectionsClient', () => {
     // KPI Cards
     expect(screen.getByText('7')).toBeInTheDocument(); // Total
     expect(screen.getByText('4')).toBeInTheDocument(); // Publicados
-    expect(screen.getByText('0')).toBeInTheDocument(); // Arquivados
+    expect(screen.queryByText('Arquivados')).not.toBeInTheDocument();
   });
 
   it('navega ao clicar no KPI card de status', () => {
@@ -115,10 +115,10 @@ describe('CollectionsClient', () => {
     render(<CollectionsClient {...defaultProps} />);
 
     const searchInput = screen.getByPlaceholderText(/informe o título ou termo para buscar/i);
-    fireEvent.change(searchInput, { target: { value: 'ABIPEM' } });
+    fireEvent.change(searchInput, { target: { value: 'Institucional' } });
     fireEvent.keyDown(searchInput, { key: 'Enter', code: 'Enter' });
 
-    expect(mockPush).toHaveBeenCalledWith('/admin/colecoes?q=ABIPEM');
+    expect(mockPush).toHaveBeenCalledWith('/admin/colecoes?q=Institucional');
   });
 
   it('alterna para modo grade ao clicar no botão de Grade', () => {

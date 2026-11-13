@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { LuCirclePlay as PlayCircle } from 'react-icons/lu';
 import type { SectionBadgeIcon, SectionBadgeVariant } from '@/lib/brand/contract';
 import { SectionBadge } from '@/components/home/section-badge';
 
@@ -53,13 +54,25 @@ export function SectionHeading({
           />
         )}
       </div>
-      {action && (
-        <Link
-          href={action.href}
-          className="text-sm font-semibold text-link underline-offset-4 hover:underline"
-        >
-          {action.label} →
-        </Link>
+      {action && action.label && action.href && (
+        action.label.toLowerCase().includes('vídeo') ||
+        action.label.toLowerCase().includes('video') ||
+        action.href.includes('#') ? (
+          <Link
+            href={action.href}
+            className="inline-flex w-fit items-center gap-2 rounded-full bg-[#E7000B] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-red-900/20 transition-all hover:-translate-y-0.5 hover:bg-[#c80009] hover:shadow-red-900/40"
+          >
+            <PlayCircle size={18} strokeWidth={2.5} />
+            {action.label}
+          </Link>
+        ) : (
+          <Link
+            href={action.href}
+            className="text-sm font-semibold text-link underline-offset-4 hover:underline"
+          >
+            {action.label} →
+          </Link>
+        )
       )}
     </div>
   );

@@ -1,12 +1,13 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { MediaType } from '@/generated/prisma';
 import { getTenantSkin, getTenantVocabulary, getTenantConfig } from '@/lib/brand/tenant';
+import { getPortalCustomConfig } from '@/lib/brand/portal-config';
 import { getCollectionWithPaginatedItems } from '@/lib/queries';
 import { Breadcrumbs, EmptyState, Eyebrow, ItemCard, Pagination } from '@/components/acervo';
-import { formatItemDate } from '@/lib/acervo';
+import { formatItemDate, isImageMedia, getItemCoverUrl } from '@/lib/acervo';
 import { parseMediaFraming } from '@/lib/media/framing';
 import { CollectionSearchInput } from './collection-search';
 import {
@@ -15,6 +16,7 @@ import {
   type FilterIconKind,
 } from './collection-filter-dropdowns';
 import { CollectionStructuredData } from '@/components/seo';
+import { stripHtml } from '@/lib/utils/strings';
 
 const TYPES: readonly { readonly value: MediaType; readonly label: string }[] = [
   { value: MediaType.IMAGEM, label: 'Imagens' },
@@ -68,9 +70,11 @@ export async function generateMetadata({ params }: CollectionPageProps): Promise
       : `${baseUrl}${coverUrl.startsWith('/') ? '' : '/'}${coverUrl}`
     : undefined;
 
+  const cleanDesc = stripHtml(result.collection.description);
+
   return {
     title: result.collection.title,
-    description: result.collection.description ?? undefined,
+    description: cleanDesc || undefined,
     alternates: {
       canonical: canonicalUrl,
     },
@@ -87,7 +91,7 @@ export async function generateMetadata({ params }: CollectionPageProps): Promise
     },
     openGraph: {
       title: result.collection.title,
-      description: result.collection.description ?? undefined,
+      description: cleanDesc || undefined,
       url: canonicalUrl,
       images: coverAbsolute ? [{ url: coverAbsolute, alt: result.collection.title }] : undefined,
       type: 'article',
@@ -97,12 +101,12 @@ export async function generateMetadata({ params }: CollectionPageProps): Promise
     twitter: {
       card: 'summary_large_image',
       title: result.collection.title,
-      description: result.collection.description ?? undefined,
+      description: cleanDesc || undefined,
       images: coverAbsolute ? [coverAbsolute] : undefined,
     },
     other: {
       'DC.title': result.collection.title,
-      'DC.description': result.collection.description ?? result.collection.title,
+      'DC.description': cleanDesc || result.collection.title,
       'DC.identifier': canonicalUrl,
       'DC.type': 'Collection',
     },
@@ -133,6 +137,14 @@ export default async function CollectionPage({ params, searchParams }: Collectio
   if (!result) notFound();
 
   const { collection, items, total, pages, typeCounts } = result;
+
+  const portalConfig = await getPortalCustomConfig();
+  const statesGroupSlug = portalConfig.states?.groupSlug;
+  const statesRouteBase = portalConfig.states?.routeBase || '/estados';
+
+  if (statesGroupSlug && (collection.group?.slug === statesGroupSlug || sParams.g === statesGroupSlug)) {
+    redirect(`${statesRouteBase}/${slug}`);
+  }
 
   // A skin decide se o acervo é vitrine (grade) ou instrumento de pesquisa (lista densa).
   const layout = skin.layout.itemDisplay === 'list' ? 'list' : 'grid';
@@ -207,16 +219,21 @@ export default async function CollectionPage({ params, searchParams }: Collectio
   const currentSortEntry = SORTS.find((entry) => entry.value === sort);
   const activeSortLabel = currentSortEntry?.label ?? 'Ordem original';
 
+  const activeGroup =
+    (sParams.g
+      ? collection.groupLinks?.find((gl) => gl.group.slug === sParams.g)?.group
+      : undefined) ?? collection.group;
+
   return (
     <div className="container-memo max-w-7xl py-12">
       <Breadcrumbs
         trail={[
           { label: 'Início', href: '/', kind: 'home' },
-          ...(collection.group
+          ...(activeGroup
             ? [
                 {
-                  label: collection.group.name,
-                  href: `/g/${collection.group.slug}`,
+                  label: activeGroup.name,
+                  href: `/g/${activeGroup.slug}`,
                   kind: 'group' as const,
                 },
               ]
@@ -232,7 +249,7 @@ export default async function CollectionPage({ params, searchParams }: Collectio
           slug: item.slug,
           title: item.title,
           description: item.description,
-          coverUrl: item.files[0]?.thumbnailUrl || item.files[0]?.url,
+          coverUrl: getItemCoverUrl(item),
         }))}
         config={config}
       />
@@ -240,10 +257,10 @@ export default async function CollectionPage({ params, searchParams }: Collectio
       <header className="mb-12 max-w-4xl mx-auto flex flex-col items-center text-center">
         {collection.eyebrow && <Eyebrow>{collection.eyebrow}</Eyebrow>}
         <h1 className="mt-3 mb-6 text-3xl sm:text-5xl font-bold tracking-tight text-center text-balance">{collection.title}</h1>
-        {collection.description && (
+        {collection.description && stripHtml(collection.description) && (
           <div className="w-full text-left">
-            <p className="w-full text-left text-base sm:text-lg leading-relaxed text-ink-muted">
-              {collection.description}
+            <p className="w-full text-left text-base sm:text-lg leading-relaxed text-ink-muted whitespace-pre-line">
+              {stripHtml(collection.description)}
             </p>
           </div>
         )}
@@ -355,34 +372,44 @@ export default async function CollectionPage({ params, searchParams }: Collectio
         </div>
       ) : layout === 'list' ? (
         <div className="divide-y divide-line-subtle">
-          {items.map(({ item }) => (
-            <ItemCard
-              key={item.id}
-              layout="list"
-              slug={item.slug}
-              title={item.title}
-              description={item.description}
-              type={item.type}
-              dateLabel={formatItemDate(item.datePrecision, item.dateStart, item.dateEnd)}
-              coverUrl={item.files[0]?.thumbnailUrl ?? item.files[0]?.url}
-              href={`/item/${item.slug}?c=${slug}${collection.group ? `&g=${collection.group.slug}` : ''}`}
-            />
-          ))}
+          {items.map(({ item }) => {
+            const coverUrl = getItemCoverUrl(item);
+
+            return (
+              <ItemCard
+                key={item.id}
+                layout="list"
+                slug={item.slug}
+                title={item.title}
+                description={item.description}
+                type={item.type}
+                files={item.files}
+                dateLabel={formatItemDate(item.datePrecision, item.dateStart, item.dateEnd)}
+                coverUrl={coverUrl}
+                href={`/item/${item.slug}?c=${slug}${collection.group ? `&g=${collection.group.slug}` : ''}`}
+              />
+            );
+          })}
         </div>
       ) : (
-        <div className="grid gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-          {items.map(({ item }) => (
-            <ItemCard
-              key={item.id}
-              slug={item.slug}
-              title={item.title}
-              description={item.description}
-              type={item.type}
-              dateLabel={formatItemDate(item.datePrecision, item.dateStart, item.dateEnd)}
-              coverUrl={item.files[0]?.thumbnailUrl ?? item.files[0]?.url}
-              href={`/item/${item.slug}?c=${slug}${collection.group ? `&g=${collection.group.slug}` : ''}`}
-            />
-          ))}
+        <div className="grid gap-4 sm:gap-5 lg:gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+          {items.map(({ item }) => {
+            const coverUrl = getItemCoverUrl(item);
+
+            return (
+              <ItemCard
+                key={item.id}
+                slug={item.slug}
+                title={item.title}
+                description={item.description}
+                type={item.type}
+                files={item.files}
+                dateLabel={formatItemDate(item.datePrecision, item.dateStart, item.dateEnd)}
+                coverUrl={coverUrl}
+                href={`/item/${item.slug}?c=${slug}${collection.group ? `&g=${collection.group.slug}` : ''}`}
+              />
+            );
+          })}
         </div>
       )}
       </section>

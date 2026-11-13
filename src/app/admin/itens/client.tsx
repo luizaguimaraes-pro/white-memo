@@ -1,11 +1,12 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   LuSearch,
   LuX,
+  LuLoaderCircle,
   LuRotateCcw,
   LuPlus,
   LuLayers,
@@ -47,9 +48,32 @@ import {
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 
+export const STATUS_TABS = [
+  {
+    key: '',
+    label: 'Todos',
+  },
+  {
+    key: PublishStatus.RASCUNHO,
+    label: 'Rascunhos',
+  },
+  {
+    key: PublishStatus.EM_REVISAO,
+    label: 'Revisão',
+  },
+  {
+    key: PublishStatus.APROVADO,
+    label: 'Aprovados',
+  },
+  {
+    key: PublishStatus.PUBLICADO,
+    label: 'Publicados',
+  },
+] as const;
+
 export const ITEM_STATUS_CONFIG = {
   [PublishStatus.RASCUNHO]: {
-    label: 'Incompletos',
+    label: 'Rascunhos',
     icon: LuFilePenLine,
     activeKpiClass: 'border-ink-muted ring-1 ring-ink-muted/20 bg-surface-2',
     textClass: 'text-ink-2',
@@ -76,23 +100,9 @@ export const ITEM_STATUS_CONFIG = {
     textClass: 'text-success-ink',
     description: 'Visíveis no acervo',
   },
-  [PublishStatus.ARQUIVADO]: {
-    label: 'Arquivados',
-    icon: LuArchive,
-    activeKpiClass: 'border-line ring-1 ring-line/20 bg-surface-2',
-    textClass: 'text-ink-muted',
-    description: 'Fora de circulação',
-  },
-} as const satisfies Record<
-  PublishStatus,
-  {
-    label: string;
-    icon: typeof LuFilePenLine;
-    activeKpiClass: string;
-    textClass: string;
-    description: string;
-  }
->;
+} as const;
+
+export type ItemStatusKey = keyof typeof ITEM_STATUS_CONFIG;
 
 export interface ItemListItem {
   readonly id: string;
@@ -101,6 +111,7 @@ export interface ItemListItem {
   readonly description?: string | null;
   readonly type: MediaType;
   readonly status: PublishStatus;
+  readonly createdAt?: Date | string;
   readonly updatedAt: Date | string;
   readonly collections: ReadonlyArray<{
     readonly collection: {
@@ -109,6 +120,9 @@ export interface ItemListItem {
       readonly groupId?: string | null;
       readonly group?: { readonly id: string; readonly name: string } | null;
     };
+  }>;
+  readonly groups?: ReadonlyArray<{
+    readonly group: { readonly id: string; readonly name: string };
   }>;
   readonly files: ReadonlyArray<{
     readonly thumbnailUrl?: string | null;
@@ -123,7 +137,7 @@ export interface ItemStats {
   readonly emRevisao: number;
   readonly aprovado: number;
   readonly publicado: number;
-  readonly arquivado: number;
+  readonly arquivado?: number;
 }
 
 export interface CollectionOption {
@@ -177,16 +191,29 @@ export function ItemsClient({
 
   const [searchQuery, setSearchQuery] = useState(currentQuery);
   const [viewMode, setViewMode] = useState<'lista' | 'grade'>(currentViewMode);
+  const [isSearching, startSearchTransition] = useTransition();
+  const isTypingRef = useRef(false);
+  const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
-    setSearchQuery(currentQuery);
+    if (!isTypingRef.current) {
+      setSearchQuery(currentQuery);
+    }
   }, [currentQuery]);
+
+  useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     setViewMode(currentViewMode);
   }, [currentViewMode]);
 
-  const updateFilters = (updates: Record<string, string | null>) => {
+  const updateFilters = (updates: Record<string, string | null>, replace = false) => {
     const params = new URLSearchParams(searchParams?.toString() ?? '');
     for (const [key, value] of Object.entries(updates)) {
       if (value) {
@@ -200,15 +227,45 @@ export function ItemsClient({
       params.delete('pagina');
     }
     const qs = params.toString();
-    router.push(`/admin/itens${qs ? `?${qs}` : ''}`);
+    const targetUrl = `/admin/itens${qs ? `?${qs}` : ''}`;
+    if (replace && router.replace) {
+      startSearchTransition(() => {
+        router.replace(targetUrl, { scroll: false });
+      });
+    } else {
+      router.push(targetUrl);
+    }
+  };
+
+  const handleSearchChange = (val: string) => {
+    isTypingRef.current = true;
+    setSearchQuery(val);
+
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+
+    debounceTimerRef.current = setTimeout(() => {
+      const trimmed = val.trim();
+      updateFilters({ q: trimmed.length > 0 ? trimmed : null }, true);
+      isTypingRef.current = false;
+    }, 200);
   };
 
   const handleSearchSubmit = () => {
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+    isTypingRef.current = false;
     const trimmed = searchQuery.trim();
-    updateFilters({ q: trimmed.length > 0 ? trimmed : null });
+    updateFilters({ q: trimmed.length > 0 ? trimmed : null }, true);
   };
 
   const clearAllFilters = () => {
+    isTypingRef.current = false;
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
     setSearchQuery('');
     const params = new URLSearchParams();
     if (viewMode === 'grade') {
@@ -257,91 +314,39 @@ export function ItemsClient({
         </Link>
       </div>
 
-      {/* 2. KPI Summary Cards com Contadores em Tempo Real */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6 sm:gap-4">
-        {/* Card Total / Todos */}
-        <button
-          type="button"
-          onClick={() => updateFilters({ status: null })}
-          className={cn(
-            'flex flex-col justify-between rounded-card border bg-raised p-4 text-left transition-all hover:border-line hover:shadow-2xs cursor-pointer',
-            !currentStatus
-              ? 'border-action ring-1 ring-action/20 bg-action/5'
-              : 'border-line-subtle'
-          )}
-        >
-          <div className="flex items-center justify-between text-ink-muted">
-            <span className="text-xs font-semibold uppercase tracking-wider">Total</span>
-            <LuLayers size={16} className="text-action" />
-          </div>
-          <p className="mt-2 text-2xl font-extrabold text-ink">{stats.all}</p>
-          <span className="mt-0.5 text-xs text-ink-muted">Todos os itens</span>
-        </button>
-
-        {/* Cards por Status */}
-        {(Object.keys(ITEM_STATUS_CONFIG) as PublishStatus[]).map((st) => {
-          const cfg = ITEM_STATUS_CONFIG[st];
-          const Icon = cfg.icon;
-          const count =
-            st === PublishStatus.RASCUNHO
-              ? stats.rascunho
-              : st === PublishStatus.EM_REVISAO
-              ? stats.emRevisao
-              : st === PublishStatus.APROVADO
-              ? stats.aprovado
-              : st === PublishStatus.PUBLICADO
-              ? stats.publicado
-              : stats.arquivado;
-          const isActive = currentStatus === st;
-
-          return (
-            <button
-              key={st}
-              type="button"
-              onClick={() => updateFilters({ status: isActive ? null : st })}
-              className={cn(
-                'flex flex-col justify-between rounded-card border bg-raised p-4 text-left transition-all hover:border-line hover:shadow-2xs cursor-pointer',
-                isActive ? cfg.activeKpiClass : 'border-line-subtle'
-              )}
-            >
-              <div className={cn('flex items-center justify-between', cfg.textClass)}>
-                <span className="text-xs font-semibold uppercase tracking-wider">
-                  {cfg.label}
-                </span>
-                <Icon size={16} />
-              </div>
-              <p className={cn('mt-2 text-2xl font-extrabold', cfg.textClass)}>{count}</p>
-              <span className="mt-0.5 text-xs text-ink-muted">{cfg.description}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* 3. Toolbar Completa de Filtros, Busca e Modos de Exibição */}
+      {/* 2. Toolbar Completa de Filtros, Busca e Modos de Exibição */}
       <div className="space-y-3 rounded-card border border-line-subtle bg-raised p-4 shadow-xs">
-        {/* Linha Superior: Busca Textual + Alternador de Visualização + Botão Limpar */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* Linha Superior: Busca Textual + Status Tabs + Alternador de Visualização + Botão Limpar */}
+        <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
           {/* Campo de Busca */}
-          <div className="relative flex-1 min-w-[240px] max-w-lg">
-            <LuSearch className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-ink-muted pointer-events-none" />
+          <div className="relative flex-1 min-w-[240px] max-w-md">
+            {isSearching ? (
+              <LuLoaderCircle className="absolute left-3 top-1/2 -translate-y-1/2 size-4 animate-spin text-action pointer-events-none" />
+            ) : (
+              <LuSearch className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-ink-muted pointer-events-none" />
+            )}
             <input
               type="text"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => handleSearchChange(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   handleSearchSubmit();
                 }
               }}
-              placeholder="Informe o título ou termo para buscar no acervo"
+              placeholder="Buscar por título ou descrição..."
               className="w-full rounded-lg border border-line-subtle bg-surface pl-9 pr-8 py-2 text-sm text-ink placeholder:text-ink-muted/70 focus:border-action focus:outline-none focus:ring-1 focus:ring-action/20 transition-colors"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => {
+                  isTypingRef.current = false;
+                  if (debounceTimerRef.current) {
+                    clearTimeout(debounceTimerRef.current);
+                  }
                   setSearchQuery('');
-                  updateFilters({ q: null });
+                  updateFilters({ q: null }, true);
                 }}
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink p-0.5 cursor-pointer"
                 title="Limpar busca"
@@ -351,7 +356,29 @@ export function ItemsClient({
             )}
           </div>
 
-          <div className="flex items-center gap-2">
+          {/* Filtro de Status (100% padronizado) */}
+          <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto pb-1 xl:pb-0">
+            {STATUS_TABS.map(({ key, label }) => {
+              const isActive = (currentStatus || '') === key;
+              return (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={() => updateFilters({ status: key || null })}
+                  className={cn(
+                    'rounded-lg px-4 py-2 text-sm whitespace-nowrap transition-all cursor-pointer',
+                    isActive
+                      ? 'bg-[#232936] text-white font-semibold shadow-xs'
+                      : 'text-ink-muted hover:text-ink hover:bg-surface-2 font-medium'
+                  )}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex items-center gap-2 self-end xl:self-auto shrink-0">
             {/* Seletor de Modo de Exibição */}
             <div className="flex items-center rounded-lg border border-line-subtle bg-surface p-0.5">
               <button
@@ -407,23 +434,6 @@ export function ItemsClient({
 
         {/* Linha Inferior: Selects de Filtros Dimensionais */}
         <div className="flex flex-wrap items-center gap-2.5 pt-1 border-t border-line-subtle/50">
-          {/* Select de Status */}
-          <Select
-            value={currentStatus || 'ALL'}
-            onValueChange={(val) => updateFilters({ status: val === 'ALL' ? null : val })}
-          >
-            <SelectTrigger className="w-[160px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
-              <SelectValue placeholder="Todos os Status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">Todos os status</SelectItem>
-              <SelectItem value={PublishStatus.RASCUNHO}>Incompletos</SelectItem>
-              <SelectItem value={PublishStatus.EM_REVISAO}>Em revisão</SelectItem>
-              <SelectItem value={PublishStatus.APROVADO}>Aprovados</SelectItem>
-              <SelectItem value={PublishStatus.PUBLICADO}>Publicados</SelectItem>
-              <SelectItem value={PublishStatus.ARQUIVADO}>Arquivados</SelectItem>
-            </SelectContent>
-          </Select>
 
           {/* Select de Tipo de Mídia */}
           <Select
@@ -559,15 +569,16 @@ export function ItemsClient({
         /* Visualização em Grade (Cards Editoriais) */
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
           {initialItems.map((item) => {
-            const cover = item.files[0];
+            const cover = item.files.find((f) => f.thumbnailUrl) ?? item.files[0];
             const isImage = cover ? isImageMedia(cover.mimeType, cover.url) : false;
-            const coverUrl = cover?.thumbnailUrl ?? (isImage ? cover?.url : null);
+            const coverUrl = cover?.thumbnailUrl || (isImage ? cover?.url : null);
             const { cleanUrl, style: framingStyle } = parseMediaFraming(coverUrl);
             const MediaIcon = getMediaIcon(item.type);
+            const directGroup = item.groups?.[0]?.group.name;
             const collectionTitle =
               item.collections[0]?.collection.title ??
-              `Sem ${vocabulary.collection.one.toLowerCase()}`;
-            const groupName = item.collections[0]?.collection.group?.name;
+              (directGroup ? directGroup : `Sem ${vocabulary.collection.one.toLowerCase()}`);
+            const groupName = item.collections[0]?.collection.group?.name ?? (item.collections[0] ? directGroup : undefined);
 
             return (
               <div
@@ -583,6 +594,9 @@ export function ItemsClient({
                         src={cleanUrl || coverUrl}
                         alt={item.title}
                         style={framingStyle}
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none';
+                        }}
                         className="size-full transition-transform duration-500 group-hover:scale-105"
                       />
                     ) : (
@@ -594,7 +608,7 @@ export function ItemsClient({
                     {/* Selos de Status e Mídia */}
                     <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2 pointer-events-none">
                       <StatusBadge status={item.status} />
-                      <MediaBadge type={item.type} />
+                      <MediaBadge type={item.type} files={item.files} />
                     </div>
                   </div>
 
@@ -629,7 +643,7 @@ export function ItemsClient({
                 <div className="flex items-center justify-between border-t border-line-subtle p-3.5 pt-3 text-xs text-ink-muted bg-surface/50">
                   <span className="inline-flex items-center gap-1 text-2xs font-medium">
                     <LuCalendar size={12} className="opacity-70" />
-                    {new Date(item.updatedAt).toLocaleDateString('pt-BR')}
+                    {new Date(item.createdAt || item.updatedAt).toLocaleDateString('pt-BR')}
                   </span>
 
                   <div className="flex items-center gap-1.5">
@@ -669,13 +683,14 @@ export function ItemsClient({
         /* Visualização em Lista (AdminRow Aprimorada) */
         <div className="flex flex-col gap-3">
           {initialItems.map((item) => {
-            const cover = item.files[0];
+            const cover = item.files.find((f) => f.thumbnailUrl) ?? item.files[0];
             const isImage = cover ? isImageMedia(cover.mimeType, cover.url) : false;
-            const coverUrl = cover?.thumbnailUrl ?? (isImage ? cover?.url : null);
+            const coverUrl = cover?.thumbnailUrl || (isImage ? cover?.url : null);
+            const directGroup = item.groups?.[0]?.group.name;
             const collectionTitle =
               item.collections[0]?.collection.title ??
-              `Sem ${vocabulary.collection.one.toLowerCase()}`;
-            const groupName = item.collections[0]?.collection.group?.name;
+              (directGroup ? directGroup : `Sem ${vocabulary.collection.one.toLowerCase()}`);
+            const groupName = item.collections[0]?.collection.group?.name ?? (item.collections[0] ? directGroup : undefined);
             const subtitle = groupName ? `${collectionTitle} • ${groupName}` : collectionTitle;
 
             return (
@@ -687,7 +702,7 @@ export function ItemsClient({
                 badges={
                   <>
                     <StatusBadge status={item.status} />
-                    <MediaBadge type={item.type} />
+                    <MediaBadge type={item.type} files={item.files} />
                   </>
                 }
                 thumb={
@@ -704,7 +719,7 @@ export function ItemsClient({
                     }
                   />
                 }
-                meta={new Date(item.updatedAt).toLocaleDateString('pt-BR')}
+                meta={new Date(item.createdAt || item.updatedAt).toLocaleDateString('pt-BR')}
                 actions={
                   <div className="flex items-center gap-2">
                     <Link

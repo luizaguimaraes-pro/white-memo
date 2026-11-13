@@ -53,7 +53,7 @@ export function isContributionStatus(value: unknown): value is ContributionStatu
 
 /* Vocabulário do fluxo de curadoria, com o token de estado correspondente. */
 export const STATUS_LABEL = {
-  [PublishStatus.RASCUNHO]: 'Incompletos',
+  [PublishStatus.RASCUNHO]: 'Rascunho',
   [PublishStatus.EM_REVISAO]: 'Em revisão',
   [PublishStatus.APROVADO]: 'Aprovado',
   [PublishStatus.PUBLICADO]: 'Publicado',
@@ -156,33 +156,37 @@ export function formatItemDate(
 ): string | null {
   if (!precision || !start) return null;
 
-  const year = start.getUTCFullYear();
+  // Ajuste de timezone: se UTC hours >= 20, foi gravado a partir de meia-noite em fuso horário negativo (ex: Brasília UTC-3/UTC-2)
+  const adjStart = start.getUTCHours() >= 20 ? new Date(start.getTime() + 4 * 3600 * 1000) : start;
+  const adjEnd = end && end.getUTCHours() >= 20 ? new Date(end.getTime() + 4 * 3600 * 1000) : end;
+
+  const year = adjStart.getUTCFullYear();
 
   switch (precision) {
     case DatePrecision.DIA:
-      return `${start.getUTCDate()} de ${MONTHS[start.getUTCMonth()]} de ${year}`;
+      return `${adjStart.getUTCDate()} de ${MONTHS[adjStart.getUTCMonth()]} de ${year}`;
     case DatePrecision.MES:
-      return `${MONTHS[start.getUTCMonth()]} de ${year}`;
+      return `${MONTHS[adjStart.getUTCMonth()]} de ${year}`;
     case DatePrecision.ANO:
       return String(year);
     case DatePrecision.PERIODO: {
-      const granularity = inferPeriodGranularity(start, end);
+      const granularity = inferPeriodGranularity(adjStart, adjEnd);
 
       if (granularity === DATE_PERIOD_TYPE.ANO) {
-        const endYear = end?.getUTCFullYear();
+        const endYear = adjEnd?.getUTCFullYear();
         if (!endYear) return `a partir de ${year}`;
         return endYear === year ? String(year) : `${year}–${endYear}`;
       }
 
       if (granularity === DATE_PERIOD_TYPE.MES) {
-        const startMonthName = MONTHS[start.getUTCMonth()];
-        if (!end) return `a partir de ${startMonthName} de ${year}`;
+        const startMonthName = MONTHS[adjStart.getUTCMonth()];
+        if (!adjEnd) return `a partir de ${startMonthName} de ${year}`;
 
-        const endYear = end.getUTCFullYear();
-        const endMonthName = MONTHS[end.getUTCMonth()];
+        const endYear = adjEnd.getUTCFullYear();
+        const endMonthName = MONTHS[adjEnd.getUTCMonth()];
 
         if (year === endYear) {
-          if (start.getUTCMonth() === end.getUTCMonth()) {
+          if (adjStart.getUTCMonth() === adjEnd.getUTCMonth()) {
             return `${startMonthName} de ${year}`;
           }
           return `${startMonthName} a ${endMonthName} de ${year}`;
@@ -190,27 +194,21 @@ export function formatItemDate(
         return `${startMonthName} de ${year} a ${endMonthName} de ${endYear}`;
       }
 
-      // Granularidade DIA
-      const startDay = start.getUTCDate();
-      const startMonthName = MONTHS[start.getUTCMonth()];
+      // Granularidade DIA (formato dd/MM/yyyy a dd/MM/yyyy idêntico ao V1)
+      const startDay = String(adjStart.getUTCDate()).padStart(2, '0');
+      const startMonth = String(adjStart.getUTCMonth() + 1).padStart(2, '0');
 
-      if (!end) return `a partir de ${startDay} de ${startMonthName} de ${year}`;
+      if (!adjEnd) return `a partir de ${startDay}/${startMonth}/${year}`;
 
-      const endDay = end.getUTCDate();
-      const endMonthName = MONTHS[end.getUTCMonth()];
-      const endYear = end.getUTCFullYear();
+      const endDay = String(adjEnd.getUTCDate()).padStart(2, '0');
+      const endMonth = String(adjEnd.getUTCMonth() + 1).padStart(2, '0');
+      const endYear = adjEnd.getUTCFullYear();
 
-      if (year === endYear) {
-        if (start.getUTCMonth() === end.getUTCMonth()) {
-          if (startDay === endDay) {
-            return `${startDay} de ${startMonthName} de ${year}`;
-          }
-          return `${startDay} a ${endDay} de ${startMonthName} de ${year}`;
-        }
-        return `${startDay} de ${startMonthName} a ${endDay} de ${endMonthName} de ${year}`;
+      if (startDay === endDay && startMonth === endMonth && year === endYear) {
+        return `${startDay}/${startMonth}/${year}`;
       }
 
-      return `${startDay} de ${startMonthName} de ${year} a ${endDay} de ${endMonthName} de ${endYear}`;
+      return `${startDay}/${startMonth}/${year} a ${endDay}/${endMonth}/${endYear}`;
     }
   }
 }
@@ -514,18 +512,20 @@ export const NON_IMAGE_EXTENSIONS = [
  * passível de ser utilizada como capa de item/acervo.
  */
 export function isImageMedia(mimeType?: string | null, fileNameOrUrl?: string | null): boolean {
-  if (mimeType && mimeType.startsWith('image/')) return true;
-  if (mimeType && mimeType.startsWith('video/')) return false;
   if (fileNameOrUrl) {
     if (isExternalVideoUrl(fileNameOrUrl)) return false;
     const clean = fileNameOrUrl.split(/[?#]/)[0].toLowerCase();
     if (IMAGE_EXTENSIONS.some((ext) => clean.endsWith(ext))) return true;
+    if (mimeType && mimeType.startsWith('image/')) return true;
+    if (mimeType && mimeType.startsWith('video/')) return false;
     if (
       /^https?:\/\//i.test(fileNameOrUrl) &&
       !NON_IMAGE_EXTENSIONS.some((ext) => clean.endsWith(ext))
     ) {
       return true;
     }
+  } else if (mimeType && mimeType.startsWith('image/')) {
+    return true;
   }
   return false;
 }
@@ -682,6 +682,122 @@ export function getMediaComposition(
     typesPresent,
     summaryText: parts.join(', '),
   };
+}
+
+/**
+ * Determina o rótulo composto para a etiqueta de mídia de um item.
+ * Quando o acervo possui documentos e imagens/vídeos/áudios (ex: 1 documento e várias fotos),
+ * a etiqueta reflete todos os tipos presentes (ex: 'Documento / Imagem').
+ */
+export function getCompositeMediaLabel(
+  baseType: MediaType,
+  files?: ReadonlyArray<{ mimeType?: string | null; fileName?: string | null; url?: string | null }> | null,
+): string {
+  if (!files || files.length === 0) {
+    return MEDIA_LABEL[baseType] || 'Documento';
+  }
+
+  const types = new Set<MediaType>();
+
+  if (baseType && baseType !== MediaType.MULTIMIDIA) {
+    types.add(baseType);
+  }
+
+  let docCount = 0;
+  let imgCount = 0;
+  let vidCount = 0;
+  let audCount = 0;
+
+  for (const f of files) {
+    const resolved = resolveMediaType(f.mimeType, f.fileName || f.url);
+    if (resolved === MediaType.IMAGEM) imgCount++;
+    else if (resolved === MediaType.DOCUMENTO) docCount++;
+    else if (resolved === MediaType.VIDEO) vidCount++;
+    else if (resolved === MediaType.AUDIO) audCount++;
+  }
+
+  if (docCount > 0) types.add(MediaType.DOCUMENTO);
+  if (vidCount > 0) types.add(MediaType.VIDEO);
+  if (audCount > 0) types.add(MediaType.AUDIO);
+
+  // Se houver mais de 1 imagem, ou se houver imagem junto com documento/vídeo/áudio,
+  // ou se o tipo base for IMAGEM:
+  if (imgCount > 1 || (imgCount === 1 && (docCount > 0 || baseType === MediaType.IMAGEM))) {
+    types.add(MediaType.IMAGEM);
+  }
+
+  if (types.size === 0) {
+    return MEDIA_LABEL[baseType] || 'Documento';
+  }
+
+  if (types.size === 1) {
+    const single = Array.from(types)[0];
+    return MEDIA_LABEL[single] || MEDIA_LABEL[baseType];
+  }
+
+  // Ordem canônica do acervo (Livro > Documento > Imagem > Vídeo > Áudio)
+  const canonicalOrder: MediaType[] = [
+    MediaType.LIVRO,
+    MediaType.DOCUMENTO,
+    MediaType.IMAGEM,
+    MediaType.VIDEO,
+    MediaType.AUDIO,
+  ];
+
+  const sorted = Array.from(types).sort((a, b) => {
+    const idxA = canonicalOrder.indexOf(a);
+    const idxB = canonicalOrder.indexOf(b);
+    return (idxA === -1 ? 99 : idxA) - (idxB === -1 ? 99 : idxB);
+  });
+
+  return sorted.map((t) => MEDIA_LABEL[t]).join(' / ');
+}
+
+/**
+ * Determina a melhor URL de capa para um item a partir de sua lista de arquivos.
+ * Prioriza miniaturas (thumbnailUrl) e arquivos de imagem direta, evitando URLs
+ * de PDF ou documentos brutos que quebram tags <img>.
+ */
+export function getItemCoverUrl(
+  item: {
+    files?: Array<{
+      url?: string | null;
+      thumbnailUrl?: string | null;
+      mimeType?: string | null;
+      fileName?: string | null;
+    }> | null;
+  } | null | undefined
+): string | undefined {
+  if (!item?.files || item.files.length === 0) return undefined;
+
+  // 1. Arquivo com thumbnailUrl válido que seja imagem
+  for (const f of item.files) {
+    if (f.thumbnailUrl && isImageMedia(undefined, f.thumbnailUrl)) {
+      return f.thumbnailUrl;
+    }
+  }
+
+  // 2. Arquivo que seja imagem direta
+  for (const f of item.files) {
+    if (f.url && isImageMedia(f.mimeType, f.fileName || f.url)) {
+      return f.url;
+    }
+  }
+
+  // 3. Qualquer thumbnailUrl preenchido
+  for (const f of item.files) {
+    if (f.thumbnailUrl && f.thumbnailUrl.trim()) {
+      return f.thumbnailUrl;
+    }
+  }
+
+  // 4. Se o primeiro arquivo for imagem direta
+  const first = item.files[0];
+  if (first?.url && isImageMedia(first.mimeType, first.fileName || first.url)) {
+    return first.url;
+  }
+
+  return undefined;
 }
 
 

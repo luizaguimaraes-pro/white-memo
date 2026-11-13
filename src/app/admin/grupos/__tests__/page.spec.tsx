@@ -65,16 +65,20 @@ describe('GroupsPage (Server Component)', () => {
     expect(prisma.group.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
-          featured: true,
-          collections: { some: {} },
-          OR: [
-            { name: { contains: 'congresso', mode: 'insensitive' } },
-            { description: { contains: 'congresso', mode: 'insensitive' } },
-          ],
+          AND: expect.arrayContaining([
+            { featured: true },
+            {
+              OR: [
+                { collections: { some: {} } },
+                { items: { some: {} } },
+                { children: { some: {} } },
+              ],
+            },
+          ]),
         }),
         orderBy: { name: 'asc' },
-        skip: 12,
-        take: 12,
+        skip: undefined,
+        take: undefined,
       })
     );
   });

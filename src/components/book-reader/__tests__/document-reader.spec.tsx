@@ -265,4 +265,32 @@ describe('DocumentReader (Exibição de uma página por vez)', () => {
     expect(screen.queryByTitle(/Exibir miniaturas de páginas/i)).toBeNull();
     expect(screen.queryByRole('button', { name: /Exibir miniaturas/i })).toBeNull();
   });
+
+  it('quando as páginas do documento acabam, a seta lateral vira botão para passar ao próximo documento', () => {
+    let switchedNext = false;
+    const twoPages: PDFPage[] = [mockPages[0], mockPages[1]];
+
+    render(
+      <DocumentReader
+        pages={twoPages}
+        title="Documento 1"
+        onNextDocument={() => {
+          switchedNext = true;
+        }}
+        nextDocumentLabel="Próximo (Doc 2)"
+      />
+    );
+
+    // Na página 1 de 2, a seta lateral avança para a página 2
+    const nextPageBtn = screen.getByRole('button', { name: /Avançar página lateral/i });
+    fireEvent.click(nextPageBtn);
+    expect(screen.getByAltText('Documento 1 - Página 2')).toBeDefined();
+    expect(switchedNext).toBe(false);
+
+    // Na página 2 de 2 (última página), a seta lateral vira "Próximo (Doc 2)" e ao clicar passa para o próximo documento
+    const nextDocBtn = screen.getByRole('button', { name: /Próximo \(Doc 2\)/i });
+    expect(nextDocBtn).toBeInTheDocument();
+    fireEvent.click(nextDocBtn);
+    expect(switchedNext).toBe(true);
+  });
 });

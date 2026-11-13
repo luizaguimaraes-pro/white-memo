@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useSyncExternalStore, useMemo, useRef } from 'react';
+import { useState, useSyncExternalStore, useMemo, useRef, useEffect } from 'react';
 import {
   DndContext,
   closestCenter,
@@ -44,6 +44,11 @@ import {
   LuCrosshair as Crosshair,
   LuImagePlus as ImagePlus,
   LuImageOff as ImageOff,
+  LuImage,
+  LuZoomIn,
+  LuZoomOut,
+  LuRotateCcw,
+  LuX,
 } from 'react-icons/lu';
 import { formatBytes } from '@/components/admin/ui';
 import {
@@ -826,7 +831,79 @@ function GridCard({
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isZoomOpen, setIsZoomOpen] = useState(false);
+  const [zoomScale, setZoomScale] = useState(1);
+  const [zoomPosition, setZoomPosition] = useState({ x: 0, y: 0 });
+  const [isPanning, setIsPanning] = useState(false);
+  const panStartRef = useRef({ x: 0, y: 0 });
+  const zoomContainerRef = useRef<HTMLDivElement>(null);
   useBodyScrollLock(isZoomOpen);
+
+  const handleCloseZoom = () => {
+    setIsZoomOpen(false);
+    setZoomScale(1);
+    setZoomPosition({ x: 0, y: 0 });
+    setIsPanning(false);
+  };
+
+  useEffect(() => {
+    if (!isZoomOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        handleCloseZoom();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isZoomOpen]);
+
+  useEffect(() => {
+    const container = zoomContainerRef.current;
+    if (!container || !isZoomOpen) return;
+
+    const handleWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const delta = -e.deltaY * 0.002;
+      setZoomScale((prev) => {
+        const next = Math.min(5, Math.max(1, Math.round((prev + delta) * 100) / 100));
+        if (next === 1) {
+          setZoomPosition({ x: 0, y: 0 });
+        }
+        return next;
+      });
+    };
+
+    container.addEventListener('wheel', handleWheel, { passive: false });
+    return () => container.removeEventListener('wheel', handleWheel);
+  }, [isZoomOpen]);
+
+  const handleMouseDown = (e: React.MouseEvent) => {
+    if (zoomScale <= 1) return;
+    e.preventDefault();
+    setIsPanning(true);
+    panStartRef.current = { x: e.clientX - zoomPosition.x, y: e.clientY - zoomPosition.y };
+  };
+
+  const handleMouseMove = (e: React.MouseEvent) => {
+    if (!isPanning || zoomScale <= 1) return;
+    setZoomPosition({
+      x: e.clientX - panStartRef.current.x,
+      y: e.clientY - panStartRef.current.y,
+    });
+  };
+
+  const handleMouseUp = () => {
+    setIsPanning(false);
+  };
+
+  const handleDoubleClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (zoomScale > 1) {
+      setZoomScale(1);
+      setZoomPosition({ x: 0, y: 0 });
+    } else {
+      setZoomScale(2.5);
+    }
+  };
 
   const mediaType = resolveMediaType(media.mimeType, media.originalName || media.fileName || media.url);
   const isDirectImage = mediaType === MediaType.IMAGEM;
@@ -1139,31 +1216,141 @@ function GridCard({
         className="sr-only"
       />
 
-      {/* Modal de Zoom para Imagens */}
+      {/* Modal de Zoom para Imagens com Design Integrado e Harmonioso */}
       {isZoomOpen && displayImageUrl && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm animate-in fade-in duration-150"
-          onClick={() => setIsZoomOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Visualização ampliada da imagem"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 sm:p-6 backdrop-blur-md animate-in fade-in duration-150"
+          onClick={handleCloseZoom}
         >
+          {/* Container Integrado do Modal */}
           <div
-            className="relative max-h-[90vh] max-w-[90vw] overflow-hidden rounded-2xl bg-raised p-3 shadow-overlay border border-line"
+            className="relative flex flex-col max-h-[92vh] max-w-[94vw] overflow-hidden rounded-2xl bg-raised border border-line shadow-2xl animate-in zoom-in-95 duration-150"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={displayImageUrl}
-              alt={media.fileName}
-              className="max-h-[80vh] max-w-[80vw] object-contain rounded-xl"
-            />
-            <div className="mt-3 flex items-center justify-between px-1">
-              <span className="text-xs font-semibold text-ink">{media.originalName || media.fileName}</span>
+            {/* Cabeçalho do Modal: Integrado, elegante e com o ÚNICO botão Fechar vermelho no topo */}
+            <div className="flex items-center justify-between border-b border-line-subtle bg-surface/95 px-4 sm:px-6 py-3.5 gap-3 backdrop-blur-sm">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="flex size-8 items-center justify-center rounded-xl bg-action/10 text-action shrink-0">
+                  <LuImage size={17} />
+                </span>
+                <span
+                  className="truncate text-sm sm:text-base font-semibold text-ink"
+                  title={media.originalName || media.fileName}
+                >
+                  {media.originalName || media.fileName}
+                </span>
+              </div>
+
+              {/* Botão de Fechar Vermelho no Topo (Mais encorpado e chamativo) */}
               <button
                 type="button"
-                onClick={() => setIsZoomOpen(false)}
-                className="text-xs font-bold text-action hover:underline cursor-pointer"
+                onClick={handleCloseZoom}
+                aria-label="Fechar visualização"
+                title="Fechar janela (ESC)"
+                className="group inline-flex items-center gap-2.5 rounded-xl bg-action hover:bg-action-hover text-on-action px-5 py-2.5 text-sm font-bold shadow-md shadow-action/30 hover:shadow-lg hover:shadow-action/40 hover:-translate-y-0.5 active:scale-95 transition-all cursor-pointer shrink-0"
               >
-                Fechar
+                <span>Fechar</span>
+                <LuX size={16} className="stroke-[3] transition-transform duration-150 group-hover:rotate-90" />
               </button>
+            </div>
+
+            {/* Imagem Centralizada com Zoom Interativo (Roda do Mouse, Drag e Toolbar) */}
+            <div
+              ref={zoomContainerRef}
+              className="relative flex items-center justify-center overflow-hidden bg-sunken/40 min-h-[340px] h-[72vh] w-full select-none"
+              onMouseDown={handleMouseDown}
+              onMouseMove={handleMouseMove}
+              onMouseUp={handleMouseUp}
+              onMouseLeave={handleMouseUp}
+              style={{
+                cursor: zoomScale > 1 ? (isPanning ? 'grabbing' : 'grab') : 'zoom-in',
+              }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={displayImageUrl}
+                alt={media.fileName}
+                onDoubleClick={handleDoubleClick}
+                draggable={false}
+                style={{
+                  transform: `translate(${zoomPosition.x}px, ${zoomPosition.y}px) scale(${zoomScale})`,
+                  transition: isPanning ? 'none' : 'transform 180ms ease-out',
+                }}
+                className="max-h-[70vh] max-w-[88vw] object-contain rounded-xl shadow-xs pointer-events-auto"
+              />
+
+              {/* Toolbar Flutuante de Zoom */}
+              <div
+                className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1 rounded-full bg-surface/90 border border-line-subtle px-2.5 py-1 shadow-lg backdrop-blur-md"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setZoomScale((s) => {
+                      const next = Math.max(1, Math.round((s - 0.5) * 10) / 10);
+                      if (next === 1) setZoomPosition({ x: 0, y: 0 });
+                      return next;
+                    });
+                  }}
+                  disabled={zoomScale <= 1}
+                  title="Diminuir zoom (-)"
+                  aria-label="Diminuir zoom"
+                  className="flex size-7 items-center justify-center rounded-full text-ink hover:bg-surface-2 disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
+                >
+                  <LuZoomOut size={15} />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setZoomScale(1);
+                    setZoomPosition({ x: 0, y: 0 });
+                  }}
+                  title="Restaurar zoom original (100%)"
+                  className="px-2 py-0.5 text-xs font-bold text-ink hover:text-action transition-colors cursor-pointer min-w-[50px] text-center"
+                >
+                  {Math.round(zoomScale * 100)}%
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setZoomScale((s) => Math.min(5, Math.round((s + 0.5) * 10) / 10));
+                  }}
+                  disabled={zoomScale >= 5}
+                  title="Aumentar zoom (+)"
+                  aria-label="Aumentar zoom"
+                  className="flex size-7 items-center justify-center rounded-full text-ink hover:bg-surface-2 disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
+                >
+                  <LuZoomIn size={15} />
+                </button>
+
+                {zoomScale > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setZoomScale(1);
+                      setZoomPosition({ x: 0, y: 0 });
+                    }}
+                    title="Redefinir visualização"
+                    aria-label="Redefinir visualização"
+                    className="flex size-7 items-center justify-center rounded-full text-ink-muted hover:text-ink hover:bg-surface-2 transition-all cursor-pointer border-l border-line-subtle ml-0.5 pl-0.5"
+                  >
+                    <LuRotateCcw size={13} />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Rodapé Informativo */}
+            <div className="flex items-center justify-between border-t border-line-subtle bg-surface/95 px-4 sm:px-5 py-2.5">
+              <span className="text-2xs text-ink-muted">
+                Use a rolagem do mouse ou clique duplo para dar zoom • Arraste para mover • Pressione <kbd className="rounded border border-line bg-sunken px-1.5 py-0.5 text-[10px] font-mono font-semibold text-ink">ESC</kbd> para fechar
+              </span>
             </div>
           </div>
         </div>

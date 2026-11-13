@@ -8,6 +8,7 @@ import { AuditAction, AuditEntity } from '@/lib/constants';
 import { clearSystemSetting, getSystemSetting, setSystemSetting } from '@/lib/system-settings';
 import { storeFiles, deleteStoredFile, downloadExternalImage } from '@/lib/uploads';
 import { ingestExternalImages, extractMediaUrls } from '@/lib/page-sections/ingest';
+import { syncSectionVideosToDatabase } from '@/lib/page-sections/sync-video-items';
 import type { HomeSection } from '@/lib/brand/contract';
 
 const KEY = 'home_sections';
@@ -46,6 +47,9 @@ export async function saveHomeSections(sectionsJson: string) {
 
   const before = await getSystemSetting<HomeSection[]>(KEY);
   await setSystemSetting(KEY, ingestedSections);
+
+  // Garantir que todos os vídeos embedados da Home também estejam salvos na tabela Item do banco de dados
+  await syncSectionVideosToDatabase(ingestedSections);
 
   // Sincronizar armazenamento: remover do MinIO imagens que foram retiradas da composição da Home
   if (before && Array.isArray(before)) {
@@ -221,6 +225,29 @@ export async function getFeaturedCollectionsPreview(slugs?: string[], limit: num
   return prisma.collection.findMany({
     where: { status: PublishStatus.PUBLICADO, kind: CollectionKind.PADRAO },
     orderBy: [{ featured: 'desc' }, { position: 'asc' }, { publishedAt: 'desc' }],
+    take: limit,
+    select: {
+      id: true,
+      slug: true,
+      title: true,
+      description: true,
+      coverUrl: true,
+      eyebrow: true,
+      _count: { select: { items: true } },
+    },
+  });
+}
+
+export async function getGroupCollectionsPreview(groupSlug: string, limit: number = 6) {
+  await authorize();
+  if (!groupSlug) return [];
+  return prisma.collection.findMany({
+    where: {
+      group: { slug: groupSlug },
+      status: PublishStatus.PUBLICADO,
+      kind: CollectionKind.PADRAO,
+    },
+    orderBy: [{ position: 'asc' }, { referenceDate: 'desc' }],
     take: limit,
     select: {
       id: true,

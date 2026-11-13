@@ -86,6 +86,7 @@ function Row({ row }: { row: CollectionRow }) {
               title={item.title}
               description={item.description}
               type={item.type}
+              files={item.files}
               dateLabel={item.dateLabel}
               coverUrl={item.coverUrl}
               href={`/item/${item.slug}?c=${row.slug}`}

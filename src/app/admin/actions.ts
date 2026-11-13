@@ -405,6 +405,18 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
     });
   }
 
+  const groupIds = form.getAll('groupIds').map(String).filter(Boolean);
+  await prisma.groupOnItem.deleteMany({
+    where: { itemId: saved.id, groupId: { notIn: groupIds.length ? groupIds : ['—'] } },
+  });
+  for (const [index, groupId] of groupIds.entries()) {
+    await prisma.groupOnItem.upsert({
+      where: { groupId_itemId: { groupId, itemId: saved.id } },
+      update: { position: index },
+      create: { groupId, itemId: saved.id, position: index },
+    });
+  }
+
   // Vincula apenas personalidades que já existem no banco (sem criar novas)
   const existingPeople = await findExistingPeople(peopleNames);
   await prisma.personOnItem.deleteMany({ where: { itemId: saved.id } });
@@ -988,6 +1000,7 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
   });
 
   revalidatePath('/admin/itens');
+  revalidatePath(`/admin/itens/${saved.id}`);
   revalidatePath('/');
   revalidatePath(`/item/${saved.slug}`);
 
@@ -998,7 +1011,7 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
     redirect(`/admin/itens/${saved.id}?recusados=${encodeURIComponent(detalhe)}`);
   }
 
-  redirect(`/admin/itens?salvo=${saved.id}`);
+  redirect(`/admin/itens/${saved.id}?salvo=1`);
 }
 
 export async function deleteItem(form: FormData) {
@@ -1120,6 +1133,7 @@ export async function saveGroup(_state: FormState, form: FormData): Promise<Form
     name,
     description: text(form, 'description'),
     eyebrow: text(form, 'eyebrow'),
+    parentId: text(form, 'parentId') || null,
     featured: form.get('featured') === 'on',
     position: Number(form.get('position') ?? 0) || 0,
   };

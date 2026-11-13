@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 /**
  * Seleção de coleções.
@@ -9,8 +9,7 @@ import { useState } from 'react';
  * e à galeria da pessoa retratada. Duplicar o registro para conseguir isso
  * destrói a contagem do acervo e obriga a corrigir a descrição em dois lugares.
  *
- * Com muitas coleções a lista fica impraticável, então há filtro por texto — a
- * ordenação alfabética sozinha não resolve num acervo com dezenas de fundos.
+ * As coleções selecionadas aparecem fixadas no topo da lista.
  */
 export function CollectionPicker({
   collections,
@@ -22,6 +21,10 @@ export function CollectionPicker({
   const [filter, setFilter] = useState('');
   const [checked, setChecked] = useState<string[]>(selected);
 
+  useEffect(() => {
+    setChecked(selected);
+  }, [selected]);
+
   const normalized = filter.trim().toLowerCase();
   const visible = normalized
     ? collections.filter(
@@ -30,6 +33,20 @@ export function CollectionPicker({
           (collection.groupName ?? '').toLowerCase().includes(normalized),
       )
     : collections;
+
+  // Coleções selecionadas sempre no topo, seguidas pela ordem alfabética
+  const sorted = [...visible].sort((a, b) => {
+    const aSel = checked.includes(a.id);
+    const bSel = checked.includes(b.id);
+    if (aSel && !bSel) return -1;
+    if (!aSel && bSel) return 1;
+    if (aSel && bSel) {
+      const idxA = checked.indexOf(a.id);
+      const idxB = checked.indexOf(b.id);
+      if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+    }
+    return a.title.localeCompare(b.title, 'pt-BR');
+  });
 
   function toggle(id: string) {
     setChecked((current) =>
@@ -59,7 +76,7 @@ export function CollectionPicker({
         </div>
       ) : (
         <ul className="max-h-64 overflow-y-auto rounded-xl border border-line-subtle bg-surface-1/30 divide-y divide-line-subtle/50">
-          {visible.map((collection) => (
+          {sorted.map((collection) => (
             <li key={collection.id}>
               <label className="flex cursor-pointer items-start gap-3 px-3.5 py-2.5 hover:bg-surface-2 transition-colors">
                 <input
@@ -83,7 +100,7 @@ export function CollectionPicker({
               </label>
             </li>
           ))}
-          {visible.length === 0 && (
+          {sorted.length === 0 && (
             <li className="px-4 py-4 text-xs text-ink-muted text-center">
               Nenhuma coleção encontrada com o termo &ldquo;{filter}&rdquo;.
             </li>

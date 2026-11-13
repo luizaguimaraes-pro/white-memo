@@ -16,6 +16,8 @@ import { peopleGridBlock } from './people-grid';
 import { navigationBarBlock } from './navigation-bar';
 import { footerBlock } from './footer';
 import { timelineBlock } from './timeline';
+import { videoCarouselBlock, videoCategoryBlock } from './video-blocks';
+import { estadosGovernadosBlock, estadoDetalheBlock } from './estados-blocks';
 
 /**
  * Catálogo de blocos do editor da home.
@@ -33,8 +35,12 @@ export const HOME_BLOCKS: BlockRegistry = {
   'featured-collections': featuredCollectionsBlock,
   'group-showcase': groupShowcaseBlock,
   'collection-rows': collectionRowsBlock,
+  'video-carousel': videoCarouselBlock,
+  'video-category': videoCategoryBlock,
   'recent-items': recentItemsBlock,
   timeline: timelineBlock,
+  'estados-governados': estadosGovernadosBlock,
+  'estado-detalhe': estadoDetalheBlock,
   'rich-text': richTextBlock,
   'partner-gallery': partnerGalleryBlock,
   footer: footerBlock,
@@ -58,6 +64,8 @@ export const BLOCK_CATEGORY_MAP: Partial<Record<HomeSection['type'], BlockCatego
   banner: 'media',
   'partner-gallery': 'media',
   'theme-cards': 'media',
+  'video-carousel': 'media',
+  'video-category': 'media',
   intro: 'text',
   'section-title': 'text',
   'rich-text': 'text',
@@ -66,6 +74,8 @@ export const BLOCK_CATEGORY_MAP: Partial<Record<HomeSection['type'], BlockCatego
   'collection-rows': 'acervo',
   'recent-items': 'acervo',
   timeline: 'acervo',
+  'estados-governados': 'acervo',
+  'estado-detalhe': 'acervo',
   highlights: 'acervo',
   'people-grid': 'acervo',
   footer: 'text',
@@ -82,8 +92,12 @@ export const PALETTE_ORDER = [
   'featured-collections',
   'group-showcase',
   'collection-rows',
+  'video-category',
+  'video-carousel',
   'recent-items',
   'people-grid',
+  'estados-governados',
+  'estado-detalhe',
   'timeline',
   'highlights',
   'banner',

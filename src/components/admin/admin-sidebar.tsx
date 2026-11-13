@@ -22,6 +22,8 @@ import {
   HiOutlineArrowRightOnRectangle,
   HiOutlineCommandLine,
   HiOutlineDocumentDuplicate,
+  HiOutlineBars3,
+  HiOutlineXMark,
 } from 'react-icons/hi2';
 import { ROLE_LABEL } from '@/lib/constants';
 import type { Role } from '@/generated/prisma';
@@ -130,6 +132,13 @@ export function AdminSidebar({
     setIsReady(true);
   }, []);
 
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  // Fecha o menu móvel ao navegar
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
+
   const toggleCollapse = useCallback(() => {
     setCollapsed((prev) => {
       const next = !prev;
@@ -215,17 +224,45 @@ export function AdminSidebar({
   const userInitials = getInitials(user.name);
 
   return (
-    <aside
-      data-testid="admin-sidebar"
-      data-collapsed={collapsed}
-      aria-label="Navegação da curadoria"
-      className={cn(
-        'sticky top-0 z-40 flex h-screen flex-col border-r border-line-subtle bg-raised select-none',
-        'transition-[width] duration-300 ease-in-out shrink-0',
-        collapsed ? 'w-[72px]' : 'w-64',
-        !isReady && 'transition-none'
+    <>
+      {/* Top bar móvel (< md) */}
+      <div className="flex md:hidden h-14 w-full items-center justify-between px-4 border-b border-line-subtle bg-raised sticky top-0 z-40 shrink-0">
+        <Link href="/admin" className="flex items-center gap-2">
+          {brandMarkSrc ? (
+            <img src={brandMarkSrc} alt="Marca" className="size-6 object-contain" />
+          ) : null}
+          <span className="font-bold text-sm text-ink">{institutionName || 'Curadoria'}</span>
+        </Link>
+        <button
+          type="button"
+          onClick={() => setMobileOpen((prev) => !prev)}
+          className="flex size-9 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-2 hover:text-ink cursor-pointer"
+          aria-label={mobileOpen ? 'Fechar menu' : 'Abrir menu'}
+        >
+          {mobileOpen ? <HiOutlineXMark size={22} /> : <HiOutlineBars3 size={22} />}
+        </button>
+      </div>
+
+      {mobileOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-xs md:hidden"
+          onClick={() => setMobileOpen(false)}
+        />
       )}
-    >
+
+      <aside
+        data-testid="admin-sidebar"
+        data-collapsed={collapsed}
+        aria-label="Navegação da curadoria"
+        className={cn(
+          'sticky top-0 z-40 flex h-screen flex-col border-r border-line-subtle bg-raised select-none',
+          'transition-[width,transform] duration-300 ease-in-out shrink-0',
+          'max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-50 max-md:w-64 max-md:shadow-2xl',
+          !mobileOpen && 'max-md:-translate-x-full',
+          collapsed ? 'md:w-[72px]' : 'md:w-64',
+          !isReady && 'transition-none'
+        )}
+      >
       {/* Topo / Header da Marca e Botão de Alternância */}
       <div
         className={cn(
@@ -508,5 +545,6 @@ export function AdminSidebar({
         )}
       </div>
     </aside>
+    </>
   );
 }

@@ -568,7 +568,7 @@ function PersonFormFields({
         <div className="flex flex-col gap-8">
           <Card
             title="Organização & Publicação"
-            hint="Defina a situação de visibilidade, marcos cronológicos de nascimento e falecimento, e o destaque deste perfil."
+            hint="Defina a situação de visibilidade e marcos cronológicos de nascimento e falecimento deste perfil."
             icon={<HiOutlineFolder className="size-4 text-action" />}
           >
             <Controller
@@ -581,13 +581,12 @@ function PersonFormFields({
                   value={field.value}
                   onValueChange={field.onChange}
                   options={[
-                    { value: PublishStatus.RASCUNHO, label: 'Incompletos' },
+                    { value: PublishStatus.RASCUNHO, label: 'Rascunho' },
                     { value: PublishStatus.EM_REVISAO, label: 'Em revisão' },
                     ...(canPublish
                       ? [
                           { value: PublishStatus.APROVADO, label: 'Aprovado' },
                           { value: PublishStatus.PUBLICADO, label: 'Publicado' },
-                          { value: PublishStatus.ARQUIVADO, label: 'Arquivado' },
                         ]
                       : []),
                   ]}
@@ -613,12 +612,6 @@ function PersonFormFields({
               defaultValue={value('deathDate', person.deathDate) || undefined}
               error={errors.deathDate?.message}
               help="Informe a data de falecimento da personalidade. Deixe este campo em branco para personalidades vivas."
-            />
-            <Checkbox
-              label="Exibir em destaque"
-              name="featured"
-              defaultChecked={draftChecked(saved, 'featured', person.featured)}
-              help="Marque esta opção para destacar a personalidade na galeria principal e na página inicial."
             />
             <Checkbox
               label="Aparecer Coleções Vinculadas?"

@@ -222,10 +222,17 @@ describe('requireUser / requireRole', () => {
     expect(nav.redirect).not.toHaveBeenCalled();
   });
 
-  it('papel insuficiente vai para o painel com aviso de permissão', async () => {
+  it('papel sem acesso ao admin vai para a home com aviso de permissão', async () => {
     jar.store.set('memo_session', await tokenValido('u1'));
     db.prisma.user.findUnique.mockResolvedValue(usuario({ role: Role.CONSULTA }));
     await expect(requireRole(CAN_EDIT)).rejects.toThrow('NEXT_REDIRECT');
+    expect(nav.redirect).toHaveBeenCalledWith('/?erro=permissao');
+  });
+
+  it('papel com acesso ao admin mas sem permissão específica vai para o painel com aviso', async () => {
+    jar.store.set('memo_session', await tokenValido('u1'));
+    db.prisma.user.findUnique.mockResolvedValue(usuario({ role: Role.COLABORADOR }));
+    await expect(requireRole(CAN_PUBLISH)).rejects.toThrow('NEXT_REDIRECT');
     expect(nav.redirect).toHaveBeenCalledWith('/admin?erro=permissao');
   });
 

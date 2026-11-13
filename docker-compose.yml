@@ -9,7 +9,7 @@ services:
       POSTGRES_PASSWORD: snm_password_2026_sec!
       POSTGRES_DB: white_memo
     ports:
-      - "5434:5432"
+      - "${DB_PORT:-5434}:5432"
     volumes:
       - white_memo_postgres_data:/var/lib/postgresql/data
     restart: unless-stopped

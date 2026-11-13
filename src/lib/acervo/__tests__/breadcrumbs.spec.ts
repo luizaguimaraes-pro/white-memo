@@ -8,7 +8,7 @@ import {
 
 describe('breadcrumbs resolver', () => {
   const mockItem = {
-    slug: 'discurso-miguel-arraes-1997',
+    slug: 'discurso-historico-1997',
     title: 'Discurso de Abertura do VI Congresso',
     type: MediaType.DOCUMENTO,
     collections: [
@@ -16,7 +16,7 @@ describe('breadcrumbs resolver', () => {
         collection: {
           id: 'col-1',
           slug: 'congressos-nacionais',
-          title: 'Congressos Nacionais do PSB',
+          title: 'Congressos Nacionais',
           group: {
             id: 'grp-1',
             slug: 'memoria-politica',
@@ -41,8 +41,8 @@ describe('breadcrumbs resolver', () => {
       {
         person: {
           id: 'per-1',
-          slug: 'miguel-arraes',
-          name: 'Miguel Arraes',
+          slug: 'personalidade-historica',
+          name: 'Personalidade Histórica',
         },
       },
     ],
@@ -55,7 +55,7 @@ describe('breadcrumbs resolver', () => {
     expect(result.trail[0]).toEqual({ label: 'Início', href: '/', kind: 'home' });
     expect(result.trail[1]).toEqual({ label: 'Memória Política', href: '/g/memoria-politica', kind: 'group' });
     expect(result.trail[2]).toEqual({
-      label: 'Congressos Nacionais do PSB',
+      label: 'Congressos Nacionais',
       href: '/c/congressos-nacionais?g=memoria-politica',
       kind: 'collection',
     });
@@ -94,14 +94,14 @@ describe('breadcrumbs resolver', () => {
   it('deve priorizar o contexto de personalidade quando ?p= é informado e corresponde a uma pessoa do item', () => {
     const result = resolveItemBreadcrumbs({
       item: mockItem,
-      searchParams: { p: 'miguel-arraes' },
+      searchParams: { p: 'personalidade-historica' },
       vocabulary: { person: { one: 'Personalidade', many: 'Lideranças Históricas' } },
     });
 
     expect(result.trail).toHaveLength(4);
     expect(result.trail[0]).toEqual({ label: 'Início', href: '/', kind: 'home' });
     expect(result.trail[1]).toEqual({ label: 'Lideranças Históricas', href: '/p', kind: 'person' });
-    expect(result.trail[2]).toEqual({ label: 'Miguel Arraes', href: '/p/miguel-arraes', kind: 'person' });
+    expect(result.trail[2]).toEqual({ label: 'Personalidade Histórica', href: '/p/personalidade-historica', kind: 'person' });
     expect(result.trail[3].label).toBe('Discurso de Abertura do VI Congresso');
 
     // Todas as coleções do item ficam disponíveis como alternativas
@@ -178,9 +178,9 @@ describe('resolvePageBreadcrumbs', () => {
   it('deve resolver o caminho contextual de Personalidade quando ?p= e contextData.person são fornecidos', () => {
     const trail = resolvePageBreadcrumbs({
       pageTitle: 'Biografia e Legado',
-      searchParams: { p: 'miguel-arraes' },
+      searchParams: { p: 'personalidade-historica' },
       contextData: {
-        person: { name: 'Miguel Arraes', slug: 'miguel-arraes' },
+        person: { name: 'Personalidade Histórica', slug: 'personalidade-historica' },
       },
       vocabulary: { person: { many: 'Lideranças Históricas' } },
     });
@@ -188,7 +188,7 @@ describe('resolvePageBreadcrumbs', () => {
     expect(trail).toHaveLength(4);
     expect(trail[0]).toEqual({ label: 'Início', href: '/', kind: 'home' });
     expect(trail[1]).toEqual({ label: 'Lideranças Históricas', href: '/p', kind: 'person' });
-    expect(trail[2]).toEqual({ label: 'Miguel Arraes', href: '/p/miguel-arraes', kind: 'person' });
+    expect(trail[2]).toEqual({ label: 'Personalidade Histórica', href: '/p/personalidade-historica', kind: 'person' });
     expect(trail[3]).toEqual({ label: 'Biografia e Legado', kind: 'page' });
   });
 
@@ -198,7 +198,7 @@ describe('resolvePageBreadcrumbs', () => {
       searchParams: { c: 'congressos-nacionais' },
       contextData: {
         collection: {
-          title: 'Congressos Nacionais do PSB',
+          title: 'Congressos Nacionais',
           slug: 'congressos-nacionais',
           group: { name: 'Memória Política', slug: 'memoria-politica' },
         },
@@ -209,7 +209,7 @@ describe('resolvePageBreadcrumbs', () => {
     expect(trail[0]).toEqual({ label: 'Início', href: '/', kind: 'home' });
     expect(trail[1]).toEqual({ label: 'Memória Política', href: '/g/memoria-politica', kind: 'group' });
     expect(trail[2]).toEqual({
-      label: 'Congressos Nacionais do PSB',
+      label: 'Congressos Nacionais',
       href: '/c/congressos-nacionais?g=memoria-politica',
       kind: 'collection',
     });
@@ -262,14 +262,14 @@ describe('resolvePageBreadcrumbs', () => {
       pageTitle: 'Programação Completa',
       searchParams: { from: 'centenario' },
       contextData: {
-        fromPage: { title: 'Centenário Miguel Arraes', slug: 'centenario' },
+        fromPage: { title: 'Centenário Institucional', slug: 'centenario' },
       },
     });
 
     expect(trail).toHaveLength(3);
     expect(trail[0]).toEqual({ label: 'Início', href: '/', kind: 'home' });
     expect(trail[1]).toEqual({
-      label: 'Centenário Miguel Arraes',
+      label: 'Centenário Institucional',
       href: '/centenario',
       kind: 'page',
     });

@@ -4,6 +4,7 @@ import { Band, SectionHeader, GRID_COLUMNS } from '@/components/home/band';
 import { Carousel, Slide } from '@/components/home/carousel';
 import type { SectionComponent } from '@/components/home/types';
 import { parseMediaFraming } from '@/lib/media/framing';
+import { stripHtml } from '@/lib/utils/strings';
 
 /**
  * Destaques de destino livre.
@@ -23,6 +24,7 @@ export const Highlights: SectionComponent<'highlights'> = ({ section }) => {
   const hasHeader = Boolean(
     section.title ||
     section.description ||
+    section.action ||
     (section.showBadge !== false && section.badge?.trim())
   );
 
@@ -33,6 +35,7 @@ export const Highlights: SectionComponent<'highlights'> = ({ section }) => {
           title={section.title}
           description={section.description}
           align={section.align}
+          action={section.action}
           badge={section.badge}
           showBadge={section.showBadge}
           badgeIcon={section.badgeIcon}
@@ -49,7 +52,7 @@ export const Highlights: SectionComponent<'highlights'> = ({ section }) => {
           ))}
         </Carousel>
       ) : (
-        <div className={`grid gap-gutter ${GRID_COLUMNS[section.columns ?? 4]}`}>
+        <div className={`grid gap-4 sm:gap-5 lg:gap-6 ${GRID_COLUMNS[section.columns ?? 4]}`}>
           {section.cards.map((card) => (
             <Tile key={card.href + card.title} card={card} coverOnly={isCoverOnly} />
           ))}
@@ -70,7 +73,8 @@ function Tile({ card, coverOnly }: { card: HighlightCard; coverOnly?: boolean })
         rel={card.external ? 'noreferrer' : undefined}
         aria-label={card.title}
         title={card.title}
-        className="group relative flex aspect-[16/10] sm:aspect-[4/3] w-full items-center justify-center p-3 rounded-2xl transition-all duration-300 hover:scale-105 hover:opacity-95 cursor-pointer"
+        style={{ aspectRatio: '4 / 3' }}
+        className="group relative flex aspect-[4/3] w-full items-center justify-center p-3 rounded-xl sm:rounded-2xl transition-all duration-300 hover:scale-105 hover:opacity-95 cursor-pointer"
       >
         {card.image?.src ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -91,36 +95,62 @@ function Tile({ card, coverOnly }: { card: HighlightCard; coverOnly?: boolean })
   }
 
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-3xl bg-raised shadow-sm ring-1 ring-black/5 transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-lg hover:ring-black/10">
-      {card.image?.src && (
-        <div className="relative aspect-[4/3] overflow-hidden bg-sunken">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
+    <article className="group relative flex h-full group-hover:h-auto min-h-full transform cursor-pointer flex-col overflow-hidden rounded-xl sm:rounded-2xl border border-gray-200/80 bg-white shadow-xs transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-xl hover:border-red-200 hover:z-30">
+      <Link
+        href={card.href}
+        target={card.external ? '_blank' : undefined}
+        rel={card.external ? 'noreferrer' : undefined}
+        tabIndex={-1}
+        aria-hidden="true"
+        className="absolute inset-0 z-10"
+      />
+      <div
+        style={{ aspectRatio: '4 / 3' }}
+        className="relative aspect-[4/3] w-full overflow-hidden bg-gray-100 transition-colors"
+      >
+        {card.image?.src ? (
+          // eslint-disable-next-line @next/next/no-img-element
           <img
             src={cleanUrl || card.image.src}
-            alt=""
+            alt={card.title}
             loading="lazy"
             style={framingStyle}
-            className="size-full transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+            className="size-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
           />
-        </div>
-      )}
-      <div className="flex flex-1 flex-col gap-3 p-gutter">
-        <h3 className="text-lg leading-snug font-bold transition-colors group-hover:text-link break-words">
-          <Link
-            href={card.href}
-            target={card.external ? '_blank' : undefined}
-            rel={card.external ? 'noreferrer' : undefined}
-            className="after:absolute after:inset-0"
-          >
-            {card.title}
-          </Link>
-        </h3>
-        {card.description && (
-          <p className="text-sm leading-relaxed text-ink-muted break-words">{card.description}</p>
+        ) : (
+          <div className="flex size-full items-center justify-center bg-gray-50 text-gray-300">
+            <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">{card.title}</span>
+          </div>
         )}
-        <span className="mt-auto pt-4 text-xs font-bold tracking-widest text-link uppercase">
-          Acessar →
-        </span>
+        <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-black/50 via-transparent to-transparent opacity-40 transition-opacity duration-300 group-hover:opacity-20" />
+      </div>
+
+      <div className="relative flex flex-1 flex-col bg-white p-5 sm:p-6 lg:p-7">
+        <div className="flex-1">
+          <h3
+            title={card.title}
+            className="mb-3 line-clamp-2 group-hover:line-clamp-none text-lg sm:text-[1.25rem] font-bold leading-tight text-gray-900 transition-colors group-hover:text-[#E20F19] break-words"
+          >
+            <Link
+              href={card.href}
+              target={card.external ? '_blank' : undefined}
+              rel={card.external ? 'noreferrer' : undefined}
+              className="relative z-20"
+            >
+              {card.title}
+            </Link>
+          </h3>
+          {card.description && stripHtml(card.description) && (
+            <p className="mb-5 line-clamp-3 text-sm leading-relaxed text-gray-500 break-words">
+              {stripHtml(card.description)}
+            </p>
+          )}
+        </div>
+        <div className="mt-auto flex items-center justify-between border-t border-gray-100 pt-4 sm:pt-5">
+          <span className="flex items-center gap-1.5 text-xs font-bold tracking-wider uppercase text-[#E20F19] transition-all duration-300 group-hover:translate-x-1">
+            Acessar →
+          </span>
+        </div>
       </div>
     </article>
   );

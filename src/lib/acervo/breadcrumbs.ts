@@ -49,6 +49,13 @@ export interface ResolveItemBreadcrumbsInput {
         readonly name: string;
       };
     }>;
+    readonly groups?: ReadonlyArray<{
+      readonly group: {
+        readonly id: string;
+        readonly slug: string;
+        readonly name: string;
+      };
+    }>;
   };
   readonly searchParams?: {
     readonly c?: string;
@@ -199,7 +206,33 @@ export function resolveItemBreadcrumbs({
     };
   }
 
-  // 3. Item órfão de coleção (sem coleções vinculadas)
+  // 3. Item vinculado diretamente a agrupamento (ou com ?g)
+  const matchedDirectGroup = targetGroupSlug
+    ? item.groups?.find((link) => link.group.slug.toLowerCase() === targetGroupSlug.toLowerCase())?.group
+    : item.groups?.[0]?.group;
+
+  if (matchedDirectGroup) {
+    const trail: BreadcrumbSegment[] = [
+      { label: 'Início', href: '/', kind: 'home' },
+      {
+        label: matchedDirectGroup.name,
+        href: `/g/${matchedDirectGroup.slug}`,
+        kind: 'group',
+      },
+      {
+        label: item.title,
+        kind: 'item',
+        mediaType: item.type,
+      },
+    ];
+
+    return {
+      trail,
+      alternateCollections: [],
+    };
+  }
+
+  // 4. Item órfão de coleção e agrupamento
   const trail: BreadcrumbSegment[] = [
     { label: 'Início', href: '/', kind: 'home' },
     {

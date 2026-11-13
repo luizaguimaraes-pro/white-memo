@@ -52,6 +52,19 @@ export type Item = $Result.DefaultSelection<Prisma.$ItemPayload>
  */
 export type CollectionOnItem = $Result.DefaultSelection<Prisma.$CollectionOnItemPayload>
 /**
+ * Model GroupOnCollection
+ * Vínculo coleção ↔ agrupamento. Permite que uma coleção apareça em mais de
+ * um agrupamento com ordenação própria (ex.: Conferência da Autorreforma em
+ * "Conferências" e em "História da Autorreforma").
+ */
+export type GroupOnCollection = $Result.DefaultSelection<Prisma.$GroupOnCollectionPayload>
+/**
+ * Model GroupOnItem
+ * Vínculo direto item ↔ agrupamento. Permite que um agrupamento reúna acervos
+ * diretamente, sem a necessidade de uma coleção intermediária forçada.
+ */
+export type GroupOnItem = $Result.DefaultSelection<Prisma.$GroupOnItemPayload>
+/**
  * Model Person
  * Pessoa relacionada a itens do acervo. É entidade, não texto livre: sem
  * isso não existe "ver tudo sobre esta pessoa", que é a consulta mais pedida
@@ -427,6 +440,26 @@ export class PrismaClient<
     * ```
     */
   get collectionOnItem(): Prisma.CollectionOnItemDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.groupOnCollection`: Exposes CRUD operations for the **GroupOnCollection** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more GroupOnCollections
+    * const groupOnCollections = await prisma.groupOnCollection.findMany()
+    * ```
+    */
+  get groupOnCollection(): Prisma.GroupOnCollectionDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.groupOnItem`: Exposes CRUD operations for the **GroupOnItem** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more GroupOnItems
+    * const groupOnItems = await prisma.groupOnItem.findMany()
+    * ```
+    */
+  get groupOnItem(): Prisma.GroupOnItemDelegate<ExtArgs, ClientOptions>;
 
   /**
    * `prisma.person`: Exposes CRUD operations for the **Person** model.
@@ -1039,6 +1072,8 @@ export namespace Prisma {
     CollectionOnPerson: 'CollectionOnPerson',
     Item: 'Item',
     CollectionOnItem: 'CollectionOnItem',
+    GroupOnCollection: 'GroupOnCollection',
+    GroupOnItem: 'GroupOnItem',
     Person: 'Person',
     PersonRole: 'PersonRole',
     PersonAlbumImage: 'PersonAlbumImage',
@@ -1070,7 +1105,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "group" | "collection" | "collectionOnPerson" | "item" | "collectionOnItem" | "person" | "personRole" | "personAlbumImage" | "personOnItem" | "event" | "mediaFile" | "mediaPage" | "ocrJob" | "tag" | "tagOnItem" | "user" | "auditLog" | "systemSetting" | "page" | "contribution" | "searchLog"
+      modelProps: "group" | "collection" | "collectionOnPerson" | "item" | "collectionOnItem" | "groupOnCollection" | "groupOnItem" | "person" | "personRole" | "personAlbumImage" | "personOnItem" | "event" | "mediaFile" | "mediaPage" | "ocrJob" | "tag" | "tagOnItem" | "user" | "auditLog" | "systemSetting" | "page" | "contribution" | "searchLog"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -1441,6 +1476,154 @@ export namespace Prisma {
           count: {
             args: Prisma.CollectionOnItemCountArgs<ExtArgs>
             result: $Utils.Optional<CollectionOnItemCountAggregateOutputType> | number
+          }
+        }
+      }
+      GroupOnCollection: {
+        payload: Prisma.$GroupOnCollectionPayload<ExtArgs>
+        fields: Prisma.GroupOnCollectionFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.GroupOnCollectionFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$GroupOnCollectionPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.GroupOnCollectionFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$GroupOnCollectionPayload>
+          }
+          findFirst: {
+            args: Prisma.GroupOnCollectionFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$GroupOnCollectionPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.GroupOnCollectionFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$GroupOnCollectionPayload>
+          }
+          findMany: {
+            args: Prisma.GroupOnCollectionFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$GroupOnCollectionPayload>[]
+          }
+          create: {
+            args: Prisma.GroupOnCollectionCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$GroupOnCollectionPayload>
+          }
+          createMany: {
+            args: Prisma.GroupOnCollectionCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.GroupOnCollectionCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$GroupOnCollectionPayload>[]
+          }
+          delete: {
+            args: Prisma.GroupOnCollectionDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$GroupOnCollectionPayload>
+          }
+          update: {
+            args: Prisma.GroupOnCollectionUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$GroupOnCollectionPayload>
+          }
+          deleteMany: {
+            args: Prisma.GroupOnCollectionDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.GroupOnCollectionUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.GroupOnCollectionUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$GroupOnCollectionPayload>[]
+          }
+          upsert: {
+            args: Prisma.GroupOnCollectionUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$GroupOnCollectionPayload>
+          }
+          aggregate: {
+            args: Prisma.GroupOnCollectionAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateGroupOnCollection>
+          }
+          groupBy: {
+            args: Prisma.GroupOnCollectionGroupByArgs<ExtArgs>
+            result: $Utils.Optional<GroupOnCollectionGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.GroupOnCollectionCountArgs<ExtArgs>
+            result: $Utils.Optional<GroupOnCollectionCountAggregateOutputType> | number
+          }
+        }
+      }
+      GroupOnItem: {
+        payload: Prisma.$GroupOnItemPayload<ExtArgs>
+        fields: Prisma.GroupOnItemFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.GroupOnItemFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$GroupOnItemPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.GroupOnItemFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$GroupOnItemPayload>
+          }
+          findFirst: {
+            args: Prisma.GroupOnItemFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$GroupOnItemPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.GroupOnItemFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$GroupOnItemPayload>
+          }
+          findMany: {
+            args: Prisma.GroupOnItemFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$GroupOnItemPayload>[]
+          }
+          create: {
+            args: Prisma.GroupOnItemCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$GroupOnItemPayload>
+          }
+          createMany: {
+            args: Prisma.GroupOnItemCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.GroupOnItemCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$GroupOnItemPayload>[]
+          }
+          delete: {
+            args: Prisma.GroupOnItemDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$GroupOnItemPayload>
+          }
+          update: {
+            args: Prisma.GroupOnItemUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$GroupOnItemPayload>
+          }
+          deleteMany: {
+            args: Prisma.GroupOnItemDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.GroupOnItemUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.GroupOnItemUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$GroupOnItemPayload>[]
+          }
+          upsert: {
+            args: Prisma.GroupOnItemUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$GroupOnItemPayload>
+          }
+          aggregate: {
+            args: Prisma.GroupOnItemAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateGroupOnItem>
+          }
+          groupBy: {
+            args: Prisma.GroupOnItemGroupByArgs<ExtArgs>
+            result: $Utils.Optional<GroupOnItemGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.GroupOnItemCountArgs<ExtArgs>
+            result: $Utils.Optional<GroupOnItemCountAggregateOutputType> | number
           }
         }
       }
@@ -2756,6 +2939,8 @@ export namespace Prisma {
     collectionOnPerson?: CollectionOnPersonOmit
     item?: ItemOmit
     collectionOnItem?: CollectionOnItemOmit
+    groupOnCollection?: GroupOnCollectionOmit
+    groupOnItem?: GroupOnItemOmit
     person?: PersonOmit
     personRole?: PersonRoleOmit
     personAlbumImage?: PersonAlbumImageOmit
@@ -2853,10 +3038,16 @@ export namespace Prisma {
 
   export type GroupCountOutputType = {
     collections: number
+    collectionLinks: number
+    items: number
+    children: number
   }
 
   export type GroupCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     collections?: boolean | GroupCountOutputTypeCountCollectionsArgs
+    collectionLinks?: boolean | GroupCountOutputTypeCountCollectionLinksArgs
+    items?: boolean | GroupCountOutputTypeCountItemsArgs
+    children?: boolean | GroupCountOutputTypeCountChildrenArgs
   }
 
   // Custom InputTypes
@@ -2877,17 +3068,40 @@ export namespace Prisma {
     where?: CollectionWhereInput
   }
 
+  /**
+   * GroupCountOutputType without action
+   */
+  export type GroupCountOutputTypeCountCollectionLinksArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: GroupOnCollectionWhereInput
+  }
+
+  /**
+   * GroupCountOutputType without action
+   */
+  export type GroupCountOutputTypeCountItemsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: GroupOnItemWhereInput
+  }
+
+  /**
+   * GroupCountOutputType without action
+   */
+  export type GroupCountOutputTypeCountChildrenArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: GroupWhereInput
+  }
+
 
   /**
    * Count Type CollectionCountOutputType
    */
 
   export type CollectionCountOutputType = {
+    groupLinks: number
     items: number
     people: number
   }
 
   export type CollectionCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    groupLinks?: boolean | CollectionCountOutputTypeCountGroupLinksArgs
     items?: boolean | CollectionCountOutputTypeCountItemsArgs
     people?: boolean | CollectionCountOutputTypeCountPeopleArgs
   }
@@ -2901,6 +3115,13 @@ export namespace Prisma {
      * Select specific fields to fetch from the CollectionCountOutputType
      */
     select?: CollectionCountOutputTypeSelect<ExtArgs> | null
+  }
+
+  /**
+   * CollectionCountOutputType without action
+   */
+  export type CollectionCountOutputTypeCountGroupLinksArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: GroupOnCollectionWhereInput
   }
 
   /**
@@ -2924,6 +3145,7 @@ export namespace Prisma {
 
   export type ItemCountOutputType = {
     collections: number
+    groups: number
     people: number
     files: number
     pages: number
@@ -2933,6 +3155,7 @@ export namespace Prisma {
 
   export type ItemCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     collections?: boolean | ItemCountOutputTypeCountCollectionsArgs
+    groups?: boolean | ItemCountOutputTypeCountGroupsArgs
     people?: boolean | ItemCountOutputTypeCountPeopleArgs
     files?: boolean | ItemCountOutputTypeCountFilesArgs
     pages?: boolean | ItemCountOutputTypeCountPagesArgs
@@ -2956,6 +3179,13 @@ export namespace Prisma {
    */
   export type ItemCountOutputTypeCountCollectionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: CollectionOnItemWhereInput
+  }
+
+  /**
+   * ItemCountOutputType without action
+   */
+  export type ItemCountOutputTypeCountGroupsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: GroupOnItemWhereInput
   }
 
   /**
@@ -3227,6 +3457,7 @@ export namespace Prisma {
     eyebrow: string | null
     position: number | null
     featured: boolean | null
+    parentId: string | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -3240,6 +3471,7 @@ export namespace Prisma {
     eyebrow: string | null
     position: number | null
     featured: boolean | null
+    parentId: string | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -3253,6 +3485,7 @@ export namespace Prisma {
     eyebrow: number
     position: number
     featured: number
+    parentId: number
     createdAt: number
     updatedAt: number
     _all: number
@@ -3276,6 +3509,7 @@ export namespace Prisma {
     eyebrow?: true
     position?: true
     featured?: true
+    parentId?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -3289,6 +3523,7 @@ export namespace Prisma {
     eyebrow?: true
     position?: true
     featured?: true
+    parentId?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -3302,6 +3537,7 @@ export namespace Prisma {
     eyebrow?: true
     position?: true
     featured?: true
+    parentId?: true
     createdAt?: true
     updatedAt?: true
     _all?: true
@@ -3402,6 +3638,7 @@ export namespace Prisma {
     eyebrow: string | null
     position: number
     featured: boolean
+    parentId: string | null
     createdAt: Date
     updatedAt: Date
     _count: GroupCountAggregateOutputType | null
@@ -3434,9 +3671,14 @@ export namespace Prisma {
     eyebrow?: boolean
     position?: boolean
     featured?: boolean
+    parentId?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     collections?: boolean | Group$collectionsArgs<ExtArgs>
+    collectionLinks?: boolean | Group$collectionLinksArgs<ExtArgs>
+    items?: boolean | Group$itemsArgs<ExtArgs>
+    parent?: boolean | Group$parentArgs<ExtArgs>
+    children?: boolean | Group$childrenArgs<ExtArgs>
     _count?: boolean | GroupCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["group"]>
 
@@ -3449,8 +3691,10 @@ export namespace Prisma {
     eyebrow?: boolean
     position?: boolean
     featured?: boolean
+    parentId?: boolean
     createdAt?: boolean
     updatedAt?: boolean
+    parent?: boolean | Group$parentArgs<ExtArgs>
   }, ExtArgs["result"]["group"]>
 
   export type GroupSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
@@ -3462,8 +3706,10 @@ export namespace Prisma {
     eyebrow?: boolean
     position?: boolean
     featured?: boolean
+    parentId?: boolean
     createdAt?: boolean
     updatedAt?: boolean
+    parent?: boolean | Group$parentArgs<ExtArgs>
   }, ExtArgs["result"]["group"]>
 
   export type GroupSelectScalar = {
@@ -3475,22 +3721,35 @@ export namespace Prisma {
     eyebrow?: boolean
     position?: boolean
     featured?: boolean
+    parentId?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type GroupOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "slug" | "name" | "description" | "coverUrl" | "eyebrow" | "position" | "featured" | "createdAt" | "updatedAt", ExtArgs["result"]["group"]>
+  export type GroupOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "slug" | "name" | "description" | "coverUrl" | "eyebrow" | "position" | "featured" | "parentId" | "createdAt" | "updatedAt", ExtArgs["result"]["group"]>
   export type GroupInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     collections?: boolean | Group$collectionsArgs<ExtArgs>
+    collectionLinks?: boolean | Group$collectionLinksArgs<ExtArgs>
+    items?: boolean | Group$itemsArgs<ExtArgs>
+    parent?: boolean | Group$parentArgs<ExtArgs>
+    children?: boolean | Group$childrenArgs<ExtArgs>
     _count?: boolean | GroupCountOutputTypeDefaultArgs<ExtArgs>
   }
-  export type GroupIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
-  export type GroupIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
+  export type GroupIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    parent?: boolean | Group$parentArgs<ExtArgs>
+  }
+  export type GroupIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    parent?: boolean | Group$parentArgs<ExtArgs>
+  }
 
   export type $GroupPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "Group"
     objects: {
       collections: Prisma.$CollectionPayload<ExtArgs>[]
+      collectionLinks: Prisma.$GroupOnCollectionPayload<ExtArgs>[]
+      items: Prisma.$GroupOnItemPayload<ExtArgs>[]
+      parent: Prisma.$GroupPayload<ExtArgs> | null
+      children: Prisma.$GroupPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -3504,6 +3763,7 @@ export namespace Prisma {
       eyebrow: string | null
       position: number
       featured: boolean
+      parentId: string | null
       createdAt: Date
       updatedAt: Date
     }, ExtArgs["result"]["group"]>
@@ -3901,6 +4161,10 @@ export namespace Prisma {
   export interface Prisma__GroupClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     collections<T extends Group$collectionsArgs<ExtArgs> = {}>(args?: Subset<T, Group$collectionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CollectionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    collectionLinks<T extends Group$collectionLinksArgs<ExtArgs> = {}>(args?: Subset<T, Group$collectionLinksArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$GroupOnCollectionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    items<T extends Group$itemsArgs<ExtArgs> = {}>(args?: Subset<T, Group$itemsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$GroupOnItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    parent<T extends Group$parentArgs<ExtArgs> = {}>(args?: Subset<T, Group$parentArgs<ExtArgs>>): Prisma__GroupClient<$Result.GetResult<Prisma.$GroupPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    children<T extends Group$childrenArgs<ExtArgs> = {}>(args?: Subset<T, Group$childrenArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$GroupPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -3938,6 +4202,7 @@ export namespace Prisma {
     readonly eyebrow: FieldRef<"Group", 'String'>
     readonly position: FieldRef<"Group", 'Int'>
     readonly featured: FieldRef<"Group", 'Boolean'>
+    readonly parentId: FieldRef<"Group", 'String'>
     readonly createdAt: FieldRef<"Group", 'DateTime'>
     readonly updatedAt: FieldRef<"Group", 'DateTime'>
   }
@@ -4194,6 +4459,10 @@ export namespace Prisma {
      */
     data: GroupCreateManyInput | GroupCreateManyInput[]
     skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: GroupIncludeCreateManyAndReturn<ExtArgs> | null
   }
 
   /**
@@ -4264,6 +4533,10 @@ export namespace Prisma {
      * Limit how many Groups to update.
      */
     limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: GroupIncludeUpdateManyAndReturn<ExtArgs> | null
   }
 
   /**
@@ -4354,6 +4627,97 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: CollectionScalarFieldEnum | CollectionScalarFieldEnum[]
+  }
+
+  /**
+   * Group.collectionLinks
+   */
+  export type Group$collectionLinksArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the GroupOnCollection
+     */
+    select?: GroupOnCollectionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the GroupOnCollection
+     */
+    omit?: GroupOnCollectionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: GroupOnCollectionInclude<ExtArgs> | null
+    where?: GroupOnCollectionWhereInput
+    orderBy?: GroupOnCollectionOrderByWithRelationInput | GroupOnCollectionOrderByWithRelationInput[]
+    cursor?: GroupOnCollectionWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: GroupOnCollectionScalarFieldEnum | GroupOnCollectionScalarFieldEnum[]
+  }
+
+  /**
+   * Group.items
+   */
+  export type Group$itemsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the GroupOnItem
+     */
+    select?: GroupOnItemSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the GroupOnItem
+     */
+    omit?: GroupOnItemOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: GroupOnItemInclude<ExtArgs> | null
+    where?: GroupOnItemWhereInput
+    orderBy?: GroupOnItemOrderByWithRelationInput | GroupOnItemOrderByWithRelationInput[]
+    cursor?: GroupOnItemWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: GroupOnItemScalarFieldEnum | GroupOnItemScalarFieldEnum[]
+  }
+
+  /**
+   * Group.parent
+   */
+  export type Group$parentArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Group
+     */
+    select?: GroupSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Group
+     */
+    omit?: GroupOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: GroupInclude<ExtArgs> | null
+    where?: GroupWhereInput
+  }
+
+  /**
+   * Group.children
+   */
+  export type Group$childrenArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Group
+     */
+    select?: GroupSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Group
+     */
+    omit?: GroupOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: GroupInclude<ExtArgs> | null
+    where?: GroupWhereInput
+    orderBy?: GroupOrderByWithRelationInput | GroupOrderByWithRelationInput[]
+    cursor?: GroupWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: GroupScalarFieldEnum | GroupScalarFieldEnum[]
   }
 
   /**
@@ -4654,6 +5018,7 @@ export namespace Prisma {
     createdAt?: boolean
     updatedAt?: boolean
     group?: boolean | Collection$groupArgs<ExtArgs>
+    groupLinks?: boolean | Collection$groupLinksArgs<ExtArgs>
     items?: boolean | Collection$itemsArgs<ExtArgs>
     people?: boolean | Collection$peopleArgs<ExtArgs>
     _count?: boolean | CollectionCountOutputTypeDefaultArgs<ExtArgs>
@@ -4718,6 +5083,7 @@ export namespace Prisma {
   export type CollectionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "slug" | "title" | "description" | "coverUrl" | "eyebrow" | "position" | "featured" | "referenceDate" | "kind" | "status" | "publishedAt" | "groupId" | "createdAt" | "updatedAt", ExtArgs["result"]["collection"]>
   export type CollectionInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     group?: boolean | Collection$groupArgs<ExtArgs>
+    groupLinks?: boolean | Collection$groupLinksArgs<ExtArgs>
     items?: boolean | Collection$itemsArgs<ExtArgs>
     people?: boolean | Collection$peopleArgs<ExtArgs>
     _count?: boolean | CollectionCountOutputTypeDefaultArgs<ExtArgs>
@@ -4733,6 +5099,7 @@ export namespace Prisma {
     name: "Collection"
     objects: {
       group: Prisma.$GroupPayload<ExtArgs> | null
+      groupLinks: Prisma.$GroupOnCollectionPayload<ExtArgs>[]
       items: Prisma.$CollectionOnItemPayload<ExtArgs>[]
       people: Prisma.$CollectionOnPersonPayload<ExtArgs>[]
     }
@@ -5158,6 +5525,7 @@ export namespace Prisma {
   export interface Prisma__CollectionClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     group<T extends Collection$groupArgs<ExtArgs> = {}>(args?: Subset<T, Collection$groupArgs<ExtArgs>>): Prisma__GroupClient<$Result.GetResult<Prisma.$GroupPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    groupLinks<T extends Collection$groupLinksArgs<ExtArgs> = {}>(args?: Subset<T, Collection$groupLinksArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$GroupOnCollectionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     items<T extends Collection$itemsArgs<ExtArgs> = {}>(args?: Subset<T, Collection$itemsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CollectionOnItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     people<T extends Collection$peopleArgs<ExtArgs> = {}>(args?: Subset<T, Collection$peopleArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CollectionOnPersonPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
@@ -5621,6 +5989,30 @@ export namespace Prisma {
      */
     include?: GroupInclude<ExtArgs> | null
     where?: GroupWhereInput
+  }
+
+  /**
+   * Collection.groupLinks
+   */
+  export type Collection$groupLinksArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the GroupOnCollection
+     */
+    select?: GroupOnCollectionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the GroupOnCollection
+     */
+    omit?: GroupOnCollectionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: GroupOnCollectionInclude<ExtArgs> | null
+    where?: GroupOnCollectionWhereInput
+    orderBy?: GroupOnCollectionOrderByWithRelationInput | GroupOnCollectionOrderByWithRelationInput[]
+    cursor?: GroupOnCollectionWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: GroupOnCollectionScalarFieldEnum | GroupOnCollectionScalarFieldEnum[]
   }
 
   /**
@@ -7042,6 +7434,7 @@ export namespace Prisma {
     updatedAt?: boolean
     event?: boolean | Item$eventArgs<ExtArgs>
     collections?: boolean | Item$collectionsArgs<ExtArgs>
+    groups?: boolean | Item$groupsArgs<ExtArgs>
     people?: boolean | Item$peopleArgs<ExtArgs>
     files?: boolean | Item$filesArgs<ExtArgs>
     pages?: boolean | Item$pagesArgs<ExtArgs>
@@ -7125,6 +7518,7 @@ export namespace Prisma {
   export type ItemInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     event?: boolean | Item$eventArgs<ExtArgs>
     collections?: boolean | Item$collectionsArgs<ExtArgs>
+    groups?: boolean | Item$groupsArgs<ExtArgs>
     people?: boolean | Item$peopleArgs<ExtArgs>
     files?: boolean | Item$filesArgs<ExtArgs>
     pages?: boolean | Item$pagesArgs<ExtArgs>
@@ -7144,6 +7538,7 @@ export namespace Prisma {
     objects: {
       event: Prisma.$EventPayload<ExtArgs> | null
       collections: Prisma.$CollectionOnItemPayload<ExtArgs>[]
+      groups: Prisma.$GroupOnItemPayload<ExtArgs>[]
       people: Prisma.$PersonOnItemPayload<ExtArgs>[]
       files: Prisma.$MediaFilePayload<ExtArgs>[]
       pages: Prisma.$MediaPagePayload<ExtArgs>[]
@@ -7602,6 +7997,7 @@ export namespace Prisma {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     event<T extends Item$eventArgs<ExtArgs> = {}>(args?: Subset<T, Item$eventArgs<ExtArgs>>): Prisma__EventClient<$Result.GetResult<Prisma.$EventPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     collections<T extends Item$collectionsArgs<ExtArgs> = {}>(args?: Subset<T, Item$collectionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CollectionOnItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    groups<T extends Item$groupsArgs<ExtArgs> = {}>(args?: Subset<T, Item$groupsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$GroupOnItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     people<T extends Item$peopleArgs<ExtArgs> = {}>(args?: Subset<T, Item$peopleArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PersonOnItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     files<T extends Item$filesArgs<ExtArgs> = {}>(args?: Subset<T, Item$filesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MediaFilePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     pages<T extends Item$pagesArgs<ExtArgs> = {}>(args?: Subset<T, Item$pagesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MediaPagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -8097,6 +8493,30 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: CollectionOnItemScalarFieldEnum | CollectionOnItemScalarFieldEnum[]
+  }
+
+  /**
+   * Item.groups
+   */
+  export type Item$groupsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the GroupOnItem
+     */
+    select?: GroupOnItemSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the GroupOnItem
+     */
+    omit?: GroupOnItemOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: GroupOnItemInclude<ExtArgs> | null
+    where?: GroupOnItemWhereInput
+    orderBy?: GroupOnItemOrderByWithRelationInput | GroupOnItemOrderByWithRelationInput[]
+    cursor?: GroupOnItemWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: GroupOnItemScalarFieldEnum | GroupOnItemScalarFieldEnum[]
   }
 
   /**
@@ -9317,6 +9737,2164 @@ export namespace Prisma {
      * Choose, which related nodes to fetch as well
      */
     include?: CollectionOnItemInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model GroupOnCollection
+   */
+
+  export type AggregateGroupOnCollection = {
+    _count: GroupOnCollectionCountAggregateOutputType | null
+    _avg: GroupOnCollectionAvgAggregateOutputType | null
+    _sum: GroupOnCollectionSumAggregateOutputType | null
+    _min: GroupOnCollectionMinAggregateOutputType | null
+    _max: GroupOnCollectionMaxAggregateOutputType | null
+  }
+
+  export type GroupOnCollectionAvgAggregateOutputType = {
+    position: number | null
+  }
+
+  export type GroupOnCollectionSumAggregateOutputType = {
+    position: number | null
+  }
+
+  export type GroupOnCollectionMinAggregateOutputType = {
+    groupId: string | null
+    collectionId: string | null
+    position: number | null
+  }
+
+  export type GroupOnCollectionMaxAggregateOutputType = {
+    groupId: string | null
+    collectionId: string | null
+    position: number | null
+  }
+
+  export type GroupOnCollectionCountAggregateOutputType = {
+    groupId: number
+    collectionId: number
+    position: number
+    _all: number
+  }
+
+
+  export type GroupOnCollectionAvgAggregateInputType = {
+    position?: true
+  }
+
+  export type GroupOnCollectionSumAggregateInputType = {
+    position?: true
+  }
+
+  export type GroupOnCollectionMinAggregateInputType = {
+    groupId?: true
+    collectionId?: true
+    position?: true
+  }
+
+  export type GroupOnCollectionMaxAggregateInputType = {
+    groupId?: true
+    collectionId?: true
+    position?: true
+  }
+
+  export type GroupOnCollectionCountAggregateInputType = {
+    groupId?: true
+    collectionId?: true
+    position?: true
+    _all?: true
+  }
+
+  export type GroupOnCollectionAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which GroupOnCollection to aggregate.
+     */
+    where?: GroupOnCollectionWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of GroupOnCollections to fetch.
+     */
+    orderBy?: GroupOnCollectionOrderByWithRelationInput | GroupOnCollectionOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: GroupOnCollectionWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` GroupOnCollections from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` GroupOnCollections.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned GroupOnCollections
+    **/
+    _count?: true | GroupOnCollectionCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: GroupOnCollectionAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: GroupOnCollectionSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: GroupOnCollectionMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: GroupOnCollectionMaxAggregateInputType
+  }
+
+  export type GetGroupOnCollectionAggregateType<T extends GroupOnCollectionAggregateArgs> = {
+        [P in keyof T & keyof AggregateGroupOnCollection]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateGroupOnCollection[P]>
+      : GetScalarType<T[P], AggregateGroupOnCollection[P]>
+  }
+
+
+
+
+  export type GroupOnCollectionGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: GroupOnCollectionWhereInput
+    orderBy?: GroupOnCollectionOrderByWithAggregationInput | GroupOnCollectionOrderByWithAggregationInput[]
+    by: GroupOnCollectionScalarFieldEnum[] | GroupOnCollectionScalarFieldEnum
+    having?: GroupOnCollectionScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: GroupOnCollectionCountAggregateInputType | true
+    _avg?: GroupOnCollectionAvgAggregateInputType
+    _sum?: GroupOnCollectionSumAggregateInputType
+    _min?: GroupOnCollectionMinAggregateInputType
+    _max?: GroupOnCollectionMaxAggregateInputType
+  }
+
+  export type GroupOnCollectionGroupByOutputType = {
+    groupId: string
+    collectionId: string
+    position: number
+    _count: GroupOnCollectionCountAggregateOutputType | null
+    _avg: GroupOnCollectionAvgAggregateOutputType | null
+    _sum: GroupOnCollectionSumAggregateOutputType | null
+    _min: GroupOnCollectionMinAggregateOutputType | null
+    _max: GroupOnCollectionMaxAggregateOutputType | null
+  }
+
+  type GetGroupOnCollectionGroupByPayload<T extends GroupOnCollectionGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<GroupOnCollectionGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof GroupOnCollectionGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], GroupOnCollectionGroupByOutputType[P]>
+            : GetScalarType<T[P], GroupOnCollectionGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type GroupOnCollectionSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    groupId?: boolean
+    collectionId?: boolean
+    position?: boolean
+    group?: boolean | GroupDefaultArgs<ExtArgs>
+    collection?: boolean | CollectionDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["groupOnCollection"]>
+
+  export type GroupOnCollectionSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    groupId?: boolean
+    collectionId?: boolean
+    position?: boolean
+    group?: boolean | GroupDefaultArgs<ExtArgs>
+    collection?: boolean | CollectionDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["groupOnCollection"]>
+
+  export type GroupOnCollectionSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    groupId?: boolean
+    collectionId?: boolean
+    position?: boolean
+    group?: boolean | GroupDefaultArgs<ExtArgs>
+    collection?: boolean | CollectionDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["groupOnCollection"]>
+
+  export type GroupOnCollectionSelectScalar = {
+    groupId?: boolean
+    collectionId?: boolean
+    position?: boolean
+  }
+
+  export type GroupOnCollectionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"groupId" | "collectionId" | "position", ExtArgs["result"]["groupOnCollection"]>
+  export type GroupOnCollectionInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    group?: boolean | GroupDefaultArgs<ExtArgs>
+    collection?: boolean | CollectionDefaultArgs<ExtArgs>
+  }
+  export type GroupOnCollectionIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    group?: boolean | GroupDefaultArgs<ExtArgs>
+    collection?: boolean | CollectionDefaultArgs<ExtArgs>
+  }
+  export type GroupOnCollectionIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    group?: boolean | GroupDefaultArgs<ExtArgs>
+    collection?: boolean | CollectionDefaultArgs<ExtArgs>
+  }
+
+  export type $GroupOnCollectionPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "GroupOnCollection"
+    objects: {
+      group: Prisma.$GroupPayload<ExtArgs>
+      collection: Prisma.$CollectionPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      groupId: string
+      collectionId: string
+      position: number
+    }, ExtArgs["result"]["groupOnCollection"]>
+    composites: {}
+  }
+
+  type GroupOnCollectionGetPayload<S extends boolean | null | undefined | GroupOnCollectionDefaultArgs> = $Result.GetResult<Prisma.$GroupOnCollectionPayload, S>
+
+  type GroupOnCollectionCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<GroupOnCollectionFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: GroupOnCollectionCountAggregateInputType | true
+    }
+
+  export interface GroupOnCollectionDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['GroupOnCollection'], meta: { name: 'GroupOnCollection' } }
+    /**
+     * Find zero or one GroupOnCollection that matches the filter.
+     * @param {GroupOnCollectionFindUniqueArgs} args - Arguments to find a GroupOnCollection
+     * @example
+     * // Get one GroupOnCollection
+     * const groupOnCollection = await prisma.groupOnCollection.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends GroupOnCollectionFindUniqueArgs>(args: SelectSubset<T, GroupOnCollectionFindUniqueArgs<ExtArgs>>): Prisma__GroupOnCollectionClient<$Result.GetResult<Prisma.$GroupOnCollectionPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one GroupOnCollection that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {GroupOnCollectionFindUniqueOrThrowArgs} args - Arguments to find a GroupOnCollection
+     * @example
+     * // Get one GroupOnCollection
+     * const groupOnCollection = await prisma.groupOnCollection.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends GroupOnCollectionFindUniqueOrThrowArgs>(args: SelectSubset<T, GroupOnCollectionFindUniqueOrThrowArgs<ExtArgs>>): Prisma__GroupOnCollectionClient<$Result.GetResult<Prisma.$GroupOnCollectionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first GroupOnCollection that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {GroupOnCollectionFindFirstArgs} args - Arguments to find a GroupOnCollection
+     * @example
+     * // Get one GroupOnCollection
+     * const groupOnCollection = await prisma.groupOnCollection.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends GroupOnCollectionFindFirstArgs>(args?: SelectSubset<T, GroupOnCollectionFindFirstArgs<ExtArgs>>): Prisma__GroupOnCollectionClient<$Result.GetResult<Prisma.$GroupOnCollectionPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first GroupOnCollection that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {GroupOnCollectionFindFirstOrThrowArgs} args - Arguments to find a GroupOnCollection
+     * @example
+     * // Get one GroupOnCollection
+     * const groupOnCollection = await prisma.groupOnCollection.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends GroupOnCollectionFindFirstOrThrowArgs>(args?: SelectSubset<T, GroupOnCollectionFindFirstOrThrowArgs<ExtArgs>>): Prisma__GroupOnCollectionClient<$Result.GetResult<Prisma.$GroupOnCollectionPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more GroupOnCollections that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {GroupOnCollectionFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all GroupOnCollections
+     * const groupOnCollections = await prisma.groupOnCollection.findMany()
+     * 
+     * // Get first 10 GroupOnCollections
+     * const groupOnCollections = await prisma.groupOnCollection.findMany({ take: 10 })
+     * 
+     * // Only select the `groupId`
+     * const groupOnCollectionWithGroupIdOnly = await prisma.groupOnCollection.findMany({ select: { groupId: true } })
+     * 
+     */
+    findMany<T extends GroupOnCollectionFindManyArgs>(args?: SelectSubset<T, GroupOnCollectionFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$GroupOnCollectionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a GroupOnCollection.
+     * @param {GroupOnCollectionCreateArgs} args - Arguments to create a GroupOnCollection.
+     * @example
+     * // Create one GroupOnCollection
+     * const GroupOnCollection = await prisma.groupOnCollection.create({
+     *   data: {
+     *     // ... data to create a GroupOnCollection
+     *   }
+     * })
+     * 
+     */
+    create<T extends GroupOnCollectionCreateArgs>(args: SelectSubset<T, GroupOnCollectionCreateArgs<ExtArgs>>): Prisma__GroupOnCollectionClient<$Result.GetResult<Prisma.$GroupOnCollectionPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many GroupOnCollections.
+     * @param {GroupOnCollectionCreateManyArgs} args - Arguments to create many GroupOnCollections.
+     * @example
+     * // Create many GroupOnCollections
+     * const groupOnCollection = await prisma.groupOnCollection.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends GroupOnCollectionCreateManyArgs>(args?: SelectSubset<T, GroupOnCollectionCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many GroupOnCollections and returns the data saved in the database.
+     * @param {GroupOnCollectionCreateManyAndReturnArgs} args - Arguments to create many GroupOnCollections.
+     * @example
+     * // Create many GroupOnCollections
+     * const groupOnCollection = await prisma.groupOnCollection.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many GroupOnCollections and only return the `groupId`
+     * const groupOnCollectionWithGroupIdOnly = await prisma.groupOnCollection.createManyAndReturn({
+     *   select: { groupId: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends GroupOnCollectionCreateManyAndReturnArgs>(args?: SelectSubset<T, GroupOnCollectionCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$GroupOnCollectionPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a GroupOnCollection.
+     * @param {GroupOnCollectionDeleteArgs} args - Arguments to delete one GroupOnCollection.
+     * @example
+     * // Delete one GroupOnCollection
+     * const GroupOnCollection = await prisma.groupOnCollection.delete({
+     *   where: {
+     *     // ... filter to delete one GroupOnCollection
+     *   }
+     * })
+     * 
+     */
+    delete<T extends GroupOnCollectionDeleteArgs>(args: SelectSubset<T, GroupOnCollectionDeleteArgs<ExtArgs>>): Prisma__GroupOnCollectionClient<$Result.GetResult<Prisma.$GroupOnCollectionPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one GroupOnCollection.
+     * @param {GroupOnCollectionUpdateArgs} args - Arguments to update one GroupOnCollection.
+     * @example
+     * // Update one GroupOnCollection
+     * const groupOnCollection = await prisma.groupOnCollection.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends GroupOnCollectionUpdateArgs>(args: SelectSubset<T, GroupOnCollectionUpdateArgs<ExtArgs>>): Prisma__GroupOnCollectionClient<$Result.GetResult<Prisma.$GroupOnCollectionPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more GroupOnCollections.
+     * @param {GroupOnCollectionDeleteManyArgs} args - Arguments to filter GroupOnCollections to delete.
+     * @example
+     * // Delete a few GroupOnCollections
+     * const { count } = await prisma.groupOnCollection.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends GroupOnCollectionDeleteManyArgs>(args?: SelectSubset<T, GroupOnCollectionDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more GroupOnCollections.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {GroupOnCollectionUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many GroupOnCollections
+     * const groupOnCollection = await prisma.groupOnCollection.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends GroupOnCollectionUpdateManyArgs>(args: SelectSubset<T, GroupOnCollectionUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more GroupOnCollections and returns the data updated in the database.
+     * @param {GroupOnCollectionUpdateManyAndReturnArgs} args - Arguments to update many GroupOnCollections.
+     * @example
+     * // Update many GroupOnCollections
+     * const groupOnCollection = await prisma.groupOnCollection.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more GroupOnCollections and only return the `groupId`
+     * const groupOnCollectionWithGroupIdOnly = await prisma.groupOnCollection.updateManyAndReturn({
+     *   select: { groupId: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends GroupOnCollectionUpdateManyAndReturnArgs>(args: SelectSubset<T, GroupOnCollectionUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$GroupOnCollectionPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one GroupOnCollection.
+     * @param {GroupOnCollectionUpsertArgs} args - Arguments to update or create a GroupOnCollection.
+     * @example
+     * // Update or create a GroupOnCollection
+     * const groupOnCollection = await prisma.groupOnCollection.upsert({
+     *   create: {
+     *     // ... data to create a GroupOnCollection
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the GroupOnCollection we want to update
+     *   }
+     * })
+     */
+    upsert<T extends GroupOnCollectionUpsertArgs>(args: SelectSubset<T, GroupOnCollectionUpsertArgs<ExtArgs>>): Prisma__GroupOnCollectionClient<$Result.GetResult<Prisma.$GroupOnCollectionPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of GroupOnCollections.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {GroupOnCollectionCountArgs} args - Arguments to filter GroupOnCollections to count.
+     * @example
+     * // Count the number of GroupOnCollections
+     * const count = await prisma.groupOnCollection.count({
+     *   where: {
+     *     // ... the filter for the GroupOnCollections we want to count
+     *   }
+     * })
+    **/
+    count<T extends GroupOnCollectionCountArgs>(
+      args?: Subset<T, GroupOnCollectionCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], GroupOnCollectionCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a GroupOnCollection.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {GroupOnCollectionAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends GroupOnCollectionAggregateArgs>(args: Subset<T, GroupOnCollectionAggregateArgs>): Prisma.PrismaPromise<GetGroupOnCollectionAggregateType<T>>
+
+    /**
+     * Group by GroupOnCollection.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {GroupOnCollectionGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends GroupOnCollectionGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: GroupOnCollectionGroupByArgs['orderBy'] }
+        : { orderBy?: GroupOnCollectionGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, GroupOnCollectionGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetGroupOnCollectionGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the GroupOnCollection model
+   */
+  readonly fields: GroupOnCollectionFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for GroupOnCollection.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__GroupOnCollectionClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    group<T extends GroupDefaultArgs<ExtArgs> = {}>(args?: Subset<T, GroupDefaultArgs<ExtArgs>>): Prisma__GroupClient<$Result.GetResult<Prisma.$GroupPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    collection<T extends CollectionDefaultArgs<ExtArgs> = {}>(args?: Subset<T, CollectionDefaultArgs<ExtArgs>>): Prisma__CollectionClient<$Result.GetResult<Prisma.$CollectionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the GroupOnCollection model
+   */
+  interface GroupOnCollectionFieldRefs {
+    readonly groupId: FieldRef<"GroupOnCollection", 'String'>
+    readonly collectionId: FieldRef<"GroupOnCollection", 'String'>
+    readonly position: FieldRef<"GroupOnCollection", 'Int'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * GroupOnCollection findUnique
+   */
+  export type GroupOnCollectionFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the GroupOnCollection
+     */
+    select?: GroupOnCollectionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the GroupOnCollection
+     */
+    omit?: GroupOnCollectionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: GroupOnCollectionInclude<ExtArgs> | null
+    /**
+     * Filter, which GroupOnCollection to fetch.
+     */
+    where: GroupOnCollectionWhereUniqueInput
+  }
+
+  /**
+   * GroupOnCollection findUniqueOrThrow
+   */
+  export type GroupOnCollectionFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the GroupOnCollection
+     */
+    select?: GroupOnCollectionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the GroupOnCollection
+     */
+    omit?: GroupOnCollectionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: GroupOnCollectionInclude<ExtArgs> | null
+    /**
+     * Filter, which GroupOnCollection to fetch.
+     */
+    where: GroupOnCollectionWhereUniqueInput
+  }
+
+  /**
+   * GroupOnCollection findFirst
+   */
+  export type GroupOnCollectionFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the GroupOnCollection
+     */
+    select?: GroupOnCollectionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the GroupOnCollection
+     */
+    omit?: GroupOnCollectionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: GroupOnCollectionInclude<ExtArgs> | null
+    /**
+     * Filter, which GroupOnCollection to fetch.
+     */
+    where?: GroupOnCollectionWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of GroupOnCollections to fetch.
+     */
+    orderBy?: GroupOnCollectionOrderByWithRelationInput | GroupOnCollectionOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for GroupOnCollections.
+     */
+    cursor?: GroupOnCollectionWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` GroupOnCollections from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` GroupOnCollections.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of GroupOnCollections.
+     */
+    distinct?: GroupOnCollectionScalarFieldEnum | GroupOnCollectionScalarFieldEnum[]
+  }
+
+  /**
+   * GroupOnCollection findFirstOrThrow
+   */
+  export type GroupOnCollectionFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the GroupOnCollection
+     */
+    select?: GroupOnCollectionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the GroupOnCollection
+     */
+    omit?: GroupOnCollectionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: GroupOnCollectionInclude<ExtArgs> | null
+    /**
+     * Filter, which GroupOnCollection to fetch.
+     */
+    where?: GroupOnCollectionWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of GroupOnCollections to fetch.
+     */
+    orderBy?: GroupOnCollectionOrderByWithRelationInput | GroupOnCollectionOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for GroupOnCollections.
+     */
+    cursor?: GroupOnCollectionWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` GroupOnCollections from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` GroupOnCollections.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of GroupOnCollections.
+     */
+    distinct?: GroupOnCollectionScalarFieldEnum | GroupOnCollectionScalarFieldEnum[]
+  }
+
+  /**
+   * GroupOnCollection findMany
+   */
+  export type GroupOnCollectionFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the GroupOnCollection
+     */
+    select?: GroupOnCollectionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the GroupOnCollection
+     */
+    omit?: GroupOnCollectionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: GroupOnCollectionInclude<ExtArgs> | null
+    /**
+     * Filter, which GroupOnCollections to fetch.
+     */
+    where?: GroupOnCollectionWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of GroupOnCollections to fetch.
+     */
+    orderBy?: GroupOnCollectionOrderByWithRelationInput | GroupOnCollectionOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing GroupOnCollections.
+     */
+    cursor?: GroupOnCollectionWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` GroupOnCollections from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` GroupOnCollections.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of GroupOnCollections.
+     */
+    distinct?: GroupOnCollectionScalarFieldEnum | GroupOnCollectionScalarFieldEnum[]
+  }
+
+  /**
+   * GroupOnCollection create
+   */
+  export type GroupOnCollectionCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the GroupOnCollection
+     */
+    select?: GroupOnCollectionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the GroupOnCollection
+     */
+    omit?: GroupOnCollectionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: GroupOnCollectionInclude<ExtArgs> | null
+    /**
+     * The data needed to create a GroupOnCollection.
+     */
+    data: XOR<GroupOnCollectionCreateInput, GroupOnCollectionUncheckedCreateInput>
+  }
+
+  /**
+   * GroupOnCollection createMany
+   */
+  export type GroupOnCollectionCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many GroupOnCollections.
+     */
+    data: GroupOnCollectionCreateManyInput | GroupOnCollectionCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * GroupOnCollection createManyAndReturn
+   */
+  export type GroupOnCollectionCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the GroupOnCollection
+     */
+    select?: GroupOnCollectionSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the GroupOnCollection
+     */
+    omit?: GroupOnCollectionOmit<ExtArgs> | null
+    /**
+     * The data used to create many GroupOnCollections.
+     */
+    data: GroupOnCollectionCreateManyInput | GroupOnCollectionCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: GroupOnCollectionIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * GroupOnCollection update
+   */
+  export type GroupOnCollectionUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the GroupOnCollection
+     */
+    select?: GroupOnCollectionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the GroupOnCollection
+     */
+    omit?: GroupOnCollectionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: GroupOnCollectionInclude<ExtArgs> | null
+    /**
+     * The data needed to update a GroupOnCollection.
+     */
+    data: XOR<GroupOnCollectionUpdateInput, GroupOnCollectionUncheckedUpdateInput>
+    /**
+     * Choose, which GroupOnCollection to update.
+     */
+    where: GroupOnCollectionWhereUniqueInput
+  }
+
+  /**
+   * GroupOnCollection updateMany
+   */
+  export type GroupOnCollectionUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update GroupOnCollections.
+     */
+    data: XOR<GroupOnCollectionUpdateManyMutationInput, GroupOnCollectionUncheckedUpdateManyInput>
+    /**
+     * Filter which GroupOnCollections to update
+     */
+    where?: GroupOnCollectionWhereInput
+    /**
+     * Limit how many GroupOnCollections to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * GroupOnCollection updateManyAndReturn
+   */
+  export type GroupOnCollectionUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the GroupOnCollection
+     */
+    select?: GroupOnCollectionSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the GroupOnCollection
+     */
+    omit?: GroupOnCollectionOmit<ExtArgs> | null
+    /**
+     * The data used to update GroupOnCollections.
+     */
+    data: XOR<GroupOnCollectionUpdateManyMutationInput, GroupOnCollectionUncheckedUpdateManyInput>
+    /**
+     * Filter which GroupOnCollections to update
+     */
+    where?: GroupOnCollectionWhereInput
+    /**
+     * Limit how many GroupOnCollections to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: GroupOnCollectionIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * GroupOnCollection upsert
+   */
+  export type GroupOnCollectionUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the GroupOnCollection
+     */
+    select?: GroupOnCollectionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the GroupOnCollection
+     */
+    omit?: GroupOnCollectionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: GroupOnCollectionInclude<ExtArgs> | null
+    /**
+     * The filter to search for the GroupOnCollection to update in case it exists.
+     */
+    where: GroupOnCollectionWhereUniqueInput
+    /**
+     * In case the GroupOnCollection found by the `where` argument doesn't exist, create a new GroupOnCollection with this data.
+     */
+    create: XOR<GroupOnCollectionCreateInput, GroupOnCollectionUncheckedCreateInput>
+    /**
+     * In case the GroupOnCollection was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<GroupOnCollectionUpdateInput, GroupOnCollectionUncheckedUpdateInput>
+  }
+
+  /**
+   * GroupOnCollection delete
+   */
+  export type GroupOnCollectionDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the GroupOnCollection
+     */
+    select?: GroupOnCollectionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the GroupOnCollection
+     */
+    omit?: GroupOnCollectionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: GroupOnCollectionInclude<ExtArgs> | null
+    /**
+     * Filter which GroupOnCollection to delete.
+     */
+    where: GroupOnCollectionWhereUniqueInput
+  }
+
+  /**
+   * GroupOnCollection deleteMany
+   */
+  export type GroupOnCollectionDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which GroupOnCollections to delete
+     */
+    where?: GroupOnCollectionWhereInput
+    /**
+     * Limit how many GroupOnCollections to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * GroupOnCollection without action
+   */
+  export type GroupOnCollectionDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the GroupOnCollection
+     */
+    select?: GroupOnCollectionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the GroupOnCollection
+     */
+    omit?: GroupOnCollectionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: GroupOnCollectionInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model GroupOnItem
+   */
+
+  export type AggregateGroupOnItem = {
+    _count: GroupOnItemCountAggregateOutputType | null
+    _avg: GroupOnItemAvgAggregateOutputType | null
+    _sum: GroupOnItemSumAggregateOutputType | null
+    _min: GroupOnItemMinAggregateOutputType | null
+    _max: GroupOnItemMaxAggregateOutputType | null
+  }
+
+  export type GroupOnItemAvgAggregateOutputType = {
+    position: number | null
+  }
+
+  export type GroupOnItemSumAggregateOutputType = {
+    position: number | null
+  }
+
+  export type GroupOnItemMinAggregateOutputType = {
+    groupId: string | null
+    itemId: string | null
+    position: number | null
+  }
+
+  export type GroupOnItemMaxAggregateOutputType = {
+    groupId: string | null
+    itemId: string | null
+    position: number | null
+  }
+
+  export type GroupOnItemCountAggregateOutputType = {
+    groupId: number
+    itemId: number
+    position: number
+    _all: number
+  }
+
+
+  export type GroupOnItemAvgAggregateInputType = {
+    position?: true
+  }
+
+  export type GroupOnItemSumAggregateInputType = {
+    position?: true
+  }
+
+  export type GroupOnItemMinAggregateInputType = {
+    groupId?: true
+    itemId?: true
+    position?: true
+  }
+
+  export type GroupOnItemMaxAggregateInputType = {
+    groupId?: true
+    itemId?: true
+    position?: true
+  }
+
+  export type GroupOnItemCountAggregateInputType = {
+    groupId?: true
+    itemId?: true
+    position?: true
+    _all?: true
+  }
+
+  export type GroupOnItemAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which GroupOnItem to aggregate.
+     */
+    where?: GroupOnItemWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of GroupOnItems to fetch.
+     */
+    orderBy?: GroupOnItemOrderByWithRelationInput | GroupOnItemOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: GroupOnItemWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` GroupOnItems from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` GroupOnItems.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned GroupOnItems
+    **/
+    _count?: true | GroupOnItemCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: GroupOnItemAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: GroupOnItemSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: GroupOnItemMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: GroupOnItemMaxAggregateInputType
+  }
+
+  export type GetGroupOnItemAggregateType<T extends GroupOnItemAggregateArgs> = {
+        [P in keyof T & keyof AggregateGroupOnItem]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateGroupOnItem[P]>
+      : GetScalarType<T[P], AggregateGroupOnItem[P]>
+  }
+
+
+
+
+  export type GroupOnItemGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: GroupOnItemWhereInput
+    orderBy?: GroupOnItemOrderByWithAggregationInput | GroupOnItemOrderByWithAggregationInput[]
+    by: GroupOnItemScalarFieldEnum[] | GroupOnItemScalarFieldEnum
+    having?: GroupOnItemScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: GroupOnItemCountAggregateInputType | true
+    _avg?: GroupOnItemAvgAggregateInputType
+    _sum?: GroupOnItemSumAggregateInputType
+    _min?: GroupOnItemMinAggregateInputType
+    _max?: GroupOnItemMaxAggregateInputType
+  }
+
+  export type GroupOnItemGroupByOutputType = {
+    groupId: string
+    itemId: string
+    position: number
+    _count: GroupOnItemCountAggregateOutputType | null
+    _avg: GroupOnItemAvgAggregateOutputType | null
+    _sum: GroupOnItemSumAggregateOutputType | null
+    _min: GroupOnItemMinAggregateOutputType | null
+    _max: GroupOnItemMaxAggregateOutputType | null
+  }
+
+  type GetGroupOnItemGroupByPayload<T extends GroupOnItemGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<GroupOnItemGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof GroupOnItemGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], GroupOnItemGroupByOutputType[P]>
+            : GetScalarType<T[P], GroupOnItemGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type GroupOnItemSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    groupId?: boolean
+    itemId?: boolean
+    position?: boolean
+    group?: boolean | GroupDefaultArgs<ExtArgs>
+    item?: boolean | ItemDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["groupOnItem"]>
+
+  export type GroupOnItemSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    groupId?: boolean
+    itemId?: boolean
+    position?: boolean
+    group?: boolean | GroupDefaultArgs<ExtArgs>
+    item?: boolean | ItemDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["groupOnItem"]>
+
+  export type GroupOnItemSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    groupId?: boolean
+    itemId?: boolean
+    position?: boolean
+    group?: boolean | GroupDefaultArgs<ExtArgs>
+    item?: boolean | ItemDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["groupOnItem"]>
+
+  export type GroupOnItemSelectScalar = {
+    groupId?: boolean
+    itemId?: boolean
+    position?: boolean
+  }
+
+  export type GroupOnItemOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"groupId" | "itemId" | "position", ExtArgs["result"]["groupOnItem"]>
+  export type GroupOnItemInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    group?: boolean | GroupDefaultArgs<ExtArgs>
+    item?: boolean | ItemDefaultArgs<ExtArgs>
+  }
+  export type GroupOnItemIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    group?: boolean | GroupDefaultArgs<ExtArgs>
+    item?: boolean | ItemDefaultArgs<ExtArgs>
+  }
+  export type GroupOnItemIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    group?: boolean | GroupDefaultArgs<ExtArgs>
+    item?: boolean | ItemDefaultArgs<ExtArgs>
+  }
+
+  export type $GroupOnItemPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "GroupOnItem"
+    objects: {
+      group: Prisma.$GroupPayload<ExtArgs>
+      item: Prisma.$ItemPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      groupId: string
+      itemId: string
+      position: number
+    }, ExtArgs["result"]["groupOnItem"]>
+    composites: {}
+  }
+
+  type GroupOnItemGetPayload<S extends boolean | null | undefined | GroupOnItemDefaultArgs> = $Result.GetResult<Prisma.$GroupOnItemPayload, S>
+
+  type GroupOnItemCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<GroupOnItemFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: GroupOnItemCountAggregateInputType | true
+    }
+
+  export interface GroupOnItemDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['GroupOnItem'], meta: { name: 'GroupOnItem' } }
+    /**
+     * Find zero or one GroupOnItem that matches the filter.
+     * @param {GroupOnItemFindUniqueArgs} args - Arguments to find a GroupOnItem
+     * @example
+     * // Get one GroupOnItem
+     * const groupOnItem = await prisma.groupOnItem.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends GroupOnItemFindUniqueArgs>(args: SelectSubset<T, GroupOnItemFindUniqueArgs<ExtArgs>>): Prisma__GroupOnItemClient<$Result.GetResult<Prisma.$GroupOnItemPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one GroupOnItem that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {GroupOnItemFindUniqueOrThrowArgs} args - Arguments to find a GroupOnItem
+     * @example
+     * // Get one GroupOnItem
+     * const groupOnItem = await prisma.groupOnItem.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends GroupOnItemFindUniqueOrThrowArgs>(args: SelectSubset<T, GroupOnItemFindUniqueOrThrowArgs<ExtArgs>>): Prisma__GroupOnItemClient<$Result.GetResult<Prisma.$GroupOnItemPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first GroupOnItem that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {GroupOnItemFindFirstArgs} args - Arguments to find a GroupOnItem
+     * @example
+     * // Get one GroupOnItem
+     * const groupOnItem = await prisma.groupOnItem.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends GroupOnItemFindFirstArgs>(args?: SelectSubset<T, GroupOnItemFindFirstArgs<ExtArgs>>): Prisma__GroupOnItemClient<$Result.GetResult<Prisma.$GroupOnItemPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first GroupOnItem that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {GroupOnItemFindFirstOrThrowArgs} args - Arguments to find a GroupOnItem
+     * @example
+     * // Get one GroupOnItem
+     * const groupOnItem = await prisma.groupOnItem.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends GroupOnItemFindFirstOrThrowArgs>(args?: SelectSubset<T, GroupOnItemFindFirstOrThrowArgs<ExtArgs>>): Prisma__GroupOnItemClient<$Result.GetResult<Prisma.$GroupOnItemPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more GroupOnItems that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {GroupOnItemFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all GroupOnItems
+     * const groupOnItems = await prisma.groupOnItem.findMany()
+     * 
+     * // Get first 10 GroupOnItems
+     * const groupOnItems = await prisma.groupOnItem.findMany({ take: 10 })
+     * 
+     * // Only select the `groupId`
+     * const groupOnItemWithGroupIdOnly = await prisma.groupOnItem.findMany({ select: { groupId: true } })
+     * 
+     */
+    findMany<T extends GroupOnItemFindManyArgs>(args?: SelectSubset<T, GroupOnItemFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$GroupOnItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a GroupOnItem.
+     * @param {GroupOnItemCreateArgs} args - Arguments to create a GroupOnItem.
+     * @example
+     * // Create one GroupOnItem
+     * const GroupOnItem = await prisma.groupOnItem.create({
+     *   data: {
+     *     // ... data to create a GroupOnItem
+     *   }
+     * })
+     * 
+     */
+    create<T extends GroupOnItemCreateArgs>(args: SelectSubset<T, GroupOnItemCreateArgs<ExtArgs>>): Prisma__GroupOnItemClient<$Result.GetResult<Prisma.$GroupOnItemPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many GroupOnItems.
+     * @param {GroupOnItemCreateManyArgs} args - Arguments to create many GroupOnItems.
+     * @example
+     * // Create many GroupOnItems
+     * const groupOnItem = await prisma.groupOnItem.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends GroupOnItemCreateManyArgs>(args?: SelectSubset<T, GroupOnItemCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many GroupOnItems and returns the data saved in the database.
+     * @param {GroupOnItemCreateManyAndReturnArgs} args - Arguments to create many GroupOnItems.
+     * @example
+     * // Create many GroupOnItems
+     * const groupOnItem = await prisma.groupOnItem.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many GroupOnItems and only return the `groupId`
+     * const groupOnItemWithGroupIdOnly = await prisma.groupOnItem.createManyAndReturn({
+     *   select: { groupId: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends GroupOnItemCreateManyAndReturnArgs>(args?: SelectSubset<T, GroupOnItemCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$GroupOnItemPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a GroupOnItem.
+     * @param {GroupOnItemDeleteArgs} args - Arguments to delete one GroupOnItem.
+     * @example
+     * // Delete one GroupOnItem
+     * const GroupOnItem = await prisma.groupOnItem.delete({
+     *   where: {
+     *     // ... filter to delete one GroupOnItem
+     *   }
+     * })
+     * 
+     */
+    delete<T extends GroupOnItemDeleteArgs>(args: SelectSubset<T, GroupOnItemDeleteArgs<ExtArgs>>): Prisma__GroupOnItemClient<$Result.GetResult<Prisma.$GroupOnItemPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one GroupOnItem.
+     * @param {GroupOnItemUpdateArgs} args - Arguments to update one GroupOnItem.
+     * @example
+     * // Update one GroupOnItem
+     * const groupOnItem = await prisma.groupOnItem.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends GroupOnItemUpdateArgs>(args: SelectSubset<T, GroupOnItemUpdateArgs<ExtArgs>>): Prisma__GroupOnItemClient<$Result.GetResult<Prisma.$GroupOnItemPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more GroupOnItems.
+     * @param {GroupOnItemDeleteManyArgs} args - Arguments to filter GroupOnItems to delete.
+     * @example
+     * // Delete a few GroupOnItems
+     * const { count } = await prisma.groupOnItem.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends GroupOnItemDeleteManyArgs>(args?: SelectSubset<T, GroupOnItemDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more GroupOnItems.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {GroupOnItemUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many GroupOnItems
+     * const groupOnItem = await prisma.groupOnItem.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends GroupOnItemUpdateManyArgs>(args: SelectSubset<T, GroupOnItemUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more GroupOnItems and returns the data updated in the database.
+     * @param {GroupOnItemUpdateManyAndReturnArgs} args - Arguments to update many GroupOnItems.
+     * @example
+     * // Update many GroupOnItems
+     * const groupOnItem = await prisma.groupOnItem.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more GroupOnItems and only return the `groupId`
+     * const groupOnItemWithGroupIdOnly = await prisma.groupOnItem.updateManyAndReturn({
+     *   select: { groupId: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends GroupOnItemUpdateManyAndReturnArgs>(args: SelectSubset<T, GroupOnItemUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$GroupOnItemPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one GroupOnItem.
+     * @param {GroupOnItemUpsertArgs} args - Arguments to update or create a GroupOnItem.
+     * @example
+     * // Update or create a GroupOnItem
+     * const groupOnItem = await prisma.groupOnItem.upsert({
+     *   create: {
+     *     // ... data to create a GroupOnItem
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the GroupOnItem we want to update
+     *   }
+     * })
+     */
+    upsert<T extends GroupOnItemUpsertArgs>(args: SelectSubset<T, GroupOnItemUpsertArgs<ExtArgs>>): Prisma__GroupOnItemClient<$Result.GetResult<Prisma.$GroupOnItemPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of GroupOnItems.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {GroupOnItemCountArgs} args - Arguments to filter GroupOnItems to count.
+     * @example
+     * // Count the number of GroupOnItems
+     * const count = await prisma.groupOnItem.count({
+     *   where: {
+     *     // ... the filter for the GroupOnItems we want to count
+     *   }
+     * })
+    **/
+    count<T extends GroupOnItemCountArgs>(
+      args?: Subset<T, GroupOnItemCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], GroupOnItemCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a GroupOnItem.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {GroupOnItemAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends GroupOnItemAggregateArgs>(args: Subset<T, GroupOnItemAggregateArgs>): Prisma.PrismaPromise<GetGroupOnItemAggregateType<T>>
+
+    /**
+     * Group by GroupOnItem.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {GroupOnItemGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends GroupOnItemGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: GroupOnItemGroupByArgs['orderBy'] }
+        : { orderBy?: GroupOnItemGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, GroupOnItemGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetGroupOnItemGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the GroupOnItem model
+   */
+  readonly fields: GroupOnItemFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for GroupOnItem.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__GroupOnItemClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    group<T extends GroupDefaultArgs<ExtArgs> = {}>(args?: Subset<T, GroupDefaultArgs<ExtArgs>>): Prisma__GroupClient<$Result.GetResult<Prisma.$GroupPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    item<T extends ItemDefaultArgs<ExtArgs> = {}>(args?: Subset<T, ItemDefaultArgs<ExtArgs>>): Prisma__ItemClient<$Result.GetResult<Prisma.$ItemPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the GroupOnItem model
+   */
+  interface GroupOnItemFieldRefs {
+    readonly groupId: FieldRef<"GroupOnItem", 'String'>
+    readonly itemId: FieldRef<"GroupOnItem", 'String'>
+    readonly position: FieldRef<"GroupOnItem", 'Int'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * GroupOnItem findUnique
+   */
+  export type GroupOnItemFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the GroupOnItem
+     */
+    select?: GroupOnItemSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the GroupOnItem
+     */
+    omit?: GroupOnItemOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: GroupOnItemInclude<ExtArgs> | null
+    /**
+     * Filter, which GroupOnItem to fetch.
+     */
+    where: GroupOnItemWhereUniqueInput
+  }
+
+  /**
+   * GroupOnItem findUniqueOrThrow
+   */
+  export type GroupOnItemFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the GroupOnItem
+     */
+    select?: GroupOnItemSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the GroupOnItem
+     */
+    omit?: GroupOnItemOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: GroupOnItemInclude<ExtArgs> | null
+    /**
+     * Filter, which GroupOnItem to fetch.
+     */
+    where: GroupOnItemWhereUniqueInput
+  }
+
+  /**
+   * GroupOnItem findFirst
+   */
+  export type GroupOnItemFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the GroupOnItem
+     */
+    select?: GroupOnItemSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the GroupOnItem
+     */
+    omit?: GroupOnItemOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: GroupOnItemInclude<ExtArgs> | null
+    /**
+     * Filter, which GroupOnItem to fetch.
+     */
+    where?: GroupOnItemWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of GroupOnItems to fetch.
+     */
+    orderBy?: GroupOnItemOrderByWithRelationInput | GroupOnItemOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for GroupOnItems.
+     */
+    cursor?: GroupOnItemWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` GroupOnItems from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` GroupOnItems.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of GroupOnItems.
+     */
+    distinct?: GroupOnItemScalarFieldEnum | GroupOnItemScalarFieldEnum[]
+  }
+
+  /**
+   * GroupOnItem findFirstOrThrow
+   */
+  export type GroupOnItemFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the GroupOnItem
+     */
+    select?: GroupOnItemSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the GroupOnItem
+     */
+    omit?: GroupOnItemOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: GroupOnItemInclude<ExtArgs> | null
+    /**
+     * Filter, which GroupOnItem to fetch.
+     */
+    where?: GroupOnItemWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of GroupOnItems to fetch.
+     */
+    orderBy?: GroupOnItemOrderByWithRelationInput | GroupOnItemOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for GroupOnItems.
+     */
+    cursor?: GroupOnItemWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` GroupOnItems from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` GroupOnItems.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of GroupOnItems.
+     */
+    distinct?: GroupOnItemScalarFieldEnum | GroupOnItemScalarFieldEnum[]
+  }
+
+  /**
+   * GroupOnItem findMany
+   */
+  export type GroupOnItemFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the GroupOnItem
+     */
+    select?: GroupOnItemSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the GroupOnItem
+     */
+    omit?: GroupOnItemOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: GroupOnItemInclude<ExtArgs> | null
+    /**
+     * Filter, which GroupOnItems to fetch.
+     */
+    where?: GroupOnItemWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of GroupOnItems to fetch.
+     */
+    orderBy?: GroupOnItemOrderByWithRelationInput | GroupOnItemOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing GroupOnItems.
+     */
+    cursor?: GroupOnItemWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` GroupOnItems from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` GroupOnItems.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of GroupOnItems.
+     */
+    distinct?: GroupOnItemScalarFieldEnum | GroupOnItemScalarFieldEnum[]
+  }
+
+  /**
+   * GroupOnItem create
+   */
+  export type GroupOnItemCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the GroupOnItem
+     */
+    select?: GroupOnItemSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the GroupOnItem
+     */
+    omit?: GroupOnItemOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: GroupOnItemInclude<ExtArgs> | null
+    /**
+     * The data needed to create a GroupOnItem.
+     */
+    data: XOR<GroupOnItemCreateInput, GroupOnItemUncheckedCreateInput>
+  }
+
+  /**
+   * GroupOnItem createMany
+   */
+  export type GroupOnItemCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many GroupOnItems.
+     */
+    data: GroupOnItemCreateManyInput | GroupOnItemCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * GroupOnItem createManyAndReturn
+   */
+  export type GroupOnItemCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the GroupOnItem
+     */
+    select?: GroupOnItemSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the GroupOnItem
+     */
+    omit?: GroupOnItemOmit<ExtArgs> | null
+    /**
+     * The data used to create many GroupOnItems.
+     */
+    data: GroupOnItemCreateManyInput | GroupOnItemCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: GroupOnItemIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * GroupOnItem update
+   */
+  export type GroupOnItemUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the GroupOnItem
+     */
+    select?: GroupOnItemSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the GroupOnItem
+     */
+    omit?: GroupOnItemOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: GroupOnItemInclude<ExtArgs> | null
+    /**
+     * The data needed to update a GroupOnItem.
+     */
+    data: XOR<GroupOnItemUpdateInput, GroupOnItemUncheckedUpdateInput>
+    /**
+     * Choose, which GroupOnItem to update.
+     */
+    where: GroupOnItemWhereUniqueInput
+  }
+
+  /**
+   * GroupOnItem updateMany
+   */
+  export type GroupOnItemUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update GroupOnItems.
+     */
+    data: XOR<GroupOnItemUpdateManyMutationInput, GroupOnItemUncheckedUpdateManyInput>
+    /**
+     * Filter which GroupOnItems to update
+     */
+    where?: GroupOnItemWhereInput
+    /**
+     * Limit how many GroupOnItems to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * GroupOnItem updateManyAndReturn
+   */
+  export type GroupOnItemUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the GroupOnItem
+     */
+    select?: GroupOnItemSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the GroupOnItem
+     */
+    omit?: GroupOnItemOmit<ExtArgs> | null
+    /**
+     * The data used to update GroupOnItems.
+     */
+    data: XOR<GroupOnItemUpdateManyMutationInput, GroupOnItemUncheckedUpdateManyInput>
+    /**
+     * Filter which GroupOnItems to update
+     */
+    where?: GroupOnItemWhereInput
+    /**
+     * Limit how many GroupOnItems to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: GroupOnItemIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * GroupOnItem upsert
+   */
+  export type GroupOnItemUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the GroupOnItem
+     */
+    select?: GroupOnItemSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the GroupOnItem
+     */
+    omit?: GroupOnItemOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: GroupOnItemInclude<ExtArgs> | null
+    /**
+     * The filter to search for the GroupOnItem to update in case it exists.
+     */
+    where: GroupOnItemWhereUniqueInput
+    /**
+     * In case the GroupOnItem found by the `where` argument doesn't exist, create a new GroupOnItem with this data.
+     */
+    create: XOR<GroupOnItemCreateInput, GroupOnItemUncheckedCreateInput>
+    /**
+     * In case the GroupOnItem was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<GroupOnItemUpdateInput, GroupOnItemUncheckedUpdateInput>
+  }
+
+  /**
+   * GroupOnItem delete
+   */
+  export type GroupOnItemDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the GroupOnItem
+     */
+    select?: GroupOnItemSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the GroupOnItem
+     */
+    omit?: GroupOnItemOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: GroupOnItemInclude<ExtArgs> | null
+    /**
+     * Filter which GroupOnItem to delete.
+     */
+    where: GroupOnItemWhereUniqueInput
+  }
+
+  /**
+   * GroupOnItem deleteMany
+   */
+  export type GroupOnItemDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which GroupOnItems to delete
+     */
+    where?: GroupOnItemWhereInput
+    /**
+     * Limit how many GroupOnItems to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * GroupOnItem without action
+   */
+  export type GroupOnItemDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the GroupOnItem
+     */
+    select?: GroupOnItemSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the GroupOnItem
+     */
+    omit?: GroupOnItemOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: GroupOnItemInclude<ExtArgs> | null
   }
 
 
@@ -27406,6 +29984,7 @@ export namespace Prisma {
     eyebrow: 'eyebrow',
     position: 'position',
     featured: 'featured',
+    parentId: 'parentId',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
   };
@@ -27475,6 +30054,24 @@ export namespace Prisma {
   };
 
   export type CollectionOnItemScalarFieldEnum = (typeof CollectionOnItemScalarFieldEnum)[keyof typeof CollectionOnItemScalarFieldEnum]
+
+
+  export const GroupOnCollectionScalarFieldEnum: {
+    groupId: 'groupId',
+    collectionId: 'collectionId',
+    position: 'position'
+  };
+
+  export type GroupOnCollectionScalarFieldEnum = (typeof GroupOnCollectionScalarFieldEnum)[keyof typeof GroupOnCollectionScalarFieldEnum]
+
+
+  export const GroupOnItemScalarFieldEnum: {
+    groupId: 'groupId',
+    itemId: 'itemId',
+    position: 'position'
+  };
+
+  export type GroupOnItemScalarFieldEnum = (typeof GroupOnItemScalarFieldEnum)[keyof typeof GroupOnItemScalarFieldEnum]
 
 
   export const PersonScalarFieldEnum: {
@@ -27962,9 +30559,14 @@ export namespace Prisma {
     eyebrow?: StringNullableFilter<"Group"> | string | null
     position?: IntFilter<"Group"> | number
     featured?: BoolFilter<"Group"> | boolean
+    parentId?: StringNullableFilter<"Group"> | string | null
     createdAt?: DateTimeFilter<"Group"> | Date | string
     updatedAt?: DateTimeFilter<"Group"> | Date | string
     collections?: CollectionListRelationFilter
+    collectionLinks?: GroupOnCollectionListRelationFilter
+    items?: GroupOnItemListRelationFilter
+    parent?: XOR<GroupNullableScalarRelationFilter, GroupWhereInput> | null
+    children?: GroupListRelationFilter
   }
 
   export type GroupOrderByWithRelationInput = {
@@ -27976,9 +30578,14 @@ export namespace Prisma {
     eyebrow?: SortOrderInput | SortOrder
     position?: SortOrder
     featured?: SortOrder
+    parentId?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     collections?: CollectionOrderByRelationAggregateInput
+    collectionLinks?: GroupOnCollectionOrderByRelationAggregateInput
+    items?: GroupOnItemOrderByRelationAggregateInput
+    parent?: GroupOrderByWithRelationInput
+    children?: GroupOrderByRelationAggregateInput
   }
 
   export type GroupWhereUniqueInput = Prisma.AtLeast<{
@@ -27993,9 +30600,14 @@ export namespace Prisma {
     eyebrow?: StringNullableFilter<"Group"> | string | null
     position?: IntFilter<"Group"> | number
     featured?: BoolFilter<"Group"> | boolean
+    parentId?: StringNullableFilter<"Group"> | string | null
     createdAt?: DateTimeFilter<"Group"> | Date | string
     updatedAt?: DateTimeFilter<"Group"> | Date | string
     collections?: CollectionListRelationFilter
+    collectionLinks?: GroupOnCollectionListRelationFilter
+    items?: GroupOnItemListRelationFilter
+    parent?: XOR<GroupNullableScalarRelationFilter, GroupWhereInput> | null
+    children?: GroupListRelationFilter
   }, "id" | "slug">
 
   export type GroupOrderByWithAggregationInput = {
@@ -28007,6 +30619,7 @@ export namespace Prisma {
     eyebrow?: SortOrderInput | SortOrder
     position?: SortOrder
     featured?: SortOrder
+    parentId?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: GroupCountOrderByAggregateInput
@@ -28028,6 +30641,7 @@ export namespace Prisma {
     eyebrow?: StringNullableWithAggregatesFilter<"Group"> | string | null
     position?: IntWithAggregatesFilter<"Group"> | number
     featured?: BoolWithAggregatesFilter<"Group"> | boolean
+    parentId?: StringNullableWithAggregatesFilter<"Group"> | string | null
     createdAt?: DateTimeWithAggregatesFilter<"Group"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"Group"> | Date | string
   }
@@ -28052,6 +30666,7 @@ export namespace Prisma {
     createdAt?: DateTimeFilter<"Collection"> | Date | string
     updatedAt?: DateTimeFilter<"Collection"> | Date | string
     group?: XOR<GroupNullableScalarRelationFilter, GroupWhereInput> | null
+    groupLinks?: GroupOnCollectionListRelationFilter
     items?: CollectionOnItemListRelationFilter
     people?: CollectionOnPersonListRelationFilter
   }
@@ -28073,6 +30688,7 @@ export namespace Prisma {
     createdAt?: SortOrder
     updatedAt?: SortOrder
     group?: GroupOrderByWithRelationInput
+    groupLinks?: GroupOnCollectionOrderByRelationAggregateInput
     items?: CollectionOnItemOrderByRelationAggregateInput
     people?: CollectionOnPersonOrderByRelationAggregateInput
   }
@@ -28097,6 +30713,7 @@ export namespace Prisma {
     createdAt?: DateTimeFilter<"Collection"> | Date | string
     updatedAt?: DateTimeFilter<"Collection"> | Date | string
     group?: XOR<GroupNullableScalarRelationFilter, GroupWhereInput> | null
+    groupLinks?: GroupOnCollectionListRelationFilter
     items?: CollectionOnItemListRelationFilter
     people?: CollectionOnPersonListRelationFilter
   }, "id" | "slug">
@@ -28215,6 +30832,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFilter<"Item"> | Date | string
     event?: XOR<EventNullableScalarRelationFilter, EventWhereInput> | null
     collections?: CollectionOnItemListRelationFilter
+    groups?: GroupOnItemListRelationFilter
     people?: PersonOnItemListRelationFilter
     files?: MediaFileListRelationFilter
     pages?: MediaPageListRelationFilter
@@ -28245,6 +30863,7 @@ export namespace Prisma {
     updatedAt?: SortOrder
     event?: EventOrderByWithRelationInput
     collections?: CollectionOnItemOrderByRelationAggregateInput
+    groups?: GroupOnItemOrderByRelationAggregateInput
     people?: PersonOnItemOrderByRelationAggregateInput
     files?: MediaFileOrderByRelationAggregateInput
     pages?: MediaPageOrderByRelationAggregateInput
@@ -28278,6 +30897,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFilter<"Item"> | Date | string
     event?: XOR<EventNullableScalarRelationFilter, EventWhereInput> | null
     collections?: CollectionOnItemListRelationFilter
+    groups?: GroupOnItemListRelationFilter
     people?: PersonOnItemListRelationFilter
     files?: MediaFileListRelationFilter
     pages?: MediaPageListRelationFilter
@@ -28388,6 +31008,108 @@ export namespace Prisma {
     itemId?: StringWithAggregatesFilter<"CollectionOnItem"> | string
     collectionId?: StringWithAggregatesFilter<"CollectionOnItem"> | string
     position?: IntWithAggregatesFilter<"CollectionOnItem"> | number
+  }
+
+  export type GroupOnCollectionWhereInput = {
+    AND?: GroupOnCollectionWhereInput | GroupOnCollectionWhereInput[]
+    OR?: GroupOnCollectionWhereInput[]
+    NOT?: GroupOnCollectionWhereInput | GroupOnCollectionWhereInput[]
+    groupId?: StringFilter<"GroupOnCollection"> | string
+    collectionId?: StringFilter<"GroupOnCollection"> | string
+    position?: IntFilter<"GroupOnCollection"> | number
+    group?: XOR<GroupScalarRelationFilter, GroupWhereInput>
+    collection?: XOR<CollectionScalarRelationFilter, CollectionWhereInput>
+  }
+
+  export type GroupOnCollectionOrderByWithRelationInput = {
+    groupId?: SortOrder
+    collectionId?: SortOrder
+    position?: SortOrder
+    group?: GroupOrderByWithRelationInput
+    collection?: CollectionOrderByWithRelationInput
+  }
+
+  export type GroupOnCollectionWhereUniqueInput = Prisma.AtLeast<{
+    groupId_collectionId?: GroupOnCollectionGroupIdCollectionIdCompoundUniqueInput
+    AND?: GroupOnCollectionWhereInput | GroupOnCollectionWhereInput[]
+    OR?: GroupOnCollectionWhereInput[]
+    NOT?: GroupOnCollectionWhereInput | GroupOnCollectionWhereInput[]
+    groupId?: StringFilter<"GroupOnCollection"> | string
+    collectionId?: StringFilter<"GroupOnCollection"> | string
+    position?: IntFilter<"GroupOnCollection"> | number
+    group?: XOR<GroupScalarRelationFilter, GroupWhereInput>
+    collection?: XOR<CollectionScalarRelationFilter, CollectionWhereInput>
+  }, "groupId_collectionId">
+
+  export type GroupOnCollectionOrderByWithAggregationInput = {
+    groupId?: SortOrder
+    collectionId?: SortOrder
+    position?: SortOrder
+    _count?: GroupOnCollectionCountOrderByAggregateInput
+    _avg?: GroupOnCollectionAvgOrderByAggregateInput
+    _max?: GroupOnCollectionMaxOrderByAggregateInput
+    _min?: GroupOnCollectionMinOrderByAggregateInput
+    _sum?: GroupOnCollectionSumOrderByAggregateInput
+  }
+
+  export type GroupOnCollectionScalarWhereWithAggregatesInput = {
+    AND?: GroupOnCollectionScalarWhereWithAggregatesInput | GroupOnCollectionScalarWhereWithAggregatesInput[]
+    OR?: GroupOnCollectionScalarWhereWithAggregatesInput[]
+    NOT?: GroupOnCollectionScalarWhereWithAggregatesInput | GroupOnCollectionScalarWhereWithAggregatesInput[]
+    groupId?: StringWithAggregatesFilter<"GroupOnCollection"> | string
+    collectionId?: StringWithAggregatesFilter<"GroupOnCollection"> | string
+    position?: IntWithAggregatesFilter<"GroupOnCollection"> | number
+  }
+
+  export type GroupOnItemWhereInput = {
+    AND?: GroupOnItemWhereInput | GroupOnItemWhereInput[]
+    OR?: GroupOnItemWhereInput[]
+    NOT?: GroupOnItemWhereInput | GroupOnItemWhereInput[]
+    groupId?: StringFilter<"GroupOnItem"> | string
+    itemId?: StringFilter<"GroupOnItem"> | string
+    position?: IntFilter<"GroupOnItem"> | number
+    group?: XOR<GroupScalarRelationFilter, GroupWhereInput>
+    item?: XOR<ItemScalarRelationFilter, ItemWhereInput>
+  }
+
+  export type GroupOnItemOrderByWithRelationInput = {
+    groupId?: SortOrder
+    itemId?: SortOrder
+    position?: SortOrder
+    group?: GroupOrderByWithRelationInput
+    item?: ItemOrderByWithRelationInput
+  }
+
+  export type GroupOnItemWhereUniqueInput = Prisma.AtLeast<{
+    groupId_itemId?: GroupOnItemGroupIdItemIdCompoundUniqueInput
+    AND?: GroupOnItemWhereInput | GroupOnItemWhereInput[]
+    OR?: GroupOnItemWhereInput[]
+    NOT?: GroupOnItemWhereInput | GroupOnItemWhereInput[]
+    groupId?: StringFilter<"GroupOnItem"> | string
+    itemId?: StringFilter<"GroupOnItem"> | string
+    position?: IntFilter<"GroupOnItem"> | number
+    group?: XOR<GroupScalarRelationFilter, GroupWhereInput>
+    item?: XOR<ItemScalarRelationFilter, ItemWhereInput>
+  }, "groupId_itemId">
+
+  export type GroupOnItemOrderByWithAggregationInput = {
+    groupId?: SortOrder
+    itemId?: SortOrder
+    position?: SortOrder
+    _count?: GroupOnItemCountOrderByAggregateInput
+    _avg?: GroupOnItemAvgOrderByAggregateInput
+    _max?: GroupOnItemMaxOrderByAggregateInput
+    _min?: GroupOnItemMinOrderByAggregateInput
+    _sum?: GroupOnItemSumOrderByAggregateInput
+  }
+
+  export type GroupOnItemScalarWhereWithAggregatesInput = {
+    AND?: GroupOnItemScalarWhereWithAggregatesInput | GroupOnItemScalarWhereWithAggregatesInput[]
+    OR?: GroupOnItemScalarWhereWithAggregatesInput[]
+    NOT?: GroupOnItemScalarWhereWithAggregatesInput | GroupOnItemScalarWhereWithAggregatesInput[]
+    groupId?: StringWithAggregatesFilter<"GroupOnItem"> | string
+    itemId?: StringWithAggregatesFilter<"GroupOnItem"> | string
+    position?: IntWithAggregatesFilter<"GroupOnItem"> | number
   }
 
   export type PersonWhereInput = {
@@ -29580,6 +32302,10 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     collections?: CollectionCreateNestedManyWithoutGroupInput
+    collectionLinks?: GroupOnCollectionCreateNestedManyWithoutGroupInput
+    items?: GroupOnItemCreateNestedManyWithoutGroupInput
+    parent?: GroupCreateNestedOneWithoutChildrenInput
+    children?: GroupCreateNestedManyWithoutParentInput
   }
 
   export type GroupUncheckedCreateInput = {
@@ -29591,9 +32317,13 @@ export namespace Prisma {
     eyebrow?: string | null
     position?: number
     featured?: boolean
+    parentId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     collections?: CollectionUncheckedCreateNestedManyWithoutGroupInput
+    collectionLinks?: GroupOnCollectionUncheckedCreateNestedManyWithoutGroupInput
+    items?: GroupOnItemUncheckedCreateNestedManyWithoutGroupInput
+    children?: GroupUncheckedCreateNestedManyWithoutParentInput
   }
 
   export type GroupUpdateInput = {
@@ -29608,6 +32338,10 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     collections?: CollectionUpdateManyWithoutGroupNestedInput
+    collectionLinks?: GroupOnCollectionUpdateManyWithoutGroupNestedInput
+    items?: GroupOnItemUpdateManyWithoutGroupNestedInput
+    parent?: GroupUpdateOneWithoutChildrenNestedInput
+    children?: GroupUpdateManyWithoutParentNestedInput
   }
 
   export type GroupUncheckedUpdateInput = {
@@ -29619,9 +32353,13 @@ export namespace Prisma {
     eyebrow?: NullableStringFieldUpdateOperationsInput | string | null
     position?: IntFieldUpdateOperationsInput | number
     featured?: BoolFieldUpdateOperationsInput | boolean
+    parentId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     collections?: CollectionUncheckedUpdateManyWithoutGroupNestedInput
+    collectionLinks?: GroupOnCollectionUncheckedUpdateManyWithoutGroupNestedInput
+    items?: GroupOnItemUncheckedUpdateManyWithoutGroupNestedInput
+    children?: GroupUncheckedUpdateManyWithoutParentNestedInput
   }
 
   export type GroupCreateManyInput = {
@@ -29633,6 +32371,7 @@ export namespace Prisma {
     eyebrow?: string | null
     position?: number
     featured?: boolean
+    parentId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -29659,6 +32398,7 @@ export namespace Prisma {
     eyebrow?: NullableStringFieldUpdateOperationsInput | string | null
     position?: IntFieldUpdateOperationsInput | number
     featured?: BoolFieldUpdateOperationsInput | boolean
+    parentId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -29679,6 +32419,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     group?: GroupCreateNestedOneWithoutCollectionsInput
+    groupLinks?: GroupOnCollectionCreateNestedManyWithoutCollectionInput
     items?: CollectionOnItemCreateNestedManyWithoutCollectionInput
     people?: CollectionOnPersonCreateNestedManyWithoutCollectionInput
   }
@@ -29699,6 +32440,7 @@ export namespace Prisma {
     groupId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
+    groupLinks?: GroupOnCollectionUncheckedCreateNestedManyWithoutCollectionInput
     items?: CollectionOnItemUncheckedCreateNestedManyWithoutCollectionInput
     people?: CollectionOnPersonUncheckedCreateNestedManyWithoutCollectionInput
   }
@@ -29719,6 +32461,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     group?: GroupUpdateOneWithoutCollectionsNestedInput
+    groupLinks?: GroupOnCollectionUpdateManyWithoutCollectionNestedInput
     items?: CollectionOnItemUpdateManyWithoutCollectionNestedInput
     people?: CollectionOnPersonUpdateManyWithoutCollectionNestedInput
   }
@@ -29739,6 +32482,7 @@ export namespace Prisma {
     groupId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    groupLinks?: GroupOnCollectionUncheckedUpdateManyWithoutCollectionNestedInput
     items?: CollectionOnItemUncheckedUpdateManyWithoutCollectionNestedInput
     people?: CollectionOnPersonUncheckedUpdateManyWithoutCollectionNestedInput
   }
@@ -29852,6 +32596,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     event?: EventCreateNestedOneWithoutItemsInput
     collections?: CollectionOnItemCreateNestedManyWithoutItemInput
+    groups?: GroupOnItemCreateNestedManyWithoutItemInput
     people?: PersonOnItemCreateNestedManyWithoutItemInput
     files?: MediaFileCreateNestedManyWithoutItemInput
     pages?: MediaPageCreateNestedManyWithoutItemInput
@@ -29881,6 +32626,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     collections?: CollectionOnItemUncheckedCreateNestedManyWithoutItemInput
+    groups?: GroupOnItemUncheckedCreateNestedManyWithoutItemInput
     people?: PersonOnItemUncheckedCreateNestedManyWithoutItemInput
     files?: MediaFileUncheckedCreateNestedManyWithoutItemInput
     pages?: MediaPageUncheckedCreateNestedManyWithoutItemInput
@@ -29910,6 +32656,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     event?: EventUpdateOneWithoutItemsNestedInput
     collections?: CollectionOnItemUpdateManyWithoutItemNestedInput
+    groups?: GroupOnItemUpdateManyWithoutItemNestedInput
     people?: PersonOnItemUpdateManyWithoutItemNestedInput
     files?: MediaFileUpdateManyWithoutItemNestedInput
     pages?: MediaPageUpdateManyWithoutItemNestedInput
@@ -29939,6 +32686,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     collections?: CollectionOnItemUncheckedUpdateManyWithoutItemNestedInput
+    groups?: GroupOnItemUncheckedUpdateManyWithoutItemNestedInput
     people?: PersonOnItemUncheckedUpdateManyWithoutItemNestedInput
     files?: MediaFileUncheckedUpdateManyWithoutItemNestedInput
     pages?: MediaPageUncheckedUpdateManyWithoutItemNestedInput
@@ -30051,6 +32799,86 @@ export namespace Prisma {
   export type CollectionOnItemUncheckedUpdateManyInput = {
     itemId?: StringFieldUpdateOperationsInput | string
     collectionId?: StringFieldUpdateOperationsInput | string
+    position?: IntFieldUpdateOperationsInput | number
+  }
+
+  export type GroupOnCollectionCreateInput = {
+    position?: number
+    group: GroupCreateNestedOneWithoutCollectionLinksInput
+    collection: CollectionCreateNestedOneWithoutGroupLinksInput
+  }
+
+  export type GroupOnCollectionUncheckedCreateInput = {
+    groupId: string
+    collectionId: string
+    position?: number
+  }
+
+  export type GroupOnCollectionUpdateInput = {
+    position?: IntFieldUpdateOperationsInput | number
+    group?: GroupUpdateOneRequiredWithoutCollectionLinksNestedInput
+    collection?: CollectionUpdateOneRequiredWithoutGroupLinksNestedInput
+  }
+
+  export type GroupOnCollectionUncheckedUpdateInput = {
+    groupId?: StringFieldUpdateOperationsInput | string
+    collectionId?: StringFieldUpdateOperationsInput | string
+    position?: IntFieldUpdateOperationsInput | number
+  }
+
+  export type GroupOnCollectionCreateManyInput = {
+    groupId: string
+    collectionId: string
+    position?: number
+  }
+
+  export type GroupOnCollectionUpdateManyMutationInput = {
+    position?: IntFieldUpdateOperationsInput | number
+  }
+
+  export type GroupOnCollectionUncheckedUpdateManyInput = {
+    groupId?: StringFieldUpdateOperationsInput | string
+    collectionId?: StringFieldUpdateOperationsInput | string
+    position?: IntFieldUpdateOperationsInput | number
+  }
+
+  export type GroupOnItemCreateInput = {
+    position?: number
+    group: GroupCreateNestedOneWithoutItemsInput
+    item: ItemCreateNestedOneWithoutGroupsInput
+  }
+
+  export type GroupOnItemUncheckedCreateInput = {
+    groupId: string
+    itemId: string
+    position?: number
+  }
+
+  export type GroupOnItemUpdateInput = {
+    position?: IntFieldUpdateOperationsInput | number
+    group?: GroupUpdateOneRequiredWithoutItemsNestedInput
+    item?: ItemUpdateOneRequiredWithoutGroupsNestedInput
+  }
+
+  export type GroupOnItemUncheckedUpdateInput = {
+    groupId?: StringFieldUpdateOperationsInput | string
+    itemId?: StringFieldUpdateOperationsInput | string
+    position?: IntFieldUpdateOperationsInput | number
+  }
+
+  export type GroupOnItemCreateManyInput = {
+    groupId: string
+    itemId: string
+    position?: number
+  }
+
+  export type GroupOnItemUpdateManyMutationInput = {
+    position?: IntFieldUpdateOperationsInput | number
+  }
+
+  export type GroupOnItemUncheckedUpdateManyInput = {
+    groupId?: StringFieldUpdateOperationsInput | string
+    itemId?: StringFieldUpdateOperationsInput | string
     position?: IntFieldUpdateOperationsInput | number
   }
 
@@ -31406,12 +34234,47 @@ export namespace Prisma {
     none?: CollectionWhereInput
   }
 
+  export type GroupOnCollectionListRelationFilter = {
+    every?: GroupOnCollectionWhereInput
+    some?: GroupOnCollectionWhereInput
+    none?: GroupOnCollectionWhereInput
+  }
+
+  export type GroupOnItemListRelationFilter = {
+    every?: GroupOnItemWhereInput
+    some?: GroupOnItemWhereInput
+    none?: GroupOnItemWhereInput
+  }
+
+  export type GroupNullableScalarRelationFilter = {
+    is?: GroupWhereInput | null
+    isNot?: GroupWhereInput | null
+  }
+
+  export type GroupListRelationFilter = {
+    every?: GroupWhereInput
+    some?: GroupWhereInput
+    none?: GroupWhereInput
+  }
+
   export type SortOrderInput = {
     sort: SortOrder
     nulls?: NullsOrder
   }
 
   export type CollectionOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type GroupOnCollectionOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type GroupOnItemOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type GroupOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -31424,6 +34287,7 @@ export namespace Prisma {
     eyebrow?: SortOrder
     position?: SortOrder
     featured?: SortOrder
+    parentId?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -31441,6 +34305,7 @@ export namespace Prisma {
     eyebrow?: SortOrder
     position?: SortOrder
     featured?: SortOrder
+    parentId?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -31454,6 +34319,7 @@ export namespace Prisma {
     eyebrow?: SortOrder
     position?: SortOrder
     featured?: SortOrder
+    parentId?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -31559,11 +34425,6 @@ export namespace Prisma {
     in?: $Enums.PublishStatus[] | ListEnumPublishStatusFieldRefInput<$PrismaModel>
     notIn?: $Enums.PublishStatus[] | ListEnumPublishStatusFieldRefInput<$PrismaModel>
     not?: NestedEnumPublishStatusFilter<$PrismaModel> | $Enums.PublishStatus
-  }
-
-  export type GroupNullableScalarRelationFilter = {
-    is?: GroupWhereInput | null
-    isNot?: GroupWhereInput | null
   }
 
   export type CollectionOnItemListRelationFilter = {
@@ -31911,6 +34772,73 @@ export namespace Prisma {
   }
 
   export type CollectionOnItemSumOrderByAggregateInput = {
+    position?: SortOrder
+  }
+
+  export type GroupScalarRelationFilter = {
+    is?: GroupWhereInput
+    isNot?: GroupWhereInput
+  }
+
+  export type GroupOnCollectionGroupIdCollectionIdCompoundUniqueInput = {
+    groupId: string
+    collectionId: string
+  }
+
+  export type GroupOnCollectionCountOrderByAggregateInput = {
+    groupId?: SortOrder
+    collectionId?: SortOrder
+    position?: SortOrder
+  }
+
+  export type GroupOnCollectionAvgOrderByAggregateInput = {
+    position?: SortOrder
+  }
+
+  export type GroupOnCollectionMaxOrderByAggregateInput = {
+    groupId?: SortOrder
+    collectionId?: SortOrder
+    position?: SortOrder
+  }
+
+  export type GroupOnCollectionMinOrderByAggregateInput = {
+    groupId?: SortOrder
+    collectionId?: SortOrder
+    position?: SortOrder
+  }
+
+  export type GroupOnCollectionSumOrderByAggregateInput = {
+    position?: SortOrder
+  }
+
+  export type GroupOnItemGroupIdItemIdCompoundUniqueInput = {
+    groupId: string
+    itemId: string
+  }
+
+  export type GroupOnItemCountOrderByAggregateInput = {
+    groupId?: SortOrder
+    itemId?: SortOrder
+    position?: SortOrder
+  }
+
+  export type GroupOnItemAvgOrderByAggregateInput = {
+    position?: SortOrder
+  }
+
+  export type GroupOnItemMaxOrderByAggregateInput = {
+    groupId?: SortOrder
+    itemId?: SortOrder
+    position?: SortOrder
+  }
+
+  export type GroupOnItemMinOrderByAggregateInput = {
+    groupId?: SortOrder
+    itemId?: SortOrder
+    position?: SortOrder
+  }
+
+  export type GroupOnItemSumOrderByAggregateInput = {
     position?: SortOrder
   }
 
@@ -32791,11 +35719,59 @@ export namespace Prisma {
     connect?: CollectionWhereUniqueInput | CollectionWhereUniqueInput[]
   }
 
+  export type GroupOnCollectionCreateNestedManyWithoutGroupInput = {
+    create?: XOR<GroupOnCollectionCreateWithoutGroupInput, GroupOnCollectionUncheckedCreateWithoutGroupInput> | GroupOnCollectionCreateWithoutGroupInput[] | GroupOnCollectionUncheckedCreateWithoutGroupInput[]
+    connectOrCreate?: GroupOnCollectionCreateOrConnectWithoutGroupInput | GroupOnCollectionCreateOrConnectWithoutGroupInput[]
+    createMany?: GroupOnCollectionCreateManyGroupInputEnvelope
+    connect?: GroupOnCollectionWhereUniqueInput | GroupOnCollectionWhereUniqueInput[]
+  }
+
+  export type GroupOnItemCreateNestedManyWithoutGroupInput = {
+    create?: XOR<GroupOnItemCreateWithoutGroupInput, GroupOnItemUncheckedCreateWithoutGroupInput> | GroupOnItemCreateWithoutGroupInput[] | GroupOnItemUncheckedCreateWithoutGroupInput[]
+    connectOrCreate?: GroupOnItemCreateOrConnectWithoutGroupInput | GroupOnItemCreateOrConnectWithoutGroupInput[]
+    createMany?: GroupOnItemCreateManyGroupInputEnvelope
+    connect?: GroupOnItemWhereUniqueInput | GroupOnItemWhereUniqueInput[]
+  }
+
+  export type GroupCreateNestedOneWithoutChildrenInput = {
+    create?: XOR<GroupCreateWithoutChildrenInput, GroupUncheckedCreateWithoutChildrenInput>
+    connectOrCreate?: GroupCreateOrConnectWithoutChildrenInput
+    connect?: GroupWhereUniqueInput
+  }
+
+  export type GroupCreateNestedManyWithoutParentInput = {
+    create?: XOR<GroupCreateWithoutParentInput, GroupUncheckedCreateWithoutParentInput> | GroupCreateWithoutParentInput[] | GroupUncheckedCreateWithoutParentInput[]
+    connectOrCreate?: GroupCreateOrConnectWithoutParentInput | GroupCreateOrConnectWithoutParentInput[]
+    createMany?: GroupCreateManyParentInputEnvelope
+    connect?: GroupWhereUniqueInput | GroupWhereUniqueInput[]
+  }
+
   export type CollectionUncheckedCreateNestedManyWithoutGroupInput = {
     create?: XOR<CollectionCreateWithoutGroupInput, CollectionUncheckedCreateWithoutGroupInput> | CollectionCreateWithoutGroupInput[] | CollectionUncheckedCreateWithoutGroupInput[]
     connectOrCreate?: CollectionCreateOrConnectWithoutGroupInput | CollectionCreateOrConnectWithoutGroupInput[]
     createMany?: CollectionCreateManyGroupInputEnvelope
     connect?: CollectionWhereUniqueInput | CollectionWhereUniqueInput[]
+  }
+
+  export type GroupOnCollectionUncheckedCreateNestedManyWithoutGroupInput = {
+    create?: XOR<GroupOnCollectionCreateWithoutGroupInput, GroupOnCollectionUncheckedCreateWithoutGroupInput> | GroupOnCollectionCreateWithoutGroupInput[] | GroupOnCollectionUncheckedCreateWithoutGroupInput[]
+    connectOrCreate?: GroupOnCollectionCreateOrConnectWithoutGroupInput | GroupOnCollectionCreateOrConnectWithoutGroupInput[]
+    createMany?: GroupOnCollectionCreateManyGroupInputEnvelope
+    connect?: GroupOnCollectionWhereUniqueInput | GroupOnCollectionWhereUniqueInput[]
+  }
+
+  export type GroupOnItemUncheckedCreateNestedManyWithoutGroupInput = {
+    create?: XOR<GroupOnItemCreateWithoutGroupInput, GroupOnItemUncheckedCreateWithoutGroupInput> | GroupOnItemCreateWithoutGroupInput[] | GroupOnItemUncheckedCreateWithoutGroupInput[]
+    connectOrCreate?: GroupOnItemCreateOrConnectWithoutGroupInput | GroupOnItemCreateOrConnectWithoutGroupInput[]
+    createMany?: GroupOnItemCreateManyGroupInputEnvelope
+    connect?: GroupOnItemWhereUniqueInput | GroupOnItemWhereUniqueInput[]
+  }
+
+  export type GroupUncheckedCreateNestedManyWithoutParentInput = {
+    create?: XOR<GroupCreateWithoutParentInput, GroupUncheckedCreateWithoutParentInput> | GroupCreateWithoutParentInput[] | GroupUncheckedCreateWithoutParentInput[]
+    connectOrCreate?: GroupCreateOrConnectWithoutParentInput | GroupCreateOrConnectWithoutParentInput[]
+    createMany?: GroupCreateManyParentInputEnvelope
+    connect?: GroupWhereUniqueInput | GroupWhereUniqueInput[]
   }
 
   export type StringFieldUpdateOperationsInput = {
@@ -32836,6 +35812,58 @@ export namespace Prisma {
     deleteMany?: CollectionScalarWhereInput | CollectionScalarWhereInput[]
   }
 
+  export type GroupOnCollectionUpdateManyWithoutGroupNestedInput = {
+    create?: XOR<GroupOnCollectionCreateWithoutGroupInput, GroupOnCollectionUncheckedCreateWithoutGroupInput> | GroupOnCollectionCreateWithoutGroupInput[] | GroupOnCollectionUncheckedCreateWithoutGroupInput[]
+    connectOrCreate?: GroupOnCollectionCreateOrConnectWithoutGroupInput | GroupOnCollectionCreateOrConnectWithoutGroupInput[]
+    upsert?: GroupOnCollectionUpsertWithWhereUniqueWithoutGroupInput | GroupOnCollectionUpsertWithWhereUniqueWithoutGroupInput[]
+    createMany?: GroupOnCollectionCreateManyGroupInputEnvelope
+    set?: GroupOnCollectionWhereUniqueInput | GroupOnCollectionWhereUniqueInput[]
+    disconnect?: GroupOnCollectionWhereUniqueInput | GroupOnCollectionWhereUniqueInput[]
+    delete?: GroupOnCollectionWhereUniqueInput | GroupOnCollectionWhereUniqueInput[]
+    connect?: GroupOnCollectionWhereUniqueInput | GroupOnCollectionWhereUniqueInput[]
+    update?: GroupOnCollectionUpdateWithWhereUniqueWithoutGroupInput | GroupOnCollectionUpdateWithWhereUniqueWithoutGroupInput[]
+    updateMany?: GroupOnCollectionUpdateManyWithWhereWithoutGroupInput | GroupOnCollectionUpdateManyWithWhereWithoutGroupInput[]
+    deleteMany?: GroupOnCollectionScalarWhereInput | GroupOnCollectionScalarWhereInput[]
+  }
+
+  export type GroupOnItemUpdateManyWithoutGroupNestedInput = {
+    create?: XOR<GroupOnItemCreateWithoutGroupInput, GroupOnItemUncheckedCreateWithoutGroupInput> | GroupOnItemCreateWithoutGroupInput[] | GroupOnItemUncheckedCreateWithoutGroupInput[]
+    connectOrCreate?: GroupOnItemCreateOrConnectWithoutGroupInput | GroupOnItemCreateOrConnectWithoutGroupInput[]
+    upsert?: GroupOnItemUpsertWithWhereUniqueWithoutGroupInput | GroupOnItemUpsertWithWhereUniqueWithoutGroupInput[]
+    createMany?: GroupOnItemCreateManyGroupInputEnvelope
+    set?: GroupOnItemWhereUniqueInput | GroupOnItemWhereUniqueInput[]
+    disconnect?: GroupOnItemWhereUniqueInput | GroupOnItemWhereUniqueInput[]
+    delete?: GroupOnItemWhereUniqueInput | GroupOnItemWhereUniqueInput[]
+    connect?: GroupOnItemWhereUniqueInput | GroupOnItemWhereUniqueInput[]
+    update?: GroupOnItemUpdateWithWhereUniqueWithoutGroupInput | GroupOnItemUpdateWithWhereUniqueWithoutGroupInput[]
+    updateMany?: GroupOnItemUpdateManyWithWhereWithoutGroupInput | GroupOnItemUpdateManyWithWhereWithoutGroupInput[]
+    deleteMany?: GroupOnItemScalarWhereInput | GroupOnItemScalarWhereInput[]
+  }
+
+  export type GroupUpdateOneWithoutChildrenNestedInput = {
+    create?: XOR<GroupCreateWithoutChildrenInput, GroupUncheckedCreateWithoutChildrenInput>
+    connectOrCreate?: GroupCreateOrConnectWithoutChildrenInput
+    upsert?: GroupUpsertWithoutChildrenInput
+    disconnect?: GroupWhereInput | boolean
+    delete?: GroupWhereInput | boolean
+    connect?: GroupWhereUniqueInput
+    update?: XOR<XOR<GroupUpdateToOneWithWhereWithoutChildrenInput, GroupUpdateWithoutChildrenInput>, GroupUncheckedUpdateWithoutChildrenInput>
+  }
+
+  export type GroupUpdateManyWithoutParentNestedInput = {
+    create?: XOR<GroupCreateWithoutParentInput, GroupUncheckedCreateWithoutParentInput> | GroupCreateWithoutParentInput[] | GroupUncheckedCreateWithoutParentInput[]
+    connectOrCreate?: GroupCreateOrConnectWithoutParentInput | GroupCreateOrConnectWithoutParentInput[]
+    upsert?: GroupUpsertWithWhereUniqueWithoutParentInput | GroupUpsertWithWhereUniqueWithoutParentInput[]
+    createMany?: GroupCreateManyParentInputEnvelope
+    set?: GroupWhereUniqueInput | GroupWhereUniqueInput[]
+    disconnect?: GroupWhereUniqueInput | GroupWhereUniqueInput[]
+    delete?: GroupWhereUniqueInput | GroupWhereUniqueInput[]
+    connect?: GroupWhereUniqueInput | GroupWhereUniqueInput[]
+    update?: GroupUpdateWithWhereUniqueWithoutParentInput | GroupUpdateWithWhereUniqueWithoutParentInput[]
+    updateMany?: GroupUpdateManyWithWhereWithoutParentInput | GroupUpdateManyWithWhereWithoutParentInput[]
+    deleteMany?: GroupScalarWhereInput | GroupScalarWhereInput[]
+  }
+
   export type CollectionUncheckedUpdateManyWithoutGroupNestedInput = {
     create?: XOR<CollectionCreateWithoutGroupInput, CollectionUncheckedCreateWithoutGroupInput> | CollectionCreateWithoutGroupInput[] | CollectionUncheckedCreateWithoutGroupInput[]
     connectOrCreate?: CollectionCreateOrConnectWithoutGroupInput | CollectionCreateOrConnectWithoutGroupInput[]
@@ -32850,10 +35878,59 @@ export namespace Prisma {
     deleteMany?: CollectionScalarWhereInput | CollectionScalarWhereInput[]
   }
 
+  export type GroupOnCollectionUncheckedUpdateManyWithoutGroupNestedInput = {
+    create?: XOR<GroupOnCollectionCreateWithoutGroupInput, GroupOnCollectionUncheckedCreateWithoutGroupInput> | GroupOnCollectionCreateWithoutGroupInput[] | GroupOnCollectionUncheckedCreateWithoutGroupInput[]
+    connectOrCreate?: GroupOnCollectionCreateOrConnectWithoutGroupInput | GroupOnCollectionCreateOrConnectWithoutGroupInput[]
+    upsert?: GroupOnCollectionUpsertWithWhereUniqueWithoutGroupInput | GroupOnCollectionUpsertWithWhereUniqueWithoutGroupInput[]
+    createMany?: GroupOnCollectionCreateManyGroupInputEnvelope
+    set?: GroupOnCollectionWhereUniqueInput | GroupOnCollectionWhereUniqueInput[]
+    disconnect?: GroupOnCollectionWhereUniqueInput | GroupOnCollectionWhereUniqueInput[]
+    delete?: GroupOnCollectionWhereUniqueInput | GroupOnCollectionWhereUniqueInput[]
+    connect?: GroupOnCollectionWhereUniqueInput | GroupOnCollectionWhereUniqueInput[]
+    update?: GroupOnCollectionUpdateWithWhereUniqueWithoutGroupInput | GroupOnCollectionUpdateWithWhereUniqueWithoutGroupInput[]
+    updateMany?: GroupOnCollectionUpdateManyWithWhereWithoutGroupInput | GroupOnCollectionUpdateManyWithWhereWithoutGroupInput[]
+    deleteMany?: GroupOnCollectionScalarWhereInput | GroupOnCollectionScalarWhereInput[]
+  }
+
+  export type GroupOnItemUncheckedUpdateManyWithoutGroupNestedInput = {
+    create?: XOR<GroupOnItemCreateWithoutGroupInput, GroupOnItemUncheckedCreateWithoutGroupInput> | GroupOnItemCreateWithoutGroupInput[] | GroupOnItemUncheckedCreateWithoutGroupInput[]
+    connectOrCreate?: GroupOnItemCreateOrConnectWithoutGroupInput | GroupOnItemCreateOrConnectWithoutGroupInput[]
+    upsert?: GroupOnItemUpsertWithWhereUniqueWithoutGroupInput | GroupOnItemUpsertWithWhereUniqueWithoutGroupInput[]
+    createMany?: GroupOnItemCreateManyGroupInputEnvelope
+    set?: GroupOnItemWhereUniqueInput | GroupOnItemWhereUniqueInput[]
+    disconnect?: GroupOnItemWhereUniqueInput | GroupOnItemWhereUniqueInput[]
+    delete?: GroupOnItemWhereUniqueInput | GroupOnItemWhereUniqueInput[]
+    connect?: GroupOnItemWhereUniqueInput | GroupOnItemWhereUniqueInput[]
+    update?: GroupOnItemUpdateWithWhereUniqueWithoutGroupInput | GroupOnItemUpdateWithWhereUniqueWithoutGroupInput[]
+    updateMany?: GroupOnItemUpdateManyWithWhereWithoutGroupInput | GroupOnItemUpdateManyWithWhereWithoutGroupInput[]
+    deleteMany?: GroupOnItemScalarWhereInput | GroupOnItemScalarWhereInput[]
+  }
+
+  export type GroupUncheckedUpdateManyWithoutParentNestedInput = {
+    create?: XOR<GroupCreateWithoutParentInput, GroupUncheckedCreateWithoutParentInput> | GroupCreateWithoutParentInput[] | GroupUncheckedCreateWithoutParentInput[]
+    connectOrCreate?: GroupCreateOrConnectWithoutParentInput | GroupCreateOrConnectWithoutParentInput[]
+    upsert?: GroupUpsertWithWhereUniqueWithoutParentInput | GroupUpsertWithWhereUniqueWithoutParentInput[]
+    createMany?: GroupCreateManyParentInputEnvelope
+    set?: GroupWhereUniqueInput | GroupWhereUniqueInput[]
+    disconnect?: GroupWhereUniqueInput | GroupWhereUniqueInput[]
+    delete?: GroupWhereUniqueInput | GroupWhereUniqueInput[]
+    connect?: GroupWhereUniqueInput | GroupWhereUniqueInput[]
+    update?: GroupUpdateWithWhereUniqueWithoutParentInput | GroupUpdateWithWhereUniqueWithoutParentInput[]
+    updateMany?: GroupUpdateManyWithWhereWithoutParentInput | GroupUpdateManyWithWhereWithoutParentInput[]
+    deleteMany?: GroupScalarWhereInput | GroupScalarWhereInput[]
+  }
+
   export type GroupCreateNestedOneWithoutCollectionsInput = {
     create?: XOR<GroupCreateWithoutCollectionsInput, GroupUncheckedCreateWithoutCollectionsInput>
     connectOrCreate?: GroupCreateOrConnectWithoutCollectionsInput
     connect?: GroupWhereUniqueInput
+  }
+
+  export type GroupOnCollectionCreateNestedManyWithoutCollectionInput = {
+    create?: XOR<GroupOnCollectionCreateWithoutCollectionInput, GroupOnCollectionUncheckedCreateWithoutCollectionInput> | GroupOnCollectionCreateWithoutCollectionInput[] | GroupOnCollectionUncheckedCreateWithoutCollectionInput[]
+    connectOrCreate?: GroupOnCollectionCreateOrConnectWithoutCollectionInput | GroupOnCollectionCreateOrConnectWithoutCollectionInput[]
+    createMany?: GroupOnCollectionCreateManyCollectionInputEnvelope
+    connect?: GroupOnCollectionWhereUniqueInput | GroupOnCollectionWhereUniqueInput[]
   }
 
   export type CollectionOnItemCreateNestedManyWithoutCollectionInput = {
@@ -32868,6 +35945,13 @@ export namespace Prisma {
     connectOrCreate?: CollectionOnPersonCreateOrConnectWithoutCollectionInput | CollectionOnPersonCreateOrConnectWithoutCollectionInput[]
     createMany?: CollectionOnPersonCreateManyCollectionInputEnvelope
     connect?: CollectionOnPersonWhereUniqueInput | CollectionOnPersonWhereUniqueInput[]
+  }
+
+  export type GroupOnCollectionUncheckedCreateNestedManyWithoutCollectionInput = {
+    create?: XOR<GroupOnCollectionCreateWithoutCollectionInput, GroupOnCollectionUncheckedCreateWithoutCollectionInput> | GroupOnCollectionCreateWithoutCollectionInput[] | GroupOnCollectionUncheckedCreateWithoutCollectionInput[]
+    connectOrCreate?: GroupOnCollectionCreateOrConnectWithoutCollectionInput | GroupOnCollectionCreateOrConnectWithoutCollectionInput[]
+    createMany?: GroupOnCollectionCreateManyCollectionInputEnvelope
+    connect?: GroupOnCollectionWhereUniqueInput | GroupOnCollectionWhereUniqueInput[]
   }
 
   export type CollectionOnItemUncheckedCreateNestedManyWithoutCollectionInput = {
@@ -32906,6 +35990,20 @@ export namespace Prisma {
     update?: XOR<XOR<GroupUpdateToOneWithWhereWithoutCollectionsInput, GroupUpdateWithoutCollectionsInput>, GroupUncheckedUpdateWithoutCollectionsInput>
   }
 
+  export type GroupOnCollectionUpdateManyWithoutCollectionNestedInput = {
+    create?: XOR<GroupOnCollectionCreateWithoutCollectionInput, GroupOnCollectionUncheckedCreateWithoutCollectionInput> | GroupOnCollectionCreateWithoutCollectionInput[] | GroupOnCollectionUncheckedCreateWithoutCollectionInput[]
+    connectOrCreate?: GroupOnCollectionCreateOrConnectWithoutCollectionInput | GroupOnCollectionCreateOrConnectWithoutCollectionInput[]
+    upsert?: GroupOnCollectionUpsertWithWhereUniqueWithoutCollectionInput | GroupOnCollectionUpsertWithWhereUniqueWithoutCollectionInput[]
+    createMany?: GroupOnCollectionCreateManyCollectionInputEnvelope
+    set?: GroupOnCollectionWhereUniqueInput | GroupOnCollectionWhereUniqueInput[]
+    disconnect?: GroupOnCollectionWhereUniqueInput | GroupOnCollectionWhereUniqueInput[]
+    delete?: GroupOnCollectionWhereUniqueInput | GroupOnCollectionWhereUniqueInput[]
+    connect?: GroupOnCollectionWhereUniqueInput | GroupOnCollectionWhereUniqueInput[]
+    update?: GroupOnCollectionUpdateWithWhereUniqueWithoutCollectionInput | GroupOnCollectionUpdateWithWhereUniqueWithoutCollectionInput[]
+    updateMany?: GroupOnCollectionUpdateManyWithWhereWithoutCollectionInput | GroupOnCollectionUpdateManyWithWhereWithoutCollectionInput[]
+    deleteMany?: GroupOnCollectionScalarWhereInput | GroupOnCollectionScalarWhereInput[]
+  }
+
   export type CollectionOnItemUpdateManyWithoutCollectionNestedInput = {
     create?: XOR<CollectionOnItemCreateWithoutCollectionInput, CollectionOnItemUncheckedCreateWithoutCollectionInput> | CollectionOnItemCreateWithoutCollectionInput[] | CollectionOnItemUncheckedCreateWithoutCollectionInput[]
     connectOrCreate?: CollectionOnItemCreateOrConnectWithoutCollectionInput | CollectionOnItemCreateOrConnectWithoutCollectionInput[]
@@ -32932,6 +36030,20 @@ export namespace Prisma {
     update?: CollectionOnPersonUpdateWithWhereUniqueWithoutCollectionInput | CollectionOnPersonUpdateWithWhereUniqueWithoutCollectionInput[]
     updateMany?: CollectionOnPersonUpdateManyWithWhereWithoutCollectionInput | CollectionOnPersonUpdateManyWithWhereWithoutCollectionInput[]
     deleteMany?: CollectionOnPersonScalarWhereInput | CollectionOnPersonScalarWhereInput[]
+  }
+
+  export type GroupOnCollectionUncheckedUpdateManyWithoutCollectionNestedInput = {
+    create?: XOR<GroupOnCollectionCreateWithoutCollectionInput, GroupOnCollectionUncheckedCreateWithoutCollectionInput> | GroupOnCollectionCreateWithoutCollectionInput[] | GroupOnCollectionUncheckedCreateWithoutCollectionInput[]
+    connectOrCreate?: GroupOnCollectionCreateOrConnectWithoutCollectionInput | GroupOnCollectionCreateOrConnectWithoutCollectionInput[]
+    upsert?: GroupOnCollectionUpsertWithWhereUniqueWithoutCollectionInput | GroupOnCollectionUpsertWithWhereUniqueWithoutCollectionInput[]
+    createMany?: GroupOnCollectionCreateManyCollectionInputEnvelope
+    set?: GroupOnCollectionWhereUniqueInput | GroupOnCollectionWhereUniqueInput[]
+    disconnect?: GroupOnCollectionWhereUniqueInput | GroupOnCollectionWhereUniqueInput[]
+    delete?: GroupOnCollectionWhereUniqueInput | GroupOnCollectionWhereUniqueInput[]
+    connect?: GroupOnCollectionWhereUniqueInput | GroupOnCollectionWhereUniqueInput[]
+    update?: GroupOnCollectionUpdateWithWhereUniqueWithoutCollectionInput | GroupOnCollectionUpdateWithWhereUniqueWithoutCollectionInput[]
+    updateMany?: GroupOnCollectionUpdateManyWithWhereWithoutCollectionInput | GroupOnCollectionUpdateManyWithWhereWithoutCollectionInput[]
+    deleteMany?: GroupOnCollectionScalarWhereInput | GroupOnCollectionScalarWhereInput[]
   }
 
   export type CollectionOnItemUncheckedUpdateManyWithoutCollectionNestedInput = {
@@ -33003,6 +36115,13 @@ export namespace Prisma {
     connect?: CollectionOnItemWhereUniqueInput | CollectionOnItemWhereUniqueInput[]
   }
 
+  export type GroupOnItemCreateNestedManyWithoutItemInput = {
+    create?: XOR<GroupOnItemCreateWithoutItemInput, GroupOnItemUncheckedCreateWithoutItemInput> | GroupOnItemCreateWithoutItemInput[] | GroupOnItemUncheckedCreateWithoutItemInput[]
+    connectOrCreate?: GroupOnItemCreateOrConnectWithoutItemInput | GroupOnItemCreateOrConnectWithoutItemInput[]
+    createMany?: GroupOnItemCreateManyItemInputEnvelope
+    connect?: GroupOnItemWhereUniqueInput | GroupOnItemWhereUniqueInput[]
+  }
+
   export type PersonOnItemCreateNestedManyWithoutItemInput = {
     create?: XOR<PersonOnItemCreateWithoutItemInput, PersonOnItemUncheckedCreateWithoutItemInput> | PersonOnItemCreateWithoutItemInput[] | PersonOnItemUncheckedCreateWithoutItemInput[]
     connectOrCreate?: PersonOnItemCreateOrConnectWithoutItemInput | PersonOnItemCreateOrConnectWithoutItemInput[]
@@ -33043,6 +36162,13 @@ export namespace Prisma {
     connectOrCreate?: CollectionOnItemCreateOrConnectWithoutItemInput | CollectionOnItemCreateOrConnectWithoutItemInput[]
     createMany?: CollectionOnItemCreateManyItemInputEnvelope
     connect?: CollectionOnItemWhereUniqueInput | CollectionOnItemWhereUniqueInput[]
+  }
+
+  export type GroupOnItemUncheckedCreateNestedManyWithoutItemInput = {
+    create?: XOR<GroupOnItemCreateWithoutItemInput, GroupOnItemUncheckedCreateWithoutItemInput> | GroupOnItemCreateWithoutItemInput[] | GroupOnItemUncheckedCreateWithoutItemInput[]
+    connectOrCreate?: GroupOnItemCreateOrConnectWithoutItemInput | GroupOnItemCreateOrConnectWithoutItemInput[]
+    createMany?: GroupOnItemCreateManyItemInputEnvelope
+    connect?: GroupOnItemWhereUniqueInput | GroupOnItemWhereUniqueInput[]
   }
 
   export type PersonOnItemUncheckedCreateNestedManyWithoutItemInput = {
@@ -33110,6 +36236,20 @@ export namespace Prisma {
     update?: CollectionOnItemUpdateWithWhereUniqueWithoutItemInput | CollectionOnItemUpdateWithWhereUniqueWithoutItemInput[]
     updateMany?: CollectionOnItemUpdateManyWithWhereWithoutItemInput | CollectionOnItemUpdateManyWithWhereWithoutItemInput[]
     deleteMany?: CollectionOnItemScalarWhereInput | CollectionOnItemScalarWhereInput[]
+  }
+
+  export type GroupOnItemUpdateManyWithoutItemNestedInput = {
+    create?: XOR<GroupOnItemCreateWithoutItemInput, GroupOnItemUncheckedCreateWithoutItemInput> | GroupOnItemCreateWithoutItemInput[] | GroupOnItemUncheckedCreateWithoutItemInput[]
+    connectOrCreate?: GroupOnItemCreateOrConnectWithoutItemInput | GroupOnItemCreateOrConnectWithoutItemInput[]
+    upsert?: GroupOnItemUpsertWithWhereUniqueWithoutItemInput | GroupOnItemUpsertWithWhereUniqueWithoutItemInput[]
+    createMany?: GroupOnItemCreateManyItemInputEnvelope
+    set?: GroupOnItemWhereUniqueInput | GroupOnItemWhereUniqueInput[]
+    disconnect?: GroupOnItemWhereUniqueInput | GroupOnItemWhereUniqueInput[]
+    delete?: GroupOnItemWhereUniqueInput | GroupOnItemWhereUniqueInput[]
+    connect?: GroupOnItemWhereUniqueInput | GroupOnItemWhereUniqueInput[]
+    update?: GroupOnItemUpdateWithWhereUniqueWithoutItemInput | GroupOnItemUpdateWithWhereUniqueWithoutItemInput[]
+    updateMany?: GroupOnItemUpdateManyWithWhereWithoutItemInput | GroupOnItemUpdateManyWithWhereWithoutItemInput[]
+    deleteMany?: GroupOnItemScalarWhereInput | GroupOnItemScalarWhereInput[]
   }
 
   export type PersonOnItemUpdateManyWithoutItemNestedInput = {
@@ -33194,6 +36334,20 @@ export namespace Prisma {
     update?: CollectionOnItemUpdateWithWhereUniqueWithoutItemInput | CollectionOnItemUpdateWithWhereUniqueWithoutItemInput[]
     updateMany?: CollectionOnItemUpdateManyWithWhereWithoutItemInput | CollectionOnItemUpdateManyWithWhereWithoutItemInput[]
     deleteMany?: CollectionOnItemScalarWhereInput | CollectionOnItemScalarWhereInput[]
+  }
+
+  export type GroupOnItemUncheckedUpdateManyWithoutItemNestedInput = {
+    create?: XOR<GroupOnItemCreateWithoutItemInput, GroupOnItemUncheckedCreateWithoutItemInput> | GroupOnItemCreateWithoutItemInput[] | GroupOnItemUncheckedCreateWithoutItemInput[]
+    connectOrCreate?: GroupOnItemCreateOrConnectWithoutItemInput | GroupOnItemCreateOrConnectWithoutItemInput[]
+    upsert?: GroupOnItemUpsertWithWhereUniqueWithoutItemInput | GroupOnItemUpsertWithWhereUniqueWithoutItemInput[]
+    createMany?: GroupOnItemCreateManyItemInputEnvelope
+    set?: GroupOnItemWhereUniqueInput | GroupOnItemWhereUniqueInput[]
+    disconnect?: GroupOnItemWhereUniqueInput | GroupOnItemWhereUniqueInput[]
+    delete?: GroupOnItemWhereUniqueInput | GroupOnItemWhereUniqueInput[]
+    connect?: GroupOnItemWhereUniqueInput | GroupOnItemWhereUniqueInput[]
+    update?: GroupOnItemUpdateWithWhereUniqueWithoutItemInput | GroupOnItemUpdateWithWhereUniqueWithoutItemInput[]
+    updateMany?: GroupOnItemUpdateManyWithWhereWithoutItemInput | GroupOnItemUpdateManyWithWhereWithoutItemInput[]
+    deleteMany?: GroupOnItemScalarWhereInput | GroupOnItemScalarWhereInput[]
   }
 
   export type PersonOnItemUncheckedUpdateManyWithoutItemNestedInput = {
@@ -33292,6 +36446,62 @@ export namespace Prisma {
     upsert?: CollectionUpsertWithoutItemsInput
     connect?: CollectionWhereUniqueInput
     update?: XOR<XOR<CollectionUpdateToOneWithWhereWithoutItemsInput, CollectionUpdateWithoutItemsInput>, CollectionUncheckedUpdateWithoutItemsInput>
+  }
+
+  export type GroupCreateNestedOneWithoutCollectionLinksInput = {
+    create?: XOR<GroupCreateWithoutCollectionLinksInput, GroupUncheckedCreateWithoutCollectionLinksInput>
+    connectOrCreate?: GroupCreateOrConnectWithoutCollectionLinksInput
+    connect?: GroupWhereUniqueInput
+  }
+
+  export type CollectionCreateNestedOneWithoutGroupLinksInput = {
+    create?: XOR<CollectionCreateWithoutGroupLinksInput, CollectionUncheckedCreateWithoutGroupLinksInput>
+    connectOrCreate?: CollectionCreateOrConnectWithoutGroupLinksInput
+    connect?: CollectionWhereUniqueInput
+  }
+
+  export type GroupUpdateOneRequiredWithoutCollectionLinksNestedInput = {
+    create?: XOR<GroupCreateWithoutCollectionLinksInput, GroupUncheckedCreateWithoutCollectionLinksInput>
+    connectOrCreate?: GroupCreateOrConnectWithoutCollectionLinksInput
+    upsert?: GroupUpsertWithoutCollectionLinksInput
+    connect?: GroupWhereUniqueInput
+    update?: XOR<XOR<GroupUpdateToOneWithWhereWithoutCollectionLinksInput, GroupUpdateWithoutCollectionLinksInput>, GroupUncheckedUpdateWithoutCollectionLinksInput>
+  }
+
+  export type CollectionUpdateOneRequiredWithoutGroupLinksNestedInput = {
+    create?: XOR<CollectionCreateWithoutGroupLinksInput, CollectionUncheckedCreateWithoutGroupLinksInput>
+    connectOrCreate?: CollectionCreateOrConnectWithoutGroupLinksInput
+    upsert?: CollectionUpsertWithoutGroupLinksInput
+    connect?: CollectionWhereUniqueInput
+    update?: XOR<XOR<CollectionUpdateToOneWithWhereWithoutGroupLinksInput, CollectionUpdateWithoutGroupLinksInput>, CollectionUncheckedUpdateWithoutGroupLinksInput>
+  }
+
+  export type GroupCreateNestedOneWithoutItemsInput = {
+    create?: XOR<GroupCreateWithoutItemsInput, GroupUncheckedCreateWithoutItemsInput>
+    connectOrCreate?: GroupCreateOrConnectWithoutItemsInput
+    connect?: GroupWhereUniqueInput
+  }
+
+  export type ItemCreateNestedOneWithoutGroupsInput = {
+    create?: XOR<ItemCreateWithoutGroupsInput, ItemUncheckedCreateWithoutGroupsInput>
+    connectOrCreate?: ItemCreateOrConnectWithoutGroupsInput
+    connect?: ItemWhereUniqueInput
+  }
+
+  export type GroupUpdateOneRequiredWithoutItemsNestedInput = {
+    create?: XOR<GroupCreateWithoutItemsInput, GroupUncheckedCreateWithoutItemsInput>
+    connectOrCreate?: GroupCreateOrConnectWithoutItemsInput
+    upsert?: GroupUpsertWithoutItemsInput
+    connect?: GroupWhereUniqueInput
+    update?: XOR<XOR<GroupUpdateToOneWithWhereWithoutItemsInput, GroupUpdateWithoutItemsInput>, GroupUncheckedUpdateWithoutItemsInput>
+  }
+
+  export type ItemUpdateOneRequiredWithoutGroupsNestedInput = {
+    create?: XOR<ItemCreateWithoutGroupsInput, ItemUncheckedCreateWithoutGroupsInput>
+    connectOrCreate?: ItemCreateOrConnectWithoutGroupsInput
+    upsert?: ItemUpsertWithoutGroupsInput
+    connect?: ItemWhereUniqueInput
+    update?: XOR<XOR<ItemUpdateToOneWithWhereWithoutGroupsInput, ItemUpdateWithoutGroupsInput>, ItemUncheckedUpdateWithoutGroupsInput>
   }
 
   export type PersonOnItemCreateNestedManyWithoutPersonInput = {
@@ -34324,6 +37534,7 @@ export namespace Prisma {
     publishedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
+    groupLinks?: GroupOnCollectionCreateNestedManyWithoutCollectionInput
     items?: CollectionOnItemCreateNestedManyWithoutCollectionInput
     people?: CollectionOnPersonCreateNestedManyWithoutCollectionInput
   }
@@ -34343,6 +37554,7 @@ export namespace Prisma {
     publishedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
+    groupLinks?: GroupOnCollectionUncheckedCreateNestedManyWithoutCollectionInput
     items?: CollectionOnItemUncheckedCreateNestedManyWithoutCollectionInput
     people?: CollectionOnPersonUncheckedCreateNestedManyWithoutCollectionInput
   }
@@ -34354,6 +37566,129 @@ export namespace Prisma {
 
   export type CollectionCreateManyGroupInputEnvelope = {
     data: CollectionCreateManyGroupInput | CollectionCreateManyGroupInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type GroupOnCollectionCreateWithoutGroupInput = {
+    position?: number
+    collection: CollectionCreateNestedOneWithoutGroupLinksInput
+  }
+
+  export type GroupOnCollectionUncheckedCreateWithoutGroupInput = {
+    collectionId: string
+    position?: number
+  }
+
+  export type GroupOnCollectionCreateOrConnectWithoutGroupInput = {
+    where: GroupOnCollectionWhereUniqueInput
+    create: XOR<GroupOnCollectionCreateWithoutGroupInput, GroupOnCollectionUncheckedCreateWithoutGroupInput>
+  }
+
+  export type GroupOnCollectionCreateManyGroupInputEnvelope = {
+    data: GroupOnCollectionCreateManyGroupInput | GroupOnCollectionCreateManyGroupInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type GroupOnItemCreateWithoutGroupInput = {
+    position?: number
+    item: ItemCreateNestedOneWithoutGroupsInput
+  }
+
+  export type GroupOnItemUncheckedCreateWithoutGroupInput = {
+    itemId: string
+    position?: number
+  }
+
+  export type GroupOnItemCreateOrConnectWithoutGroupInput = {
+    where: GroupOnItemWhereUniqueInput
+    create: XOR<GroupOnItemCreateWithoutGroupInput, GroupOnItemUncheckedCreateWithoutGroupInput>
+  }
+
+  export type GroupOnItemCreateManyGroupInputEnvelope = {
+    data: GroupOnItemCreateManyGroupInput | GroupOnItemCreateManyGroupInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type GroupCreateWithoutChildrenInput = {
+    id?: string
+    slug: string
+    name: string
+    description?: string | null
+    coverUrl?: string | null
+    eyebrow?: string | null
+    position?: number
+    featured?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    collections?: CollectionCreateNestedManyWithoutGroupInput
+    collectionLinks?: GroupOnCollectionCreateNestedManyWithoutGroupInput
+    items?: GroupOnItemCreateNestedManyWithoutGroupInput
+    parent?: GroupCreateNestedOneWithoutChildrenInput
+  }
+
+  export type GroupUncheckedCreateWithoutChildrenInput = {
+    id?: string
+    slug: string
+    name: string
+    description?: string | null
+    coverUrl?: string | null
+    eyebrow?: string | null
+    position?: number
+    featured?: boolean
+    parentId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    collections?: CollectionUncheckedCreateNestedManyWithoutGroupInput
+    collectionLinks?: GroupOnCollectionUncheckedCreateNestedManyWithoutGroupInput
+    items?: GroupOnItemUncheckedCreateNestedManyWithoutGroupInput
+  }
+
+  export type GroupCreateOrConnectWithoutChildrenInput = {
+    where: GroupWhereUniqueInput
+    create: XOR<GroupCreateWithoutChildrenInput, GroupUncheckedCreateWithoutChildrenInput>
+  }
+
+  export type GroupCreateWithoutParentInput = {
+    id?: string
+    slug: string
+    name: string
+    description?: string | null
+    coverUrl?: string | null
+    eyebrow?: string | null
+    position?: number
+    featured?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    collections?: CollectionCreateNestedManyWithoutGroupInput
+    collectionLinks?: GroupOnCollectionCreateNestedManyWithoutGroupInput
+    items?: GroupOnItemCreateNestedManyWithoutGroupInput
+    children?: GroupCreateNestedManyWithoutParentInput
+  }
+
+  export type GroupUncheckedCreateWithoutParentInput = {
+    id?: string
+    slug: string
+    name: string
+    description?: string | null
+    coverUrl?: string | null
+    eyebrow?: string | null
+    position?: number
+    featured?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    collections?: CollectionUncheckedCreateNestedManyWithoutGroupInput
+    collectionLinks?: GroupOnCollectionUncheckedCreateNestedManyWithoutGroupInput
+    items?: GroupOnItemUncheckedCreateNestedManyWithoutGroupInput
+    children?: GroupUncheckedCreateNestedManyWithoutParentInput
+  }
+
+  export type GroupCreateOrConnectWithoutParentInput = {
+    where: GroupWhereUniqueInput
+    create: XOR<GroupCreateWithoutParentInput, GroupUncheckedCreateWithoutParentInput>
+  }
+
+  export type GroupCreateManyParentInputEnvelope = {
+    data: GroupCreateManyParentInput | GroupCreateManyParentInput[]
     skipDuplicates?: boolean
   }
 
@@ -34394,6 +37729,134 @@ export namespace Prisma {
     updatedAt?: DateTimeFilter<"Collection"> | Date | string
   }
 
+  export type GroupOnCollectionUpsertWithWhereUniqueWithoutGroupInput = {
+    where: GroupOnCollectionWhereUniqueInput
+    update: XOR<GroupOnCollectionUpdateWithoutGroupInput, GroupOnCollectionUncheckedUpdateWithoutGroupInput>
+    create: XOR<GroupOnCollectionCreateWithoutGroupInput, GroupOnCollectionUncheckedCreateWithoutGroupInput>
+  }
+
+  export type GroupOnCollectionUpdateWithWhereUniqueWithoutGroupInput = {
+    where: GroupOnCollectionWhereUniqueInput
+    data: XOR<GroupOnCollectionUpdateWithoutGroupInput, GroupOnCollectionUncheckedUpdateWithoutGroupInput>
+  }
+
+  export type GroupOnCollectionUpdateManyWithWhereWithoutGroupInput = {
+    where: GroupOnCollectionScalarWhereInput
+    data: XOR<GroupOnCollectionUpdateManyMutationInput, GroupOnCollectionUncheckedUpdateManyWithoutGroupInput>
+  }
+
+  export type GroupOnCollectionScalarWhereInput = {
+    AND?: GroupOnCollectionScalarWhereInput | GroupOnCollectionScalarWhereInput[]
+    OR?: GroupOnCollectionScalarWhereInput[]
+    NOT?: GroupOnCollectionScalarWhereInput | GroupOnCollectionScalarWhereInput[]
+    groupId?: StringFilter<"GroupOnCollection"> | string
+    collectionId?: StringFilter<"GroupOnCollection"> | string
+    position?: IntFilter<"GroupOnCollection"> | number
+  }
+
+  export type GroupOnItemUpsertWithWhereUniqueWithoutGroupInput = {
+    where: GroupOnItemWhereUniqueInput
+    update: XOR<GroupOnItemUpdateWithoutGroupInput, GroupOnItemUncheckedUpdateWithoutGroupInput>
+    create: XOR<GroupOnItemCreateWithoutGroupInput, GroupOnItemUncheckedCreateWithoutGroupInput>
+  }
+
+  export type GroupOnItemUpdateWithWhereUniqueWithoutGroupInput = {
+    where: GroupOnItemWhereUniqueInput
+    data: XOR<GroupOnItemUpdateWithoutGroupInput, GroupOnItemUncheckedUpdateWithoutGroupInput>
+  }
+
+  export type GroupOnItemUpdateManyWithWhereWithoutGroupInput = {
+    where: GroupOnItemScalarWhereInput
+    data: XOR<GroupOnItemUpdateManyMutationInput, GroupOnItemUncheckedUpdateManyWithoutGroupInput>
+  }
+
+  export type GroupOnItemScalarWhereInput = {
+    AND?: GroupOnItemScalarWhereInput | GroupOnItemScalarWhereInput[]
+    OR?: GroupOnItemScalarWhereInput[]
+    NOT?: GroupOnItemScalarWhereInput | GroupOnItemScalarWhereInput[]
+    groupId?: StringFilter<"GroupOnItem"> | string
+    itemId?: StringFilter<"GroupOnItem"> | string
+    position?: IntFilter<"GroupOnItem"> | number
+  }
+
+  export type GroupUpsertWithoutChildrenInput = {
+    update: XOR<GroupUpdateWithoutChildrenInput, GroupUncheckedUpdateWithoutChildrenInput>
+    create: XOR<GroupCreateWithoutChildrenInput, GroupUncheckedCreateWithoutChildrenInput>
+    where?: GroupWhereInput
+  }
+
+  export type GroupUpdateToOneWithWhereWithoutChildrenInput = {
+    where?: GroupWhereInput
+    data: XOR<GroupUpdateWithoutChildrenInput, GroupUncheckedUpdateWithoutChildrenInput>
+  }
+
+  export type GroupUpdateWithoutChildrenInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    slug?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    coverUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    eyebrow?: NullableStringFieldUpdateOperationsInput | string | null
+    position?: IntFieldUpdateOperationsInput | number
+    featured?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    collections?: CollectionUpdateManyWithoutGroupNestedInput
+    collectionLinks?: GroupOnCollectionUpdateManyWithoutGroupNestedInput
+    items?: GroupOnItemUpdateManyWithoutGroupNestedInput
+    parent?: GroupUpdateOneWithoutChildrenNestedInput
+  }
+
+  export type GroupUncheckedUpdateWithoutChildrenInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    slug?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    coverUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    eyebrow?: NullableStringFieldUpdateOperationsInput | string | null
+    position?: IntFieldUpdateOperationsInput | number
+    featured?: BoolFieldUpdateOperationsInput | boolean
+    parentId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    collections?: CollectionUncheckedUpdateManyWithoutGroupNestedInput
+    collectionLinks?: GroupOnCollectionUncheckedUpdateManyWithoutGroupNestedInput
+    items?: GroupOnItemUncheckedUpdateManyWithoutGroupNestedInput
+  }
+
+  export type GroupUpsertWithWhereUniqueWithoutParentInput = {
+    where: GroupWhereUniqueInput
+    update: XOR<GroupUpdateWithoutParentInput, GroupUncheckedUpdateWithoutParentInput>
+    create: XOR<GroupCreateWithoutParentInput, GroupUncheckedCreateWithoutParentInput>
+  }
+
+  export type GroupUpdateWithWhereUniqueWithoutParentInput = {
+    where: GroupWhereUniqueInput
+    data: XOR<GroupUpdateWithoutParentInput, GroupUncheckedUpdateWithoutParentInput>
+  }
+
+  export type GroupUpdateManyWithWhereWithoutParentInput = {
+    where: GroupScalarWhereInput
+    data: XOR<GroupUpdateManyMutationInput, GroupUncheckedUpdateManyWithoutParentInput>
+  }
+
+  export type GroupScalarWhereInput = {
+    AND?: GroupScalarWhereInput | GroupScalarWhereInput[]
+    OR?: GroupScalarWhereInput[]
+    NOT?: GroupScalarWhereInput | GroupScalarWhereInput[]
+    id?: StringFilter<"Group"> | string
+    slug?: StringFilter<"Group"> | string
+    name?: StringFilter<"Group"> | string
+    description?: StringNullableFilter<"Group"> | string | null
+    coverUrl?: StringNullableFilter<"Group"> | string | null
+    eyebrow?: StringNullableFilter<"Group"> | string | null
+    position?: IntFilter<"Group"> | number
+    featured?: BoolFilter<"Group"> | boolean
+    parentId?: StringNullableFilter<"Group"> | string | null
+    createdAt?: DateTimeFilter<"Group"> | Date | string
+    updatedAt?: DateTimeFilter<"Group"> | Date | string
+  }
+
   export type GroupCreateWithoutCollectionsInput = {
     id?: string
     slug: string
@@ -34405,6 +37868,10 @@ export namespace Prisma {
     featured?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
+    collectionLinks?: GroupOnCollectionCreateNestedManyWithoutGroupInput
+    items?: GroupOnItemCreateNestedManyWithoutGroupInput
+    parent?: GroupCreateNestedOneWithoutChildrenInput
+    children?: GroupCreateNestedManyWithoutParentInput
   }
 
   export type GroupUncheckedCreateWithoutCollectionsInput = {
@@ -34416,13 +37883,37 @@ export namespace Prisma {
     eyebrow?: string | null
     position?: number
     featured?: boolean
+    parentId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
+    collectionLinks?: GroupOnCollectionUncheckedCreateNestedManyWithoutGroupInput
+    items?: GroupOnItemUncheckedCreateNestedManyWithoutGroupInput
+    children?: GroupUncheckedCreateNestedManyWithoutParentInput
   }
 
   export type GroupCreateOrConnectWithoutCollectionsInput = {
     where: GroupWhereUniqueInput
     create: XOR<GroupCreateWithoutCollectionsInput, GroupUncheckedCreateWithoutCollectionsInput>
+  }
+
+  export type GroupOnCollectionCreateWithoutCollectionInput = {
+    position?: number
+    group: GroupCreateNestedOneWithoutCollectionLinksInput
+  }
+
+  export type GroupOnCollectionUncheckedCreateWithoutCollectionInput = {
+    groupId: string
+    position?: number
+  }
+
+  export type GroupOnCollectionCreateOrConnectWithoutCollectionInput = {
+    where: GroupOnCollectionWhereUniqueInput
+    create: XOR<GroupOnCollectionCreateWithoutCollectionInput, GroupOnCollectionUncheckedCreateWithoutCollectionInput>
+  }
+
+  export type GroupOnCollectionCreateManyCollectionInputEnvelope = {
+    data: GroupOnCollectionCreateManyCollectionInput | GroupOnCollectionCreateManyCollectionInput[]
+    skipDuplicates?: boolean
   }
 
   export type CollectionOnItemCreateWithoutCollectionInput = {
@@ -34485,6 +37976,10 @@ export namespace Prisma {
     featured?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    collectionLinks?: GroupOnCollectionUpdateManyWithoutGroupNestedInput
+    items?: GroupOnItemUpdateManyWithoutGroupNestedInput
+    parent?: GroupUpdateOneWithoutChildrenNestedInput
+    children?: GroupUpdateManyWithoutParentNestedInput
   }
 
   export type GroupUncheckedUpdateWithoutCollectionsInput = {
@@ -34496,8 +37991,28 @@ export namespace Prisma {
     eyebrow?: NullableStringFieldUpdateOperationsInput | string | null
     position?: IntFieldUpdateOperationsInput | number
     featured?: BoolFieldUpdateOperationsInput | boolean
+    parentId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    collectionLinks?: GroupOnCollectionUncheckedUpdateManyWithoutGroupNestedInput
+    items?: GroupOnItemUncheckedUpdateManyWithoutGroupNestedInput
+    children?: GroupUncheckedUpdateManyWithoutParentNestedInput
+  }
+
+  export type GroupOnCollectionUpsertWithWhereUniqueWithoutCollectionInput = {
+    where: GroupOnCollectionWhereUniqueInput
+    update: XOR<GroupOnCollectionUpdateWithoutCollectionInput, GroupOnCollectionUncheckedUpdateWithoutCollectionInput>
+    create: XOR<GroupOnCollectionCreateWithoutCollectionInput, GroupOnCollectionUncheckedCreateWithoutCollectionInput>
+  }
+
+  export type GroupOnCollectionUpdateWithWhereUniqueWithoutCollectionInput = {
+    where: GroupOnCollectionWhereUniqueInput
+    data: XOR<GroupOnCollectionUpdateWithoutCollectionInput, GroupOnCollectionUncheckedUpdateWithoutCollectionInput>
+  }
+
+  export type GroupOnCollectionUpdateManyWithWhereWithoutCollectionInput = {
+    where: GroupOnCollectionScalarWhereInput
+    data: XOR<GroupOnCollectionUpdateManyMutationInput, GroupOnCollectionUncheckedUpdateManyWithoutCollectionInput>
   }
 
   export type CollectionOnItemUpsertWithWhereUniqueWithoutCollectionInput = {
@@ -34565,6 +38080,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     group?: GroupCreateNestedOneWithoutCollectionsInput
+    groupLinks?: GroupOnCollectionCreateNestedManyWithoutCollectionInput
     items?: CollectionOnItemCreateNestedManyWithoutCollectionInput
   }
 
@@ -34584,6 +38100,7 @@ export namespace Prisma {
     groupId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
+    groupLinks?: GroupOnCollectionUncheckedCreateNestedManyWithoutCollectionInput
     items?: CollectionOnItemUncheckedCreateNestedManyWithoutCollectionInput
   }
 
@@ -34664,6 +38181,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     group?: GroupUpdateOneWithoutCollectionsNestedInput
+    groupLinks?: GroupOnCollectionUpdateManyWithoutCollectionNestedInput
     items?: CollectionOnItemUpdateManyWithoutCollectionNestedInput
   }
 
@@ -34683,6 +38201,7 @@ export namespace Prisma {
     groupId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    groupLinks?: GroupOnCollectionUncheckedUpdateManyWithoutCollectionNestedInput
     items?: CollectionOnItemUncheckedUpdateManyWithoutCollectionNestedInput
   }
 
@@ -34773,6 +38292,26 @@ export namespace Prisma {
 
   export type CollectionOnItemCreateManyItemInputEnvelope = {
     data: CollectionOnItemCreateManyItemInput | CollectionOnItemCreateManyItemInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type GroupOnItemCreateWithoutItemInput = {
+    position?: number
+    group: GroupCreateNestedOneWithoutItemsInput
+  }
+
+  export type GroupOnItemUncheckedCreateWithoutItemInput = {
+    groupId: string
+    position?: number
+  }
+
+  export type GroupOnItemCreateOrConnectWithoutItemInput = {
+    where: GroupOnItemWhereUniqueInput
+    create: XOR<GroupOnItemCreateWithoutItemInput, GroupOnItemUncheckedCreateWithoutItemInput>
+  }
+
+  export type GroupOnItemCreateManyItemInputEnvelope = {
+    data: GroupOnItemCreateManyItemInput | GroupOnItemCreateManyItemInput[]
     skipDuplicates?: boolean
   }
 
@@ -34959,6 +38498,22 @@ export namespace Prisma {
     data: XOR<CollectionOnItemUpdateManyMutationInput, CollectionOnItemUncheckedUpdateManyWithoutItemInput>
   }
 
+  export type GroupOnItemUpsertWithWhereUniqueWithoutItemInput = {
+    where: GroupOnItemWhereUniqueInput
+    update: XOR<GroupOnItemUpdateWithoutItemInput, GroupOnItemUncheckedUpdateWithoutItemInput>
+    create: XOR<GroupOnItemCreateWithoutItemInput, GroupOnItemUncheckedCreateWithoutItemInput>
+  }
+
+  export type GroupOnItemUpdateWithWhereUniqueWithoutItemInput = {
+    where: GroupOnItemWhereUniqueInput
+    data: XOR<GroupOnItemUpdateWithoutItemInput, GroupOnItemUncheckedUpdateWithoutItemInput>
+  }
+
+  export type GroupOnItemUpdateManyWithWhereWithoutItemInput = {
+    where: GroupOnItemScalarWhereInput
+    data: XOR<GroupOnItemUpdateManyMutationInput, GroupOnItemUncheckedUpdateManyWithoutItemInput>
+  }
+
   export type PersonOnItemUpsertWithWhereUniqueWithoutItemInput = {
     where: PersonOnItemWhereUniqueInput
     update: XOR<PersonOnItemUpdateWithoutItemInput, PersonOnItemUncheckedUpdateWithoutItemInput>
@@ -35124,6 +38679,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     event?: EventCreateNestedOneWithoutItemsInput
+    groups?: GroupOnItemCreateNestedManyWithoutItemInput
     people?: PersonOnItemCreateNestedManyWithoutItemInput
     files?: MediaFileCreateNestedManyWithoutItemInput
     pages?: MediaPageCreateNestedManyWithoutItemInput
@@ -35152,6 +38708,7 @@ export namespace Prisma {
     viewCount?: number
     createdAt?: Date | string
     updatedAt?: Date | string
+    groups?: GroupOnItemUncheckedCreateNestedManyWithoutItemInput
     people?: PersonOnItemUncheckedCreateNestedManyWithoutItemInput
     files?: MediaFileUncheckedCreateNestedManyWithoutItemInput
     pages?: MediaPageUncheckedCreateNestedManyWithoutItemInput
@@ -35180,6 +38737,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     group?: GroupCreateNestedOneWithoutCollectionsInput
+    groupLinks?: GroupOnCollectionCreateNestedManyWithoutCollectionInput
     people?: CollectionOnPersonCreateNestedManyWithoutCollectionInput
   }
 
@@ -35199,6 +38757,7 @@ export namespace Prisma {
     groupId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
+    groupLinks?: GroupOnCollectionUncheckedCreateNestedManyWithoutCollectionInput
     people?: CollectionOnPersonUncheckedCreateNestedManyWithoutCollectionInput
   }
 
@@ -35239,6 +38798,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     event?: EventUpdateOneWithoutItemsNestedInput
+    groups?: GroupOnItemUpdateManyWithoutItemNestedInput
     people?: PersonOnItemUpdateManyWithoutItemNestedInput
     files?: MediaFileUpdateManyWithoutItemNestedInput
     pages?: MediaPageUpdateManyWithoutItemNestedInput
@@ -35267,6 +38827,7 @@ export namespace Prisma {
     viewCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    groups?: GroupOnItemUncheckedUpdateManyWithoutItemNestedInput
     people?: PersonOnItemUncheckedUpdateManyWithoutItemNestedInput
     files?: MediaFileUncheckedUpdateManyWithoutItemNestedInput
     pages?: MediaPageUncheckedUpdateManyWithoutItemNestedInput
@@ -35301,6 +38862,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     group?: GroupUpdateOneWithoutCollectionsNestedInput
+    groupLinks?: GroupOnCollectionUpdateManyWithoutCollectionNestedInput
     people?: CollectionOnPersonUpdateManyWithoutCollectionNestedInput
   }
 
@@ -35320,7 +38882,404 @@ export namespace Prisma {
     groupId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    groupLinks?: GroupOnCollectionUncheckedUpdateManyWithoutCollectionNestedInput
     people?: CollectionOnPersonUncheckedUpdateManyWithoutCollectionNestedInput
+  }
+
+  export type GroupCreateWithoutCollectionLinksInput = {
+    id?: string
+    slug: string
+    name: string
+    description?: string | null
+    coverUrl?: string | null
+    eyebrow?: string | null
+    position?: number
+    featured?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    collections?: CollectionCreateNestedManyWithoutGroupInput
+    items?: GroupOnItemCreateNestedManyWithoutGroupInput
+    parent?: GroupCreateNestedOneWithoutChildrenInput
+    children?: GroupCreateNestedManyWithoutParentInput
+  }
+
+  export type GroupUncheckedCreateWithoutCollectionLinksInput = {
+    id?: string
+    slug: string
+    name: string
+    description?: string | null
+    coverUrl?: string | null
+    eyebrow?: string | null
+    position?: number
+    featured?: boolean
+    parentId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    collections?: CollectionUncheckedCreateNestedManyWithoutGroupInput
+    items?: GroupOnItemUncheckedCreateNestedManyWithoutGroupInput
+    children?: GroupUncheckedCreateNestedManyWithoutParentInput
+  }
+
+  export type GroupCreateOrConnectWithoutCollectionLinksInput = {
+    where: GroupWhereUniqueInput
+    create: XOR<GroupCreateWithoutCollectionLinksInput, GroupUncheckedCreateWithoutCollectionLinksInput>
+  }
+
+  export type CollectionCreateWithoutGroupLinksInput = {
+    id?: string
+    slug: string
+    title: string
+    description?: string | null
+    coverUrl?: string | null
+    eyebrow?: string | null
+    position?: number
+    featured?: boolean
+    referenceDate?: Date | string | null
+    kind?: $Enums.CollectionKind
+    status?: $Enums.PublishStatus
+    publishedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    group?: GroupCreateNestedOneWithoutCollectionsInput
+    items?: CollectionOnItemCreateNestedManyWithoutCollectionInput
+    people?: CollectionOnPersonCreateNestedManyWithoutCollectionInput
+  }
+
+  export type CollectionUncheckedCreateWithoutGroupLinksInput = {
+    id?: string
+    slug: string
+    title: string
+    description?: string | null
+    coverUrl?: string | null
+    eyebrow?: string | null
+    position?: number
+    featured?: boolean
+    referenceDate?: Date | string | null
+    kind?: $Enums.CollectionKind
+    status?: $Enums.PublishStatus
+    publishedAt?: Date | string | null
+    groupId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    items?: CollectionOnItemUncheckedCreateNestedManyWithoutCollectionInput
+    people?: CollectionOnPersonUncheckedCreateNestedManyWithoutCollectionInput
+  }
+
+  export type CollectionCreateOrConnectWithoutGroupLinksInput = {
+    where: CollectionWhereUniqueInput
+    create: XOR<CollectionCreateWithoutGroupLinksInput, CollectionUncheckedCreateWithoutGroupLinksInput>
+  }
+
+  export type GroupUpsertWithoutCollectionLinksInput = {
+    update: XOR<GroupUpdateWithoutCollectionLinksInput, GroupUncheckedUpdateWithoutCollectionLinksInput>
+    create: XOR<GroupCreateWithoutCollectionLinksInput, GroupUncheckedCreateWithoutCollectionLinksInput>
+    where?: GroupWhereInput
+  }
+
+  export type GroupUpdateToOneWithWhereWithoutCollectionLinksInput = {
+    where?: GroupWhereInput
+    data: XOR<GroupUpdateWithoutCollectionLinksInput, GroupUncheckedUpdateWithoutCollectionLinksInput>
+  }
+
+  export type GroupUpdateWithoutCollectionLinksInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    slug?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    coverUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    eyebrow?: NullableStringFieldUpdateOperationsInput | string | null
+    position?: IntFieldUpdateOperationsInput | number
+    featured?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    collections?: CollectionUpdateManyWithoutGroupNestedInput
+    items?: GroupOnItemUpdateManyWithoutGroupNestedInput
+    parent?: GroupUpdateOneWithoutChildrenNestedInput
+    children?: GroupUpdateManyWithoutParentNestedInput
+  }
+
+  export type GroupUncheckedUpdateWithoutCollectionLinksInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    slug?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    coverUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    eyebrow?: NullableStringFieldUpdateOperationsInput | string | null
+    position?: IntFieldUpdateOperationsInput | number
+    featured?: BoolFieldUpdateOperationsInput | boolean
+    parentId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    collections?: CollectionUncheckedUpdateManyWithoutGroupNestedInput
+    items?: GroupOnItemUncheckedUpdateManyWithoutGroupNestedInput
+    children?: GroupUncheckedUpdateManyWithoutParentNestedInput
+  }
+
+  export type CollectionUpsertWithoutGroupLinksInput = {
+    update: XOR<CollectionUpdateWithoutGroupLinksInput, CollectionUncheckedUpdateWithoutGroupLinksInput>
+    create: XOR<CollectionCreateWithoutGroupLinksInput, CollectionUncheckedCreateWithoutGroupLinksInput>
+    where?: CollectionWhereInput
+  }
+
+  export type CollectionUpdateToOneWithWhereWithoutGroupLinksInput = {
+    where?: CollectionWhereInput
+    data: XOR<CollectionUpdateWithoutGroupLinksInput, CollectionUncheckedUpdateWithoutGroupLinksInput>
+  }
+
+  export type CollectionUpdateWithoutGroupLinksInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    slug?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    coverUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    eyebrow?: NullableStringFieldUpdateOperationsInput | string | null
+    position?: IntFieldUpdateOperationsInput | number
+    featured?: BoolFieldUpdateOperationsInput | boolean
+    referenceDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    kind?: EnumCollectionKindFieldUpdateOperationsInput | $Enums.CollectionKind
+    status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
+    publishedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    group?: GroupUpdateOneWithoutCollectionsNestedInput
+    items?: CollectionOnItemUpdateManyWithoutCollectionNestedInput
+    people?: CollectionOnPersonUpdateManyWithoutCollectionNestedInput
+  }
+
+  export type CollectionUncheckedUpdateWithoutGroupLinksInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    slug?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    coverUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    eyebrow?: NullableStringFieldUpdateOperationsInput | string | null
+    position?: IntFieldUpdateOperationsInput | number
+    featured?: BoolFieldUpdateOperationsInput | boolean
+    referenceDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    kind?: EnumCollectionKindFieldUpdateOperationsInput | $Enums.CollectionKind
+    status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
+    publishedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    groupId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    items?: CollectionOnItemUncheckedUpdateManyWithoutCollectionNestedInput
+    people?: CollectionOnPersonUncheckedUpdateManyWithoutCollectionNestedInput
+  }
+
+  export type GroupCreateWithoutItemsInput = {
+    id?: string
+    slug: string
+    name: string
+    description?: string | null
+    coverUrl?: string | null
+    eyebrow?: string | null
+    position?: number
+    featured?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    collections?: CollectionCreateNestedManyWithoutGroupInput
+    collectionLinks?: GroupOnCollectionCreateNestedManyWithoutGroupInput
+    parent?: GroupCreateNestedOneWithoutChildrenInput
+    children?: GroupCreateNestedManyWithoutParentInput
+  }
+
+  export type GroupUncheckedCreateWithoutItemsInput = {
+    id?: string
+    slug: string
+    name: string
+    description?: string | null
+    coverUrl?: string | null
+    eyebrow?: string | null
+    position?: number
+    featured?: boolean
+    parentId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    collections?: CollectionUncheckedCreateNestedManyWithoutGroupInput
+    collectionLinks?: GroupOnCollectionUncheckedCreateNestedManyWithoutGroupInput
+    children?: GroupUncheckedCreateNestedManyWithoutParentInput
+  }
+
+  export type GroupCreateOrConnectWithoutItemsInput = {
+    where: GroupWhereUniqueInput
+    create: XOR<GroupCreateWithoutItemsInput, GroupUncheckedCreateWithoutItemsInput>
+  }
+
+  export type ItemCreateWithoutGroupsInput = {
+    id?: string
+    slug: string
+    title: string
+    description?: string | null
+    type?: $Enums.MediaType
+    embedUrl?: string | null
+    datePrecision?: $Enums.DatePrecision | null
+    dateStart?: Date | string | null
+    dateEnd?: Date | string | null
+    rights?: string | null
+    locationState?: string | null
+    locationCity?: string | null
+    status?: $Enums.PublishStatus
+    publishedAt?: Date | string | null
+    peopleText?: string | null
+    searchText?: string | null
+    viewCount?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    event?: EventCreateNestedOneWithoutItemsInput
+    collections?: CollectionOnItemCreateNestedManyWithoutItemInput
+    people?: PersonOnItemCreateNestedManyWithoutItemInput
+    files?: MediaFileCreateNestedManyWithoutItemInput
+    pages?: MediaPageCreateNestedManyWithoutItemInput
+    tags?: TagOnItemCreateNestedManyWithoutItemInput
+    contributions?: ContributionCreateNestedManyWithoutItemInput
+  }
+
+  export type ItemUncheckedCreateWithoutGroupsInput = {
+    id?: string
+    slug: string
+    title: string
+    description?: string | null
+    type?: $Enums.MediaType
+    embedUrl?: string | null
+    datePrecision?: $Enums.DatePrecision | null
+    dateStart?: Date | string | null
+    dateEnd?: Date | string | null
+    rights?: string | null
+    locationState?: string | null
+    locationCity?: string | null
+    status?: $Enums.PublishStatus
+    publishedAt?: Date | string | null
+    eventId?: string | null
+    peopleText?: string | null
+    searchText?: string | null
+    viewCount?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    collections?: CollectionOnItemUncheckedCreateNestedManyWithoutItemInput
+    people?: PersonOnItemUncheckedCreateNestedManyWithoutItemInput
+    files?: MediaFileUncheckedCreateNestedManyWithoutItemInput
+    pages?: MediaPageUncheckedCreateNestedManyWithoutItemInput
+    tags?: TagOnItemUncheckedCreateNestedManyWithoutItemInput
+    contributions?: ContributionUncheckedCreateNestedManyWithoutItemInput
+  }
+
+  export type ItemCreateOrConnectWithoutGroupsInput = {
+    where: ItemWhereUniqueInput
+    create: XOR<ItemCreateWithoutGroupsInput, ItemUncheckedCreateWithoutGroupsInput>
+  }
+
+  export type GroupUpsertWithoutItemsInput = {
+    update: XOR<GroupUpdateWithoutItemsInput, GroupUncheckedUpdateWithoutItemsInput>
+    create: XOR<GroupCreateWithoutItemsInput, GroupUncheckedCreateWithoutItemsInput>
+    where?: GroupWhereInput
+  }
+
+  export type GroupUpdateToOneWithWhereWithoutItemsInput = {
+    where?: GroupWhereInput
+    data: XOR<GroupUpdateWithoutItemsInput, GroupUncheckedUpdateWithoutItemsInput>
+  }
+
+  export type GroupUpdateWithoutItemsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    slug?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    coverUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    eyebrow?: NullableStringFieldUpdateOperationsInput | string | null
+    position?: IntFieldUpdateOperationsInput | number
+    featured?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    collections?: CollectionUpdateManyWithoutGroupNestedInput
+    collectionLinks?: GroupOnCollectionUpdateManyWithoutGroupNestedInput
+    parent?: GroupUpdateOneWithoutChildrenNestedInput
+    children?: GroupUpdateManyWithoutParentNestedInput
+  }
+
+  export type GroupUncheckedUpdateWithoutItemsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    slug?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    coverUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    eyebrow?: NullableStringFieldUpdateOperationsInput | string | null
+    position?: IntFieldUpdateOperationsInput | number
+    featured?: BoolFieldUpdateOperationsInput | boolean
+    parentId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    collections?: CollectionUncheckedUpdateManyWithoutGroupNestedInput
+    collectionLinks?: GroupOnCollectionUncheckedUpdateManyWithoutGroupNestedInput
+    children?: GroupUncheckedUpdateManyWithoutParentNestedInput
+  }
+
+  export type ItemUpsertWithoutGroupsInput = {
+    update: XOR<ItemUpdateWithoutGroupsInput, ItemUncheckedUpdateWithoutGroupsInput>
+    create: XOR<ItemCreateWithoutGroupsInput, ItemUncheckedCreateWithoutGroupsInput>
+    where?: ItemWhereInput
+  }
+
+  export type ItemUpdateToOneWithWhereWithoutGroupsInput = {
+    where?: ItemWhereInput
+    data: XOR<ItemUpdateWithoutGroupsInput, ItemUncheckedUpdateWithoutGroupsInput>
+  }
+
+  export type ItemUpdateWithoutGroupsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    slug?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    type?: EnumMediaTypeFieldUpdateOperationsInput | $Enums.MediaType
+    embedUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    datePrecision?: NullableEnumDatePrecisionFieldUpdateOperationsInput | $Enums.DatePrecision | null
+    dateStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    dateEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    rights?: NullableStringFieldUpdateOperationsInput | string | null
+    locationState?: NullableStringFieldUpdateOperationsInput | string | null
+    locationCity?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
+    publishedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    peopleText?: NullableStringFieldUpdateOperationsInput | string | null
+    searchText?: NullableStringFieldUpdateOperationsInput | string | null
+    viewCount?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    event?: EventUpdateOneWithoutItemsNestedInput
+    collections?: CollectionOnItemUpdateManyWithoutItemNestedInput
+    people?: PersonOnItemUpdateManyWithoutItemNestedInput
+    files?: MediaFileUpdateManyWithoutItemNestedInput
+    pages?: MediaPageUpdateManyWithoutItemNestedInput
+    tags?: TagOnItemUpdateManyWithoutItemNestedInput
+    contributions?: ContributionUpdateManyWithoutItemNestedInput
+  }
+
+  export type ItemUncheckedUpdateWithoutGroupsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    slug?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    type?: EnumMediaTypeFieldUpdateOperationsInput | $Enums.MediaType
+    embedUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    datePrecision?: NullableEnumDatePrecisionFieldUpdateOperationsInput | $Enums.DatePrecision | null
+    dateStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    dateEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    rights?: NullableStringFieldUpdateOperationsInput | string | null
+    locationState?: NullableStringFieldUpdateOperationsInput | string | null
+    locationCity?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
+    publishedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    eventId?: NullableStringFieldUpdateOperationsInput | string | null
+    peopleText?: NullableStringFieldUpdateOperationsInput | string | null
+    searchText?: NullableStringFieldUpdateOperationsInput | string | null
+    viewCount?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    collections?: CollectionOnItemUncheckedUpdateManyWithoutItemNestedInput
+    people?: PersonOnItemUncheckedUpdateManyWithoutItemNestedInput
+    files?: MediaFileUncheckedUpdateManyWithoutItemNestedInput
+    pages?: MediaPageUncheckedUpdateManyWithoutItemNestedInput
+    tags?: TagOnItemUncheckedUpdateManyWithoutItemNestedInput
+    contributions?: ContributionUncheckedUpdateManyWithoutItemNestedInput
   }
 
   export type PersonOnItemCreateWithoutPersonInput = {
@@ -35731,6 +39690,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     event?: EventCreateNestedOneWithoutItemsInput
     collections?: CollectionOnItemCreateNestedManyWithoutItemInput
+    groups?: GroupOnItemCreateNestedManyWithoutItemInput
     files?: MediaFileCreateNestedManyWithoutItemInput
     pages?: MediaPageCreateNestedManyWithoutItemInput
     tags?: TagOnItemCreateNestedManyWithoutItemInput
@@ -35759,6 +39719,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     collections?: CollectionOnItemUncheckedCreateNestedManyWithoutItemInput
+    groups?: GroupOnItemUncheckedCreateNestedManyWithoutItemInput
     files?: MediaFileUncheckedCreateNestedManyWithoutItemInput
     pages?: MediaPageUncheckedCreateNestedManyWithoutItemInput
     tags?: TagOnItemUncheckedCreateNestedManyWithoutItemInput
@@ -35848,6 +39809,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     event?: EventUpdateOneWithoutItemsNestedInput
     collections?: CollectionOnItemUpdateManyWithoutItemNestedInput
+    groups?: GroupOnItemUpdateManyWithoutItemNestedInput
     files?: MediaFileUpdateManyWithoutItemNestedInput
     pages?: MediaPageUpdateManyWithoutItemNestedInput
     tags?: TagOnItemUpdateManyWithoutItemNestedInput
@@ -35876,6 +39838,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     collections?: CollectionOnItemUncheckedUpdateManyWithoutItemNestedInput
+    groups?: GroupOnItemUncheckedUpdateManyWithoutItemNestedInput
     files?: MediaFileUncheckedUpdateManyWithoutItemNestedInput
     pages?: MediaPageUncheckedUpdateManyWithoutItemNestedInput
     tags?: TagOnItemUncheckedUpdateManyWithoutItemNestedInput
@@ -35954,6 +39917,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     collections?: CollectionOnItemCreateNestedManyWithoutItemInput
+    groups?: GroupOnItemCreateNestedManyWithoutItemInput
     people?: PersonOnItemCreateNestedManyWithoutItemInput
     files?: MediaFileCreateNestedManyWithoutItemInput
     pages?: MediaPageCreateNestedManyWithoutItemInput
@@ -35982,6 +39946,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     collections?: CollectionOnItemUncheckedCreateNestedManyWithoutItemInput
+    groups?: GroupOnItemUncheckedCreateNestedManyWithoutItemInput
     people?: PersonOnItemUncheckedCreateNestedManyWithoutItemInput
     files?: MediaFileUncheckedCreateNestedManyWithoutItemInput
     pages?: MediaPageUncheckedCreateNestedManyWithoutItemInput
@@ -36063,6 +40028,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     event?: EventCreateNestedOneWithoutItemsInput
     collections?: CollectionOnItemCreateNestedManyWithoutItemInput
+    groups?: GroupOnItemCreateNestedManyWithoutItemInput
     people?: PersonOnItemCreateNestedManyWithoutItemInput
     pages?: MediaPageCreateNestedManyWithoutItemInput
     tags?: TagOnItemCreateNestedManyWithoutItemInput
@@ -36091,6 +40057,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     collections?: CollectionOnItemUncheckedCreateNestedManyWithoutItemInput
+    groups?: GroupOnItemUncheckedCreateNestedManyWithoutItemInput
     people?: PersonOnItemUncheckedCreateNestedManyWithoutItemInput
     pages?: MediaPageUncheckedCreateNestedManyWithoutItemInput
     tags?: TagOnItemUncheckedCreateNestedManyWithoutItemInput
@@ -36201,6 +40168,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     event?: EventUpdateOneWithoutItemsNestedInput
     collections?: CollectionOnItemUpdateManyWithoutItemNestedInput
+    groups?: GroupOnItemUpdateManyWithoutItemNestedInput
     people?: PersonOnItemUpdateManyWithoutItemNestedInput
     pages?: MediaPageUpdateManyWithoutItemNestedInput
     tags?: TagOnItemUpdateManyWithoutItemNestedInput
@@ -36229,6 +40197,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     collections?: CollectionOnItemUncheckedUpdateManyWithoutItemNestedInput
+    groups?: GroupOnItemUncheckedUpdateManyWithoutItemNestedInput
     people?: PersonOnItemUncheckedUpdateManyWithoutItemNestedInput
     pages?: MediaPageUncheckedUpdateManyWithoutItemNestedInput
     tags?: TagOnItemUncheckedUpdateManyWithoutItemNestedInput
@@ -36345,6 +40314,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     event?: EventCreateNestedOneWithoutItemsInput
     collections?: CollectionOnItemCreateNestedManyWithoutItemInput
+    groups?: GroupOnItemCreateNestedManyWithoutItemInput
     people?: PersonOnItemCreateNestedManyWithoutItemInput
     files?: MediaFileCreateNestedManyWithoutItemInput
     tags?: TagOnItemCreateNestedManyWithoutItemInput
@@ -36373,6 +40343,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     collections?: CollectionOnItemUncheckedCreateNestedManyWithoutItemInput
+    groups?: GroupOnItemUncheckedCreateNestedManyWithoutItemInput
     people?: PersonOnItemUncheckedCreateNestedManyWithoutItemInput
     files?: MediaFileUncheckedCreateNestedManyWithoutItemInput
     tags?: TagOnItemUncheckedCreateNestedManyWithoutItemInput
@@ -36462,6 +40433,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     event?: EventUpdateOneWithoutItemsNestedInput
     collections?: CollectionOnItemUpdateManyWithoutItemNestedInput
+    groups?: GroupOnItemUpdateManyWithoutItemNestedInput
     people?: PersonOnItemUpdateManyWithoutItemNestedInput
     files?: MediaFileUpdateManyWithoutItemNestedInput
     tags?: TagOnItemUpdateManyWithoutItemNestedInput
@@ -36490,6 +40462,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     collections?: CollectionOnItemUncheckedUpdateManyWithoutItemNestedInput
+    groups?: GroupOnItemUncheckedUpdateManyWithoutItemNestedInput
     people?: PersonOnItemUncheckedUpdateManyWithoutItemNestedInput
     files?: MediaFileUncheckedUpdateManyWithoutItemNestedInput
     tags?: TagOnItemUncheckedUpdateManyWithoutItemNestedInput
@@ -36636,6 +40609,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     event?: EventCreateNestedOneWithoutItemsInput
     collections?: CollectionOnItemCreateNestedManyWithoutItemInput
+    groups?: GroupOnItemCreateNestedManyWithoutItemInput
     people?: PersonOnItemCreateNestedManyWithoutItemInput
     files?: MediaFileCreateNestedManyWithoutItemInput
     pages?: MediaPageCreateNestedManyWithoutItemInput
@@ -36664,6 +40638,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     collections?: CollectionOnItemUncheckedCreateNestedManyWithoutItemInput
+    groups?: GroupOnItemUncheckedCreateNestedManyWithoutItemInput
     people?: PersonOnItemUncheckedCreateNestedManyWithoutItemInput
     files?: MediaFileUncheckedCreateNestedManyWithoutItemInput
     pages?: MediaPageUncheckedCreateNestedManyWithoutItemInput
@@ -36725,6 +40700,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     event?: EventUpdateOneWithoutItemsNestedInput
     collections?: CollectionOnItemUpdateManyWithoutItemNestedInput
+    groups?: GroupOnItemUpdateManyWithoutItemNestedInput
     people?: PersonOnItemUpdateManyWithoutItemNestedInput
     files?: MediaFileUpdateManyWithoutItemNestedInput
     pages?: MediaPageUpdateManyWithoutItemNestedInput
@@ -36753,6 +40729,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     collections?: CollectionOnItemUncheckedUpdateManyWithoutItemNestedInput
+    groups?: GroupOnItemUncheckedUpdateManyWithoutItemNestedInput
     people?: PersonOnItemUncheckedUpdateManyWithoutItemNestedInput
     files?: MediaFileUncheckedUpdateManyWithoutItemNestedInput
     pages?: MediaPageUncheckedUpdateManyWithoutItemNestedInput
@@ -37028,6 +41005,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     event?: EventCreateNestedOneWithoutItemsInput
     collections?: CollectionOnItemCreateNestedManyWithoutItemInput
+    groups?: GroupOnItemCreateNestedManyWithoutItemInput
     people?: PersonOnItemCreateNestedManyWithoutItemInput
     files?: MediaFileCreateNestedManyWithoutItemInput
     pages?: MediaPageCreateNestedManyWithoutItemInput
@@ -37056,6 +41034,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     collections?: CollectionOnItemUncheckedCreateNestedManyWithoutItemInput
+    groups?: GroupOnItemUncheckedCreateNestedManyWithoutItemInput
     people?: PersonOnItemUncheckedCreateNestedManyWithoutItemInput
     files?: MediaFileUncheckedCreateNestedManyWithoutItemInput
     pages?: MediaPageUncheckedCreateNestedManyWithoutItemInput
@@ -37155,6 +41134,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     event?: EventUpdateOneWithoutItemsNestedInput
     collections?: CollectionOnItemUpdateManyWithoutItemNestedInput
+    groups?: GroupOnItemUpdateManyWithoutItemNestedInput
     people?: PersonOnItemUpdateManyWithoutItemNestedInput
     files?: MediaFileUpdateManyWithoutItemNestedInput
     pages?: MediaPageUpdateManyWithoutItemNestedInput
@@ -37183,6 +41163,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     collections?: CollectionOnItemUncheckedUpdateManyWithoutItemNestedInput
+    groups?: GroupOnItemUncheckedUpdateManyWithoutItemNestedInput
     people?: PersonOnItemUncheckedUpdateManyWithoutItemNestedInput
     files?: MediaFileUncheckedUpdateManyWithoutItemNestedInput
     pages?: MediaPageUncheckedUpdateManyWithoutItemNestedInput
@@ -37267,6 +41248,29 @@ export namespace Prisma {
     updatedAt?: Date | string
   }
 
+  export type GroupOnCollectionCreateManyGroupInput = {
+    collectionId: string
+    position?: number
+  }
+
+  export type GroupOnItemCreateManyGroupInput = {
+    itemId: string
+    position?: number
+  }
+
+  export type GroupCreateManyParentInput = {
+    id?: string
+    slug: string
+    name: string
+    description?: string | null
+    coverUrl?: string | null
+    eyebrow?: string | null
+    position?: number
+    featured?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
   export type CollectionUpdateWithoutGroupInput = {
     id?: StringFieldUpdateOperationsInput | string
     slug?: StringFieldUpdateOperationsInput | string
@@ -37282,6 +41286,7 @@ export namespace Prisma {
     publishedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    groupLinks?: GroupOnCollectionUpdateManyWithoutCollectionNestedInput
     items?: CollectionOnItemUpdateManyWithoutCollectionNestedInput
     people?: CollectionOnPersonUpdateManyWithoutCollectionNestedInput
   }
@@ -37301,6 +41306,7 @@ export namespace Prisma {
     publishedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    groupLinks?: GroupOnCollectionUncheckedUpdateManyWithoutCollectionNestedInput
     items?: CollectionOnItemUncheckedUpdateManyWithoutCollectionNestedInput
     people?: CollectionOnPersonUncheckedUpdateManyWithoutCollectionNestedInput
   }
@@ -37322,6 +41328,88 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type GroupOnCollectionUpdateWithoutGroupInput = {
+    position?: IntFieldUpdateOperationsInput | number
+    collection?: CollectionUpdateOneRequiredWithoutGroupLinksNestedInput
+  }
+
+  export type GroupOnCollectionUncheckedUpdateWithoutGroupInput = {
+    collectionId?: StringFieldUpdateOperationsInput | string
+    position?: IntFieldUpdateOperationsInput | number
+  }
+
+  export type GroupOnCollectionUncheckedUpdateManyWithoutGroupInput = {
+    collectionId?: StringFieldUpdateOperationsInput | string
+    position?: IntFieldUpdateOperationsInput | number
+  }
+
+  export type GroupOnItemUpdateWithoutGroupInput = {
+    position?: IntFieldUpdateOperationsInput | number
+    item?: ItemUpdateOneRequiredWithoutGroupsNestedInput
+  }
+
+  export type GroupOnItemUncheckedUpdateWithoutGroupInput = {
+    itemId?: StringFieldUpdateOperationsInput | string
+    position?: IntFieldUpdateOperationsInput | number
+  }
+
+  export type GroupOnItemUncheckedUpdateManyWithoutGroupInput = {
+    itemId?: StringFieldUpdateOperationsInput | string
+    position?: IntFieldUpdateOperationsInput | number
+  }
+
+  export type GroupUpdateWithoutParentInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    slug?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    coverUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    eyebrow?: NullableStringFieldUpdateOperationsInput | string | null
+    position?: IntFieldUpdateOperationsInput | number
+    featured?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    collections?: CollectionUpdateManyWithoutGroupNestedInput
+    collectionLinks?: GroupOnCollectionUpdateManyWithoutGroupNestedInput
+    items?: GroupOnItemUpdateManyWithoutGroupNestedInput
+    children?: GroupUpdateManyWithoutParentNestedInput
+  }
+
+  export type GroupUncheckedUpdateWithoutParentInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    slug?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    coverUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    eyebrow?: NullableStringFieldUpdateOperationsInput | string | null
+    position?: IntFieldUpdateOperationsInput | number
+    featured?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    collections?: CollectionUncheckedUpdateManyWithoutGroupNestedInput
+    collectionLinks?: GroupOnCollectionUncheckedUpdateManyWithoutGroupNestedInput
+    items?: GroupOnItemUncheckedUpdateManyWithoutGroupNestedInput
+    children?: GroupUncheckedUpdateManyWithoutParentNestedInput
+  }
+
+  export type GroupUncheckedUpdateManyWithoutParentInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    slug?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    coverUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    eyebrow?: NullableStringFieldUpdateOperationsInput | string | null
+    position?: IntFieldUpdateOperationsInput | number
+    featured?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type GroupOnCollectionCreateManyCollectionInput = {
+    groupId: string
+    position?: number
+  }
+
   export type CollectionOnItemCreateManyCollectionInput = {
     itemId: string
     position?: number
@@ -37329,6 +41417,21 @@ export namespace Prisma {
 
   export type CollectionOnPersonCreateManyCollectionInput = {
     personId: string
+  }
+
+  export type GroupOnCollectionUpdateWithoutCollectionInput = {
+    position?: IntFieldUpdateOperationsInput | number
+    group?: GroupUpdateOneRequiredWithoutCollectionLinksNestedInput
+  }
+
+  export type GroupOnCollectionUncheckedUpdateWithoutCollectionInput = {
+    groupId?: StringFieldUpdateOperationsInput | string
+    position?: IntFieldUpdateOperationsInput | number
+  }
+
+  export type GroupOnCollectionUncheckedUpdateManyWithoutCollectionInput = {
+    groupId?: StringFieldUpdateOperationsInput | string
+    position?: IntFieldUpdateOperationsInput | number
   }
 
   export type CollectionOnItemUpdateWithoutCollectionInput = {
@@ -37360,6 +41463,11 @@ export namespace Prisma {
 
   export type CollectionOnItemCreateManyItemInput = {
     collectionId: string
+    position?: number
+  }
+
+  export type GroupOnItemCreateManyItemInput = {
+    groupId: string
     position?: number
   }
 
@@ -37419,6 +41527,21 @@ export namespace Prisma {
 
   export type CollectionOnItemUncheckedUpdateManyWithoutItemInput = {
     collectionId?: StringFieldUpdateOperationsInput | string
+    position?: IntFieldUpdateOperationsInput | number
+  }
+
+  export type GroupOnItemUpdateWithoutItemInput = {
+    position?: IntFieldUpdateOperationsInput | number
+    group?: GroupUpdateOneRequiredWithoutItemsNestedInput
+  }
+
+  export type GroupOnItemUncheckedUpdateWithoutItemInput = {
+    groupId?: StringFieldUpdateOperationsInput | string
+    position?: IntFieldUpdateOperationsInput | number
+  }
+
+  export type GroupOnItemUncheckedUpdateManyWithoutItemInput = {
+    groupId?: StringFieldUpdateOperationsInput | string
     position?: IntFieldUpdateOperationsInput | number
   }
 
@@ -37721,6 +41844,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     collections?: CollectionOnItemUpdateManyWithoutItemNestedInput
+    groups?: GroupOnItemUpdateManyWithoutItemNestedInput
     people?: PersonOnItemUpdateManyWithoutItemNestedInput
     files?: MediaFileUpdateManyWithoutItemNestedInput
     pages?: MediaPageUpdateManyWithoutItemNestedInput
@@ -37749,6 +41873,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     collections?: CollectionOnItemUncheckedUpdateManyWithoutItemNestedInput
+    groups?: GroupOnItemUncheckedUpdateManyWithoutItemNestedInput
     people?: PersonOnItemUncheckedUpdateManyWithoutItemNestedInput
     files?: MediaFileUncheckedUpdateManyWithoutItemNestedInput
     pages?: MediaPageUncheckedUpdateManyWithoutItemNestedInput

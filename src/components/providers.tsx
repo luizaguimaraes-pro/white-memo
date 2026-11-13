@@ -1,6 +1,5 @@
 "use client";
 
-import { SessionProvider } from "next-auth/react";
 import { Toaster } from "sonner";
 import { AccessibilityProvider } from "@/contexts/accessibility-context";
 
@@ -10,11 +9,9 @@ import { AccessibilityProvider } from "@/contexts/accessibility-context";
  */
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
-    <SessionProvider>
-      <AccessibilityProvider>
-        {children}
-        <Toaster position="top-right" richColors closeButton />
-      </AccessibilityProvider>
-    </SessionProvider>
+    <AccessibilityProvider>
+      {children}
+      <Toaster position="top-right" richColors closeButton />
+    </AccessibilityProvider>
   );
 }

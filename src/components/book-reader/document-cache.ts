@@ -52,8 +52,8 @@ interface StoredPageRecord {
   readonly timestamp: number;
 }
 
-const DB_NAME = 'white-memo-pdf-cache';
-const DB_VERSION = 1;
+const DB_NAME = 'white-memo-pdf-cache-v3';
+const DB_VERSION = 2;
 const STORE_DOCS = 'documents';
 const STORE_PAGES = 'pages';
 

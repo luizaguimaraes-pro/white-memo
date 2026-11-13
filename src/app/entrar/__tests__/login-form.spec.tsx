@@ -77,9 +77,13 @@ describe('LoginForm (React Hook Form + Zod)', () => {
     expect(login).not.toHaveBeenCalled();
   });
 
-  it('chama a server action quando o formulário é válido e exibe erro retornado pelo backend', async () => {
+  it('chama a API de login quando o formulário é válido e exibe erro retornado pelo backend', async () => {
     const user = userEvent.setup();
-    (login as any).mockResolvedValue({ error: 'E-mail ou senha incorretos.' });
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      json: async () => ({ error: 'E-mail ou senha incorretos.' }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
 
     render(<LoginForm />);
 
@@ -88,12 +92,14 @@ describe('LoginForm (React Hook Form + Zod)', () => {
     await user.click(screen.getByRole('button', { name: /acessar painel|entrar/i }));
 
     await waitFor(() => {
-      expect(login).toHaveBeenCalledTimes(1);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
     });
 
     await waitFor(() => {
       const serverAlert = screen.getByRole('alert');
       expect(serverAlert).toHaveTextContent('E-mail ou senha incorretos.');
     });
+
+    vi.unstubAllGlobals();
   });
 });

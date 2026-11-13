@@ -8,7 +8,7 @@ import {
   getPeopleForGrid,
   type GetPeopleForGridOptions,
 } from '@/lib/queries';
-import { formatItemDate } from '@/lib/acervo';
+import { formatItemDate, getItemCoverUrl } from '@/lib/acervo';
 
 /**
  * Porta de dados da home (inversão de dependência).
@@ -38,6 +38,7 @@ export interface ItemSummary {
   title: string;
   description: string | null;
   type: MediaType;
+  files?: Array<{ url: string; mimeType?: string | null; fileName?: string | null; thumbnailUrl: string | null }>;
   dateLabel: string | null;
   coverUrl: string | null;
 }
@@ -100,16 +101,23 @@ interface CollectionLike {
   eyebrow: string | null;
   coverUrl: string | null;
   _count: { items: number };
+  items?: Array<{
+    item: {
+      type?: MediaType;
+      files: Array<{ url: string; mimeType?: string | null; fileName?: string | null; thumbnailUrl: string | null }>;
+    };
+  }>;
 }
 
 function toCollection(collection: CollectionLike): CollectionSummary {
+  const fallbackCover = collection.items?.[0]?.item ? getItemCoverUrl(collection.items[0].item) : null;
   return {
     id: collection.id,
     slug: collection.slug,
     title: collection.title,
     description: collection.description,
     eyebrow: collection.eyebrow,
-    coverUrl: collection.coverUrl,
+    coverUrl: collection.coverUrl || fallbackCover || null,
     itemCount: collection._count.items,
   };
 }
@@ -123,7 +131,7 @@ interface ItemLike {
   datePrecision: Parameters<typeof formatItemDate>[0];
   dateStart: Date | null;
   dateEnd: Date | null;
-  files: Array<{ url: string; thumbnailUrl: string | null }>;
+  files: Array<{ url: string; mimeType?: string | null; fileName?: string | null; thumbnailUrl: string | null }>;
 }
 
 function toItem(item: ItemLike): ItemSummary {
@@ -133,8 +141,9 @@ function toItem(item: ItemLike): ItemSummary {
     title: item.title,
     description: item.description,
     type: item.type,
+    files: item.files,
     dateLabel: formatItemDate(item.datePrecision, item.dateStart, item.dateEnd),
-    coverUrl: item.files[0]?.thumbnailUrl ?? item.files[0]?.url ?? null,
+    coverUrl: getItemCoverUrl(item) ?? null,
   };
 }
 

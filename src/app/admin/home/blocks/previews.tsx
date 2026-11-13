@@ -13,7 +13,11 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { LuChevronLeft as ChevronLeft, LuChevronRight as ChevronRight } from 'react-icons/lu';
+import {
+  LuChevronLeft as ChevronLeft,
+  LuChevronRight as ChevronRight,
+  LuCirclePlay as PlayCircle,
+} from 'react-icons/lu';
 import { parseMediaFraming } from '@/lib/media/framing';
 import type { SectionBadgeIcon, SectionBadgeVariant } from '@/lib/brand/contract';
 import { SectionBadge } from '@/components/home/section-badge';
@@ -21,7 +25,7 @@ import { SectionBadge } from '@/components/home/section-badge';
 export interface PreviewHeadingProps {
   readonly title?: string;
   readonly description?: string;
-  readonly align?: 'left' | 'center';
+  readonly align?: 'left' | 'center' | 'right';
   readonly badge?: string;
   readonly showBadge?: boolean;
   readonly badgeIcon?: SectionBadgeIcon;
@@ -45,39 +49,81 @@ export function PreviewHeading({
   const effectiveBadge = isBadgeVisible ? (badge?.trim() || undefined) : undefined;
 
   if (!title && !description && !effectiveBadge && !action) return null;
-  const centered = align === 'center';
 
-  if (!centered) {
+  if (align === 'center') {
     return (
-      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          {effectiveBadge ? (
-            <div className="mb-3">
-              <SectionBadge
-                text={effectiveBadge}
-                icon={badgeIcon}
-                variant={badgeVariant}
-                href={badgeHref}
-              />
-            </div>
-          ) : (
-            <span aria-hidden className="mb-3 block h-1 w-10 rounded-pill bg-action" />
-          )}
-          {title && (
-            <h2 className="text-2xl font-bold tracking-tight break-words whitespace-pre-line">
-              {title.includes('<br') ? <span dangerouslySetInnerHTML={{ __html: title }} /> : title}
-            </h2>
-          )}
-          {description && (
-            <div
-              className="prose prose-sm mt-2 max-w-2xl text-ink-muted prose-p:my-1"
-              dangerouslySetInnerHTML={{ __html: description }}
+      <div className="mb-8 flex flex-col items-center text-center">
+        {effectiveBadge ? (
+          <div className="mb-3">
+            <SectionBadge
+              text={effectiveBadge}
+              icon={badgeIcon}
+              variant={badgeVariant}
+              href={badgeHref}
             />
-          )}
-        </div>
-        {action && (
-          <span className="text-sm font-semibold text-link underline-offset-4">
-            {action.label} →
+          </div>
+        ) : (
+          <span aria-hidden className="mb-3 block h-1.5 w-12 rounded-pill bg-action" />
+        )}
+        {title && (
+          <h2 className="font-display text-3xl font-extrabold tracking-tight md:text-4xl break-words whitespace-pre-line">
+            {title.includes('<br') ? <span dangerouslySetInnerHTML={{ __html: title }} /> : title}
+          </h2>
+        )}
+        {description && (
+          <div
+            className="prose prose-sm mt-3 max-w-3xl text-ink-muted prose-p:my-1 text-center"
+            dangerouslySetInnerHTML={{ __html: description }}
+          />
+        )}
+        {action && action.label && (
+          <span className="mt-5 inline-flex w-fit items-center gap-2 rounded-full bg-[#E7000B] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-red-900/20">
+            {action.label.toLowerCase().includes('vídeo') ||
+            action.label.toLowerCase().includes('video') ||
+            action.href?.includes('#') ? (
+              <PlayCircle size={18} strokeWidth={2.5} />
+            ) : null}
+            {action.label}
+          </span>
+        )}
+      </div>
+    );
+  }
+
+  if (align === 'right') {
+    return (
+      <div className="mb-8 flex flex-col items-end text-right">
+        {effectiveBadge ? (
+          <div className="mb-3">
+            <SectionBadge
+              text={effectiveBadge}
+              icon={badgeIcon}
+              variant={badgeVariant}
+              href={badgeHref}
+            />
+          </div>
+        ) : (
+          <span aria-hidden className="mb-3 block h-1.5 w-12 rounded-pill bg-action" />
+        )}
+        {title && (
+          <h2 className="font-display text-3xl font-extrabold tracking-tight md:text-4xl break-words whitespace-pre-line">
+            {title.includes('<br') ? <span dangerouslySetInnerHTML={{ __html: title }} /> : title}
+          </h2>
+        )}
+        {description && (
+          <div
+            className="prose prose-sm mt-3 max-w-3xl text-ink-muted prose-p:my-1 text-right"
+            dangerouslySetInnerHTML={{ __html: description }}
+          />
+        )}
+        {action && action.label && (
+          <span className="mt-5 inline-flex w-fit items-center gap-2 rounded-full bg-[#E7000B] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-red-900/20">
+            {action.label.toLowerCase().includes('vídeo') ||
+            action.label.toLowerCase().includes('video') ||
+            action.href?.includes('#') ? (
+              <PlayCircle size={18} strokeWidth={2.5} />
+            ) : null}
+            {action.label}
           </span>
         )}
       </div>
@@ -85,32 +131,34 @@ export function PreviewHeading({
   }
 
   return (
-    <div className="mb-8 flex flex-col items-center text-center">
-      {effectiveBadge ? (
-        <div className="mb-3">
-          <SectionBadge
-            text={effectiveBadge}
-            icon={badgeIcon}
-            variant={badgeVariant}
-            href={badgeHref}
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+      <div>
+        {effectiveBadge ? (
+          <div className="mb-3">
+            <SectionBadge
+              text={effectiveBadge}
+              icon={badgeIcon}
+              variant={badgeVariant}
+              href={badgeHref}
+            />
+          </div>
+        ) : (
+          <span aria-hidden className="mb-3 block h-1 w-10 rounded-pill bg-action" />
+        )}
+        {title && (
+          <h2 className="text-2xl font-bold tracking-tight break-words whitespace-pre-line">
+            {title.includes('<br') ? <span dangerouslySetInnerHTML={{ __html: title }} /> : title}
+          </h2>
+        )}
+        {description && (
+          <div
+            className="prose prose-sm mt-2 max-w-2xl text-ink-muted prose-p:my-1"
+            dangerouslySetInnerHTML={{ __html: description }}
           />
-        </div>
-      ) : (
-        <span aria-hidden className="mb-3 block h-1.5 w-12 rounded-pill bg-action" />
-      )}
-      {title && (
-        <h2 className="font-display text-3xl font-extrabold tracking-tight md:text-4xl break-words whitespace-pre-line">
-          {title.includes('<br') ? <span dangerouslySetInnerHTML={{ __html: title }} /> : title}
-        </h2>
-      )}
-      {description && (
-        <div
-          className="prose prose-sm mt-2 max-w-2xl text-ink-muted prose-p:my-1"
-          dangerouslySetInnerHTML={{ __html: description }}
-        />
-      )}
+        )}
+      </div>
       {action && (
-        <span className="mt-4 text-sm font-semibold text-link underline-offset-4">
+        <span className="text-sm font-semibold text-link underline-offset-4">
           {action.label} →
         </span>
       )}

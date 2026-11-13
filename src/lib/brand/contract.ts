@@ -180,6 +180,26 @@ export interface HighlightCard {
   external?: boolean;
 }
 
+/** Item de vídeo embedado ou upload nativo para carrossel/categoria de vídeos. */
+export interface VideoEmbedItem {
+  id: string;
+  title: string;
+  description?: string;
+  thumbnailUrl: string;
+  videoSource: 'EXTERNAL_EMBED' | 'NATIVE_UPLOAD';
+  videoUrl?: string;
+  embedId?: string;
+  embedPlatform?: 'YOUTUBE' | 'VIMEO' | 'OTHER';
+}
+
+/** Categoria de vídeos dentro de uma seção `video-category`. */
+export interface VideoCategoryGroupItem {
+  id: string;
+  categoryTitle: string;
+  slug?: string;
+  items: VideoEmbedItem[];
+}
+
 export type ThemeCardImageLayout = 'overlay' | 'side' | 'top' | 'bottom';
 export type ThemeCardImageWidth = 'sm' | 'md' | 'lg' | 'xl';
 export type ThemeCardImageAlign = 'center' | 'start';
@@ -269,7 +289,7 @@ export interface PageSectionBase {
    */
   tone?: 'page' | 'muted';
   /** Alinhamento do cabeçalho da seção. O corpo segue o eixo de leitura. */
-  align?: 'left' | 'center';
+  align?: 'left' | 'center' | 'right';
   /** Etiqueta ou selo destacado no topo da seção. */
   badge?: string;
   /** Controla se a etiqueta no início é exibida ou ocultada. */
@@ -362,7 +382,7 @@ export type PageSectionBody =
       title?: string;
       body: string;
       showBorder?: boolean;
-      align?: 'left' | 'center';
+      align?: 'left' | 'center' | 'right';
       image?: { src: string; alt?: string };
       imagePosition?: 'left' | 'right' | 'top' | 'bottom';
       imageWidth?: 'sm' | 'md' | 'lg' | 'full';
@@ -390,6 +410,7 @@ export type PageSectionBody =
       type: 'highlights';
       title?: string;
       description?: string;
+      action?: { label: string; href: string };
       columns?: 2 | 3 | 4 | 5 | 6;
       display?: 'grid' | 'carousel';
       cardStyle?: 'card' | 'cover-only';
@@ -440,6 +461,7 @@ export type PageSectionBody =
       type: 'featured-collections';
       title: string;
       description?: string;
+      action?: { label: string; href: string };
       slugs?: string[];
       limit?: number;
       display?: 'grid' | 'carousel';
@@ -450,6 +472,7 @@ export type PageSectionBody =
       type: 'group-showcase';
       title: string;
       description?: string;
+      action?: { label: string; href: string };
       groupSlug: string;
       limit?: number;
       display?: 'grid' | 'carousel';
@@ -472,6 +495,23 @@ export type PageSectionBody =
       /** Botão ao pé do bloco — normalmente leva ao grupo completo. */
       more?: { label: string; href: string };
     }
+  /** Carrossel de vídeos embedados diretamente na página, com modal "Ver mais vídeos" e player em tela cheia. */
+  | {
+      type: 'video-carousel';
+      title?: string;
+      slug?: string;
+      itemCount?: number;
+      maxVisibleVideos?: number;
+      items: VideoEmbedItem[];
+    }
+  /** Seção de vídeos organizados por categorias (ex: Campanhas, Programas Partidários), com modal "Ver mais vídeos" e player em tela cheia. */
+  | {
+      type: 'video-category';
+      title?: string;
+      slug?: string;
+      maxVisibleVideos?: number;
+      categories: VideoCategoryGroupItem[];
+    }
   | { type: 'recent-items'; title: string; limit?: number; display?: 'grid' | 'carousel'; columns?: 2 | 3 | 4 | 5 }
   | {
       type: 'timeline';
@@ -492,6 +532,20 @@ export type PageSectionBody =
     }
   /** Bloco editorial com tipografia de leitura contínua. */
   | { type: 'rich-text'; title?: string; body: string }
+  /** Bloco de Gestões Estaduais: grade dos estados com bandeiras e contagem de governadores. */
+  | {
+      type: 'estados-governados';
+      title?: string;
+      description?: string;
+      groupSlug?: string;
+    }
+  /** Bloco detalhado de um estado: governadores em exercício e perfil do estado. */
+  | {
+      type: 'estado-detalhe';
+      stateSlug?: string;
+      title?: string;
+      description?: string;
+    }
   | { type: 'footer'; navigation?: NavItem[]; contact?: ContactConfig };
 
 export type HomeSectionBody = PageSectionBody;

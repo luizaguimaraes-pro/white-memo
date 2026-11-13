@@ -1,7 +1,10 @@
+'use client';
+
+import React from 'react';
 import Link from 'next/link';
 import { parseMediaFraming } from '@/lib/media/framing';
 import { stripHtml } from '@/lib/utils/strings';
-import { LuCalendar, LuAward, LuArrowRight } from 'react-icons/lu';
+import { LuCalendar, LuArrowRight } from 'react-icons/lu';
 
 export interface PersonCardRole {
   id: string;
@@ -169,15 +172,15 @@ export function PersonCard({
 
     const titleClass =
       cardSize === 'compact'
-        ? 'line-clamp-2 font-serif text-lg sm:text-xl font-bold leading-tight tracking-tight text-ink transition-colors group-hover:text-action'
+        ? 'line-clamp-2 group-hover:line-clamp-none font-serif text-lg sm:text-xl font-bold leading-tight tracking-tight text-ink transition-colors group-hover:text-action'
         : cardSize === 'expanded'
-          ? 'line-clamp-2 font-serif text-2xl sm:text-3xl font-bold leading-tight tracking-tight text-ink transition-colors group-hover:text-action'
-          : 'line-clamp-2 font-serif text-xl sm:text-2xl font-bold leading-tight tracking-tight text-ink transition-colors group-hover:text-action';
+          ? 'line-clamp-2 group-hover:line-clamp-none font-serif text-2xl sm:text-3xl font-bold leading-tight tracking-tight text-ink transition-colors group-hover:text-action'
+          : 'line-clamp-2 group-hover:line-clamp-none font-serif text-xl sm:text-2xl font-bold leading-tight tracking-tight text-ink transition-colors group-hover:text-action';
 
     return (
       <Link
         href={`/p/${person.slug}`}
-        className={`group relative flex w-full ${maxWidthClass} flex-row overflow-hidden rounded-xl border border-line-subtle bg-surface shadow-xs transition-all duration-300 ease-out hover:-translate-y-1 hover:border-line hover:shadow-lg dark:hover:shadow-black/40 ${className}`}
+        className={`group relative flex w-full ${maxWidthClass} flex-row overflow-hidden rounded-xl border border-line-subtle bg-surface shadow-xs transition-all duration-300 ease-out hover:-translate-y-1 hover:border-line hover:shadow-lg ${className}`}
       >
         {/* Foto à Esquerda — aspect-[3/4] fixo para nunca espichar verticalmente */}
         <div className={`relative ${photoWidthClass} shrink-0 overflow-hidden bg-sunken aspect-[3/4]`}>
@@ -197,13 +200,6 @@ export function PersonCard({
             <div className="flex size-full items-center justify-center bg-surface-2 font-serif text-3xl sm:text-4xl font-bold text-ink-muted">
               {getInitials(person.name)}
             </div>
-          )}
-
-          {person.featured && (
-            <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-action/95 px-2 py-0.5 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-white shadow-md backdrop-blur-xs">
-              <LuAward className="size-3" aria-hidden="true" />
-              Destaque
-            </span>
           )}
         </div>
 
@@ -324,13 +320,6 @@ export function PersonCard({
           <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
         </div>
 
-        {person.featured && (
-          <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-action/95 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white shadow-md backdrop-blur-xs">
-            <LuAward className="size-3" aria-hidden="true" />
-            Destaque
-          </span>
-        )}
-
         <div className="relative mt-auto p-5 text-white">
           {showRole && filteredRoles.length > 0 && (
             <div className="mb-2 flex flex-wrap gap-1.5">
@@ -408,109 +397,115 @@ export function PersonCard({
     );
   }
 
-  // 3. Estilo Padrão (Card) — idêntico a /p/page.tsx
+  // 3. Estilo Padrão (Card) — Fundo Branco Oficial com Retrato Vertical e Tipografia Nítida
+  const hasCustomFocal = Boolean(person.coverUrl && /[?&](focal|fp)=/i.test(person.coverUrl));
+  const portraitFramingStyle: React.CSSProperties = hasCustomFocal
+    ? framingStyle
+    : { objectFit: framingStyle.objectFit, objectPosition: '50% 10%' };
+
+  const primaryRole = filteredRoles[0];
+  const extraRolesCount = Math.max(0, filteredRoles.length - 1);
+
   return (
     <Link
       href={`/p/${person.slug}`}
-      className={`group relative flex flex-col overflow-hidden rounded-3xl border border-line-subtle/80 bg-surface p-5 shadow-xs transition-all duration-300 ease-out hover:-translate-y-1.5 hover:border-line hover:shadow-xl dark:hover:shadow-black/40 ${className}`}
+      className={`group relative flex flex-col overflow-hidden rounded-2xl border border-gray-200/90 bg-white text-gray-900 shadow-sm transition-all duration-300 ease-out hover:-translate-y-1.5 hover:border-red-200 hover:shadow-xl ${className}`}
     >
-      {/* Foto ou Iniciais */}
-      <div className="relative mb-4 aspect-square w-full overflow-hidden rounded-2xl bg-sunken ring-1 ring-black/5 dark:ring-white/10">
+      {/* Retrato Vertical com Proporção Adequada */}
+      <div className="relative aspect-[4/5] w-full shrink-0 overflow-hidden bg-gray-100">
         {person.coverUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={cleanUrl || person.coverUrl}
             alt={person.name}
             loading="lazy"
-            style={framingStyle}
-            className="size-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+            style={portraitFramingStyle}
+            className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
           />
         ) : (
-          <div className="flex size-full items-center justify-center bg-surface-2 font-serif text-3xl font-bold text-ink-muted">
+          <div className="flex size-full items-center justify-center bg-gray-100 font-serif text-4xl font-bold text-gray-400">
             {getInitials(person.name)}
           </div>
         )}
-
-        {/* Gradiente sutil no hover */}
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
-
-        {person.featured && (
-          <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-action/95 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white shadow-md backdrop-blur-xs">
-            <LuAward className="size-3" aria-hidden="true" />
-            Destaque
-          </span>
-        )}
       </div>
 
-      {/* Informações da Personalidade */}
-      <div className="flex flex-1 flex-col justify-between">
+      {/* Painel Inferior em Fundo Branco */}
+      <div className="relative flex flex-1 flex-col justify-between p-5">
         <div>
-          <h2 className="font-serif text-lg sm:text-xl font-bold leading-tight tracking-tight text-ink transition-colors group-hover:text-action">
+          <h2
+            title={person.name}
+            className="font-serif text-xl font-bold leading-snug tracking-tight text-gray-900 transition-colors group-hover:text-[#E5171E] line-clamp-1"
+          >
             {person.name}
           </h2>
 
-          {/* Cargos e papéis históricos com suporte a PersonRole.color */}
+          {/* Cargo Unificado + Contador (+X cargos) com quebra de linha fluida */}
           {showRole && (
-            filteredRoles.length > 0 ? (
-              <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                {filteredRoles.map((r) => {
-                  const hasColor = Boolean(r.color);
-                  return (
-                    <div key={r.id} className="flex flex-wrap items-center gap-1.5">
+            primaryRole ? (
+              <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                {(rolesDisplay === 'all' ? filteredRoles : [primaryRole]).map((r) => (
+                  <span
+                    key={r.id || `${r.title}-${r.period}`}
+                    className="inline-flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-lg border border-gray-200 bg-gray-50/90 px-2.5 py-1 text-[11px] font-semibold tracking-tight text-gray-800 leading-snug"
+                    style={
+                      r.color
+                        ? {
+                            borderColor: `${r.color}35`,
+                            backgroundColor: `${r.color}10`,
+                          }
+                        : undefined
+                    }
+                  >
+                    <span className="inline-flex items-center gap-1.5 shrink-0">
                       <span
-                        className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold tracking-tight shadow-2xs transition-all"
+                        className="size-1.5 shrink-0 rounded-full bg-[#E5171E]"
                         style={
-                          hasColor
+                          r.color
                             ? {
-                                borderColor: `${r.color}35`,
-                                backgroundColor: `${r.color}15`,
-                                color: r.color!,
-                                borderWidth: '1px',
+                                backgroundColor: r.color,
                               }
-                            : {
-                                borderColor: 'var(--t-border-subtle)',
-                                backgroundColor: 'var(--t-action-secondary-bg)',
-                                color: 'var(--t-text-primary)',
-                                borderWidth: '1px',
-                              }
+                            : undefined
                         }
-                      >
-                        <span
-                          className="size-1.5 rounded-full shrink-0"
-                          style={{
-                            backgroundColor: hasColor ? r.color! : 'var(--t-action-primary-bg)',
-                            boxShadow: hasColor ? `0 0 6px ${r.color}80` : undefined,
-                          }}
-                          aria-hidden="true"
-                        />
-                        <span>{r.title}</span>
-                      </span>
+                        aria-hidden="true"
+                      />
+                      <span className="font-bold text-gray-900">{r.title}</span>
+                    </span>
+                    {showPeriod && r.period && (
+                      <>
+                        <span className="text-gray-300 hidden sm:inline" aria-hidden="true">·</span>
+                        <span className="font-medium text-gray-600 break-words">{r.period}</span>
+                      </>
+                    )}
+                  </span>
+                ))}
 
-                      {showPeriod && r.period && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-line-subtle bg-surface-2/80 px-2.5 py-1 text-[11px] font-medium text-ink-2 shadow-2xs backdrop-blur-xs">
-                          <LuCalendar className="size-3 text-ink-muted/80 shrink-0" aria-hidden="true" />
-                          <span>{r.period}</span>
-                        </span>
-                      )}
-                    </div>
-                  );
-                })}
+                {rolesDisplay !== 'all' && extraRolesCount > 0 && (
+                  <span
+                    title={filteredRoles
+                      .slice(1)
+                      .map((r) => (r.period ? `${r.title} (${r.period})` : r.title))
+                      .join(' • ')}
+                    className="inline-flex shrink-0 items-center rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-[10px] font-bold text-[#E5171E]"
+                  >
+                    +{extraRolesCount} {extraRolesCount === 1 ? 'cargo' : 'cargos'}
+                  </span>
+                )}
               </div>
             ) : activeRoleTitle ? (
-              <div className="mt-2.5 flex items-center">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-line-subtle bg-surface-2 px-2.5 py-1 text-xs font-semibold text-ink shadow-2xs">
-                  <span className="size-1.5 rounded-full bg-action shrink-0" aria-hidden="true" />
-                  <span>{activeRoleTitle}</span>
+              <div className="mt-3 flex items-center">
+                <span className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-50/90 px-2.5 py-1 text-[11px] font-semibold text-gray-800 leading-snug">
+                  <span className="size-1.5 shrink-0 rounded-full bg-[#E5171E]" aria-hidden="true" />
+                  <span className="break-words font-bold">{activeRoleTitle}</span>
                 </span>
               </div>
             ) : null
           )}
 
-          {person.biography && (() => {
+          {descriptionLines > 0 && person.biography && (() => {
             const cleanBio = stripHtml(person.biography);
             return cleanBio ? (
               <p
-                className={`mt-3 ${clampClass} text-xs sm:text-[13px] leading-relaxed text-ink-2/85 font-normal`}
+                className={`mt-2.5 ${clampClass} text-xs leading-relaxed text-gray-600 font-normal`}
               >
                 {cleanBio}
               </p>
@@ -518,18 +513,20 @@ export function PersonCard({
           })()}
         </div>
 
-        {itemCount !== undefined && (
-          <div className="mt-5 flex items-center justify-between border-t border-line-subtle/80 pt-3.5 text-xs">
-            <span className="inline-flex items-center gap-1.5 font-medium text-ink-muted">
-              <span className="size-1.5 rounded-full bg-ink-muted/40" />
+        <div className="mt-4 flex items-center justify-between border-t border-gray-100 pt-3 text-[11px]">
+          {itemCount !== undefined ? (
+            <span className="inline-flex items-center gap-1.5 font-medium text-gray-500">
+              <span className="size-1.5 rounded-full bg-gray-400" />
               {itemCount} {itemCount === 1 ? 'item' : 'itens'} no acervo
             </span>
-            <span className="inline-flex items-center gap-1 font-semibold text-action transition-transform duration-200 group-hover:translate-x-0.5">
-              Ver perfil
-              <LuArrowRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
-            </span>
-          </div>
-        )}
+          ) : (
+            <span />
+          )}
+          <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-3 py-1 font-bold text-[#E5171E] transition-all duration-200 group-hover:bg-[#E5171E] group-hover:text-white group-hover:translate-x-0.5">
+            Ver perfil
+            <LuArrowRight className="size-3 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
+          </span>
+        </div>
       </div>
     </Link>
   );

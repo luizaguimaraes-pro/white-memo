@@ -10,7 +10,9 @@ import {
   LuExternalLink as ExternalLink,
   LuBookOpen as BookOpen,
   LuLayers as Layers,
+  LuLayoutTemplate as LayoutTemplate,
   LuImages as Images,
+  LuFileText as FileText,
 } from 'react-icons/lu';
 import {
   isImageMedia,
@@ -25,7 +27,6 @@ import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock';
 import { MediaPlaceholder } from '@/components/admin/media-placeholder';
 import { BookReader } from '@/components/book-reader/book-reader';
 import { DocumentReader } from '@/components/book-reader/document-reader';
-import { PDFToImages, type PDFPage } from '@/components/book-reader/pdf-to-images';
 import { VideoPlayer } from '@/components/ui/video-player';
 import { MediaType } from '@/generated/prisma';
 import { MediaViewMode } from '@/components/book-reader/types';
@@ -57,24 +58,34 @@ interface CarouselThumbnailProps {
   readonly index: number;
   readonly isSelected: boolean;
   readonly onClick: () => void;
+  readonly docNumber?: number;
 }
 
 const CarouselThumbnail = React.forwardRef<HTMLButtonElement, CarouselThumbnailProps>(
-  function CarouselThumbnail({ file, index, isSelected, onClick }, ref): React.JSX.Element {
+  function CarouselThumbnail({ file, index, isSelected, onClick, docNumber }, ref): React.JSX.Element {
     const [imgError, setImgError] = useState(false);
 
     const thumbMediaType = resolveMediaType(file.mimeType, file.fileName || file.url);
     const isThumbImage = thumbMediaType === MediaType.IMAGEM;
     const isThumbVideo = thumbMediaType === MediaType.VIDEO;
+    const isThumbDoc = thumbMediaType === MediaType.DOCUMENTO || thumbMediaType === MediaType.LIVRO;
     const detectedPlatform = detectVideoPlatform(file.url);
     const isSpecificPlatform = detectedPlatform && detectedPlatform.platform !== 'generic';
     const autoYtThumb = getYoutubeThumbnail(file.url);
-    const badgeLabel = isSpecificPlatform
+    const baseBadgeLabel = isSpecificPlatform
       ? detectedPlatform.label
       : getMediaThumbBadge(file.mimeType, file.fileName || file.url);
+    const badgeLabel = docNumber ? `DOC ${docNumber}` : baseBadgeLabel;
 
-    // Usa miniatura customizada, imagem direta ou miniatura oficial extraída do vídeo
-    const imageSrc = file.thumbnailUrl || (isThumbImage ? file.url : null) || autoYtThumb;
+    // Ignora miniaturas genéricas repetidas em documentos para exibir card padronizado (DOC 1, DOC 2...)
+    const isGenericDocThumb =
+      isThumbDoc &&
+      !!file.thumbnailUrl &&
+      file.thumbnailUrl.includes('generic_image_asset');
+
+    // Usa miniatura customizada válida, imagem direta ou miniatura oficial extraída do vídeo
+    const validCustomThumb = isGenericDocThumb ? null : file.thumbnailUrl;
+    const imageSrc = validCustomThumb || (isThumbImage ? file.url : null) || autoYtThumb;
     const showPlaceholder = !imageSrc || imgError;
 
     return (
@@ -105,23 +116,29 @@ const CarouselThumbnail = React.forwardRef<HTMLButtonElement, CarouselThumbnailP
               onError={() => setImgError(true)}
               className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
             />
-            {/* Indicador numérico da posição no carrossel */}
-            <span
-              className={`absolute top-1 left-1 rounded-xs px-1 py-0.2 text-[9px] font-mono font-bold backdrop-blur-xs transition-colors ${
-                isSelected
-                  ? 'bg-action text-on-action shadow-xs'
-                  : 'bg-black/60 text-white/90 group-hover:bg-black/80'
-              }`}
-            >
-              {index + 1}
-            </span>
             {isThumbVideo && (
-              <span className="absolute bottom-1 right-1 rounded bg-black/80 px-1 py-0.2 text-[8px] font-bold uppercase text-white shadow-xs backdrop-blur-xs">
+              <span className="absolute bottom-1 right-1 z-20 rounded bg-black/80 px-1 py-0.2 text-[8px] font-bold uppercase text-white shadow-xs backdrop-blur-xs">
                 {isSpecificPlatform ? detectedPlatform.label : 'VID'}
+              </span>
+            )}
+            {isThumbDoc && docNumber && (
+              <span className="absolute bottom-1.5 right-1.5 z-20 rounded-md bg-neutral-900/90 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white shadow-xs border border-white/20 backdrop-blur-xs leading-tight pointer-events-none">
+                {badgeLabel}
               </span>
             )}
           </>
         )}
+
+        {/* Indicador numérico da posição no carrossel (sempre visível para todas as mídias) */}
+        <span
+          className={`pointer-events-none absolute top-1 left-1 z-20 rounded-xs px-1 py-0.2 text-[9px] font-mono font-bold backdrop-blur-xs transition-colors ${
+            isSelected
+              ? 'bg-action text-on-action shadow-xs'
+              : 'bg-black/65 text-white/95 group-hover:bg-black/80'
+          }`}
+        >
+          {index + 1}
+        </span>
       </button>
     );
   }
@@ -140,24 +157,25 @@ export function MediaViewer({
 }: MediaViewerProps): React.JSX.Element {
   const isBookType = mediaType === MediaType.LIVRO;
 
-  // Encontra o primeiro vídeo se o item for explicitamente do tipo VIDEO
-  const firstVideoIndex = useMemo(() => {
-    return files.findIndex((f) =>
-      f.mimeType?.startsWith('video/') ||
-      /\.(mp4|webm|mov|avi|mkv|m4v|mpg|mpeg|ogv)$/i.test(f.fileName || f.url || '')
-    );
-  }, [files]);
-
   const [currentIndex, setCurrentIndex] = useState(() => {
     if (initialFileId) {
       const idx = files.findIndex((f) => f.id === initialFileId);
       if (idx >= 0) return idx;
     }
-    if (mediaType === MediaType.VIDEO && firstVideoIndex >= 0) {
-      return firstVideoIndex;
-    }
     return 0;
   });
+
+  const firstFileId = files[0]?.id;
+  useEffect(() => {
+    if (initialFileId) {
+      const idx = files.findIndex((f) => f.id === initialFileId);
+      if (idx >= 0) {
+        setCurrentIndex(idx);
+        return;
+      }
+    }
+    setCurrentIndex(0);
+  }, [initialFileId, firstFileId]);
 
   // Referências e controle do Carrossel de Miniaturas
   const carouselRef = useRef<HTMLDivElement>(null);
@@ -227,6 +245,84 @@ export function MediaViewer({
     }
   }, []);
 
+  const activeFile = files[currentIndex] || files[0];
+  const hasMultiple = files.length > 1;
+
+  // Mapeamento de índices por formato para navegação rápida entre documentos e mídias
+  const mediaBreakdown = useMemo(() => {
+    const pdfIndices: number[] = [];
+    const imageIndices: number[] = [];
+    const videoIndices: number[] = [];
+    const docNumberByIndex = new Map<number, number>();
+    const imageNumberByIndex = new Map<number, number>();
+
+    files.forEach((f, idx) => {
+      const fIsPdf = !!(
+        f.mimeType?.includes('pdf') ||
+        f.fileName?.toLowerCase().endsWith('.pdf') ||
+        f.url?.toLowerCase().split(/[?#]/)[0].endsWith('.pdf')
+      );
+      if (fIsPdf) {
+        pdfIndices.push(idx);
+        docNumberByIndex.set(idx, pdfIndices.length);
+      } else if (
+        f.mimeType?.startsWith('video/') ||
+        isExternalVideoUrl(f.url) ||
+        /\.(mp4|webm|mov|avi|mkv|m4v|mpg|mpeg|ogv)$/i.test(f.fileName || f.url || '')
+      ) {
+        videoIndices.push(idx);
+      } else if (isImageMedia(f.mimeType, f.fileName || f.url)) {
+        imageIndices.push(idx);
+        imageNumberByIndex.set(idx, imageIndices.length);
+      }
+    });
+
+    return {
+      pdfIndices,
+      imageIndices,
+      videoIndices,
+      docNumberByIndex,
+      imageNumberByIndex,
+    };
+  }, [files]);
+
+  const activeDocNumber = mediaBreakdown.docNumberByIndex.get(currentIndex);
+  const activeImageNumber = mediaBreakdown.imageNumberByIndex.get(currentIndex);
+  const showQuickPills =
+    hasMultiple &&
+    mediaBreakdown.pdfIndices.length > 0 &&
+    (mediaBreakdown.pdfIndices.length > 1 ||
+      mediaBreakdown.imageIndices.length > 0 ||
+      mediaBreakdown.videoIndices.length > 0);
+
+  const cleanUrl = activeFile?.url ? activeFile.url.split('?')[0] : '';
+  const isPdf = !!(
+    activeFile?.mimeType?.includes('pdf') ||
+    activeFile?.fileName?.toLowerCase().endsWith('.pdf') ||
+    activeFile?.url?.toLowerCase().split(/[?#]/)[0].endsWith('.pdf')
+  );
+
+  const isVideo = !!(
+    activeFile?.mimeType?.startsWith('video/') ||
+    isExternalVideoUrl(activeFile?.url) ||
+    /\.(mp4|webm|mov|avi|mkv|m4v|mpg|mpeg|ogv)$/i.test(activeFile?.fileName || activeFile?.url || '') ||
+    (mediaType === MediaType.VIDEO && !isPdf && !isImageMedia(activeFile?.mimeType, activeFile?.fileName || activeFile?.url))
+  );
+
+  const externalEmbedUrl = isVideo ? toEmbedUrl(activeFile?.url) : null;
+
+  const isAudio = !!(
+    activeFile?.mimeType?.startsWith('audio/') ||
+    /\.(mp3|wav|ogg|aac|flac|m4a)$/i.test(activeFile?.fileName || activeFile?.url || '')
+  );
+
+  const isImage = !isVideo && !isAudio && isImageMedia(activeFile?.mimeType, activeFile?.fileName || activeFile?.url);
+
+  // Apenas arquivos PDF reais devem carregar na visualização PDF embutida
+  const activePdfUrl = isPdf ? cleanUrl : undefined;
+
+  const isBookEligible = isBookType || propViewMode === MediaViewMode.BOOK;
+
   const [internalViewMode, setInternalViewMode] = useState<MediaViewMode>(() => {
     if (!allowBookMode) return MediaViewMode.STANDARD;
     if (propViewMode === MediaViewMode.BOOK) return MediaViewMode.BOOK;
@@ -273,16 +369,23 @@ export function MediaViewer({
     }
   }, [allowBookMode, isBookDeviceSupported, internalViewMode, onViewModeChange]);
 
-  // Se o item for explicitamente do tipo LIVRO e o dispositivo suportar modo livro, inicializa o parent no modo livro
+  // Se o item for elegível para livro e o dispositivo suportar modo livro, sincroniza com propViewMode
   useEffect(() => {
-    if (isBookType && isBookDeviceSupported && !propViewMode) {
+    if (isBookEligible && isBookDeviceSupported && !propViewMode) {
       onViewModeChange?.(MediaViewMode.BOOK);
     }
-  }, [isBookType, isBookDeviceSupported, propViewMode, onViewModeChange]);
+  }, [isBookEligible, isBookDeviceSupported, propViewMode, onViewModeChange]);
 
   const activeViewMode = propViewMode ?? internalViewMode;
+  const canShowBookMode =
+    allowBookMode &&
+    !isVideo &&
+    !isAudio &&
+    isBookDeviceSupported &&
+    isBookEligible;
+
   const viewMode: MediaViewMode =
-    isBookType && isBookDeviceSupported && allowBookMode
+    canShowBookMode
       ? activeViewMode
       : MediaViewMode.STANDARD;
 
@@ -297,48 +400,6 @@ export function MediaViewer({
   // Bloqueia o scroll da página de fundo quando o visualizador de tela cheia estiver ativo
   useBodyScrollLock(isFullscreen);
 
-  const activeFile = files[currentIndex] || files[0];
-  const hasMultiple = files.length > 1;
-
-  const cleanUrl = activeFile?.url ? activeFile.url.split('?')[0] : '';
-  const isPdf = !!(
-    activeFile?.mimeType?.includes('pdf') ||
-    activeFile?.fileName?.toLowerCase().endsWith('.pdf') ||
-    activeFile?.url?.toLowerCase().split(/[?#]/)[0].endsWith('.pdf')
-  );
-
-  const isVideo = !!(
-    activeFile?.mimeType?.startsWith('video/') ||
-    isExternalVideoUrl(activeFile?.url) ||
-    /\.(mp4|webm|mov|avi|mkv|m4v|mpg|mpeg|ogv)$/i.test(activeFile?.fileName || activeFile?.url || '') ||
-    (mediaType === MediaType.VIDEO && !isPdf && !isImageMedia(activeFile?.mimeType, activeFile?.fileName || activeFile?.url))
-  );
-
-  const externalEmbedUrl = isVideo ? toEmbedUrl(activeFile?.url) : null;
-
-  const isAudio = !!(
-    activeFile?.mimeType?.startsWith('audio/') ||
-    /\.(mp3|wav|ogg|aac|flac|m4a)$/i.test(activeFile?.fileName || activeFile?.url || '')
-  );
-
-  const isImage = !isVideo && !isAudio && isImageMedia(activeFile?.mimeType, activeFile?.fileName || activeFile?.url);
-
-  // Apenas arquivos PDF reais devem carregar na visualização PDF embutida
-  const activePdfUrl = isPdf ? cleanUrl : undefined;
-
-  const [pdfPages, setPdfPages] = useState<PDFPage[]>([]);
-  const [pdfTotalExpected, setPdfTotalExpected] = useState<number>(0);
-  const [isPdfDone, setIsPdfDone] = useState<boolean>(false);
-
-  // Armazena a URL do PDF anterior para reset síncrono e imediato no frame 0 de render
-  const [prevPdfUrl, setPrevPdfUrl] = useState<string | undefined>(activePdfUrl);
-  if (activePdfUrl !== prevPdfUrl) {
-    setPrevPdfUrl(activePdfUrl);
-    setPdfPages([]);
-    setPdfTotalExpected(0);
-    setIsPdfDone(false);
-  }
-
   // Título específico do arquivo ativo (com fallback inteligente)
   const activeFileTitle = useMemo(() => {
     if (activeFile?.caption) return activeFile.caption;
@@ -351,33 +412,10 @@ export function MediaViewer({
     return itemTitle;
   }, [activeFile, hasMultiple, currentIndex, files.length, itemTitle]);
 
-  const handlePdfTotalPages = useCallback((total: number) => {
-    setPdfTotalExpected(total);
-  }, []);
-
   const safeInitialPage = useMemo(() => {
     if (!initialPage) return undefined;
-    const p = Math.max(1, initialPage);
-    if (pdfTotalExpected > 0) {
-      return Math.min(p, pdfTotalExpected);
-    }
-    return p;
-  }, [initialPage, pdfTotalExpected]);
-
-  const handlePdfPagesReady = useCallback((pages: PDFPage[], done: boolean) => {
-    setPdfPages(pages);
-    if (done) {
-      setIsPdfDone(true);
-      setPdfTotalExpected(pages.length);
-    }
-  }, []);
-
-  const canShowBookMode =
-    allowBookMode &&
-    !isVideo &&
-    !isAudio &&
-    isBookDeviceSupported &&
-    isBookType;
+    return Math.max(1, initialPage);
+  }, [initialPage]);
 
   // Prepara páginas formatadas para o BookReader caso seja um conjunto de imagens
   const imagePages = useMemo(() => {
@@ -401,10 +439,27 @@ export function MediaViewer({
     setCurrentIndex((prev) => (prev - 1 + files.length) % files.length);
   }, [files.length, hasMultiple]);
 
+  const nextIdx = hasMultiple ? (currentIndex + 1) % files.length : currentIndex;
+  const prevIdx = hasMultiple ? (currentIndex - 1 + files.length) % files.length : currentIndex;
+  const nextDocNum = mediaBreakdown.docNumberByIndex.get(nextIdx);
+  const prevDocNum = mediaBreakdown.docNumberByIndex.get(prevIdx);
+
+  const nextDocumentLabel = nextDocNum
+    ? mediaBreakdown.pdfIndices.length > 1
+      ? `Próximo (Doc ${nextDocNum})`
+      : 'Próximo documento'
+    : 'Próxima mídia';
+
+  const prevDocumentLabel = prevDocNum
+    ? mediaBreakdown.pdfIndices.length > 1
+      ? `Anterior (Doc ${prevDocNum})`
+      : 'Documento anterior'
+    : 'Mídia anterior';
+
   // Navegação via setas do teclado (Esquerda / Direita) e Esc para fechar o fullscreen
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
-      if (viewMode === MediaViewMode.BOOK || isVideo) return;
+      if (viewMode === MediaViewMode.BOOK || isVideo || activePdfUrl) return;
       if (e.key === 'ArrowRight') {
         next();
       } else if (e.key === 'ArrowLeft') {
@@ -416,7 +471,7 @@ export function MediaViewer({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [next, prev, isFullscreen, viewMode, isVideo]);
+  }, [next, prev, isFullscreen, viewMode, isVideo, activePdfUrl]);
 
   if (!files || files.length === 0) {
     return (
@@ -428,34 +483,161 @@ export function MediaViewer({
 
   return (
     <div className="flex flex-col gap-3">
-      {/* Barra de Seleção de Modo (Livro vs Padrão) exclusiva para acervos em formato LIVRO */}
-      {(canShowBookMode || activePdfUrl) && (
-        <div className="hidden sm:flex items-center justify-between gap-3 px-1 py-1">
-          {canShowBookMode ? (
-            <div className="hidden md:inline-flex rounded-pill border border-line bg-sunken p-1.5 shadow-xs">
+      {/* Barra Superior de Navegação entre Mídias / Documentos (quando há múltiplos arquivos) */}
+      {hasMultiple && (
+        <nav
+          aria-label="Navegação entre mídias e documentos do acervo"
+          className="flex flex-col gap-2 rounded-card border border-line-subtle bg-surface/80 p-2.5 sm:px-3.5 sm:py-2.5 shadow-2xs backdrop-blur-xs"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {/* Indicador claro do item e documento atual */}
+            <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm min-w-0">
+              <span className="inline-flex items-center gap-1.5 rounded-pill bg-sunken px-2.5 py-1 text-xs font-bold text-ink border border-line-subtle shrink-0">
+                <Layers size={13} className="text-action shrink-0" />
+                <span>
+                  Item {currentIndex + 1} de {files.length}
+                </span>
+              </span>
+
+              {activeDocNumber && mediaBreakdown.pdfIndices.length > 0 && (
+                <span className="inline-flex items-center gap-1 rounded-pill bg-action/10 px-2.5 py-1 text-xs font-bold text-action border border-action/20 shrink-0">
+                  <FileText size={13} className="shrink-0" />
+                  <span>
+                    {mediaBreakdown.pdfIndices.length > 1
+                      ? `Documento ${activeDocNumber} de ${mediaBreakdown.pdfIndices.length}`
+                      : 'Documento PDF'}
+                  </span>
+                </span>
+              )}
+
+              {activeImageNumber && mediaBreakdown.imageIndices.length > 0 && mediaBreakdown.pdfIndices.length > 0 && (
+                <span className="inline-flex items-center gap-1 rounded-pill bg-raised px-2.5 py-1 text-xs font-semibold text-ink-muted border border-line-subtle shrink-0">
+                  <Images size={13} className="text-action shrink-0" />
+                  <span>
+                    Foto {activeImageNumber} de {mediaBreakdown.imageIndices.length}
+                  </span>
+                </span>
+              )}
+
+              {activeFile?.caption && (
+                <span
+                  className="hidden lg:inline-block truncate max-w-[320px] xl:max-w-[440px] text-xs font-medium text-ink-muted"
+                  title={activeFile.caption.trim()}
+                >
+                  — {activeFile.caption.trim()}
+                </span>
+              )}
+            </div>
+
+            {/* Botões explícitos Anterior / Próximo */}
+            <div className="flex items-center gap-1.5 ml-auto shrink-0">
               <button
                 type="button"
-                onClick={() => handleSetViewMode(MediaViewMode.STANDARD)}
-                className={`flex items-center gap-2 rounded-pill px-4 py-1.5 text-xs sm:text-sm font-semibold transition-all ${
-                  viewMode === MediaViewMode.STANDARD
-                    ? 'bg-page text-ink shadow-xs border border-line/60'
-                    : 'text-ink-muted hover:text-ink'
-                }`}
+                onClick={prev}
+                aria-label="Mídia anterior"
+                title="Ir para a mídia/documento anterior"
+                className="inline-flex h-8 sm:h-8.5 items-center gap-1 rounded-pill border border-line bg-raised px-2.5 sm:px-3 text-xs font-semibold text-ink shadow-2xs transition-all hover:border-action hover:bg-action hover:text-on-action cursor-pointer"
               >
-                <Layers size={16} />
-                <span>Modo Padrão</span>
+                <ChevronLeft size={15} strokeWidth={2.2} />
+                <span>Anterior</span>
               </button>
+
+              <button
+                type="button"
+                onClick={next}
+                aria-label="Próxima mídia"
+                title="Ir para a próxima mídia/documento"
+                className="inline-flex h-8 sm:h-8.5 items-center gap-1 rounded-pill border border-line bg-raised px-2.5 sm:px-3 text-xs font-semibold text-ink shadow-2xs transition-all hover:border-action hover:bg-action hover:text-on-action cursor-pointer"
+              >
+                <span>Próximo</span>
+                <ChevronRight size={15} strokeWidth={2.2} />
+              </button>
+            </div>
+          </div>
+
+          {/* Pílulas de acesso rápido aos documentos e fotos */}
+          {showQuickPills && (
+            <div className="flex items-center gap-1.5 overflow-x-auto pt-1.5 border-t border-line-subtle/70 no-scrollbar scrollbar-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+              {mediaBreakdown.imageIndices.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setCurrentIndex(mediaBreakdown.imageIndices[0])}
+                  aria-label={`Ir para fotos (${mediaBreakdown.imageIndices.length})`}
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-pill px-2.5 py-1 text-xs font-semibold transition-all cursor-pointer border ${
+                    activeImageNumber
+                      ? 'bg-action text-on-action border-action shadow-2xs'
+                      : 'bg-raised text-ink-muted border-line-subtle hover:border-ink-muted hover:text-ink'
+                  }`}
+                >
+                  <Images size={12} />
+                  <span>Fotos ({mediaBreakdown.imageIndices.length})</span>
+                </button>
+              )}
+
+              {mediaBreakdown.pdfIndices.map((pdfFileIdx, docIdx) => {
+                const isDocActive = currentIndex === pdfFileIdx;
+                const docLabel =
+                  mediaBreakdown.pdfIndices.length > 1
+                    ? `Doc ${docIdx + 1}`
+                    : 'Documento';
+                const pdfFile = files[pdfFileIdx];
+                const docTooltip = pdfFile?.caption?.trim() || `Abrir ${docLabel}`;
+
+                return (
+                  <button
+                    key={pdfFile?.id || `doc-pill-${pdfFileIdx}`}
+                    type="button"
+                    onClick={() => setCurrentIndex(pdfFileIdx)}
+                    title={docTooltip}
+                    aria-label={`Ir para ${docLabel}`}
+                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-pill px-2.5 py-1 text-xs font-semibold transition-all cursor-pointer border ${
+                      isDocActive
+                        ? 'bg-action text-on-action border-action shadow-2xs'
+                        : 'bg-raised text-ink-muted border-line-subtle hover:border-action/50 hover:text-ink'
+                    }`}
+                  >
+                    <FileText size={12} />
+                    <span>{docLabel}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </nav>
+      )}
+
+      {/* Barra de Seleção de Modo (Livro vs Padrão) idêntica ao original */}
+      {(canShowBookMode || activePdfUrl) && (
+        <div className="flex items-center justify-between gap-3 px-1 py-1">
+          {canShowBookMode ? (
+            <div className="inline-flex rounded-pill border border-line bg-sunken p-1 shadow-xs">
               <button
                 type="button"
                 onClick={() => handleSetViewMode(MediaViewMode.BOOK)}
-                className={`flex items-center gap-2 rounded-pill px-4 py-1.5 text-xs sm:text-sm font-semibold transition-all ${
+                title="Modo Livro (Flipbook)"
+                aria-label="Modo Livro (Flipbook)"
+                className={`flex items-center gap-1.5 rounded-pill px-3.5 py-1.5 text-xs sm:text-sm font-semibold transition-all ${
                   viewMode === MediaViewMode.BOOK
                     ? 'bg-action text-on-action shadow-xs'
                     : 'text-ink-muted hover:text-ink'
                 }`}
               >
-                <BookOpen size={16} />
-                <span>Modo Livro (Flipbook)</span>
+                <BookOpen size={14} />
+                <span>Modo Livro</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSetViewMode(MediaViewMode.STANDARD)}
+                title="Modo Tradicional (Documento)"
+                aria-label="Modo Padrão"
+                className={`flex items-center gap-1.5 rounded-pill px-3.5 py-1.5 text-xs sm:text-sm font-semibold transition-all ${
+                  viewMode === MediaViewMode.STANDARD
+                    ? 'bg-page text-ink shadow-xs border border-line/60'
+                    : 'text-ink-muted hover:text-ink'
+                }`}
+              >
+                <LayoutTemplate size={14} />
+                <span>Modo Padrão</span>
               </button>
             </div>
           ) : <div />}
@@ -472,26 +654,6 @@ export function MediaViewer({
               <span>PDF Original</span>
             </a>
           )}
-        </div>
-      )}
-
-      {/* Conversor compartilhado de alta performance para PDF — exclusivo do Modo Livro */}
-      {activePdfUrl && canShowBookMode && viewMode === MediaViewMode.BOOK && !isPdfDone && (
-        <div
-          className={
-            pdfPages.length === 0
-              ? 'min-h-[520px] w-full overflow-hidden rounded-card border border-line-subtle'
-              : 'pointer-events-none absolute -left-[9999px] top-0 h-0 w-0 overflow-hidden'
-          }
-          aria-hidden={pdfPages.length > 0}
-        >
-          <PDFToImages
-            key={activePdfUrl}
-            url={activePdfUrl}
-            priorityPage={safeInitialPage}
-            onTotalPages={handlePdfTotalPages}
-            onPagesReady={handlePdfPagesReady}
-          />
         </div>
       )}
 
@@ -537,27 +699,26 @@ export function MediaViewer({
           )}
         </figure>
       ) : viewMode === MediaViewMode.BOOK && canShowBookMode ? (
-        pdfPages.length === 0 && activePdfUrl ? null : (
-          <BookReader
-            key={activePdfUrl || 'images'}
-            pdfUrl={activePdfUrl}
-            initialPages={activePdfUrl ? pdfPages : imagePages}
-            title={activeFileTitle}
-            mediaType={mediaType}
-            downloadUrl={activePdfUrl || cleanUrl}
-            initialPage={safeInitialPage}
-          />
-        )
+        <BookReader
+          key={activePdfUrl || 'images'}
+          pdfUrl={activePdfUrl}
+          initialPages={activePdfUrl ? [] : imagePages}
+          title={activeFileTitle}
+          mediaType={mediaType}
+          downloadUrl={activePdfUrl || cleanUrl}
+          initialPage={safeInitialPage}
+        />
       ) : activePdfUrl ? (
         <DocumentReader
           key={activePdfUrl}
-          pages={pdfPages}
-          isLoading={!isPdfDone}
-          expectedTotal={pdfTotalExpected}
           title={activeFileTitle}
           downloadUrl={activePdfUrl}
           pdfUrl={activePdfUrl}
           initialPage={safeInitialPage || 1}
+          onNextDocument={hasMultiple ? next : undefined}
+          onPrevDocument={hasMultiple ? prev : undefined}
+          nextDocumentLabel={nextDocumentLabel}
+          prevDocumentLabel={prevDocumentLabel}
         />
       ) : (
         <figure className="group relative overflow-hidden rounded-card border border-line-subtle bg-sunken">
@@ -727,6 +888,11 @@ export function MediaViewer({
                   file={file}
                   index={idx}
                   isSelected={idx === currentIndex}
+                  docNumber={
+                    mediaBreakdown.pdfIndices.length > 1
+                      ? mediaBreakdown.docNumberByIndex.get(idx)
+                      : undefined
+                  }
                   onClick={() => setCurrentIndex(idx)}
                 />
               ))}
@@ -780,9 +946,10 @@ export function MediaViewer({
             onClick={() => setIsFullscreen(false)}
             title="Fechar (Esc)"
             aria-label="Fechar visualizador em tela cheia"
-            className="absolute top-4 right-4 z-50 flex size-10 items-center justify-center rounded-pill bg-white/10 text-white transition-all hover:bg-white/20"
+            className="group absolute top-4 right-4 z-50 flex cursor-pointer items-center gap-2 rounded-full border border-white/20 bg-neutral-900/80 px-4 py-2.5 text-white shadow-2xl backdrop-blur-md transition-all duration-200 hover:scale-105 hover:border-red-500 hover:bg-red-600 active:scale-95 md:top-6 md:right-6"
           >
-            <X size={20} />
+            <X size={18} className="transition-transform duration-200 group-hover:rotate-90" />
+            <span className="text-xs font-bold tracking-wider uppercase">Fechar</span>
           </button>
 
           {/* Imagem em Destaque */}

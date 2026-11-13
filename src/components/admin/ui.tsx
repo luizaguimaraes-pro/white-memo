@@ -86,11 +86,21 @@ export function AdminNav({ vocabulary }: { vocabulary: Vocabulary }) {
 
 
 export function StatusBadge({ status }: { status: PublishStatus }) {
+  const dotColor =
+    status === 'PUBLICADO'
+      ? 'bg-emerald-500'
+      : status === 'EM_REVISAO'
+      ? 'bg-amber-500'
+      : status === 'APROVADO'
+      ? 'bg-indigo-500'
+      : 'bg-gray-400';
+
   return (
     <span
-      className={`inline-flex items-center rounded-pill px-2 py-0.5 text-[11px] font-semibold tracking-wide uppercase ${STATUS_TOKEN[status]}`}
+      className={`inline-flex items-center gap-1.5 rounded-pill px-2.5 py-0.5 text-[11px] font-semibold tracking-wide ${STATUS_TOKEN[status] ?? 'bg-sunken text-ink-2'}`}
     >
-      {STATUS_LABEL[status]}
+      <span className={`h-1.5 w-1.5 rounded-full ${dotColor}`} />
+      {STATUS_LABEL[status] ?? status}
     </span>
   );
 }

@@ -20,6 +20,7 @@ export const FeaturedCollections: SectionComponent<'featured-collections'> = asy
         title={section.title}
         description={section.description}
         align={section.align}
+        action={section.action}
         badge={section.badge}
         showBadge={section.showBadge}
         badgeIcon={section.badgeIcon}

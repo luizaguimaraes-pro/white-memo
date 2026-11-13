@@ -225,7 +225,7 @@ export function ContributionsClient({
 
   return (
     <>
-      <div className="container-memo py-10 space-y-8">
+      <div className="w-full max-w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 overflow-x-hidden">
         {/* Topo com Título e Subtítulo */}
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -334,7 +334,7 @@ export function ContributionsClient({
         {/* Barra de Filtros e Busca */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           {/* Busca por Texto */}
-          <div className="relative flex-1 min-w-[240px] max-w-md">
+          <div className="relative flex-1 min-w-[180px] max-w-md">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-ink-muted pointer-events-none" />
             <input
               type="text"
@@ -364,12 +364,12 @@ export function ContributionsClient({
           </div>
 
           {/* Selects de Filtros */}
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             <Select
               value={currentStatus || "ALL"}
               onValueChange={(val) => updateFilters("status", val === "ALL" ? "" : val)}
             >
-              <SelectTrigger className="w-[170px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
+              <SelectTrigger className="w-[145px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20 text-xs">
                 <SelectValue placeholder="Todos os Status" />
               </SelectTrigger>
               <SelectContent>
@@ -385,7 +385,7 @@ export function ContributionsClient({
               value={currentSort || "desc"}
               onValueChange={(val) => updateFilters("sort", val)}
             >
-              <SelectTrigger className="w-[160px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
+              <SelectTrigger className="w-[135px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20 text-xs">
                 <SelectValue placeholder="Ordenar por" />
               </SelectTrigger>
               <SelectContent>
@@ -398,7 +398,7 @@ export function ContributionsClient({
               value={String(perPage)}
               onValueChange={(val) => updateFilters("perPage", val)}
             >
-              <SelectTrigger className="w-[140px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
+              <SelectTrigger className="w-[125px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20 text-xs">
                 <SelectValue placeholder="Por página" />
               </SelectTrigger>
               <SelectContent>
@@ -685,16 +685,16 @@ export function ContributionsClient({
             })}
           </div>
         ) : (
-          /* Visualização em Tabela: 100% ajustada à tela, com scroll horizontal seguro e excelente espaçamento */
-          <div className="overflow-x-auto rounded-card border border-line-subtle bg-raised shadow-xs">
-            <table className="w-full text-left border-collapse">
+          /* Visualização em Tabela: 100% ajustada à tela sem scroll horizontal e sem overflow-x */
+          <div className="w-full overflow-hidden rounded-card border border-line-subtle bg-raised shadow-xs">
+            <table className="w-full table-fixed text-left border-collapse">
               <thead>
                 <tr className="border-b border-line-subtle bg-surface-2/60 text-[11px] font-bold uppercase tracking-wider text-ink-muted">
-                  <th className="px-4 py-3 min-w-[260px]">Relato / Conteúdo</th>
-                  <th className="px-3 py-3 w-[22%] min-w-[170px]">Autor</th>
-                  <th className="px-3 py-3 w-[20%] min-w-[160px]">Acervo Relacionado</th>
-                  <th className="px-3 py-3 w-[120px] min-w-[120px] text-center">Status</th>
-                  <th className="px-4 py-3 w-[175px] min-w-[175px] text-right">Ações</th>
+                  <th className="px-3.5 py-3 w-[35%] min-w-0">Relato / Conteúdo</th>
+                  <th className="px-3 py-3 w-[22%] min-w-0">Autor</th>
+                  <th className="px-3 py-3 w-[23%] min-w-0">Acervo Relacionado</th>
+                  <th className="px-2 py-3 w-[95px] text-center shrink-0">Status</th>
+                  <th className="px-3 py-3 w-[130px] text-right shrink-0">Ações</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line-subtle bg-raised">
@@ -710,12 +710,12 @@ export function ContributionsClient({
                   return (
                     <tr key={c.id} className="group transition-colors hover:bg-page/50">
                       {/* Coluna 1: Relato / Conteúdo */}
-                      <td className="px-4 py-3.5 align-top">
-                        <div className="flex items-start gap-2.5">
+                      <td className="px-3.5 py-3 align-top min-w-0 overflow-hidden">
+                        <div className="flex items-start gap-2.5 min-w-0">
                           <div className="flex size-6 shrink-0 items-center justify-center rounded-md bg-action/10 text-action mt-0.5">
                             <MessageSquareQuote size={13} />
                           </div>
-                          <div className="min-w-0 flex-1 space-y-1">
+                          <div className="min-w-0 flex-1 space-y-1 overflow-hidden">
                             <p
                               className="line-clamp-2 text-xs sm:text-sm font-medium text-ink leading-relaxed break-words select-text"
                               title={c.content}
@@ -746,9 +746,9 @@ export function ContributionsClient({
                       </td>
 
                       {/* Coluna 2: Autor */}
-                      <td className="px-3 py-3.5 align-top">
+                      <td className="px-3 py-3 align-top min-w-0 overflow-hidden">
                         <div className="flex items-start gap-2 min-w-0">
-                          <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-action/10 border border-action/20 text-[10px] font-bold text-action shadow-2xs mt-0.5">
+                          <div className="flex size-6.5 shrink-0 items-center justify-center rounded-full bg-action/10 border border-action/20 text-[10px] font-bold text-action shadow-2xs mt-0.5">
                             {author
                               .split(" ")
                               .slice(0, 2)
@@ -756,14 +756,14 @@ export function ContributionsClient({
                               .join("")
                               .toUpperCase() || "U"}
                           </div>
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-xs font-semibold text-ink leading-tight" title={author}>
+                          <div className="min-w-0 flex-1 overflow-hidden">
+                            <p className="truncate text-xs font-semibold text-ink leading-tight block" title={author}>
                               {author}
                             </p>
                             {email ? (
                               <a
                                 href={`mailto:${email}`}
-                                className="mt-0.5 inline-flex items-center gap-1 truncate text-[11px] text-ink-muted hover:text-action hover:underline max-w-full"
+                                className="mt-0.5 inline-flex items-center gap-1 truncate text-[11px] text-ink-muted hover:text-action hover:underline max-w-full block"
                                 title={email}
                               >
                                 <Mail size={10} className="shrink-0 opacity-60" />
@@ -788,32 +788,32 @@ export function ContributionsClient({
                       </td>
 
                       {/* Coluna 3: Acervo Relacionado */}
-                      <td className="px-3 py-3.5 align-top">
+                      <td className="px-3 py-3 align-top min-w-0 overflow-hidden">
                         {c.item ? (
                           <div className="flex items-start gap-2 min-w-0">
                             {thumbnail ? (
                               <img
                                 src={thumbnail}
                                 alt={c.item.title}
-                                className="size-8 rounded-md border border-line-subtle object-cover shrink-0 mt-0.5 shadow-2xs"
+                                className="size-7.5 rounded-md border border-line-subtle object-cover shrink-0 mt-0.5 shadow-2xs"
                               />
                             ) : (
-                              <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-surface-2 border border-line-subtle text-ink-muted mt-0.5 shadow-2xs">
-                                <MediaIcon size={14} />
+                              <div className="flex size-7.5 shrink-0 items-center justify-center rounded-md bg-surface-2 border border-line-subtle text-ink-muted mt-0.5 shadow-2xs">
+                                <MediaIcon size={13} />
                               </div>
                             )}
-                            <div className="min-w-0 flex-1">
+                            <div className="min-w-0 flex-1 overflow-hidden">
                               <Link
                                 href={`/item/${c.item.slug}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 title={c.item.title}
-                                className="truncate block text-xs font-semibold text-ink hover:text-action transition-colors"
+                                className="truncate block text-xs font-semibold text-ink hover:text-action transition-colors max-w-full"
                               >
                                 {c.item.title}
                               </Link>
-                              <div className="flex items-center gap-2 mt-0.5">
-                                <span className="inline-block text-[9px] font-bold text-ink-muted uppercase tracking-wider px-1 py-0.2 rounded bg-surface-2 border border-line-subtle">
+                              <div className="flex items-center gap-2 mt-0.5 truncate">
+                                <span className="inline-block text-[9px] font-bold text-ink-muted uppercase tracking-wider px-1 py-0.2 rounded bg-surface-2 border border-line-subtle shrink-0">
                                   {c.item.type || MediaType.DOCUMENTO}
                                 </span>
                                 <Link
@@ -821,20 +821,20 @@ export function ContributionsClient({
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   title="Editar item diretamente no acervo"
-                                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-action hover:underline hover:text-action/80 transition-colors"
+                                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-action hover:underline hover:text-action/80 transition-colors truncate"
                                 >
-                                  <Pencil size={11} />
-                                  <span>Editar no acervo</span>
+                                  <Pencil size={10} className="shrink-0" />
+                                  <span className="truncate">Editar no acervo</span>
                                 </Link>
                               </div>
                             </div>
                           </div>
                         ) : (
                           <div className="flex items-start gap-2 min-w-0">
-                            <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-action/10 border border-action/20 text-action mt-0.5 shadow-2xs">
-                              <Archive size={14} />
+                            <div className="flex size-7.5 shrink-0 items-center justify-center rounded-md bg-action/10 border border-action/20 text-action mt-0.5 shadow-2xs">
+                              <Archive size={13} />
                             </div>
-                            <div className="min-w-0 flex-1">
+                            <div className="min-w-0 flex-1 overflow-hidden">
                               <span className="truncate block text-xs font-semibold text-action">
                                 Contribuição Geral
                               </span>
@@ -847,7 +847,7 @@ export function ContributionsClient({
                       </td>
 
                       {/* Coluna 4: Status */}
-                      <td className="px-3 py-3.5 align-top text-center whitespace-nowrap">
+                      <td className="px-2 py-3 align-top text-center whitespace-nowrap overflow-hidden">
                         {(() => {
                           const cfg = CONTRIBUTION_STATUS_CONFIG[c.status];
                           if (!cfg) return null;
@@ -855,39 +855,27 @@ export function ContributionsClient({
                           return (
                             <span
                               className={cn(
-                                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold shadow-2xs",
+                                "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold shadow-2xs",
                                 cfg.badgeClass
                               )}
                             >
-                              <StatusIcon size={11} /> {cfg.label}
+                              <StatusIcon size={10} /> {cfg.label}
                             </span>
                           );
                         })()}
                       </td>
 
                       {/* Coluna 5: Ações */}
-                      <td className="px-4 py-3.5 align-top text-right whitespace-nowrap">
-                        <div className="flex items-center justify-end gap-1.5">
+                      <td className="px-3 py-3 align-top text-right whitespace-nowrap overflow-hidden">
+                        <div className="flex items-center justify-end gap-1">
                           <button
                             type="button"
                             onClick={() => setViewTarget(c)}
                             title="Visualizar relato completo"
-                            className="inline-flex size-8 items-center justify-center rounded-lg border border-line bg-surface text-ink-muted hover:border-action/40 hover:bg-action/10 hover:text-action transition-all cursor-pointer shadow-2xs active:scale-95"
+                            className="inline-flex size-7 items-center justify-center rounded-md border border-line bg-surface text-ink-muted hover:border-action/40 hover:bg-action/10 hover:text-action transition-all cursor-pointer shadow-2xs active:scale-95"
                           >
-                            <Eye size={14} />
+                            <Eye size={13} />
                           </button>
-
-                          {c.item && (
-                            <Link
-                              href={`/admin/itens/${c.item.id}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              title="Editar item diretamente no acervo"
-                              className="inline-flex size-8 items-center justify-center rounded-lg border border-line bg-surface text-ink-muted hover:border-action/40 hover:bg-action/10 hover:text-action transition-all cursor-pointer shadow-2xs active:scale-95"
-                            >
-                              <Pencil size={14} />
-                            </Link>
-                          )}
 
                           {c.status === ContributionStatus.PENDENTE && (
                             <>
@@ -896,18 +884,18 @@ export function ContributionsClient({
                                 onClick={() => handleApprove(c.id)}
                                 disabled={loadingAction !== null}
                                 title="Aprovar contribuição"
-                                className="inline-flex size-8 items-center justify-center rounded-lg border border-success-ink/30 bg-success/20 text-success-ink hover:bg-success/30 hover:border-success-ink/50 transition-all disabled:opacity-30 cursor-pointer shadow-2xs active:scale-95"
+                                className="inline-flex size-7 items-center justify-center rounded-md border border-success-ink/30 bg-success/20 text-success-ink hover:bg-success/30 hover:border-success-ink/50 transition-all disabled:opacity-30 cursor-pointer shadow-2xs active:scale-95"
                               >
-                                <Check size={14} />
+                                <Check size={13} />
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleReject(c.id)}
                                 disabled={loadingAction !== null}
                                 title="Rejeitar contribuição"
-                                className="inline-flex size-8 items-center justify-center rounded-lg border border-danger-ink/30 bg-danger/20 text-danger-ink hover:bg-danger/30 hover:border-danger-ink/50 transition-all disabled:opacity-30 cursor-pointer shadow-2xs active:scale-95"
+                                className="inline-flex size-7 items-center justify-center rounded-md border border-danger-ink/30 bg-danger/20 text-danger-ink hover:bg-danger/30 hover:border-danger-ink/50 transition-all disabled:opacity-30 cursor-pointer shadow-2xs active:scale-95"
                               >
-                                <X size={14} />
+                                <X size={13} />
                               </button>
                             </>
                           )}
@@ -917,9 +905,9 @@ export function ContributionsClient({
                             onClick={() => setDeleteTarget(c.id)}
                             disabled={loadingAction !== null}
                             title="Excluir contribuição"
-                            className="inline-flex size-8 items-center justify-center rounded-lg border border-line bg-surface text-ink-muted hover:border-danger-ink/40 hover:bg-danger/20 hover:text-danger-ink transition-all disabled:opacity-30 cursor-pointer shadow-2xs active:scale-95"
+                            className="inline-flex size-7 items-center justify-center rounded-md border border-line bg-surface text-ink-muted hover:border-danger-ink/40 hover:bg-danger/20 hover:text-danger-ink transition-all disabled:opacity-30 cursor-pointer shadow-2xs active:scale-95"
                           >
-                            <Trash2 size={14} />
+                            <Trash2 size={13} />
                           </button>
                         </div>
                       </td>
@@ -1029,7 +1017,7 @@ export function ContributionsClient({
             </div>
           </div>
         ) : (
-          <div className="flex items-center justify-between border-t border-line-subtle pt-4 text-xs text-ink-muted">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line-subtle pt-4 text-xs text-ink-muted">
             <span>
               Exibindo <span className="font-semibold text-ink">{total}</span>{" "}
               {total === 1 ? "contribuição" : "contribuições"}

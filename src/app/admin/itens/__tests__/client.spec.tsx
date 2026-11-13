@@ -38,6 +38,7 @@ const mockItems = [
     description: 'Certidão oficial',
     type: MediaType.DOCUMENTO,
     status: PublishStatus.PUBLICADO,
+    createdAt: new Date('2026-09-07T10:00:00Z'),
     updatedAt: new Date('2026-09-07T10:00:00Z'),
     collections: [
       {
@@ -64,6 +65,7 @@ const mockItems = [
     description: 'Fotos do encerramento',
     type: MediaType.IMAGEM,
     status: PublishStatus.EM_REVISAO,
+    createdAt: new Date('2026-09-06T10:00:00Z'),
     updatedAt: new Date('2026-09-06T10:00:00Z'),
     collections: [
       {
@@ -112,27 +114,30 @@ describe('ItemsClient', () => {
     mockSearchParams = new URLSearchParams();
   });
 
-  it('renderiza título, contador total e cards de status', () => {
+  it('renderiza título, contador total e tabs de status (sem números confusos)', () => {
     render(<ItemsClient {...defaultProps} />);
 
     expect(screen.getByText('Itens do acervo')).toBeInTheDocument();
     expect(screen.getByText(/2 itens registrados no acervo/i)).toBeInTheDocument();
 
-    // KPI Cards
-    expect(screen.getByText('1705')).toBeInTheDocument(); // Total
-    expect(screen.getByText('10')).toBeInTheDocument(); // Incompletos
-    expect(screen.getByText('5')).toBeInTheDocument(); // Em revisão
-    expect(screen.getByText('25')).toBeInTheDocument(); // Aprovados
-    expect(screen.getByText('1650')).toBeInTheDocument(); // Publicados
-    expect(screen.getByText('15')).toBeInTheDocument(); // Arquivados
+    // Tabs de status (Todos, Rascunhos, Revisão, Aprovados, Publicados)
+    expect(screen.getByRole('button', { name: 'Todos' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Rascunhos' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Revisão' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Aprovados' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Publicados' })).toBeInTheDocument();
+
+    // Garante que não há contadores numéricos soltos confundindo o usuário
+    expect(screen.queryByText('1705')).not.toBeInTheDocument();
+    expect(screen.queryByText('Em análise editorial')).not.toBeInTheDocument();
   });
 
-  it('navega ao clicar no KPI card de status', () => {
+  it('navega ao clicar na tab de status', () => {
     render(<ItemsClient {...defaultProps} />);
 
-    const emRevisaoBtn = screen.getByText('Em análise editorial').closest('button');
+    const emRevisaoBtn = screen.getByRole('button', { name: 'Revisão' });
     expect(emRevisaoBtn).not.toBeNull();
-    fireEvent.click(emRevisaoBtn!);
+    fireEvent.click(emRevisaoBtn);
 
     expect(mockPush).toHaveBeenCalledWith('/admin/itens?status=EM_REVISAO');
   });
@@ -140,7 +145,7 @@ describe('ItemsClient', () => {
   it('navega ao submeter termo de busca no input', () => {
     render(<ItemsClient {...defaultProps} />);
 
-    const searchInput = screen.getByPlaceholderText(/informe o título ou termo para buscar no acervo/i);
+    const searchInput = screen.getByPlaceholderText(/buscar por título ou descrição/i);
     fireEvent.change(searchInput, { target: { value: 'Exclusividade' } });
     fireEvent.keyDown(searchInput, { key: 'Enter', code: 'Enter' });
 

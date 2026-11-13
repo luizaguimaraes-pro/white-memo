@@ -482,6 +482,153 @@ describe('MediaViewer', () => {
     // No tablet em modo retrato, o modo livro é ativado
     expect(onViewModeChange).toHaveBeenCalledWith('book');
   });
+
+  it('respeita a ordem dos arquivos quando o item possui imagens e documento anexado, iniciando no índice 0', () => {
+    const mixedFilesWithPdfAtEnd = [
+      {
+        id: 'img-1',
+        url: 'https://example.com/foto-capa.jpg',
+        thumbnailUrl: 'https://example.com/foto-capa-thumb.jpg',
+        caption: 'Foto de Capa do Acervo',
+        mimeType: 'image/jpeg',
+        fileName: 'foto-capa.jpg',
+      },
+      {
+        id: 'img-2',
+        url: 'https://example.com/foto-secundaria.jpg',
+        thumbnailUrl: null,
+        caption: 'Segunda Foto',
+        mimeType: 'image/jpeg',
+        fileName: 'foto-secundaria.jpg',
+      },
+      {
+        id: 'pdf-doc',
+        url: '/api/media/acervos/discurso.pdf',
+        thumbnailUrl: null,
+        caption: 'Discurso em PDF',
+        mimeType: 'application/pdf',
+        fileName: 'discurso.pdf',
+      },
+    ];
+
+    const { container } = render(
+      <MediaViewer
+        files={mixedFilesWithPdfAtEnd}
+        itemTitle="Homenagem e Discurso"
+        mediaType={MediaType.DOCUMENTO}
+      />
+    );
+
+    // Deve abrir na primeira imagem (ordem definida pelo curador) e NÃO pular direto para o PDF
+    const mainImg = container.querySelector('img[src="https://example.com/foto-capa.jpg"]');
+    expect(mainImg).toBeTruthy();
+
+    // Contador deve indicar o primeiro arquivo
+    expect(screen.getByText('1 de 3')).toBeInTheDocument();
+
+    // Ao clicar na terceira miniatura (o PDF), deve carregar o DocumentReader
+    const thumbButtons = screen.getAllByRole('button', { name: /ver arquivo/i });
+    fireEvent.click(thumbButtons[2]);
+
+    expect(screen.getByText('3 de 3')).toBeInTheDocument();
+    expect(screen.getByTitle(/abrir arquivo pdf original em nova aba/i)).toBeInTheDocument();
+  });
+
+  it('respeita initialFileId quando fornecido para abrir diretamente em um arquivo específico', () => {
+    const mixedFiles = [
+      {
+        id: 'img-1',
+        url: 'https://example.com/foto-1.jpg',
+        caption: 'Foto 1',
+        mimeType: 'image/jpeg',
+        fileName: 'foto-1.jpg',
+      },
+      {
+        id: 'pdf-1',
+        url: '/api/media/acervos/doc.pdf',
+        caption: 'PDF Específico',
+        mimeType: 'application/pdf',
+        fileName: 'doc.pdf',
+      },
+    ];
+
+    render(
+      <MediaViewer
+        files={mixedFiles}
+        itemTitle="Item com Busca"
+        mediaType={MediaType.DOCUMENTO}
+        initialFileId="pdf-1"
+      />
+    );
+
+    expect(screen.getByText('2 de 2')).toBeInTheDocument();
+    expect(screen.getByTitle(/abrir arquivo pdf original em nova aba/i)).toBeInTheDocument();
+  });
+
+  it('exibe barra superior de navegação com pílulas rápidas (Fotos, Doc 1, Doc 2) e miniaturas padronizadas (DOC 1, DOC 2)', () => {
+    const multiDocAndImages = [
+      {
+        id: 'img-1',
+        url: 'https://example.com/foto-1.jpg',
+        thumbnailUrl: 'https://example.com/foto-1-thumb.jpg',
+        caption: 'Foto da Cerimônia',
+        mimeType: 'image/jpeg',
+        fileName: 'foto-1.jpg',
+      },
+      {
+        id: 'pdf-1',
+        url: '/api/media/acervos/discurso-1.pdf',
+        thumbnailUrl: '/generic_image_asset.jpeg',
+        caption: 'Primeiro Discurso',
+        mimeType: 'application/pdf',
+        fileName: 'discurso-1.pdf',
+      },
+      {
+        id: 'pdf-2',
+        url: '/api/media/acervos/discurso-2.pdf',
+        thumbnailUrl: '/generic_image_asset.jpeg',
+        caption: 'Segundo Discurso',
+        mimeType: 'application/pdf',
+        fileName: 'discurso-2.pdf',
+      },
+    ];
+
+    const { container } = render(
+      <MediaViewer
+        files={multiDocAndImages}
+        itemTitle="Homenagem com Múltiplos Documentos"
+        mediaType={MediaType.DOCUMENTO}
+      />
+    );
+
+    // 1. Barra superior mostra indicador inicial "Item 1 de 3" e "Foto 1 de 1"
+    expect(screen.getByText('Item 1 de 3')).toBeInTheDocument();
+    expect(screen.getByText('Foto 1 de 1')).toBeInTheDocument();
+
+    // 2. Pílulas de acesso rápido visíveis
+    const pillFotos = screen.getByRole('button', { name: /ir para fotos/i });
+    const pillDoc1 = screen.getByRole('button', { name: /ir para doc 1/i });
+    const pillDoc2 = screen.getByRole('button', { name: /ir para doc 2/i });
+    expect(pillFotos).toBeInTheDocument();
+    expect(pillDoc1).toBeInTheDocument();
+    expect(pillDoc2).toBeInTheDocument();
+
+    // 3. Miniaturas de PDFs com "/generic_image_asset.jpeg" usam card padronizado DOC 1 e DOC 2 em vez da imagem genérica
+    expect(container.querySelector('img[src="/generic_image_asset.jpeg"]')).toBeNull();
+    expect(screen.getByText('DOC 1')).toBeInTheDocument();
+    expect(screen.getByText('DOC 2')).toBeInTheDocument();
+
+    // 4. Ao clicar na pílula "Doc 2", pula direto para o segundo documento (Item 3 de 3 — Documento 2 de 2)
+    fireEvent.click(pillDoc2);
+    expect(screen.getByText('Item 3 de 3')).toBeInTheDocument();
+    expect(screen.getByText('Documento 2 de 2')).toBeInTheDocument();
+
+    // 5. Botões Anterior e Próximo da barra superior trocam o documento sem rolar até o fim
+    const prevTopBtn = screen.getByRole('button', { name: /mídia anterior/i });
+    fireEvent.click(prevTopBtn);
+    expect(screen.getByText('Item 2 de 3')).toBeInTheDocument();
+    expect(screen.getByText('Documento 1 de 2')).toBeInTheDocument();
+  });
 });
 
 

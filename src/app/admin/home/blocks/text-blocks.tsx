@@ -22,8 +22,8 @@ function BodyEditor({
 }: {
   title: string | undefined;
   body: string;
-  align: 'left' | 'center' | undefined;
-  onChange: (patch: { title?: string; body?: string; align?: 'left' | 'center' }) => void;
+  align: 'left' | 'center' | 'right' | undefined;
+  onChange: (patch: { title?: string; body?: string; align?: 'left' | 'center' | 'right' }) => void;
 }) {
   return (
     <>
@@ -49,7 +49,7 @@ function BodyPreview({
 }: {
   title?: string;
   body: string;
-  align?: 'left' | 'center';
+  align?: 'left' | 'center' | 'right';
   narrow?: boolean;
   isCard?: boolean;
   image?: { src: string; alt?: string };

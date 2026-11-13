@@ -8,6 +8,8 @@ import {
 import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
 import type { NavItem } from '@/lib/brand/contract';
+import { getItemCoverUrl } from '@/lib/acervo';
+import { getPortalCustomConfig } from '@/lib/brand/portal-config';
 
 /** Só conteúdo publicado chega ao visitante. Rascunho é assunto da curadoria. */
 const PUBLICADO = { status: PublishStatus.PUBLICADO } as const;
@@ -57,11 +59,26 @@ export async function getFeaturedCollections(limit = 6, slugs?: string[]) {
 }
 
 export async function getFeaturedPeople(limit = 12) {
-  return prisma.person.findMany({
-    where: { featured: true, ...PUBLICADO },
-    orderBy: { name: 'asc' },
-    take: limit,
-    include: { _count: { select: { items: true } } },
+  const [people, portalConfig] = await Promise.all([
+    prisma.person.findMany({
+      where: { featured: true, ...PUBLICADO },
+      orderBy: { name: 'asc' },
+      take: limit,
+      include: { _count: { select: { items: true } } },
+    }),
+    getPortalCustomConfig(),
+  ]);
+
+  const customOrder = portalConfig.featuredPeopleOrder ?? [];
+  if (customOrder.length === 0) return people;
+
+  return people.sort((a, b) => {
+    const idxA = customOrder.indexOf(a.slug);
+    const idxB = customOrder.indexOf(b.slug);
+    if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+    if (idxA !== -1) return -1;
+    if (idxB !== -1) return 1;
+    return a.name.localeCompare(b.name);
   });
 }
 
@@ -167,56 +184,230 @@ export async function getPeopleForGrid(opts: GetPeopleForGridOptions = {}) {
  * todas as outras listagens. Era a única vitrine que ainda escapava do filtro.
  */
 export async function getGroupWithCollections(slug: string) {
-  return prisma.group.findUnique({
+  const group = await prisma.group.findUnique({
     where: { slug },
     include: {
+      parent: true,
+      children: {
+        orderBy: { position: 'asc' },
+        include: { _count: { select: { collections: true, collectionLinks: true, items: true, children: true } } },
+      },
       collections: {
         where: LISTAVEL,
         orderBy: [{ position: 'asc' }, { referenceDate: 'desc' }],
         include: { _count: { select: { items: true } } },
       },
+      collectionLinks: {
+        where: { collection: LISTAVEL },
+        orderBy: { position: 'asc' },
+        include: {
+          collection: {
+            include: { _count: { select: { items: true } } },
+          },
+        },
+      },
     },
-  });
-}
-
-export async function getGroupWithPaginatedCollections(slug: string, options: { page?: number; perPage?: number } = {}) {
-  const { page = 1, perPage = 24 } = options;
-  const skip = (page - 1) * perPage;
-
-  const group = await prisma.group.findUnique({
-    where: { slug }
   });
 
   if (!group) return null;
 
-  const [collections, total] = await Promise.all([
+  if (group.collectionLinks.length > 0) {
+    const linkedMap = new Map(
+      group.collectionLinks.map((cl) => [
+        cl.collection.id,
+        { ...cl.collection, position: cl.position },
+      ]),
+    );
+    for (const c of group.collections) {
+      if (!linkedMap.has(c.id)) {
+        linkedMap.set(c.id, c);
+      }
+    }
+    group.collections = Array.from(linkedMap.values()).sort((a, b) => a.position - b.position);
+  }
+
+  return group;
+}
+
+export async function getGroupWithPaginatedCollections(
+  slug: string,
+  options: { page?: number; perPage?: number; query?: string } = {},
+) {
+  const { page = 1, perPage = 24, query } = options;
+  const skip = (page - 1) * perPage;
+  const q = query?.trim();
+
+  const group = await prisma.group.findUnique({
+    where: { slug },
+    include: {
+      parent: true,
+    },
+  });
+
+  if (!group) return null;
+
+  const childWhere: Prisma.GroupWhereInput = {
+    parentId: group.id,
+    ...(q
+      ? {
+          OR: [
+            { name: { contains: q, mode: 'insensitive' } },
+            { description: { contains: q, mode: 'insensitive' } },
+          ],
+        }
+      : {}),
+  };
+
+  const collectionWhere: Prisma.CollectionWhereInput = {
+    OR: [
+      { groupId: group.id },
+      { groupLinks: { some: { groupId: group.id } } },
+    ],
+    ...LISTAVEL,
+    ...(q
+      ? {
+          AND: [
+            {
+              OR: [
+                { title: { contains: q, mode: 'insensitive' } },
+                { description: { contains: q, mode: 'insensitive' } },
+              ],
+            },
+          ],
+        }
+      : {}),
+  };
+
+  const directItemWhere: Prisma.GroupOnItemWhereInput = {
+    groupId: group.id,
+    item: {
+      ...PUBLICADO,
+      ...(q
+        ? {
+            OR: [
+              { title: { contains: q, mode: 'insensitive' } },
+              { description: { contains: q, mode: 'insensitive' } },
+            ],
+          }
+        : {}),
+    },
+  };
+
+  const [rawChildren, rawCollections, totalCollections, directGroupItems, totalDirectItems] = await Promise.all([
+    prisma.group.findMany({
+      where: childWhere,
+      orderBy: { position: 'asc' },
+      include: {
+        _count: {
+          select: {
+            collections: true,
+            collectionLinks: true,
+            items: true,
+            children: true,
+          },
+        },
+      },
+    }),
     prisma.collection.findMany({
-      where: { groupId: group.id, ...LISTAVEL },
+      where: collectionWhere,
       orderBy: [{ position: 'asc' }, { referenceDate: 'desc' }],
-      skip,
-      take: perPage,
-      include: { _count: { select: { items: true } } },
+      include: {
+        _count: { select: { items: true } },
+        groupLinks: {
+          where: { groupId: group.id },
+          select: { position: true },
+        },
+        items: {
+          where: { item: PUBLICADO },
+          take: 1,
+          include: { item: { include: { files: { orderBy: { position: 'asc' } } } } },
+        },
+      },
     }),
     prisma.collection.count({
-      where: { groupId: group.id, ...LISTAVEL }
-    })
+      where: collectionWhere,
+    }),
+    prisma.groupOnItem.findMany({
+      where: directItemWhere,
+      orderBy: { position: 'asc' },
+      skip,
+      take: perPage,
+      include: {
+        item: {
+          include: {
+            files: {
+              orderBy: { position: 'asc' },
+            },
+          },
+        },
+      },
+    }),
+    prisma.groupOnItem.count({
+      where: directItemWhere,
+    }),
   ]);
+
+  const children = rawChildren.map((child) => ({
+    ...child,
+    _count: {
+      ...child._count,
+      collections: Math.max(child._count.collections, child._count.collectionLinks),
+    },
+  }));
+
+  const collections = rawCollections
+    .map((c) => ({
+      ...c,
+      position: c.groupLinks[0]?.position ?? c.position,
+    }))
+    .sort((a, b) => a.position - b.position)
+    .slice(skip, skip + perPage);
+
+  const directItems = directGroupItems.map((gi) => ({ ...gi.item, position: gi.position }));
+  const total = children.length + totalCollections + totalDirectItems;
 
   return {
     group,
+    children,
     collections,
+    directItems,
+    totalDirectItems,
     total,
-    pages: Math.ceil(total / perPage)
+    pages: Math.ceil(total / perPage),
   };
 }
 
 export async function getCollectionsOfGroup(groupSlug: string, limit = 6) {
-  return prisma.collection.findMany({
-    where: { group: { slug: groupSlug }, ...LISTAVEL },
+  const rows = await prisma.collection.findMany({
+    where: {
+      OR: [
+        { group: { slug: groupSlug } },
+        { groupLinks: { some: { group: { slug: groupSlug } } } },
+      ],
+      ...LISTAVEL,
+    },
     orderBy: [{ position: 'asc' }, { referenceDate: 'desc' }],
-    take: limit,
-    include: { _count: { select: { items: true } } },
+    include: {
+      _count: { select: { items: true } },
+      groupLinks: {
+        where: { group: { slug: groupSlug } },
+        select: { position: true },
+      },
+      items: {
+        where: { item: PUBLICADO },
+        take: 1,
+        include: { item: { include: { files: { orderBy: { position: 'asc' } } } } },
+      },
+    },
   });
+
+  return rows
+    .map((c) => ({
+      ...c,
+      position: c.groupLinks[0]?.position ?? c.position,
+    }))
+    .sort((a, b) => a.position - b.position)
+    .slice(0, limit);
 }
 
 /**
@@ -231,19 +422,36 @@ export async function getGroupCollectionsWithItems(
   limitCollections = 6,
   limitItems = 12,
 ) {
-  return prisma.collection.findMany({
-    where: { group: { slug: groupSlug }, ...LISTAVEL },
+  const rows = await prisma.collection.findMany({
+    where: {
+      OR: [
+        { group: { slug: groupSlug } },
+        { groupLinks: { some: { group: { slug: groupSlug } } } },
+      ],
+      ...LISTAVEL,
+    },
     orderBy: [{ position: 'asc' }, { referenceDate: 'desc' }],
-    take: limitCollections,
     include: {
+      groupLinks: {
+        where: { group: { slug: groupSlug } },
+        select: { position: true },
+      },
       items: {
         where: { item: PUBLICADO },
         orderBy: [{ position: 'asc' }, { item: { dateStart: 'desc' } }],
         take: limitItems,
-        include: { item: { include: { files: { orderBy: { position: 'asc' }, take: 1 } } } },
+        include: { item: { include: { files: { orderBy: { position: 'asc' } } } } },
       },
     },
   });
+
+  return rows
+    .map((c) => ({
+      ...c,
+      position: c.groupLinks[0]?.position ?? c.position,
+    }))
+    .sort((a, b) => a.position - b.position)
+    .slice(0, limitCollections);
 }
 
 export async function getCollection(slug: string) {
@@ -262,7 +470,7 @@ export async function getCollection(slug: string) {
       items: {
         where: { item: PUBLICADO },
         orderBy: [{ position: 'asc' }, { item: { dateStart: 'desc' } }],
-        include: { item: { include: { files: { orderBy: { position: 'asc' }, take: 1 } } } },
+        include: { item: { include: { files: { orderBy: { position: 'asc' } } } } },
       },
     },
   });
@@ -294,6 +502,9 @@ export async function getCollectionWithPaginatedItems(
     where: { slug },
     include: {
       group: true,
+      groupLinks: {
+        include: { group: true },
+      },
       people: {
         where: { person: PUBLICADO },
         orderBy: { person: { name: 'asc' } },
@@ -340,7 +551,7 @@ export async function getCollectionWithPaginatedItems(
       include: {
         item: {
           include: {
-            files: { orderBy: { position: 'asc' }, take: 1 },
+            files: { orderBy: { position: 'asc' } },
           },
         },
       },
@@ -394,33 +605,56 @@ export async function getPerson(slug: string, options?: PersonQueryOptions) {
   const skip = itemsPerPage ? Math.max(0, (itemsPage - 1) * itemsPerPage) : undefined;
   const take = itemsPerPage ? itemsPerPage : undefined;
 
-  return prisma.person.findUnique({
-    where: { slug },
-    include: {
-      _count: {
-        select: {
-          items: { where: { item: PUBLICADO } },
-        },
+  const includeConfig = {
+    _count: {
+      select: {
+        items: { where: { item: PUBLICADO } },
       },
-      albumImages: { orderBy: { position: 'asc' } },
-      roles: { orderBy: { position: 'asc' } },
-      items: {
-        where: { item: PUBLICADO },
-        orderBy: [{ item: { dateStart: 'desc' } }, { item: { createdAt: 'desc' } }],
-        ...(skip !== undefined ? { skip } : {}),
-        ...(take !== undefined ? { take } : {}),
-        include: { item: { include: { files: { orderBy: { position: 'asc' }, take: 1 } } } },
+    },
+    albumImages: {
+      where: {
+        AND: [
+          { NOT: { caption: { contains: 'custom_cover' } } },
+          { NOT: { url: { endsWith: '.pdf' } } },
+        ],
       },
-      // Aqui não vale `LISTAVEL`: a coleção de personalidade é exatamente o
-      // que esta página existe para mostrar. O filtro que a esconde é o das
-      // vitrines gerais, não o do verbete dela.
-      collections: {
-        where: { collection: PUBLICADO },
-        include: {
-          collection: { include: { _count: { select: { items: true } } } },
+      orderBy: { position: 'asc' as const },
+    },
+    roles: { orderBy: { position: 'asc' as const } },
+    items: {
+      where: { item: PUBLICADO },
+      orderBy: [{ item: { dateStart: 'desc' as const } }, { item: { createdAt: 'desc' as const } }],
+      ...(skip !== undefined ? { skip } : {}),
+      ...(take !== undefined ? { take } : {}),
+      include: { item: { include: { files: { orderBy: { position: 'asc' as const } } } } },
+    },
+    collections: {
+      where: { collection: PUBLICADO },
+      include: {
+        collection: {
+          include: {
+            _count: { select: { items: true } },
+            items: {
+              where: { item: PUBLICADO },
+              take: 1,
+              include: { item: { include: { files: { orderBy: { position: 'asc' as const } } } } },
+            },
+          },
         },
       },
     },
+  };
+
+  const bySlug = await prisma.person.findUnique({
+    where: { slug },
+    include: includeConfig,
+  });
+
+  if (bySlug) return bySlug;
+
+  return prisma.person.findUnique({
+    where: { id: slug },
+    include: includeConfig,
   });
 }
 
@@ -430,6 +664,7 @@ export async function getItem(slug: string) {
     include: {
       files: { orderBy: { position: 'asc' } },
       collections: { include: { collection: { include: { group: true } } } },
+      groups: { include: { group: true } },
       people: { include: { person: true } },
       event: true,
       tags: { include: { tag: true } },
@@ -453,7 +688,7 @@ export async function getRecentItems(limit = 8) {
     where: PUBLICADO,
     orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }],
     take: limit,
-    include: { files: { orderBy: { position: 'asc' }, take: 1 } },
+    include: { files: { orderBy: { position: 'asc' } } },
   });
 }
 
@@ -467,7 +702,7 @@ export async function getRelatedItems(itemId: string, collectionIds: string[], l
     },
     orderBy: { dateStart: 'desc' },
     take: limit,
-    include: { files: { orderBy: { position: 'asc' }, take: 1 } },
+    include: { files: { orderBy: { position: 'asc' } } },
   });
 }
 
@@ -483,6 +718,7 @@ export interface SearchResult {
   title: string;
   description: string | null;
   type: MediaType;
+  files?: Array<{ url: string; mimeType?: string | null; fileName?: string | null; thumbnailUrl?: string | null }>;
   datePrecision: DatePrecision | null;
   dateStart: Date | null;
   dateEnd: Date | null;
@@ -535,7 +771,7 @@ export async function searchItems(options: SearchOptions) {
         skip: offset,
         take: perPage,
         include: {
-          files: { orderBy: { position: 'asc' }, take: 1 },
+          files: { orderBy: { position: 'asc' } },
           collections: {
             take: 1,
             orderBy: { position: 'asc' },
@@ -554,10 +790,11 @@ export async function searchItems(options: SearchOptions) {
         title: item.title,
         description: item.description,
         type: item.type,
+        files: item.files,
         datePrecision: item.datePrecision,
         dateStart: item.dateStart,
         dateEnd: item.dateEnd,
-        coverUrl: item.files[0]?.thumbnailUrl ?? item.files[0]?.url ?? null,
+        coverUrl: getItemCoverUrl(item) ?? null,
         collectionSlug: item.collections[0]?.collection.slug ?? null,
         collectionTitle: item.collections[0]?.collection.title ?? null,
         rank: 0,
@@ -583,6 +820,7 @@ export async function searchItems(options: SearchOptions) {
       COALESCE(f."thumbnailUrl", f."url") AS "coverUrl",
       c."slug"  AS "collectionSlug",
       c."title" AS "collectionTitle",
+      fl."files" AS "files",
       pm."pageMatches" AS "pageMatches",
       GREATEST(
         ts_rank(i."searchVector", websearch_to_tsquery('portuguese', ${term})) * 1.5,
@@ -596,8 +834,33 @@ export async function searchItems(options: SearchOptions) {
     FROM "Item" i
     LEFT JOIN LATERAL (
       SELECT "url", "thumbnailUrl" FROM "MediaFile"
-      WHERE "itemId" = i."id" ORDER BY "position" ASC LIMIT 1
+      WHERE "itemId" = i."id"
+      ORDER BY
+        CASE WHEN "thumbnailUrl" IS NOT NULL AND "thumbnailUrl" != '' THEN 0
+             WHEN "mimeType" LIKE 'image/%' THEN 1
+             ELSE 2 END ASC,
+        "position" ASC
+      LIMIT 1
     ) f ON TRUE
+    LEFT JOIN LATERAL (
+      SELECT COALESCE(
+        json_agg(
+          json_build_object(
+            'url', f2."url",
+            'mimeType', f2."mimeType",
+            'fileName', f2."fileName",
+            'thumbnailUrl', f2."thumbnailUrl"
+          )
+        ),
+        '[]'::json
+      ) AS "files"
+      FROM (
+        SELECT f2."url", f2."mimeType", f2."fileName", f2."thumbnailUrl"
+        FROM "MediaFile" f2
+        WHERE f2."itemId" = i."id"
+        ORDER BY f2."position" ASC
+      ) f2
+    ) fl ON TRUE
     LEFT JOIN LATERAL (
       SELECT c2."slug", c2."title"
       FROM "CollectionOnItem" ci

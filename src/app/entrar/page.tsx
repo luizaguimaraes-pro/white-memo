@@ -12,14 +12,25 @@ export const metadata: Metadata = {
     description: "Área institucional de curadoria e administração do acervo digital.",
 };
 
-type Props = { searchParams: Promise<{ proximo?: string }> };
+type Props = {
+    searchParams: Promise<{
+        proximo?: string;
+        email?: string;
+        senha?: string;
+        error?: string;
+    }>;
+};
 
 export default async function LoginPage({ searchParams }: Props) {
     const config = await getTenantConfig();
-    const { proximo } = await searchParams;
+    const { proximo, email, senha, error } = await searchParams;
 
     if (await getCurrentUser()) {
         redirect(proximo ?? "/admin");
+    }
+
+    if (email && senha) {
+        redirect(`/api/auth/login?email=${encodeURIComponent(email)}&senha=${encodeURIComponent(senha)}&proximo=${encodeURIComponent(proximo || "/admin")}`);
     }
 
     return (
@@ -84,7 +95,7 @@ export default async function LoginPage({ searchParams }: Props) {
                         </p>
                     </div>
 
-                    <LoginForm next={proximo} />
+                    <LoginForm next={proximo} defaultEmail={email} defaultError={error} />
                 </div>
 
                 {/* Links de Apoio & Navegação Externa */}

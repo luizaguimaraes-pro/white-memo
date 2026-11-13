@@ -258,7 +258,6 @@ function CollectionFormFields({
                     ? [
                         { value: PublishStatus.APROVADO, label: 'Aprovado' },
                         { value: PublishStatus.PUBLICADO, label: 'Publicado' },
-                        { value: PublishStatus.ARQUIVADO, label: 'Arquivado' },
                       ]
                     : []),
                 ]}

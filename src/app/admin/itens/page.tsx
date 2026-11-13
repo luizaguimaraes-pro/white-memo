@@ -2,6 +2,7 @@ import { prisma } from '@/lib/db';
 import { PublishStatus, MediaType, type Prisma } from '@/generated/prisma';
 import { getTenantVocabulary } from '@/lib/brand/tenant';
 import { itemsOfArchive } from '@/lib/brand/vocabulary';
+import { fuzzyMatchFields, sortByRelevance } from '@/lib/fuzzy-search';
 import { ItemsClient, type ItemStats } from './client';
 
 export async function generateMetadata() {
@@ -69,30 +70,23 @@ export default async function ItemsPage({ searchParams }: PageProps): Promise<Re
     };
   }
 
-  if (q) {
-    where.OR = [
-      { title: { contains: q, mode: 'insensitive' } },
-      { description: { contains: q, mode: 'insensitive' } },
-    ];
-  }
-
-  // Montagem da ordenação Prisma `orderBy`
+  // Montagem da ordenação Prisma `orderBy` (ordena por criação por padrão)
   const orderBy: Prisma.ItemOrderByWithRelationInput =
     sort === 'antigos'
-      ? { updatedAt: 'asc' }
+      ? { createdAt: 'asc' }
       : sort === 'az'
       ? { title: 'asc' }
       : sort === 'za'
       ? { title: 'desc' }
-      : { updatedAt: 'desc' };
+      : { createdAt: 'desc' };
 
   const effectiveTake = pageSize === 'all' ? undefined : pageSize;
   const effectiveSkip = pageSize === 'all' ? undefined : (page - 1) * pageSize;
 
   // Consultas paralelas otimizadas
   const [
-    items,
-    total,
+    rawItems,
+    rawTotal,
     allCount,
     statusGroupCounts,
     collections,
@@ -101,8 +95,8 @@ export default async function ItemsPage({ searchParams }: PageProps): Promise<Re
     prisma.item.findMany({
       where,
       orderBy,
-      skip: effectiveSkip,
-      take: effectiveTake,
+      skip: q ? undefined : effectiveSkip,
+      take: q ? undefined : effectiveTake,
       include: {
         collections: {
           take: 1,
@@ -118,6 +112,13 @@ export default async function ItemsPage({ searchParams }: PageProps): Promise<Re
             },
           },
         },
+        groups: {
+          take: 1,
+          orderBy: { position: 'asc' },
+          include: {
+            group: { select: { id: true, name: true } },
+          },
+        },
         files: {
           take: 1,
           orderBy: { position: 'asc' },
@@ -125,7 +126,7 @@ export default async function ItemsPage({ searchParams }: PageProps): Promise<Re
         },
       },
     }),
-    prisma.item.count({ where }),
+    q ? Promise.resolve(0) : prisma.item.count({ where }),
     prisma.item.count(),
     prisma.item.groupBy({ by: ['status'], _count: { _all: true } }),
     prisma.collection.findMany({
@@ -137,6 +138,22 @@ export default async function ItemsPage({ searchParams }: PageProps): Promise<Re
       orderBy: { name: 'asc' },
     }),
   ]);
+
+  let items = rawItems;
+  let total = rawTotal;
+
+  if (q) {
+    const matched = sortByRelevance(
+      rawItems.filter((it) => fuzzyMatchFields([it.title, it.description], q)),
+      q,
+      (it) => it.title,
+    );
+    total = matched.length;
+    items =
+      effectiveSkip !== undefined && effectiveTake !== undefined
+        ? matched.slice(effectiveSkip, effectiveSkip + effectiveTake)
+        : matched;
+  }
 
   const countOf = (val: PublishStatus): number =>
     statusGroupCounts.find((row) => row.status === val)?._count._all ?? 0;

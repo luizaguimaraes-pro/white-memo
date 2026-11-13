@@ -1,20 +1,24 @@
 import { NextResponse } from 'next/server';
 import { runNextQueueJob } from '@/lib/queue/worker';
 import { getQueueStats, recoverStaleJobs } from '@/lib/queue/ocr-queue';
+import { getCurrentUser, can, CAN_EDIT } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+async function isAuthorized(request: Request) {
+  const cronSecret = process.env.CRON_SECRET;
+  if (cronSecret && request.headers.get('authorization') === `Bearer ${cronSecret}`) return true;
+  return can(await getCurrentUser(), CAN_EDIT);
+}
+
+export async function GET(request: Request) {
+  if (!(await isAuthorized(request))) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
   const stats = await getQueueStats();
   return NextResponse.json({ ok: true, stats });
 }
 
 export async function POST(request: Request) {
-  // Autenticação básica via token de webhook/cron se configurado
-  const authHeader = request.headers.get('authorization');
-  const cronSecret = process.env.CRON_SECRET;
-
-  if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
+  if (!(await isAuthorized(request))) {
     return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
   }
 

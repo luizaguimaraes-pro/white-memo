@@ -15,7 +15,10 @@ function sanitizeSectionUrls<T>(obj: T): T {
     }
     const result: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(obj)) {
-        if (typeof value === 'string' && (key === 'src' || key === 'coverUrl' || key === 'image' || key === 'url')) {
+        if (
+            typeof value === 'string' &&
+            (key === 'src' || key === 'coverUrl' || key === 'image' || key === 'url' || key === 'thumbnailUrl')
+        ) {
             result[key] = sanitizeLocalMediaUrl(value);
         } else if (typeof value === 'object' && value !== null) {
             result[key] = sanitizeSectionUrls(value);

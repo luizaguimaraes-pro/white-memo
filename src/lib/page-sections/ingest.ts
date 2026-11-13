@@ -179,6 +179,54 @@ export async function ingestExternalImages(
       }
     }
 
+    // 8. Bloco Carrossel de Vídeos
+    if (section.type === 'video-carousel' && Array.isArray(section.items)) {
+      const updatedItems = await Promise.all(
+        section.items.map(async (item) => {
+          const src = item?.thumbnailUrl?.trim();
+          if (src && /^https?:\/\//i.test(src)) {
+            const file = await downloadExternalImage(src);
+            if (file) {
+              const { stored } = await storeFiles([file], scope, { subCategory: 'videos' });
+              if (stored.length > 0) {
+                return { ...item, thumbnailUrl: stored[0].url };
+              }
+            }
+          }
+          return item;
+        }),
+      );
+      result.push({ ...section, items: updatedItems });
+      continue;
+    }
+
+    // 9. Bloco Categorias de Vídeos
+    if (section.type === 'video-category' && Array.isArray(section.categories)) {
+      const updatedCategories = await Promise.all(
+        section.categories.map(async (cat) => {
+          if (!Array.isArray(cat.items)) return cat;
+          const updatedItems = await Promise.all(
+            cat.items.map(async (item) => {
+              const src = item?.thumbnailUrl?.trim();
+              if (src && /^https?:\/\//i.test(src)) {
+                const file = await downloadExternalImage(src);
+                if (file) {
+                  const { stored } = await storeFiles([file], scope, { subCategory: 'videos' });
+                  if (stored.length > 0) {
+                    return { ...item, thumbnailUrl: stored[0].url };
+                  }
+                }
+              }
+              return item;
+            }),
+          );
+          return { ...cat, items: updatedItems };
+        }),
+      );
+      result.push({ ...section, categories: updatedCategories });
+      continue;
+    }
+
     result.push(section);
   }
 

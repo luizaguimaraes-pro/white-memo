@@ -208,20 +208,152 @@
 @layer components {
 
   /*
-   * Container do produto. Existe como classe para que a margem lateral seja
-   * uma decisão única: com `max-w-7xl px-4`, numa tela de exatamente 1280px o
-   * conteúdo encosta na borda, o que parece defeito de layout.
+   * Container principal do produto:
+   * As seções utilizam `container mx-auto px-6 lg:max-w-[80%]`
+   * ou `max-w-6xl` (72rem) com margens laterais amplas, deixando o layout
+   * arejado, espaçoso e com cartões elegantes em vez de esticados de ponta a ponta.
    */
   .container-memo {
     margin-inline: auto;
     width: 100%;
-    max-width: 100rem;
+    max-width: 100%;
     padding-inline: 1.25rem;
   }
 
-  @media (min-width: 768px) {
+  @media (min-width: 640px) {
     .container-memo {
+      padding-inline: 1.5rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .container-memo {
+      max-width: 1360px;
       padding-inline: 2rem;
+    }
+  }
+
+  @media (min-width: 1440px) {
+    .container-memo {
+      max-width: 1440px;
+      padding-inline: 2rem;
+    }
+  }
+
+  /*
+   * Slides do Carrossel (Embla) com larguras responsivas precisas:
+   * 1 por linha em mobile, 2 em tablet (sm), 3 em desktop intermediário (lg) e 4 em desktop (xl)
+   */
+  .embla__container > .embla-slide-4,
+  .embla-slide-4 {
+    flex: 0 0 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  @media (min-width: 640px) {
+    .embla__container > .embla-slide-4,
+    .embla-slide-4 {
+      flex: 0 0 50%;
+      max-width: 50%;
+    }
+  }
+  @media (min-width: 1024px) {
+    .embla__container > .embla-slide-4,
+    .embla-slide-4 {
+      flex: 0 0 33.333333%;
+      max-width: 33.333333%;
+    }
+  }
+  @media (min-width: 1280px) {
+    .embla__container > .embla-slide-4,
+    .embla-slide-4 {
+      flex: 0 0 25%;
+      max-width: 25%;
+    }
+  }
+
+  .embla__container > .embla-slide-3,
+  .embla-slide-3 {
+    flex: 0 0 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  @media (min-width: 640px) {
+    .embla__container > .embla-slide-3,
+    .embla-slide-3 {
+      flex: 0 0 50%;
+      max-width: 50%;
+    }
+  }
+  @media (min-width: 1024px) {
+    .embla__container > .embla-slide-3,
+    .embla-slide-3 {
+      flex: 0 0 33.333333%;
+      max-width: 33.333333%;
+    }
+  }
+
+  .embla__container > .embla-slide-2,
+  .embla-slide-2 {
+    flex: 0 0 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  @media (min-width: 640px) {
+    .embla__container > .embla-slide-2,
+    .embla-slide-2 {
+      flex: 0 0 50%;
+      max-width: 50%;
+    }
+  }
+
+  .embla-slide-5 {
+    flex: 0 0 100%;
+    min-width: 0;
+  }
+  @media (min-width: 640px) {
+    .embla-slide-5 {
+      flex: 0 0 50%;
+    }
+  }
+  @media (min-width: 768px) {
+    .embla-slide-5 {
+      flex: 0 0 33.333333%;
+    }
+  }
+  @media (min-width: 1024px) {
+    .embla-slide-5 {
+      flex: 0 0 25%;
+    }
+  }
+  @media (min-width: 1280px) {
+    .embla-slide-5 {
+      flex: 0 0 20%;
+    }
+  }
+
+  .embla-slide-6 {
+    flex: 0 0 100%;
+    min-width: 0;
+  }
+  @media (min-width: 640px) {
+    .embla-slide-6 {
+      flex: 0 0 50%;
+    }
+  }
+  @media (min-width: 768px) {
+    .embla-slide-6 {
+      flex: 0 0 33.333333%;
+    }
+  }
+  @media (min-width: 1024px) {
+    .embla-slide-6 {
+      flex: 0 0 25%;
+    }
+  }
+  @media (min-width: 1280px) {
+    .embla-slide-6 {
+      flex: 0 0 16.666667%;
     }
   }
 
@@ -1487,15 +1619,23 @@ html[data-high-contrast="true"] :focus-visible {
   opacity: 0.5;
 }
 
-/* ── Navegação flutuante: hover revelação suave ── */
+/* ── Navegação flutuante: botões sempre visíveis com alto contraste ── */
 .book-reader-nav-btn {
-  opacity: 0;
-  transition: opacity 0.3s ease, transform 0.2s ease;
+  opacity: 0.92;
+  background: rgba(255, 255, 255, 0.95);
+  color: #1f2937;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.2), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+  transition: opacity 0.2s ease, transform 0.2s ease, background 0.2s ease;
 }
 
 .book-reader-stage:hover .book-reader-nav-btn,
+.book-reader-nav-btn:hover,
 .book-reader-nav-btn:focus-visible {
   opacity: 1;
+  background: #ffffff;
+  color: #E5171E;
+  border-color: rgba(229, 23, 30, 0.3);
 }
 
 .book-reader-nav-btn:active {
@@ -1617,6 +1757,31 @@ html[data-high-contrast="true"] :focus-visible {
   display: none !important;
 }
 
+/* Livro de capa dura: sem divisória interna entre as páginas */
+.book-scene > div {
+  border: none !important;
+  outline: none !important;
+}
+
+.book-scene img {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* Alinhamento milimétrico à lombada para junção perfeita de spread */
+.object-left {
+  object-position: left center !important;
+}
+
+.object-right {
+  object-position: right center !important;
+}
+
+.object-fill {
+  object-fit: fill !important;
+}
+
 @keyframes page-turn-forward {
   0% {
     transform: rotateY(0deg);
@@ -1660,3 +1825,102 @@ input[type="search"]::-webkit-search-results-decoration {
   appearance: none;
   display: none;
 }
+
+/* Container global e slides do carrossel fora de @layer para nunca serem purgados */
+.container-memo {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 100%;
+  padding-inline: 1.5rem;
+}
+
+@media (min-width: 1024px) {
+  .container-memo {
+    max-width: 92% !important;
+    padding-inline: 1.5rem;
+  }
+}
+
+@media (min-width: 1440px) {
+  .container-memo {
+    max-width: 1440px !important;
+    padding-inline: 1.5rem;
+  }
+}
+
+.embla-slide-4 {
+  flex: 0 0 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+}
+@media (min-width: 640px) {
+  .embla-slide-4 {
+    flex: 0 0 50% !important;
+    max-width: 50% !important;
+  }
+}
+@media (min-width: 1024px) {
+  .embla-slide-4 {
+    flex: 0 0 33.333333% !important;
+    max-width: 33.333333% !important;
+  }
+}
+@media (min-width: 1280px) {
+  .embla-slide-4 {
+    flex: 0 0 25% !important;
+    max-width: 25% !important;
+  }
+}
+
+.embla-slide-3 {
+  flex: 0 0 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+}
+@media (min-width: 640px) {
+  .embla-slide-3 {
+    flex: 0 0 50% !important;
+    max-width: 50% !important;
+  }
+}
+@media (min-width: 1024px) {
+  .embla-slide-3 {
+    flex: 0 0 33.333333% !important;
+    max-width: 33.333333% !important;
+  }
+}
+
+.embla-slide-2 {
+  flex: 0 0 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+}
+@media (min-width: 640px) {
+  .embla-slide-2 {
+    flex: 0 0 50% !important;
+    max-width: 50% !important;
+  }
+}
+
+/*
+ * Expansão de título no hover em cards de Itens, Coleções, Agrupamentos e Vídeos:
+ * Quando o cursor do mouse passa sobre o card (.group), o título expande completamente
+ * cancelando o line-clamp e permitindo visualização integral do título.
+ */
+.group:hover .group-hover\:line-clamp-none,
+.group:hover [class*="group-hover:line-clamp-none"],
+.group:hover h3[title],
+.group:hover h2[title],
+article.group:hover h3,
+article.group:hover h2,
+article:hover .group-hover\:line-clamp-none,
+article:hover h3[title] {
+  display: block !important;
+  overflow: visible !important;
+  -webkit-line-clamp: unset !important;
+  line-clamp: unset !important;
+  -webkit-box-orient: horizontal !important;
+  max-height: none !important;
+  white-space: normal !important;
+}
+

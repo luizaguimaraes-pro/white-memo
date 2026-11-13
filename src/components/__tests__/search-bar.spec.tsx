@@ -60,9 +60,9 @@ describe('SearchBar — estado inicial', () => {
   });
 
   it('recupera o termo da URL na página de resultados', () => {
-    nav.params = new URLSearchParams('q=mangabeira');
+    nav.params = new URLSearchParams('q=institucional');
     render(<SearchBar />);
-    expect(screen.getByLabelText('Buscar no acervo')).toHaveValue('mangabeira');
+    expect(screen.getByLabelText('Buscar no acervo')).toHaveValue('institucional');
   });
 
   it('usa o texto de espera padrão e aceita o da configuração', () => {

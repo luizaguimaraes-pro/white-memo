@@ -16,8 +16,16 @@ import {
 import { loginSchema, type LoginInput } from "@/lib/schemas";
 import { login } from "./actions";
 
-export function LoginForm({ next }: { next?: string }) {
-    const [serverError, setServerError] = useState<string | null>(null);
+export function LoginForm({
+    next,
+    defaultEmail,
+    defaultError,
+}: {
+    next?: string;
+    defaultEmail?: string;
+    defaultError?: string | null;
+}) {
+    const [serverError, setServerError] = useState<string | null>(defaultError ?? null);
     const [showPassword, setShowPassword] = useState(false);
     const [isPending, startTransition] = useTransition();
 
@@ -28,7 +36,7 @@ export function LoginForm({ next }: { next?: string }) {
     } = useForm<LoginInput>({
         resolver: zodResolver(loginSchema),
         defaultValues: {
-            email: "",
+            email: defaultEmail ?? "",
             senha: "",
             proximo: next ?? "/admin",
         },
@@ -37,14 +45,24 @@ export function LoginForm({ next }: { next?: string }) {
     const onSubmit = (data: LoginInput) => {
         setServerError(null);
         startTransition(async () => {
-            const formData = new FormData();
-            formData.append("email", data.email);
-            formData.append("senha", data.senha);
-            formData.append("proximo", data.proximo ?? next ?? "/admin");
-
-            const response = await login({}, formData);
-            if (response?.error) {
-                setServerError(response.error);
+            try {
+                const res = await fetch("/api/auth/login", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        email: data.email,
+                        senha: data.senha,
+                        proximo: data.proximo ?? next ?? "/admin",
+                    }),
+                });
+                const result = await res.json();
+                if (!res.ok || result.error) {
+                    setServerError(result.error || "E-mail ou senha incorretos.");
+                } else if (result.redirect) {
+                    window.location.href = result.redirect;
+                }
+            } catch {
+                setServerError("Falha na comunicação com o servidor.");
             }
         });
     };
@@ -52,7 +70,12 @@ export function LoginForm({ next }: { next?: string }) {
     const isLoading = isPending || isSubmitting;
 
     return (
-        <form onSubmit={handleSubmit(onSubmit)} className="mt-4 flex flex-col gap-4.5" noValidate>
+        <form
+            action="/api/auth/login"
+            onSubmit={handleSubmit(onSubmit)}
+            method="POST"
+            className="mt-4 flex flex-col gap-4.5"
+        >
             <input type="hidden" {...register("proximo")} />
 
             {/* Campo E-mail */}

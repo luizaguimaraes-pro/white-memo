@@ -25,6 +25,7 @@ const db = vi.hoisted(() => {
       mediaFile: modelo(),
       personAlbumImage: modelo(),
       collectionOnItem: modelo(),
+      groupOnItem: modelo(),
       collectionOnPerson: modelo(),
       personOnItem: modelo(),
       $transaction: vi.fn(async (ops: unknown[]) => ops),
@@ -157,7 +158,7 @@ beforeEach(() => {
     db.prisma[modelo].updateMany.mockResolvedValue({ count: 0 });
     db.prisma[modelo].createMany.mockResolvedValue({ count: 0 });
   }
-  for (const ponte of ['collectionOnItem', 'collectionOnPerson', 'personOnItem'] as const) {
+  for (const ponte of ['collectionOnItem', 'groupOnItem', 'collectionOnPerson', 'personOnItem'] as const) {
     db.prisma[ponte].findMany.mockResolvedValue([]);
     db.prisma[ponte].deleteMany.mockResolvedValue({ count: 0 });
     db.prisma[ponte].createMany.mockResolvedValue({ count: 0 });
@@ -574,6 +575,29 @@ describe('saveItem — vínculos de coleção', () => {
   });
 });
 
+describe('saveItem — vínculos de agrupamento', () => {
+  it('apaga os vínculos que saíram da seleção e regrava a ordem dos que ficaram', async () => {
+    await esperandoRedirect(saveItem({}, formulario({ ...ITEM_BASE, groupIds: ['g1', 'g2'] })));
+
+    expect(db.prisma.groupOnItem.deleteMany).toHaveBeenCalledWith({
+      where: { itemId: 'novo', groupId: { notIn: ['g1', 'g2'] } },
+    });
+    expect(db.prisma.groupOnItem.upsert).toHaveBeenCalledTimes(2);
+    expect(db.prisma.groupOnItem.upsert.mock.calls[1][0]).toMatchObject({
+      update: { position: 1 },
+      create: { groupId: 'g2', itemId: 'novo', position: 1 },
+    });
+  });
+
+  it('seleção vazia de agrupamentos remove todos os vínculos diretos', async () => {
+    await esperandoRedirect(saveItem({}, formulario(ITEM_BASE)));
+    expect(db.prisma.groupOnItem.deleteMany).toHaveBeenCalledWith({
+      where: { itemId: 'novo', groupId: { notIn: ['—'] } },
+    });
+    expect(db.prisma.groupOnItem.upsert).not.toHaveBeenCalled();
+  });
+});
+
 describe('saveItem — personalidades', () => {
   it('vincula só quem já existe no banco, casando por nome ou slug', async () => {
     db.prisma.person.findMany.mockResolvedValue([
@@ -783,9 +807,9 @@ describe('saveItem — desfecho', () => {
     expect(cache.revalidatePath).toHaveBeenCalledWith('/item/ata');
   });
 
-  it('leva à listagem apontando o registro salvo', async () => {
+  it('mantém na tela de edição do registro salvo', async () => {
     await esperandoRedirect(saveItem({}, formulario(ITEM_BASE)));
-    expect(destino()).toBe('/admin/itens?salvo=novo');
+    expect(destino()).toBe('/admin/itens/novo?salvo=1');
   });
 
   it('envio parcialmente recusado não sai silencioso — volta à ficha com o motivo', async () => {
@@ -1251,7 +1275,7 @@ describe('leitores da tela de reordenação', () => {
     ]);
 
     await expect(getCollectionItemsForReorder('c1')).resolves.toEqual([
-      { id: 'i1', label: 'Ata', subtitle: 'Incompletos' },
+      { id: 'i1', label: 'Ata', subtitle: 'Rascunho' },
       { id: 'i2', label: 'Foto', subtitle: 'Publicado' },
     ]);
   });

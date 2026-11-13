@@ -27,6 +27,55 @@ interface PDFToImagesProps {
   onError?: (error: string) => void;
 }
 
+function getEffectiveViewBox(page: any): number[] | undefined {
+  try {
+    const pageDict = page._pageDict;
+    const rawTrimBox =
+      (pageDict && typeof pageDict.get === 'function' ? pageDict.get('TrimBox') : null) ||
+      page.trimBox;
+    const rawCropBox =
+      (pageDict && typeof pageDict.get === 'function' ? pageDict.get('CropBox') : null) ||
+      page.cropBox;
+
+    const defaultView = Array.isArray(page.view) ? page.view : null;
+
+    // Prefere TrimBox (área aparada final de gráfica sem marcas de corte)
+    const candidate =
+      Array.isArray(rawTrimBox) && rawTrimBox.length === 4
+        ? rawTrimBox
+        : Array.isArray(rawCropBox) && rawCropBox.length === 4
+          ? rawCropBox
+          : null;
+
+    if (candidate && candidate.length === 4) {
+      const [x1, y1, x2, y2] = candidate.map(Number);
+      if (!isNaN(x1) && !isNaN(y1) && !isNaN(x2) && !isNaN(y2)) {
+        const minX = Math.min(x1, x2);
+        const minY = Math.min(y1, y2);
+        const maxX = Math.max(x1, x2);
+        const maxY = Math.max(y1, y2);
+        const width = maxX - minX;
+        const height = maxY - minY;
+
+        if (width > 50 && height > 50) {
+          if (defaultView && defaultView.length === 4) {
+            const defW = Math.abs(defaultView[2] - defaultView[0]);
+            const defH = Math.abs(defaultView[3] - defaultView[1]);
+            if (width < defW - 2 || height < defH - 2) {
+              return [minX, minY, maxX, maxY];
+            }
+          } else {
+            return [minX, minY, maxX, maxY];
+          }
+        }
+      }
+    }
+  } catch {
+    // Fallback silencioso
+  }
+  return undefined;
+}
+
 export function PDFToImages({
   url,
   priorityPage,
@@ -172,16 +221,23 @@ export function PDFToImages({
         if (abortRef.current) break;
 
         const page = await pdf.getPage(pageNum);
+        const effectiveViewBox = getEffectiveViewBox(page);
+
         // ESTRATÉGIA DE RESOLUÇÃO DINÂMICA:
-        // Mirar em 2000px na maior dimensão garante altíssima nitidez (Retina/4K)
-        // sem estourar os limites de memória de canvas do Safari.
-        const unscaledViewport = page.getViewport({ scale: 1.0 });
+        // Mirar em 2000px na maior dimensão da página útil (TrimBox) garante altíssima nitidez
+        // e elimina as margens de corte de gráfica que causavam a divisão branca central.
+        const unscaledViewport = effectiveViewBox
+          ? (page as any).getViewport({ scale: 1.0, viewBox: effectiveViewBox })
+          : page.getViewport({ scale: 1.0 });
+
         const maxIntrinsic = Math.max(unscaledViewport.width, unscaledViewport.height);
         const TARGET_DIMENSION = 2000;
         let currentScale = TARGET_DIMENSION / maxIntrinsic;
         currentScale = Math.min(currentScale, 3.0);
 
-        const viewport = page.getViewport({ scale: currentScale });
+        const viewport = effectiveViewBox
+          ? (page as any).getViewport({ scale: currentScale, viewBox: effectiveViewBox })
+          : page.getViewport({ scale: currentScale });
 
         // Otimização: reaproveita o mesmo canvas
         canvas.width = Math.round(viewport.width);

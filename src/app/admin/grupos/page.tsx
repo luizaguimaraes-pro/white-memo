@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/db';
 import { type Prisma } from '@/generated/prisma';
 import { getTenantVocabulary } from '@/lib/brand/tenant';
+import { fuzzyMatchFields, sortByRelevance } from '@/lib/fuzzy-search';
 import { GroupsClient, type GroupStats } from './client';
 
 export async function generateMetadata() {
@@ -39,26 +40,33 @@ export default async function GroupsPage({ searchParams }: PageProps): Promise<R
       : 24;
 
   // Montagem do filtro Prisma `where`
-  const where: Prisma.GroupWhereInput = {};
+  const andConditions: Prisma.GroupWhereInput[] = [];
 
   if (featured === 'true') {
-    where.featured = true;
+    andConditions.push({ featured: true });
   } else if (featured === 'false') {
-    where.featured = false;
+    andConditions.push({ featured: false });
   }
 
   if (hasCollections === 'true') {
-    where.collections = { some: {} };
+    andConditions.push({
+      OR: [
+        { collections: { some: {} } },
+        { items: { some: {} } },
+        { children: { some: {} } },
+      ],
+    });
   } else if (hasCollections === 'false') {
-    where.collections = { none: {} };
+    andConditions.push({
+      AND: [
+        { collections: { none: {} } },
+        { items: { none: {} } },
+        { children: { none: {} } },
+      ],
+    });
   }
 
-  if (q) {
-    where.OR = [
-      { name: { contains: q, mode: 'insensitive' } },
-      { description: { contains: q, mode: 'insensitive' } },
-    ];
-  }
+  const where: Prisma.GroupWhereInput = andConditions.length > 0 ? { AND: andConditions } : {};
 
   // Ordenação Prisma `orderBy`
   const orderBy: Prisma.GroupOrderByWithRelationInput =
@@ -78,8 +86,8 @@ export default async function GroupsPage({ searchParams }: PageProps): Promise<R
   const effectiveSkip = pageSize === 'all' ? undefined : (page - 1) * pageSize;
 
   const [
-    groups,
-    total,
+    rawGroups,
+    rawTotal,
     allCount,
     featuredCount,
     notFeaturedCount,
@@ -89,19 +97,52 @@ export default async function GroupsPage({ searchParams }: PageProps): Promise<R
     prisma.group.findMany({
       where,
       orderBy,
-      skip: effectiveSkip,
-      take: effectiveTake,
+      skip: q ? undefined : effectiveSkip,
+      take: q ? undefined : effectiveTake,
       include: {
-        _count: { select: { collections: true } },
+        parent: { select: { name: true, slug: true } },
+        _count: { select: { collections: true, items: true, children: true } },
       },
     }),
-    prisma.group.count({ where }),
+    q ? Promise.resolve(0) : prisma.group.count({ where }),
     prisma.group.count(),
     prisma.group.count({ where: { featured: true } }),
     prisma.group.count({ where: { featured: false } }),
-    prisma.group.count({ where: { collections: { some: {} } } }),
-    prisma.group.count({ where: { collections: { none: {} } } }),
+    prisma.group.count({
+      where: {
+        OR: [
+          { collections: { some: {} } },
+          { items: { some: {} } },
+          { children: { some: {} } },
+        ],
+      },
+    }),
+    prisma.group.count({
+      where: {
+        AND: [
+          { collections: { none: {} } },
+          { items: { none: {} } },
+          { children: { none: {} } },
+        ],
+      },
+    }),
   ]);
+
+  let groups = rawGroups;
+  let total = rawTotal;
+
+  if (q) {
+    const matched = sortByRelevance(
+      rawGroups.filter((g) => fuzzyMatchFields([g.name, g.description], q)),
+      q,
+      (g) => g.name,
+    );
+    total = matched.length;
+    groups =
+      effectiveSkip !== undefined && effectiveTake !== undefined
+        ? matched.slice(effectiveSkip, effectiveSkip + effectiveTake)
+        : matched;
+  }
 
   const stats: GroupStats = {
     all: allCount,

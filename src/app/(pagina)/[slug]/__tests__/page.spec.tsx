@@ -180,19 +180,19 @@ describe('PublicCustomPage', () => {
       sections: [],
     });
     dbMock.prisma.person.findUnique.mockResolvedValue({
-      name: 'Miguel Arraes',
-      slug: 'miguel-arraes',
+      name: 'Personalidade Histórica',
+      slug: 'personalidade-historica',
     });
 
     const jsx = await PublicCustomPage({
       params: Promise.resolve({ slug: 'memorial' }),
-      searchParams: Promise.resolve({ p: 'miguel-arraes' }),
+      searchParams: Promise.resolve({ p: 'personalidade-historica' }),
     });
     render(jsx);
 
     expect(screen.getByRole('link', { name: /Personalidades/i })).toBeDefined();
-    const personLink = screen.getByRole('link', { name: /Miguel Arraes/i });
-    expect(personLink.getAttribute('href')).toBe('/p/miguel-arraes');
+    const personLink = screen.getByRole('link', { name: /Personalidade Histórica/i });
+    expect(personLink.getAttribute('href')).toBe('/p/personalidade-historica');
     expect(screen.getByText('Memorial do Líder')).toBeDefined();
   });
 

@@ -24,7 +24,7 @@ import { getSharedPDFDocument } from './pdf-loader';
 import { logger } from '@/lib/logger';
 
 export interface DocumentReaderProps {
-  readonly pages: readonly PDFPage[];
+  readonly pages?: readonly PDFPage[];
   readonly isLoading?: boolean;
   readonly expectedTotal?: number;
   readonly title: string;
@@ -33,6 +33,10 @@ export interface DocumentReaderProps {
   readonly className?: string;
   readonly initialPage?: number;
   readonly onPageChange?: (page: number) => void;
+  readonly onNextDocument?: () => void;
+  readonly onPrevDocument?: () => void;
+  readonly nextDocumentLabel?: string;
+  readonly prevDocumentLabel?: string;
 }
 
 export function DocumentReader({
@@ -45,6 +49,10 @@ export function DocumentReader({
   className,
   initialPage = 1,
   onPageChange,
+  onNextDocument,
+  onPrevDocument,
+  nextDocumentLabel = 'Próximo documento',
+  prevDocumentLabel = 'Anterior',
 }: DocumentReaderProps): React.JSX.Element {
   const [currentPage, setCurrentPage] = useState(() => Math.max(1, initialPage));
   const [scale, setScale] = useState(1);
@@ -59,9 +67,17 @@ export function DocumentReader({
   const thumbnailStripRef = useRef<HTMLDivElement>(null);
   const activeThumbnailRef = useRef<HTMLButtonElement>(null);
 
-  const [viewerDims, setViewerDims] = useState<{ width: number; height: number }>({
-    width: 620,
-    height: 876,
+  const [viewerDims, setViewerDims] = useState<{ width: number; height: number }>(() => {
+    if (typeof window !== 'undefined') {
+      const isMobile = window.innerWidth < 640;
+      const isTablet = window.innerWidth >= 640 && window.innerWidth < 1024;
+      const padX = isMobile ? 32 : isTablet ? 72 : 112;
+      return {
+        width: Math.max(window.innerWidth - padX, 200),
+        height: Math.max(window.innerHeight - 240, 200),
+      };
+    }
+    return { width: 620, height: 600 };
   });
 
   useBodyScrollLock(isFullscreen);
@@ -113,7 +129,7 @@ export function DocumentReader({
     };
   }, [pdfUrl]);
 
-  // Mede dimensões disponíveis da área de visualização com precisão para evitar qualquer scroll horizontal
+  // Mede dimensões disponíveis da área de visualização com precisão para encaixar a página inteira (contain) sem corte
   const measure = useCallback(() => {
     const el = viewerAreaRef.current;
     if (!el) return;
@@ -122,15 +138,17 @@ export function DocumentReader({
     const clientH = el.clientHeight;
     if (clientW > 0 && clientH > 0) {
       const isMobile = typeof window !== 'undefined' && window.innerWidth < 640;
-      const isTablet = typeof window !== 'undefined' && window.innerWidth >= 640 && window.innerWidth < 768;
-      const padX = isMobile ? 16 : isTablet ? 24 : 48;
+      const isTablet = typeof window !== 'undefined' && window.innerWidth >= 640 && window.innerWidth < 1024;
+      // Espaço horizontal para margens e setas laterais flutuantes
+      const padX = isMobile ? 32 : isTablet ? 72 : 112;
+      // Espaço vertical para que a página caiba integralmente na área visível
+      const padY = isMobile ? 16 : 24;
       const nextW = Math.max(Math.floor(clientW - padX), 180);
-      // Mantém a proporção A4 baseada na largura útil disponível
-      const nextH = Math.max(Math.round(nextW * 1.414), Math.floor(clientH - (isMobile ? 16 : 48)));
+      const nextH = Math.max(Math.floor(clientH - padY), 180);
 
       setViewerDims((prev) => {
-        // Ignora variações inferiores a 6px para eliminar loops de redimensionamento ao surgir barra de rolagem
-        if (Math.abs(prev.width - nextW) < 6 && Math.abs(prev.height - nextH) < 6) {
+        // Ignora microvariações para eliminar loops de redimensionamento
+        if (Math.abs(prev.width - nextW) < 4 && Math.abs(prev.height - nextH) < 4) {
           return prev;
         }
         return { width: nextW, height: nextH };
@@ -158,17 +176,26 @@ export function DocumentReader({
     [totalPages, onPageChange]
   );
 
+  const isAtFirstPage = currentPage <= 1;
+  const isAtLastPage = currentPage >= totalPages;
+  const canSwitchPrevDoc = isAtFirstPage && Boolean(onPrevDocument);
+  const canSwitchNextDoc = isAtLastPage && Boolean(onNextDocument);
+
   const handlePrev = useCallback(() => {
     if (currentPage > 1) {
       goTo(currentPage - 1);
+    } else if (onPrevDocument) {
+      onPrevDocument();
     }
-  }, [currentPage, goTo]);
+  }, [currentPage, goTo, onPrevDocument]);
 
   const handleNext = useCallback(() => {
     if (currentPage < totalPages) {
       goTo(currentPage + 1);
+    } else if (onNextDocument) {
+      onNextDocument();
     }
-  }, [currentPage, totalPages, goTo]);
+  }, [currentPage, totalPages, goTo, onNextDocument]);
 
   const zoomIn = useCallback(() => setScale((s) => Math.min(Number((s + 0.2).toFixed(1)), 3.0)), []);
   const zoomOut = useCallback(() => setScale((s) => Math.max(Number((s - 0.2).toFixed(1)), 0.6)), []);
@@ -273,7 +300,7 @@ export function DocumentReader({
         'group/doc relative flex flex-col select-none overflow-hidden w-full max-w-full',
         isFullscreen
           ? 'fixed inset-0 z-[9999] h-screen w-screen bg-inverse'
-          : 'rounded-card border border-line-subtle bg-sunken',
+          : 'isolate relative z-10 rounded-card border border-line-subtle bg-sunken',
         className
       )}
     >
@@ -442,16 +469,58 @@ export function DocumentReader({
         </div>
       </header>
 
-      {/* ── ÁREA DE LEITURA (SCROLL Y COMPLETO E CENTRAGEM INTELIGENTE COM MARGIN-AUTO) ── */}
+      {/* ── ÁREA DE LEITURA (SCROLL INTELIGENTE E CENTRAGEM COM MARGIN-AUTO) ── */}
       <div
         ref={viewerAreaRef}
         className={cn(
-          'relative flex-1 overflow-y-auto overflow-x-hidden p-2 sm:p-4 md:p-6 bg-sunken/40 scrollbar-thin [scrollbar-gutter:stable]',
+          'relative flex-1 overflow-auto p-2 sm:p-4 md:p-6 bg-sunken/40 scrollbar-thin [scrollbar-gutter:stable]',
           isFullscreen
             ? 'h-[calc(100vh-112px)] min-h-0'
-            : 'h-[75vh] sm:h-[calc(100vh-180px)] min-h-[580px] sm:min-h-[700px] lg:min-h-[820px] max-h-[1100px]'
+            : 'h-[75vh] sm:h-[calc(100vh-210px)] min-h-[420px] sm:min-h-[500px] lg:min-h-[560px] max-h-[840px]'
         )}
       >
+        {/* Setas laterais flutuantes (viram botão de próximo/anterior documento nas extremidades) */}
+        <button
+          type="button"
+          onClick={handlePrev}
+          disabled={isAtFirstPage && !canSwitchPrevDoc}
+          aria-label={canSwitchPrevDoc ? prevDocumentLabel : 'Voltar página lateral'}
+          title={canSwitchPrevDoc ? prevDocumentLabel : 'Voltar página lateral'}
+          className={cn(
+            'absolute left-2 sm:left-4 top-1/2 z-30 flex -translate-y-1/2 items-center justify-center rounded-full shadow-xl backdrop-blur-md transition-all hover:scale-105 active:scale-95 disabled:pointer-events-none disabled:opacity-0 cursor-pointer',
+            canSwitchPrevDoc
+              ? 'h-10 sm:h-11 px-3 sm:px-3.5 gap-1 border border-gray-300 bg-white/95 text-gray-800 hover:bg-[#E5171E] hover:text-white hover:border-[#E5171E]'
+              : 'h-11 w-11 sm:h-13 sm:w-13 border border-gray-200/90 bg-white/95 text-gray-800 hover:bg-white hover:text-[#E5171E] hover:border-red-200'
+          )}
+        >
+          <ChevronLeft size={canSwitchPrevDoc ? 18 : 24} strokeWidth={2.5} />
+          {canSwitchPrevDoc && (
+            <span className="hidden sm:inline text-xs font-bold tracking-wide whitespace-nowrap">
+              {prevDocumentLabel}
+            </span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={handleNext}
+          disabled={isAtLastPage && !canSwitchNextDoc}
+          aria-label={canSwitchNextDoc ? nextDocumentLabel : 'Avançar página lateral'}
+          title={canSwitchNextDoc ? nextDocumentLabel : 'Avançar página lateral'}
+          className={cn(
+            'absolute right-2 sm:right-4 top-1/2 z-30 flex -translate-y-1/2 items-center justify-center rounded-full shadow-xl backdrop-blur-md transition-all hover:scale-105 active:scale-95 disabled:pointer-events-none disabled:opacity-0 cursor-pointer',
+            canSwitchNextDoc
+              ? 'h-10 sm:h-11 px-3.5 sm:px-4 gap-1.5 border border-[#E5171E] bg-[#E5171E] text-white hover:bg-[#c81017]'
+              : 'h-11 w-11 sm:h-13 sm:w-13 border border-gray-200/90 bg-white/95 text-gray-800 hover:bg-white hover:text-[#E5171E] hover:border-red-200'
+          )}
+        >
+          {canSwitchNextDoc && (
+            <span className="hidden sm:inline text-xs font-bold tracking-wide whitespace-nowrap">
+              {nextDocumentLabel}
+            </span>
+          )}
+          <ChevronRight size={canSwitchNextDoc ? 18 : 24} strokeWidth={2.5} />
+        </button>
         <div className="flex min-h-full min-w-full">
           {/* Exibição sincronizada sub-pixel: Canvas + TextLayer nativo */}
           {pdfDocument ? (
@@ -478,14 +547,14 @@ export function DocumentReader({
               }}
             >
               <div
-                className="relative overflow-hidden rounded-xs border border-line bg-page shadow-2xl"
+                className="relative overflow-hidden rounded-xs border border-line bg-page shadow-2xl flex items-center justify-center"
                 style={{
                   aspectRatio:
                     activePage.width && activePage.height
                       ? `${activePage.width} / ${activePage.height}`
                       : '1 / 1.414',
-                  maxHeight: isFullscreen ? 'calc(100vh - 140px)' : '720px',
-                  maxWidth: 'calc(100vw - 48px)',
+                  maxHeight: `${viewerDims.height}px`,
+                  maxWidth: `${viewerDims.width}px`,
                 }}
               >
                 <img
@@ -493,7 +562,8 @@ export function DocumentReader({
                   alt={`${title} - Página ${activePage.pageNumber}`}
                   className="block h-full w-full object-contain pointer-events-none"
                   style={{
-                    maxHeight: isFullscreen ? 'calc(100vh - 140px)' : '720px',
+                    maxHeight: `${viewerDims.height}px`,
+                    maxWidth: `${viewerDims.width}px`,
                   }}
                 />
                 <div className="pointer-events-none absolute bottom-3 right-3 rounded-md bg-black/60 px-2.5 py-1 font-mono text-xs font-bold text-white shadow-sm backdrop-blur-xs">

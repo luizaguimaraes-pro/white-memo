@@ -37,12 +37,19 @@ model Group {
   position    Int     @default(0)
   featured    Boolean @default(false)
 
-  collections Collection[]
+  collections     Collection[]
+  collectionLinks GroupOnCollection[]
+  items           GroupOnItem[]
+
+  parentId String?
+  parent   Group?  @relation("GroupHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children Group[] @relation("GroupHierarchy")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([position])
+  @@index([parentId])
 }
 
 /// Conjunto curado de itens. É a unidade que o visitante navega.
@@ -71,8 +78,9 @@ model Collection {
   groupId String?
   group   Group?  @relation(fields: [groupId], references: [id], onDelete: SetNull)
 
-  items  CollectionOnItem[]
-  people CollectionOnPerson[]
+  groupLinks GroupOnCollection[]
+  items      CollectionOnItem[]
+  people     CollectionOnPerson[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -140,6 +148,7 @@ model Item {
   peopleText String?
 
   collections   CollectionOnItem[]
+  groups        GroupOnItem[]
   people        PersonOnItem[]
   files         MediaFile[]
   pages         MediaPage[]
@@ -180,6 +189,37 @@ model CollectionOnItem {
 
   @@id([itemId, collectionId])
   @@index([collectionId, position])
+}
+
+/// Vínculo coleção ↔ agrupamento. Permite que uma coleção apareça em mais de
+/// um agrupamento com ordenação própria (ex.: Conferência da Autorreforma em
+/// "Conferências" e em "História da Autorreforma").
+model GroupOnCollection {
+  groupId      String
+  collectionId String
+  position     Int    @default(0)
+
+  group      Group      @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  collection Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+
+  @@id([groupId, collectionId])
+  @@index([groupId, position])
+  @@index([collectionId])
+}
+
+/// Vínculo direto item ↔ agrupamento. Permite que um agrupamento reúna acervos
+/// diretamente, sem a necessidade de uma coleção intermediária forçada.
+model GroupOnItem {
+  groupId  String
+  itemId   String
+  position Int    @default(0)
+
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  item  Item  @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@id([groupId, itemId])
+  @@index([groupId, position])
+  @@index([itemId])
 }
 
 /// Pessoa relacionada a itens do acervo. É entidade, não texto livre: sem

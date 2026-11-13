@@ -90,14 +90,10 @@ describe('ItemsPage (Server Component)', () => {
               collection: { groupId: 'grp-1' },
             },
           },
-          OR: [
-            { title: { contains: 'documento', mode: 'insensitive' } },
-            { description: { contains: 'documento', mode: 'insensitive' } },
-          ],
         }),
         orderBy: { title: 'asc' },
-        skip: 12,
-        take: 12,
+        skip: undefined,
+        take: undefined,
       })
     );
   });
@@ -110,7 +106,7 @@ describe('ItemsPage (Server Component)', () => {
     expect(prisma.item.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {},
-        orderBy: { updatedAt: 'desc' },
+        orderBy: { createdAt: 'desc' },
         skip: 0,
         take: 24,
       })

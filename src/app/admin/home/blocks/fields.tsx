@@ -8,6 +8,7 @@ import {
   LuLoaderCircle as Loader2,
   LuAlignLeft as AlignLeft,
   LuAlignCenter as AlignCenter,
+  LuAlignRight as AlignRight,
   LuCrosshair as Crosshair,
   LuRotateCcw as RotateCcw,
   LuLink as LinkIcon,
@@ -267,23 +268,25 @@ export function SelectField<T extends string>({
   );
 }
 
-/** Alinhamento com seletor visual segmentado */
+/** Alinhamento com seletor visual segmentado (Esquerda, Centralizado, Direita) */
 export function AlignField({
   value,
   onChange,
+  label = 'Alinhamento do Título',
 }: {
-  value: 'left' | 'center' | undefined;
-  onChange: (value: 'left' | 'center') => void;
+  value: 'left' | 'center' | 'right' | undefined;
+  onChange: (value: 'left' | 'center' | 'right') => void;
+  label?: string;
 }) {
   const current = value ?? 'left';
   return (
     <div>
-      <label className={LABEL}>Alinhamento do Conteúdo</label>
-      <div className="grid grid-cols-2 gap-1.5 rounded-lg border border-line bg-surface-2 p-1">
+      <label className={LABEL}>{label}</label>
+      <div className="grid grid-cols-3 gap-1.5 rounded-lg border border-line bg-surface-2 p-1">
         <button
           type="button"
           onClick={() => onChange('left')}
-          className={`flex items-center justify-center gap-2 rounded-md py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+          className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-semibold transition-all cursor-pointer ${
             current === 'left'
               ? 'bg-surface text-ink shadow-xs border border-line-subtle'
               : 'text-ink-muted hover:text-ink'
@@ -295,7 +298,7 @@ export function AlignField({
         <button
           type="button"
           onClick={() => onChange('center')}
-          className={`flex items-center justify-center gap-2 rounded-md py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+          className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-semibold transition-all cursor-pointer ${
             current === 'center'
               ? 'bg-surface text-ink shadow-xs border border-line-subtle'
               : 'text-ink-muted hover:text-ink'
@@ -303,6 +306,18 @@ export function AlignField({
         >
           <AlignCenter size={14} />
           <span>Centralizado</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => onChange('right')}
+          className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+            current === 'right'
+              ? 'bg-surface text-ink shadow-xs border border-line-subtle'
+              : 'text-ink-muted hover:text-ink'
+          }`}
+        >
+          <AlignRight size={14} />
+          <span>Direita</span>
         </button>
       </div>
     </div>

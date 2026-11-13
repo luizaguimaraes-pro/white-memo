@@ -1,204 +1,133 @@
 import Link from 'next/link';
-import { Suspense } from 'react';
-import { getTenantConfig, getTenantSkin } from '@/lib/brand/tenant';
-import { getDynamicNavigation } from '@/lib/queries';
-import { Logo } from '@/components/logo';
-import { SearchBar } from '@/components/search-bar';
-import type { NavItem } from '@/lib/brand/contract';
+import Image from 'next/image';
 import { getCurrentUser, CAN_EDIT } from '@/lib/auth';
 import { logout } from '@/app/entrar/actions';
-import { HiArrowRightOnRectangle } from 'react-icons/hi2';
-import type { User } from '@/generated/prisma';
+import { HiArrowRightOnRectangle, HiMagnifyingGlass, HiUser } from 'react-icons/hi2';
 import { GlobalNavbar } from '@/components/global-navbar';
+import { SiteHeaderSecondaryNav } from '@/components/site-header-secondary-nav';
+import { getTenantConfig } from '@/lib/brand/tenant';
+import { getPortalCustomConfig } from '@/lib/brand/portal-config';
+import { getDynamicNavigation } from '@/lib/queries';
+import type { NavItem } from '@/lib/brand/contract';
 
-/**
- * Cabeçalho. A estrutura vem da skin, não da marca.
- *
- * Um arquivo público quer a faixa institucional na cor do órgão — é a convenção
- * do setor e o comprador espera vê-la. Um instituto contemporâneo quer uma linha
- * só, clara, com a navegação respirando. Trocar apenas a cor não faria os dois
- * parecerem produtos diferentes, que é o risco central de um white label.
- */
 export async function SiteHeader() {
-  const config = await getTenantConfig();
-  const skin = await getTenantSkin();
-  const user = await getCurrentUser();
-  const dynamicNav = await getDynamicNavigation();
-  const navigation = dynamicNav.length > 0 ? dynamicNav : config.navigation;
-  const headerStyle = (config.brand as { headerStyle?: 'band' | 'clean' })?.headerStyle ?? skin.layout.header;
-  return headerStyle === 'clean'
-    ? <CleanHeader config={config} skin={skin} user={user} navigation={navigation} />
-    : <BandHeader config={config} skin={skin} user={user} navigation={navigation} />;
-}
+  const [user, tenantConfig, portalConfig, dynamicNav] = await Promise.all([
+    getCurrentUser(),
+    getTenantConfig(),
+    getPortalCustomConfig(),
+    getDynamicNavigation(),
+  ]);
 
-/* ── Variante clara — uma linha, marca à esquerda, navegação à direita ── */
-
-function CleanHeader({
-  config,
-  skin,
-  user,
-  navigation,
-}: {
-  config: import('@/lib/brand/contract').MemoriaConfig;
-  skin: import('@/lib/brand/skins').SkinPreset;
-  user: User | null;
-  navigation: NavItem[];
-}) {
-  const sticky = skin.layout.headerBehavior === 'sticky';
+  const brandName =
+    portalConfig.header?.brandName ||
+    tenantConfig.institution.organization ||
+    tenantConfig.institution.name;
+  const logoUrl = portalConfig.header?.logoUrl || '/logo.png';
+  const centerLogoUrl = portalConfig.header?.centerLogoUrl || '/centro-de-memoria-logo.png';
+  const centerLogoAlt = portalConfig.header?.centerLogoAlt || tenantConfig.institution.name;
+  const navItems: NavItem[] =
+    portalConfig.header?.navigation && portalConfig.header.navigation.length > 0
+      ? portalConfig.header.navigation
+      : dynamicNav.length > 0
+        ? dynamicNav
+        : tenantConfig.navigation;
 
   return (
-    <header className={sticky ? 'sticky top-0 z-40' : 'relative z-40'}>
-      {/*
-        Fio de marca institucional no topo com gradiente sutil.
-      */}
-      <div
-        aria-hidden
-        className="h-[4px] w-full"
-        style={{
-          background:
-            'linear-gradient(90deg, var(--t-action-primary-bg) 0%, var(--t-accent-500, var(--t-action-primary-bg)) 50%, var(--t-action-primary-bg) 100%)',
-        }}
-      />
-
-      <div className="border-b border-line-subtle bg-raised/95 backdrop-blur-xl supports-[backdrop-filter]:bg-raised/85 shadow-xs relative">
-        <div className="container-memo flex h-20 items-center gap-4 md:h-24 md:gap-6">
-          {/* Logo do Centro de Memória */}
-          <Link href="/" className="min-w-0 shrink-0" aria-label={`${config.institution.name} — início`}>
-            <Logo />
+    <header className="sticky top-0 z-50 flex flex-col shadow-md">
+      {/* ── 1. Faixa Superior Institucional ── */}
+      <div className="relative z-20 border-b border-[#b30009] bg-[#E5171E] text-white">
+        <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-y-2 gap-x-4 px-4 py-2.5 sm:px-6 md:py-3 lg:px-8">
+          {/* Logotipo Institucional */}
+          <Link href="/" className="group flex shrink-0 items-center" aria-label={`${brandName} — início`}>
+            <Image
+              src={logoUrl}
+              alt={brandName}
+              width={220}
+              height={55}
+              priority
+              className="h-9 sm:h-11 md:h-12 w-auto opacity-95 brightness-0 invert transition-opacity group-hover:opacity-100 object-contain"
+            />
           </Link>
 
-          <GlobalNavbar navItems={navigation} variant="clean" />
+          {/* Campo de Pesquisa em formato pílula */}
+          <div className="order-last w-full sm:order-none sm:w-auto flex-1 max-w-md mx-auto sm:mx-4">
+            <form action="/busca" method="GET" className="relative flex items-center w-full">
+              <HiMagnifyingGlass className="absolute left-3.5 h-4 w-4 text-gray-500 pointer-events-none" />
+              <input
+                type="search"
+                name="q"
+                placeholder="Pesquisar..."
+                className="w-full h-9 pl-10 pr-4 rounded-full bg-white text-gray-800 text-sm placeholder:text-gray-500 shadow-inner focus:outline-none focus:ring-2 focus:ring-white/40"
+              />
+            </form>
+          </div>
 
-          <div className="ml-auto flex shrink-0 items-center gap-3">
-            <div className="hidden w-56 xl:block">
-              <Suspense fallback={null}>
-                <SearchBar size="sm" placeholder="Informe o termo para buscar" />
-              </Suspense>
+          {/* Área de Autenticação / Painel */}
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            {user ? (
+              <div className="flex items-center gap-2 sm:gap-3">
+                <div className="flex items-center gap-2">
+                  <div className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-white/20 text-white font-bold text-xs">
+                    <HiUser className="h-4 w-4" />
+                  </div>
+                  <span className="hidden text-xs sm:text-sm font-bold text-white sm:inline">
+                    Olá, {user.name ? user.name.split(' ')[0] : 'Admin'}
+                  </span>
+                  {CAN_EDIT.includes(user.role) && (
+                    <Link
+                      href="/admin"
+                      className="rounded-full bg-white/20 px-2.5 sm:px-3 py-1 text-[10px] sm:text-xs font-bold text-white uppercase tracking-wider transition-colors hover:bg-white/30"
+                    >
+                      PAINEL
+                    </Link>
+                  )}
+                </div>
+                <form action={logout}>
+                  <button
+                    type="submit"
+                    className="flex items-center gap-1 text-xs sm:text-sm font-semibold text-white/90 hover:text-white transition-colors cursor-pointer"
+                    title="Sair"
+                  >
+                    <HiArrowRightOnRectangle className="h-4 w-4" />
+                    <span className="hidden sm:inline">Sair</span>
+                  </button>
+                </form>
+              </div>
+            ) : (
+              <Link
+                href="/entrar"
+                className="flex items-center gap-1 rounded-full bg-white px-4 py-1.5 text-xs sm:text-sm font-bold text-[#E5171E] shadow-sm transition-colors hover:bg-gray-100"
+              >
+                <span>Entrar</span>
+              </Link>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* ── 2. Faixa Branca: Logotipo Central + Menu de Navegação (Apenas na Home) ── */}
+      <SiteHeaderSecondaryNav>
+        <div className="relative z-10 flex w-full flex-col bg-white">
+          <div className="hidden lg:flex w-full items-center justify-center py-4 bg-white">
+            <Link href="/" aria-label={`${centerLogoAlt} — início`} className="transition-transform hover:scale-[1.01]">
+              <Image
+                src={centerLogoUrl}
+                alt={centerLogoAlt}
+                width={480}
+                height={110}
+                priority
+                className="h-[75px] w-auto object-contain"
+              />
+            </Link>
+          </div>
+
+          <div className="w-full border-t border-b border-[#eaeaea] bg-[#f8f9fa]">
+            <div className="mx-auto flex w-full max-w-7xl items-center justify-center px-4">
+              <GlobalNavbar navItems={navItems} variant="band" />
             </div>
-            {user ? (
-              <div className="flex items-center gap-3">
-                <span className="hidden text-sm font-semibold text-ink-2 md:inline-block">
-                  {user.name}
-                </span>
-                {CAN_EDIT.includes(user.role) && (
-                  <Link
-                    href="/admin"
-                    className="rounded-pill border border-line px-4 py-2 text-sm font-semibold text-ink-2 transition-colors hover:bg-surface-2-hover hover:text-ink"
-                  >
-                    Painel
-                  </Link>
-                )}
-                <form action={logout}>
-                  <button
-                    type="submit"
-                    className="flex items-center gap-1.5 rounded-pill bg-action px-4 py-2 text-sm font-semibold text-on-action transition-all hover:bg-action-hover shadow-xs hover:shadow-md"
-                  >
-                    <HiArrowRightOnRectangle size={16} />
-                    Sair
-                  </button>
-                </form>
-              </div>
-            ) : (
-              <>
-                {config.features.publicRegistration && (
-                  <Link
-                    href="/cadastro"
-                    className="hidden rounded-pill border border-line px-4 py-2 text-sm font-semibold text-ink-2 transition-colors hover:bg-surface-2-hover sm:inline-block"
-                  >
-                    Criar conta
-                  </Link>
-                )}
-                <Link
-                  href="/entrar"
-                  className="rounded-pill bg-action px-4 py-2 text-sm font-semibold text-on-action transition-all hover:bg-action-hover shadow-xs hover:shadow-md"
-                >
-                  Entrar
-                </Link>
-              </>
-            )}
           </div>
         </div>
-      </div>
-    </header>
-  );
-}
-
-/* ── Variante institucional — faixa na cor da marca ── */
-
-function BandHeader({
-  config,
-  skin,
-  user,
-  navigation,
-}: {
-  config: import('@/lib/brand/contract').MemoriaConfig;
-  skin: import('@/lib/brand/skins').SkinPreset;
-  user: User | null;
-  navigation: NavItem[];
-}) {
-  const sticky = skin.layout.headerBehavior === 'sticky';
-
-  return (
-    <header className={sticky ? 'sticky top-0 z-40 shadow-xs' : 'relative z-40'}>
-      <div className="bg-action text-on-action shadow-xs relative z-10">
-        {/* Faixa principal: logo + auth */}
-        <div className="container-memo flex items-center justify-between gap-2 sm:gap-4 md:gap-6 py-2.5 md:py-3 min-h-[52px] md:min-h-[68px]">
-          <Link href="/" className="min-w-0 shrink flex items-center" aria-label={`${config.institution.name} — início`}>
-            <Logo tone="on-action" className="!h-8 sm:!h-10 md:!h-13 lg:!h-15 !max-h-15 !max-w-[130px] sm:!max-w-[220px] md:!max-w-[380px]" />
-          </Link>
-          {/* Busca — visível no desktop inline */}
-          <div className="ml-auto hidden w-full max-w-sm md:block">
-            <Suspense fallback={null}>
-              <SearchBar size="sm" placeholder="Pesquisar..." />
-            </Suspense>
-          </div>
-          <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3 md:ml-0">
-            {user ? (
-              <div className="flex items-center gap-1.5 sm:gap-3">
-                <span className="hidden text-sm font-semibold opacity-90 md:inline-block">{user.name}</span>
-                {CAN_EDIT.includes(user.role) && (
-                  <Link
-                    href="/admin"
-                    className="rounded-pill bg-white/15 px-2.5 sm:px-3.5 py-1 text-xs sm:text-sm font-semibold transition-colors hover:bg-white/25"
-                  >
-                    Painel
-                  </Link>
-                )}
-                <form action={logout}>
-                  <button
-                    type="submit"
-                    className="flex items-center gap-1 rounded-pill bg-white/15 px-2.5 sm:px-3.5 py-1 text-xs sm:text-sm font-semibold transition-colors hover:bg-white/25"
-                  >
-                    <HiArrowRightOnRectangle size={15} />
-                    Sair
-                  </button>
-                </form>
-              </div>
-            ) : (
-              <>
-                {config.features.publicRegistration && (
-                  <Link href="/cadastro" className="hidden sm:inline text-sm font-semibold underline-offset-4 hover:underline">
-                    Criar conta
-                  </Link>
-                )}
-                <Link
-                  href="/entrar"
-                  className="rounded-pill bg-white px-3.5 sm:px-4 py-1 sm:py-1.5 text-xs sm:text-sm font-semibold text-action transition-all hover:bg-white/90 shadow-2xs"
-                >
-                  Entrar
-                </Link>
-              </>
-            )}
-          </div>
-        </div>
-
-        {/* Busca mobile — segunda faixa, visível apenas em mobile */}
-        <div className="container-memo pb-2.5 md:hidden">
-          <Suspense fallback={null}>
-            <SearchBar size="sm" placeholder="Pesquisar..." />
-          </Suspense>
-        </div>
-      </div>
+      </SiteHeaderSecondaryNav>
     </header>
   );
 }

@@ -49,16 +49,55 @@ RELATORIO-TESTES.*
 # PDF.js runtime assets (gerados automaticamente no postinstall)
 public/cmaps/
 public/standard_fonts/
+public/*.wasm
+public/openjpeg_nowasm_fallback.js
+public/LICENSE_*
 
 # Seeds e ingestões específicas de clientes (segregação White-Label)
 scripts/ingest-*
 scripts/clients/
 scripts/*abipem*
+scripts/set-*-tenant.ts
+scripts/migrate-*
+scripts/sync-*
+scripts/check-*
+scripts/inspect-*
+scripts/analyze-screenshot.*
+scripts/cleanup-spurious-persons.ts
+scripts/compare-migration-stats.ts
+scripts/dump-groups-and-videos.js
+scripts/find-video-groups.ts
+scripts/fix-empty-collections-and-groups.ts
+scripts/sanitize-html-descriptions.ts
+scripts/search-items.ts
+scripts/test-congress-collections.ts
+scripts/update-home-intro.ts
 
 # Ativos institucionais e configurações de ambientes locais de clientes
 docker-compose.override.yml
+*.conf
+.claude/
+.gemini/
+.trail/
+GEMINI.md
+docs/*.pdf
+docs/relatorio-seguranca-v1-vs-v2.md
+public/*.pdf
 public/*-brasao.png
 public/brasao-*.png
 public/*abipem*
 public/logo-abipem*
+public/*_banner_*
+public/*_generic_*
+public/logo-*.png
+public/centro-de-memoria-logo.png
+public/logo.png
+public/apple-icon.png
+public/favicon.ico
+public/icon.png
+public/icon0.svg
+public/icon1.png
+public/manifest.json
+public/placeholder-featured.png
+src/app/(publico)/estados-*/
 

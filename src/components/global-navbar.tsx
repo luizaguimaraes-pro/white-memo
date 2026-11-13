@@ -264,14 +264,23 @@ export function GlobalNavbar({
                 </ul>
             </nav>
 
-            {/* Mobile Menu Trigger */}
-            <button
-                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                className="rounded-sm border border-line bg-surface p-2 text-ink shadow-2xs transition-colors hover:bg-surface-2-hover hover:text-action focus:outline-none lg:hidden cursor-pointer shrink-0"
-                aria-label="Abrir Menu Principal"
-            >
-                {isMobileMenuOpen ? <HiXMark className="h-5 w-5" /> : <HiBars3 className="h-5 w-5" />}
-            </button>
+            {/* Mobile Menu Trigger & Logo */}
+            <div className="flex w-full items-center justify-between py-2.5 lg:hidden">
+                <Link href="/" aria-label="Centro de Memória — início" className="flex items-center">
+                    <img
+                        src="/centro-de-memoria-logo.png"
+                        alt="Centro de Memória"
+                        className="h-8 sm:h-9 w-auto object-contain"
+                    />
+                </Link>
+                <button
+                    onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                    className="rounded-md border border-line bg-surface p-2 text-ink shadow-2xs transition-colors hover:bg-surface-2-hover hover:text-action focus:outline-none cursor-pointer shrink-0"
+                    aria-label="Abrir Menu Principal"
+                >
+                    {isMobileMenuOpen ? <HiXMark className="h-5 w-5" /> : <HiBars3 className="h-5 w-5" />}
+                </button>
+            </div>
 
             {/* Mobile Drawer */}
             {isMobileMenuOpen && (
@@ -325,11 +334,14 @@ function DesktopNavItem({
     const hasChildren = Boolean(item.children?.length);
     const isLinkDisabled = !item.href || item.href === "/" || item.href === "#";
 
+    const isBand = variant === "band";
+
     const baseClasses = cn(
         "group relative flex items-center border-t-2 px-4 py-3.5 text-[11px] tracking-wider whitespace-nowrap uppercase transition-colors",
         isActive
             ? "border-action text-action font-semibold"
             : "border-transparent font-medium text-ink-2 group-hover:border-action group-hover:text-action hover:border-action hover:text-action",
+        isBand && (isActive ? "bg-white" : "hover:bg-white group-hover:bg-white"),
         variant === "clean" && !isActive && "hover:bg-surface"
     );
 
@@ -374,15 +386,24 @@ function DesktopNavItem({
                 {item.label}
                 <HiChevronDown
                     className={cn(
-                        "ml-1 h-3 w-3 opacity-70 transition-opacity group-hover:opacity-100 group-hover:text-action",
-                        isActive && "text-action opacity-100"
+                        "ml-1 h-3 w-3 opacity-70 transition-opacity group-hover:opacity-100",
+                        isBand
+                            ? "group-hover:text-[#E20F19] " + (isActive ? "text-[#E20F19] opacity-100" : "")
+                            : "group-hover:text-action " + (isActive ? "text-action opacity-100" : "")
                     )}
                 />
             </Link>
 
             {/* Dropdown Popover */}
             <div className="invisible absolute top-full left-0 z-50 opacity-0 transition-all group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
-                <div className="flex min-w-[240px] flex-col border border-t-2 border-line-subtle border-t-action bg-raised py-2 shadow-overlay">
+                <div
+                    className={cn(
+                        "flex min-w-[240px] flex-col border border-t-2 py-2",
+                        isBand
+                            ? "border-gray-100 border-t-[#E20F19] bg-white shadow-2xl"
+                            : "border-line-subtle border-t-action bg-raised shadow-overlay"
+                    )}
+                >
                     {item.children!.map((sub, index) => {
                         const isSubActive = isUrlActive(sub.href, pathname, activeHash);
                         const isSubDisabled = !sub.href || sub.href === "#";
@@ -401,10 +422,14 @@ function DesktopNavItem({
                                     e.currentTarget.blur();
                                 }}
                                 className={cn(
-                                    "block border-b border-line-subtle px-6 py-3 text-[11px] tracking-widest whitespace-nowrap uppercase transition-colors last:border-0",
-                                    isSubActive
-                                        ? "bg-surface-2-hover text-action font-semibold"
-                                        : "font-medium text-ink-2 hover:bg-surface-2-hover hover:text-action focus:bg-surface-2-hover focus:text-action"
+                                    "block border-b px-6 py-3 text-[11px] tracking-widest whitespace-nowrap uppercase transition-colors last:border-0",
+                                    isBand
+                                        ? isSubActive
+                                            ? "border-gray-100 bg-gray-50 text-action font-semibold"
+                                            : "border-gray-100 font-medium text-gray-700 hover:bg-gray-50 hover:text-action focus:bg-gray-50 focus:text-action"
+                                        : isSubActive
+                                            ? "border-line-subtle bg-surface-2-hover text-action font-semibold"
+                                            : "border-line-subtle font-medium text-ink-2 hover:bg-surface-2-hover hover:text-action focus:bg-surface-2-hover focus:text-action"
                                 )}
                                 aria-current={isSubActive ? "page" : undefined}
                             >

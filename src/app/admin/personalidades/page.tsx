@@ -6,7 +6,8 @@ import { DeleteForm, StatusBadge } from '@/components/admin/ui';
 import { getTenantVocabulary } from '@/lib/brand/tenant';
 import { newLabel, noneLabel, of, withArticle } from '@/lib/brand/vocabulary';
 import { AdminSearch, ResultCount } from '@/components/admin/search-field';
-import { AdminRow, FeaturedBadge, RowThumb } from '@/components/admin/admin-row';
+import { AdminRow, RowThumb } from '@/components/admin/admin-row';
+import { fuzzyMatchFields, sortByRelevance } from '@/lib/fuzzy-search';
 
 export async function generateMetadata() {
   const vocabulary = await getTenantVocabulary();
@@ -23,21 +24,19 @@ export default async function PersonalidadesPage({ searchParams }: Props) {
   const { q } = await searchParams;
   const term = q?.trim() ?? '';
 
-  const people = await prisma.person.findMany({
-    // Nome e cargo: num acervo grande o curador lembra "o fotógrafo" antes de
-    // lembrar o sobrenome.
-    where: term
-      ? {
-          OR: [
-            { name: { contains: term, mode: 'insensitive' as const } },
-            { role: { contains: term, mode: 'insensitive' as const } },
-          ],
-        }
-      : {},
+  const rawPeople = await prisma.person.findMany({
     orderBy: { name: 'asc' },
-    take: LIMIT,
+    take: term ? undefined : LIMIT,
     include: { _count: { select: { items: true } } },
   });
+
+  const people = term
+    ? sortByRelevance(
+        rawPeople.filter((p) => fuzzyMatchFields([p.name, p.role], term)),
+        term,
+        (p) => p.name,
+      ).slice(0, LIMIT)
+    : rawPeople;
 
   return (
     <div className="container-memo py-10">
@@ -81,12 +80,7 @@ export default async function PersonalidadesPage({ searchParams }: Props) {
               href={`/admin/personalidades/${person.id}`}
               title={person.name}
               subtitle={person.role ?? 'Sem cargo informado'}
-              badges={
-                <>
-                  <StatusBadge status={person.status} />
-                  {person.featured && <FeaturedBadge />}
-                </>
-              }
+              badges={<StatusBadge status={person.status} />}
               thumb={<RowThumb url={person.coverUrl} fallback={<HiUser size={16} />} round />}
               meta={`${person._count.items} ${(person._count.items === 1 ? vocabulary.item.one : vocabulary.item.many).toLowerCase()} ${of(vocabulary.archive)}`}
               actions={

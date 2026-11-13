@@ -1,129 +1,146 @@
 'use client';
 
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import React, { useCallback, useEffect, useState, useRef } from 'react';
+import useEmblaCarousel from 'embla-carousel-react';
+import Autoplay from 'embla-carousel-autoplay';
 import { HiChevronLeft as ChevronLeft, HiChevronRight as ChevronRight } from 'react-icons/hi2';
 
 export interface CarouselProps {
   readonly children: React.ReactNode;
   readonly label: string;
   readonly perView?: 2 | 3 | 4 | 5 | 6;
+  readonly loop?: boolean;
+  readonly autoPlayDelay?: number;
 }
 
 export interface SlideProps {
   readonly perView?: 2 | 3 | 4 | 5 | 6;
   readonly children: React.ReactNode;
+  readonly className?: string;
 }
 
-interface ArrowProps {
-  readonly side: 'left' | 'right';
-  readonly disabled: boolean;
-  readonly onClick: () => void;
-  readonly label: string;
-}
+const PER_VIEW_CLASSES: Record<number, string> = {
+  2: 'flex-[0_0_100%] sm:flex-[0_0_50%]',
+  3: 'flex-[0_0_100%] sm:flex-[0_0_50%] lg:flex-[0_0_33.333%]',
+  4: 'flex-[0_0_100%] sm:flex-[0_0_50%] lg:flex-[0_0_33.333%] xl:flex-[0_0_25%]',
+  5: 'flex-[0_0_100%] sm:flex-[0_0_50%] md:flex-[0_0_33.333%] lg:flex-[0_0_25%] xl:flex-[0_0_20%]',
+  6: 'flex-[0_0_100%] sm:flex-[0_0_50%] md:flex-[0_0_33.333%] lg:flex-[0_0_25%] xl:flex-[0_0_16.666%]',
+};
 
 const SWIPE_THRESHOLD_PX = 45;
 
+const CAROUSEL_SLIDE_CSS = `
+.embla__container > .embla-slide-4 { flex: 0 0 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
+@media (min-width: 640px) { .embla__container > .embla-slide-4 { flex: 0 0 50%; max-width: 50%; } }
+@media (min-width: 1024px) { .embla__container > .embla-slide-4 { flex: 0 0 33.333333%; max-width: 33.333333%; } }
+@media (min-width: 1280px) { .embla__container > .embla-slide-4 { flex: 0 0 25%; max-width: 25%; } }
+
+.embla__container > .embla-slide-3 { flex: 0 0 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
+@media (min-width: 640px) { .embla__container > .embla-slide-3 { flex: 0 0 50%; max-width: 50%; } }
+@media (min-width: 1024px) { .embla__container > .embla-slide-3 { flex: 0 0 33.333333%; max-width: 33.333333%; } }
+
+.embla__container > .embla-slide-2 { flex: 0 0 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
+@media (min-width: 640px) { .embla__container > .embla-slide-2 { flex: 0 0 50%; max-width: 50%; } }
+
+.embla__container > .embla-slide-5 { flex: 0 0 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
+@media (min-width: 640px) { .embla__container > .embla-slide-5 { flex: 0 0 50%; max-width: 50%; } }
+@media (min-width: 768px) { .embla__container > .embla-slide-5 { flex: 0 0 33.333333%; max-width: 33.333333%; } }
+@media (min-width: 1024px) { .embla__container > .embla-slide-5 { flex: 0 0 25%; max-width: 25%; } }
+@media (min-width: 1280px) { .embla__container > .embla-slide-5 { flex: 0 0 20%; max-width: 20%; } }
+
+.embla__container > .embla-slide-6 { flex: 0 0 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
+@media (min-width: 640px) { .embla__container > .embla-slide-6 { flex: 0 0 50%; max-width: 50%; } }
+@media (min-width: 768px) { .embla__container > .embla-slide-6 { flex: 0 0 33.333333%; max-width: 33.333333%; } }
+@media (min-width: 1024px) { .embla__container > .embla-slide-6 { flex: 0 0 25%; max-width: 25%; } }
+@media (min-width: 1280px) { .embla__container > .embla-slide-6 { flex: 0 0 16.666667%; max-width: 16.666667%; } }
+`;
+
+function isSlideElement(child: React.ReactNode): boolean {
+  if (!React.isValidElement(child)) return false;
+  return (
+    child.type === Slide ||
+    (child.type as any)?.$$isSlide === true ||
+    (child.type as any)?.name === 'Slide' ||
+    (child.props as SlideProps)?.perView !== undefined ||
+    Boolean((child.props as any)?.className?.includes('embla-slide'))
+  );
+}
+
 /**
- * Carrossel horizontal contínuo e infinito do acervo com navegação por teclado e gestos touch.
+ * Carrossel padrão do Centro de Memória utilizando Embla Carousel,
+ * otimizado em fluidez, proporções e navegação.
  */
 export function Carousel({
   children,
   label,
   perView = 4,
+  loop = true,
+  autoPlayDelay = 5000,
 }: CarouselProps): React.JSX.Element {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [containerWidth, setContainerWidth] = useState(0);
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [cardHeight, setCardHeight] = useState(480);
-  const measureContainerRef = useRef<HTMLDivElement>(null);
-
-  // Rastreamento de gestos touch para dispositivos móveis
-  const touchStartXRef = useRef<number | null>(null);
-  const touchDeltaXRef = useRef<number>(0);
-
   const rawChildren = React.Children.toArray(children);
   const total = rawChildren.length;
 
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    const update = (): void => setContainerWidth(el.clientWidth);
-    update();
-    const ro = new ResizeObserver(update);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
+  const [emblaRef, emblaApi] = useEmblaCarousel(
+    { loop: total > 1 ? loop : false, align: 'start', skipSnaps: false },
+    total > 1 ? [Autoplay({ delay: autoPlayDelay, stopOnInteraction: true })] : [],
+  );
 
-  const numColumns =
-    containerWidth === 0
-      ? perView
-      : containerWidth < 640
-        ? 1
-        : containerWidth < 1024
-          ? Math.min(2, perView)
-          : perView;
+  const [, setCanScroll] = useState(false);
 
-  const gap = 20;
-  const cardWidth = containerWidth > 0 ? (containerWidth - (numColumns - 1) * gap) / numColumns : 280;
-  const stride = cardWidth + gap;
+  const scrollPrev = useCallback(() => {
+    if (emblaApi) emblaApi.scrollPrev();
+  }, [emblaApi]);
 
-  const measureHeights = useCallback((): void => {
-    if (!measureContainerRef.current) return;
-    const items = measureContainerRef.current.children;
-    let max = 0;
-    for (let i = 0; i < items.length; i++) {
-      const el = items[i] as HTMLElement;
-      const h = el.offsetHeight || el.getBoundingClientRect().height;
-      if (h > max) max = h;
-    }
-    if (max > 60) {
-      setCardHeight((prev) => (Math.abs(prev - max) > 1 ? Math.ceil(max) : prev));
-    }
-  }, []);
+  const scrollNext = useCallback(() => {
+    if (emblaApi) emblaApi.scrollNext();
+  }, [emblaApi]);
+
+  const onSelect = useCallback(() => {
+    if (!emblaApi) return;
+    setCanScroll(emblaApi.scrollSnapList().length > 1);
+  }, [emblaApi]);
 
   useEffect(() => {
-    const el = measureContainerRef.current;
-    if (!el) return;
+    if (!emblaApi) return;
+    onSelect();
+    emblaApi.on('reInit', onSelect);
+    emblaApi.on('select', onSelect);
+    emblaApi.on('resize', onSelect);
+  }, [emblaApi, onSelect]);
 
-    measureHeights();
-
-    const ro = new ResizeObserver(() => {
-      measureHeights();
-    });
-    ro.observe(el);
-    for (let i = 0; i < el.children.length; i++) {
-      ro.observe(el.children[i]);
-    }
-
-    const handleImgLoad = (): void => measureHeights();
-    const imgs = el.querySelectorAll('img');
-    imgs.forEach((img) => {
-      if (!img.complete) {
-        img.addEventListener('load', handleImgLoad);
-      }
-    });
-
-    return () => {
-      ro.disconnect();
-      imgs.forEach((img) => img.removeEventListener('load', handleImgLoad));
+  // Suporte a ResizeObserver para atualizar em mudanças de tamanho de janela
+  useEffect(() => {
+    const handleResize = () => {
+      if (emblaApi) emblaApi.reInit();
     };
-  }, [containerWidth, rawChildren.length, measureHeights]);
+    window.addEventListener('resize', handleResize);
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(handleResize) : null;
+    if (ro && document.body) {
+      ro.observe(document.body);
+    }
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      if (ro) ro.disconnect();
+    };
+  }, [emblaApi]);
 
-  const nextSlide = useCallback((): void => setCurrentIndex((prev) => prev + 1), []);
-  const prevSlide = useCallback((): void => setCurrentIndex((prev) => prev - 1), []);
-
+  // Teclado
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>): void => {
       if (e.key === 'ArrowLeft') {
         e.preventDefault();
-        prevSlide();
+        scrollPrev();
       } else if (e.key === 'ArrowRight') {
         e.preventDefault();
-        nextSlide();
+        scrollNext();
       }
     },
-    [nextSlide, prevSlide],
+    [scrollPrev, scrollNext],
   );
+
+  // Gestos touch adicionais para fallback
+  const touchStartXRef = useRef<number | null>(null);
+  const touchDeltaXRef = useRef<number>(0);
 
   const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>): void => {
     touchStartXRef.current = e.touches[0].clientX;
@@ -138,9 +155,9 @@ export function Carousel({
 
   const handleTouchEnd = (): void => {
     if (touchDeltaXRef.current < -SWIPE_THRESHOLD_PX) {
-      nextSlide();
+      scrollNext();
     } else if (touchDeltaXRef.current > SWIPE_THRESHOLD_PX) {
-      prevSlide();
+      scrollPrev();
     }
     touchStartXRef.current = null;
     touchDeltaXRef.current = 0;
@@ -154,22 +171,9 @@ export function Carousel({
     );
   }
 
-  const startK = currentIndex - 2;
-  const endK = currentIndex + numColumns + 3;
-  const visibleSlides = [];
-  for (let k = startK; k <= endK; k++) {
-    const origIndex = ((k % total) + total) % total;
-    visibleSlides.push({
-      k,
-      child: rawChildren[origIndex],
-      left: k * stride,
-    });
-  }
-
   return (
     <div
-      ref={containerRef}
-      className="group/carousel relative py-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-action/40 rounded-xl"
+      className="group/carousel relative py-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-action/40 rounded-xl"
       role="region"
       aria-roledescription="carrossel"
       aria-label={label}
@@ -179,91 +183,68 @@ export function Carousel({
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
     >
-      {/* Container invisível de medição natural unconstrained com altura zero para não expandir o scroll da página */}
+      <style dangerouslySetInnerHTML={{ __html: CAROUSEL_SLIDE_CSS }} />
+      {/* Embla Viewport */}
       <div
-        ref={measureContainerRef}
-        aria-hidden="true"
-        className="pointer-events-none invisible absolute left-0 top-0 h-0 max-h-0 -z-50 opacity-0 select-none overflow-hidden"
-        style={{ width: `${cardWidth}px`, height: 0, maxHeight: 0 }}
+        className="cursor-grab overflow-hidden px-1 active:cursor-grabbing"
+        ref={emblaRef}
       >
-        {rawChildren.map((child, idx) => (
-          <div
-            key={`measure-${idx}`}
-            className="w-full"
-            style={{ width: `${cardWidth}px`, height: 'auto', marginBottom: '16px' }}
-          >
-            {child}
-          </div>
-        ))}
-      </div>
-
-      {/* Esteira com espaço para sombra inferior e headroom para hover */}
-      <div className="w-full overflow-hidden px-1 -mx-1">
-        <div
-          className="relative w-full"
-          style={{
-            transform: `translateX(-${currentIndex * stride}px)`,
-            transition: 'transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1)',
-            height: `${cardHeight + 24}px`,
-          }}
-        >
-          {visibleSlides.map(({ k, child, left }) => (
-            <div
-              key={k}
-              style={{
-                position: 'absolute',
-                left: `${left}px`,
-                top: '8px',
-                width: `${cardWidth}px`,
-                height: `${cardHeight}px`,
-              }}
-            >
-              {child}
-            </div>
-          ))}
+        <div className="embla__container -ml-4 sm:-ml-5 flex pt-3 pb-16 -mb-13">
+          {React.Children.map(children, (child) => {
+            if (!React.isValidElement(child)) return child;
+            if (isSlideElement(child)) {
+              return React.cloneElement(child as React.ReactElement<SlideProps>, {
+                perView: (child.props as SlideProps).perView ?? perView,
+              });
+            }
+            return <Slide perView={perView}>{child}</Slide>;
+          })}
         </div>
       </div>
 
-      <Arrow
-        side="left"
-        disabled={false}
-        onClick={prevSlide}
-        label="Item anterior"
-      />
-      <Arrow
-        side="right"
-        disabled={false}
-        onClick={nextSlide}
-        label="Próximo item"
-      />
+      {/* Botões de Navegação flutuantes estilo V1 (círculo branco com chevron vermelho e sombra suave) */}
+      <button
+        type="button"
+        onClick={scrollPrev}
+        className="absolute top-1/2 -left-4 md:-left-6 lg:-left-8 z-20 flex h-11 w-11 md:h-13 md:w-13 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[#E5171E] shadow-[0_4px_14px_rgba(0,0,0,0.12)] transition-all duration-300 hover:text-red-700 hover:shadow-[0_6px_20px_rgba(0,0,0,0.18)] hover:scale-105 active:scale-95 cursor-pointer disabled:opacity-0 disabled:pointer-events-none"
+        aria-label="Item anterior"
+      >
+        <ChevronLeft className="size-6" />
+      </button>
+
+      <button
+        type="button"
+        onClick={scrollNext}
+        className="absolute top-1/2 -right-4 md:-right-6 lg:-right-8 z-20 flex h-11 w-11 md:h-13 md:w-13 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[#E5171E] shadow-[0_4px_14px_rgba(0,0,0,0.12)] transition-all duration-300 hover:text-red-700 hover:shadow-[0_6px_20px_rgba(0,0,0,0.18)] hover:scale-105 active:scale-95 cursor-pointer disabled:opacity-0 disabled:pointer-events-none"
+        aria-label="Próximo item"
+      >
+        <ChevronRight className="size-6" />
+      </button>
     </div>
   );
 }
 
-function Arrow({
-  side,
-  disabled,
-  onClick,
-  label,
-}: ArrowProps): React.JSX.Element {
+/**
+ * Slide do carrossel com largura responsiva baseada em perView:
+ * 1 por linha em mobile, 2 em tablet,
+ * 3 em desktop intermediário (lg) e 4 em desktop grande (xl).
+ */
+export function Slide({ children, perView = 4, className = '' }: SlideProps): React.JSX.Element {
+  const widthClasses =
+    perView === 2
+      ? 'embla-slide-2 flex-[0_0_100%] max-w-full sm:flex-[0_0_50%] sm:max-w-[50%]'
+      : perView === 3
+        ? 'embla-slide-3 flex-[0_0_100%] max-w-full sm:flex-[0_0_50%] sm:max-w-[50%] lg:flex-[0_0_33.333%] lg:max-w-[33.333%]'
+        : perView === 5
+          ? 'embla-slide-5 flex-[0_0_100%] max-w-full sm:flex-[0_0_50%] sm:max-w-[50%] md:flex-[0_0_33.333%] md:max-w-[33.333%] lg:flex-[0_0_25%] lg:max-w-[25%] xl:flex-[0_0_20%] xl:max-w-[20%]'
+          : perView === 6
+            ? 'embla-slide-6 flex-[0_0_100%] max-w-full sm:flex-[0_0_50%] sm:max-w-[50%] md:flex-[0_0_33.333%] md:max-w-[33.333%] lg:flex-[0_0_25%] lg:max-w-[25%] xl:flex-[0_0_16.666%] xl:max-w-[16.666%]'
+            : 'embla-slide-4 flex-[0_0_100%] max-w-full sm:flex-[0_0_50%] sm:max-w-[50%] lg:flex-[0_0_33.333%] lg:max-w-[33.333%] xl:flex-[0_0_25%] xl:max-w-[25%]';
+
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      aria-label={label}
-      className={`absolute top-1/2 z-30 flex size-10 md:size-11 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface/95 backdrop-blur-md text-ink shadow-raised transition-all hover:bg-action hover:text-on-action hover:border-action hover:scale-110 active:scale-95 disabled:opacity-0 disabled:pointer-events-none cursor-pointer ${
-        side === 'left' ? 'left-1 md:-left-5' : 'right-1 md:-right-5'
-      }`}
-    >
-      {side === 'left' ? <ChevronLeft size={22} /> : <ChevronRight size={22} />}
-    </button>
+    <div className={`min-w-0 shrink-0 pl-4 sm:pl-5 ${widthClasses} ${className}`}>
+      <div className="w-full h-full flex flex-col">{children}</div>
+    </div>
   );
 }
-
-/**
- * Slide do carrossel.
- */
-export function Slide({ children }: SlideProps): React.JSX.Element {
-  return <div className="w-full h-full flex flex-col">{children}</div>;
-}
+(Slide as any).$$isSlide = true;

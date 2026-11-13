@@ -116,3 +116,52 @@ export const AuditEntity = {
 
 export type AuditEntity = (typeof AuditEntity)[keyof typeof AuditEntity];
 
+/**
+ * Slugs (ou fragmentos de slugs) de coleções que ativam o leitor de
+ * documentos no estilo livro (flipbook). A verificação é feita via
+ * `slug.includes(fragment)`, permitindo correspondências parciais.
+ */
+export const BOOK_READER_COLLECTION_SLUGS: readonly string[] = [
+  'livro',
+  'memorial',
+  'anais',
+  'anai',
+  'praxi',
+  'relatorio-praxis',
+  'publicacao',
+  'publicacoes',
+  'autorreforma',
+];
+
+/**
+ * Determina se um item de acervo é elegível para exibição em Modo Livro
+ * com base no tipo de mídia, título ou coleções a que pertence.
+ */
+export function isBookReadableAsset(item: {
+  readonly title?: string | null;
+  readonly type?: string | null;
+  readonly collections?: readonly { readonly collection?: { readonly slug?: string | null } | null }[] | null;
+  readonly files?: readonly { readonly mimeType?: string | null; readonly fileName?: string | null; readonly url?: string | null }[] | null;
+}): boolean {
+  if (item.type === 'LIVRO') return true;
+
+  const titleLower = (item.title ?? '').toLowerCase();
+  if (
+    titleLower.includes('praxis') ||
+    titleLower.includes('práxis') ||
+    titleLower.includes('memorial') ||
+    titleLower.includes('anais') ||
+    titleLower.includes('livro')
+  ) {
+    return true;
+  }
+
+  const collections = item.collections ?? [];
+  const hasEligibleCollection = collections.some((colLink) => {
+    const slug = (colLink.collection?.slug ?? '').toLowerCase();
+    return BOOK_READER_COLLECTION_SLUGS.some((fragment) => slug.includes(fragment.toLowerCase()));
+  });
+  if (hasEligibleCollection) return true;
+
+  return false;
+}

@@ -17,8 +17,6 @@ type StatusType = { name: string; value: number; fill: string };
 type CrescimentoType = { name: string; value: number };
 
 export function DistribuicaoTipoChart({ data }: { data: DistribucaoType[] }) {
-  const total = data.reduce((acc, curr) => acc + curr.value, 0);
-
   return (
     <div className="flex h-64 items-center justify-center relative">
       <ResponsiveContainer width="100%" height="100%">
@@ -37,10 +35,6 @@ export function DistribuicaoTipoChart({ data }: { data: DistribucaoType[] }) {
           />
         </PieChart>
       </ResponsiveContainer>
-      <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-        <span className="text-3xl font-bold text-ink">{total}</span>
-        <span className="text-xs text-ink-muted font-medium">Total</span>
-      </div>
     </div>
   );
 }

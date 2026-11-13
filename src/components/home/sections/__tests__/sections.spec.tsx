@@ -1197,16 +1197,16 @@ describe('PersonCard — cartão de personalidade', () => {
       <PersonCard
         person={{
           id: '2',
-          slug: 'miguel-arraes',
-          name: 'Miguel Arraes',
-          coverUrl: '/fotos/arraes.jpg',
+          slug: 'personalidade-historica',
+          name: 'Personalidade Histórica',
+          coverUrl: '/fotos/personalidade.jpg',
         }}
       />
     );
 
     const img = container.querySelector('img')!;
     expect(img).toBeInTheDocument();
-    expect(img).toHaveAttribute('alt', 'Miguel Arraes');
+    expect(img).toHaveAttribute('alt', 'Personalidade Histórica');
   });
 
   it('renderiza cargo com cor customizada e período do mandato', () => {
@@ -1361,8 +1361,8 @@ describe('PeopleGrid — grade de pessoas', () => {
       people: vi.fn().mockResolvedValue([
         {
           id: '1',
-          slug: 'miguel-arraes',
-          name: 'Miguel Arraes',
+          slug: 'personalidade-historica',
+          name: 'Personalidade Histórica',
           roles: [{ id: 'r1', title: 'Governador', period: '1963-1964', color: '#1E293B', position: 1 }],
           itemCount: 42,
         },
@@ -1383,7 +1383,7 @@ describe('PeopleGrid — grade de pessoas', () => {
 
     expect(screen.getByText('Lideranças Históricas')).toBeInTheDocument();
     expect(screen.getByText('Exposição de presidentes e governadores')).toBeInTheDocument();
-    expect(screen.getByText('Miguel Arraes')).toBeInTheDocument();
+    expect(screen.getByText('Personalidade Histórica')).toBeInTheDocument();
     expect(screen.getByText('Governador')).toBeInTheDocument();
     expect(screen.getByText('1963-1964')).toBeInTheDocument();
     expect(screen.getByText('42 itens no acervo')).toBeInTheDocument();
@@ -1428,8 +1428,8 @@ describe('PeopleGrid — grade de pessoas', () => {
       people: vi.fn().mockResolvedValue([
         {
           id: '1',
-          slug: 'miguel-arraes',
-          name: 'Miguel Arraes',
+          slug: 'personalidade-historica',
+          name: 'Personalidade Histórica',
           roles: [],
         },
       ]),
@@ -1441,7 +1441,7 @@ describe('PeopleGrid — grade de pessoas', () => {
         title: 'Galeria',
         badge: 'Personalidades Notáveis',
         showBadge: true,
-        slugs: ['miguel-arraes'],
+        slugs: ['personalidade-historica'],
       },
       ctx: { first: false, repo: repo as never },
     });
@@ -1455,8 +1455,8 @@ describe('PeopleGrid — grade de pessoas', () => {
       people: vi.fn().mockResolvedValue([
         {
           id: '1',
-          slug: 'miguel-arraes',
-          name: 'Miguel Arraes',
+          slug: 'personalidade-historica',
+          name: 'Personalidade Histórica',
           roles: [],
         },
       ]),
@@ -1468,7 +1468,7 @@ describe('PeopleGrid — grade de pessoas', () => {
         title: 'Galeria',
         badge: 'Personalidades Ocultas',
         showBadge: false,
-        slugs: ['miguel-arraes'],
+        slugs: ['personalidade-historica'],
       },
       ctx: { first: false, repo: repo as never },
     });
@@ -1482,8 +1482,8 @@ describe('PeopleGrid — grade de pessoas', () => {
       people: vi.fn().mockResolvedValue([
         {
           id: '1',
-          slug: 'miguel-arraes',
-          name: 'Miguel Arraes',
+          slug: 'personalidade-historica',
+          name: 'Personalidade Histórica',
           roles: [],
         },
       ]),
@@ -1495,7 +1495,7 @@ describe('PeopleGrid — grade de pessoas', () => {
         title: 'Galeria Central',
         badge: 'Equipe Histórica',
         align: 'center',
-        slugs: ['miguel-arraes'],
+        slugs: ['personalidade-historica'],
       },
       ctx: { first: false, repo: repo as never },
     });
@@ -1530,8 +1530,8 @@ describe('PeopleGrid — grade de pessoas', () => {
       people: vi.fn().mockResolvedValue([
         {
           id: '1',
-          slug: 'miguel-arraes',
-          name: 'Miguel Arraes',
+          slug: 'personalidade-historica',
+          name: 'Personalidade Histórica',
           roles: [],
         },
       ]),
@@ -1546,7 +1546,7 @@ describe('PeopleGrid — grade de pessoas', () => {
         badgeIcon: 'users',
         badgeVariant: 'brand',
         showBadge: true,
-        slugs: ['miguel-arraes'],
+        slugs: ['personalidade-historica'],
       },
       ctx: { first: false, repo: repo as never },
     });

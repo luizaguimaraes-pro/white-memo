@@ -31,8 +31,8 @@ const mockStats = {
 const mockGroups = [
   {
     id: 'grp-1',
-    slug: '59-congresso-nacional-da-abipem',
-    name: '59º Congresso Nacional da ABIPEM',
+    slug: 'congresso-nacional-institucional',
+    name: 'Congresso Nacional Institucional',
     description: 'Documentos do congresso',
     coverUrl: '/cover1.jpg',
     eyebrow: 'CONGRESSO',
@@ -115,10 +115,10 @@ describe('GroupsClient', () => {
     render(<GroupsClient {...defaultProps} />);
 
     const searchInput = screen.getByPlaceholderText(/informe o nome ou termo para filtrar/i);
-    fireEvent.change(searchInput, { target: { value: 'ABIPEM' } });
+    fireEvent.change(searchInput, { target: { value: 'Institucional' } });
     fireEvent.keyDown(searchInput, { key: 'Enter', code: 'Enter' });
 
-    expect(mockPush).toHaveBeenCalledWith('/admin/grupos?q=ABIPEM');
+    expect(mockPush).toHaveBeenCalledWith('/admin/grupos?q=Institucional');
   });
 
   it('alterna para modo grade ao clicar no botão de Grade', () => {

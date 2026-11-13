@@ -1,3 +1,6 @@
+'use client';
+
+import { useState } from 'react';
 import Link from 'next/link';
 
 /**
@@ -88,17 +91,19 @@ export function RowThumb({
   fallback: React.ReactNode;
   round?: boolean;
 }) {
+  const [hasError, setHasError] = useState(false);
   const { cleanUrl, style: framingStyle } = parseMediaFraming(url);
   return (
     <div
       className={`relative size-12 overflow-hidden bg-sunken ${round ? 'rounded-full' : 'rounded'}`}
     >
-      {url ? (
+      {url && !hasError ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={cleanUrl || url}
           alt=""
           style={framingStyle}
+          onError={() => setHasError(true)}
           className="size-full transition-transform duration-500 group-hover:scale-110"
         />
       ) : (

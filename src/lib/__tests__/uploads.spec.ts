@@ -403,7 +403,7 @@ describe('downloadExternalImage', () => {
     });
     vi.stubGlobal('fetch', mockFetch);
 
-    const result = await downloadExternalImage('https://exemplo.com/imagens/capa.jpg');
+    const result = await downloadExternalImage('https://93.184.216.34/imagens/capa.jpg');
     expect(result).not.toBeNull();
     expect(result?.name).toBe('capa.jpg');
     expect(result?.type).toBe('image/jpeg');

@@ -16,6 +16,7 @@ import {
   resolveMediaType,
   getMediaBadgeLabel,
   getMediaThumbBadge,
+  getCompositeMediaLabel,
   getYoutubeVideoId,
   getYoutubeThumbnail,
   getVimeoVideoId,
@@ -117,21 +118,21 @@ describe('formatItemDate', () => {
   });
 
   it('formata período de dias no mesmo mês', () => {
-    expect(formatItemDate('PERIODO', utc('2026-06-10'), utc('2026-06-15'))).toBe('10 a 15 de junho de 2026');
-    expect(formatItemDate('PERIODO', utc('2026-06-10'), utc('2026-06-10'))).toBe('10 de junho de 2026');
+    expect(formatItemDate('PERIODO', utc('2026-06-10'), utc('2026-06-15'))).toBe('10/06/2026 a 15/06/2026');
+    expect(formatItemDate('PERIODO', utc('2026-06-10'), utc('2026-06-10'))).toBe('10/06/2026');
   });
 
   it('formata período de dias em meses diferentes do mesmo ano', () => {
-    expect(formatItemDate('PERIODO', utc('2026-05-28'), utc('2026-06-03'))).toBe('28 de maio a 3 de junho de 2026');
+    expect(formatItemDate('PERIODO', utc('2026-05-28'), utc('2026-06-03'))).toBe('28/05/2026 a 03/06/2026');
   });
 
   it('formata período de dias em anos diferentes', () => {
-    expect(formatItemDate('PERIODO', utc('2025-12-15'), utc('2026-01-10'))).toBe('15 de dezembro de 2025 a 10 de janeiro de 2026');
+    expect(formatItemDate('PERIODO', utc('2025-12-15'), utc('2026-01-10'))).toBe('15/12/2025 a 10/01/2026');
   });
 
   it('formata período de dias ou meses sem término com "a partir de"', () => {
     expect(formatItemDate('PERIODO', utc('2024-03-01'), null)).toBe('a partir de março de 2024');
-    expect(formatItemDate('PERIODO', utc('2026-06-10'), null)).toBe('a partir de 10 de junho de 2026');
+    expect(formatItemDate('PERIODO', utc('2026-06-10'), null)).toBe('a partir de 10/06/2026');
   });
 });
 
@@ -346,6 +347,44 @@ describe('acervo — resolveMediaType e badges de formato', () => {
     expect(getMediaThumbBadge('video/mp4', 'video.mp4')).toBe(MEDIA_THUMB_BADGE[MediaType.VIDEO]);
     expect(getMediaThumbBadge('audio/mpeg', 'som.mp3')).toBe(MEDIA_THUMB_BADGE[MediaType.AUDIO]);
     expect(getMediaThumbBadge('application/octet-stream', 'arquivo.bin')).toBe(MEDIA_THUMB_BADGE[MediaType.DOCUMENTO]);
+  });
+
+  it('gera rótulos compostos para itens heterogêneos (ex: documento + fotos)', () => {
+    // 1. Apenas documento
+    expect(
+      getCompositeMediaLabel(MediaType.DOCUMENTO, [
+        { fileName: 'ata.pdf', mimeType: 'application/pdf' },
+      ])
+    ).toBe('Documento');
+
+    // 2. Documento + várias fotos/imagens (caso do usuário)
+    expect(
+      getCompositeMediaLabel(MediaType.DOCUMENTO, [
+        { fileName: 'discurso.pdf', mimeType: 'application/pdf' },
+        { fileName: 'foto1.jpg', mimeType: 'image/jpeg' },
+        { fileName: 'foto2.jpg', mimeType: 'image/jpeg' },
+      ])
+    ).toBe('Documento / Imagem');
+
+    // 3. Documento + vídeo
+    expect(
+      getCompositeMediaLabel(MediaType.DOCUMENTO, [
+        { fileName: 'documento.pdf', mimeType: 'application/pdf' },
+        { fileName: 'video.mp4', mimeType: 'video/mp4' },
+      ])
+    ).toBe('Documento / Vídeo');
+
+    // 4. Apenas imagens
+    expect(
+      getCompositeMediaLabel(MediaType.IMAGEM, [
+        { fileName: 'foto1.jpg', mimeType: 'image/jpeg' },
+        { fileName: 'foto2.jpg', mimeType: 'image/jpeg' },
+      ])
+    ).toBe('Imagem');
+
+    // 5. Sem arquivos informados cai no tipo base
+    expect(getCompositeMediaLabel(MediaType.DOCUMENTO, null)).toBe('Documento');
+    expect(getCompositeMediaLabel(MediaType.IMAGEM, [])).toBe('Imagem');
   });
 });
 

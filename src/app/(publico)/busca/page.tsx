@@ -197,6 +197,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                 title={item.title}
                 description={item.description}
                 type={item.type}
+                files={item.files}
                 dateLabel={formatItemDate(item.datePrecision, item.dateStart, item.dateEnd)}
                 coverUrl={item.coverUrl}
                 collectionTitle={item.collectionTitle}
@@ -215,6 +216,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                 title={item.title}
                 description={item.description}
                 type={item.type}
+                files={item.files}
                 dateLabel={formatItemDate(item.datePrecision, item.dateStart, item.dateEnd)}
                 coverUrl={item.coverUrl}
                 collectionTitle={item.collectionTitle}

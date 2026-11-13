@@ -41,6 +41,7 @@ export const RecentItems: SectionComponent<'recent-items'> = async ({ section, c
                 title={item.title}
                 description={item.description}
                 type={item.type}
+                files={item.files}
                 dateLabel={item.dateLabel}
                 coverUrl={item.coverUrl}
               />
@@ -48,7 +49,7 @@ export const RecentItems: SectionComponent<'recent-items'> = async ({ section, c
           ))}
         </Carousel>
       ) : (
-        <div className={`grid gap-gutter ${GRID_COLUMNS[section.columns ?? 4]}`}>
+        <div className={`grid gap-4 sm:gap-5 lg:gap-6 ${GRID_COLUMNS[section.columns ?? 4]}`}>
           {items.map((item) => (
             <ItemCard
               key={item.id}
@@ -56,6 +57,7 @@ export const RecentItems: SectionComponent<'recent-items'> = async ({ section, c
               title={item.title}
               description={item.description}
               type={item.type}
+              files={item.files}
               dateLabel={item.dateLabel}
               coverUrl={item.coverUrl}
             />

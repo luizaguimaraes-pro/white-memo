@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { GetObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
 import { Readable } from 'node:stream';
+import path from 'node:path';
+import { existsSync, statSync, createReadStream } from 'node:fs';
 import { s3Client, BUCKET_NAME } from '@/lib/storage/s3-client';
+import { resolveLocalFile } from '@/lib/storage/local-media-resolver';
+import { parseHttpRange } from '@/lib/storage/range-parser';
 import { logger } from '@/lib/logger';
 
 /**
@@ -171,9 +175,10 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ key: string[] }> }
 ): Promise<NextResponse> {
+  let fileKey = '';
   try {
     const { key } = await params;
-    const fileKey = key.join('/');
+    fileKey = key.join('/');
 
     // 1. Criar o comando GET para o MinIO (S3) com repasse de Range
     const rangeHeader = request.headers.get('range');
@@ -250,6 +255,55 @@ export async function GET(
 
     const err = error as { name?: string; $metadata?: { httpStatusCode?: number } };
     if (err.name === 'NoSuchKey' || err.name === 'NotFound' || err.$metadata?.httpStatusCode === 404) {
+      // Fallback para diretórios locais de uploads configurados
+      let localPath = resolveLocalFile(fileKey);
+      if (!localPath) {
+        const filename = path.basename(fileKey);
+        localPath = resolveLocalFile(filename);
+      }
+
+      if (localPath && existsSync(localPath)) {
+        try {
+          const stat = statSync(localPath);
+          const contentType = getContentType(localPath) || 'application/octet-stream';
+          const headers = new Headers();
+          headers.set('Content-Type', contentType);
+          headers.set('X-Content-Type-Options', 'nosniff');
+          headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+          headers.set('Accept-Ranges', 'bytes');
+          headers.set('X-Frame-Options', 'SAMEORIGIN');
+          headers.set('Cross-Origin-Resource-Policy', 'cross-origin');
+
+          if (contentType.includes('pdf')) {
+            headers.set('Content-Disposition', 'inline');
+          }
+
+          const rangeHeader = request.headers.get('range');
+          const rangeResult = parseHttpRange(rangeHeader, stat.size);
+
+          if (rangeResult.type === 'unsatisfiable') {
+            headers.set('Content-Range', `bytes */${stat.size}`);
+            return new NextResponse('Faixa solicitada não satisfatória.', { status: 416, headers });
+          }
+
+          if (rangeResult.type === 'range') {
+            const { start, end, chunkSize } = rangeResult.range;
+            headers.set('Content-Range', `bytes ${start}-${end}/${stat.size}`);
+            headers.set('Content-Length', chunkSize.toString());
+            const fileStream = createReadStream(localPath, { start, end });
+            const safeStream = createSafeWebStream(fileStream, request.signal);
+            return new NextResponse(safeStream, { status: 206, headers });
+          }
+
+          headers.set('Content-Length', stat.size.toString());
+          const fileStream = createReadStream(localPath);
+          const safeStream = createSafeWebStream(fileStream, request.signal);
+          return new NextResponse(safeStream, { status: 200, headers });
+        } catch (readErr) {
+          logger.warn({ readErr, localPath }, 'Falha ao ler fallback local de mídia');
+        }
+      }
+
       return new NextResponse('Arquivo não encontrado no storage.', { status: 404 });
     }
 
@@ -268,9 +322,10 @@ export async function HEAD(
   request: NextRequest,
   { params }: { params: Promise<{ key: string[] }> }
 ): Promise<NextResponse> {
+  let fileKey = '';
   try {
     const { key } = await params;
-    const fileKey = key.join('/');
+    fileKey = key.join('/');
 
     const command = new HeadObjectCommand({
       Bucket: BUCKET_NAME,
@@ -320,6 +375,32 @@ export async function HEAD(
 
     const err = error as { name?: string; $metadata?: { httpStatusCode?: number } };
     if (err.name === 'NoSuchKey' || err.name === 'NotFound' || err.$metadata?.httpStatusCode === 404) {
+      let localPath = resolveLocalFile(fileKey);
+      if (!localPath) {
+        const filename = path.basename(fileKey);
+        localPath = resolveLocalFile(filename);
+      }
+
+      if (localPath && existsSync(localPath)) {
+        try {
+          const stat = statSync(localPath);
+          const contentType = getContentType(localPath) || 'application/octet-stream';
+          const headers = new Headers();
+          headers.set('Content-Type', contentType);
+          headers.set('X-Content-Type-Options', 'nosniff');
+          headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+          headers.set('Accept-Ranges', 'bytes');
+          headers.set('X-Frame-Options', 'SAMEORIGIN');
+          headers.set('Cross-Origin-Resource-Policy', 'cross-origin');
+          if (contentType.includes('pdf')) {
+            headers.set('Content-Disposition', 'inline');
+          }
+          headers.set('Content-Length', stat.size.toString());
+          return new NextResponse(null, { status: 200, headers });
+        } catch {
+          // ignore
+        }
+      }
       return new NextResponse(null, { status: 404 });
     }
 

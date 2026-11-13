@@ -1,11 +1,12 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   LuSearch,
   LuX,
+  LuLoaderCircle,
   LuRotateCcw,
   LuPlus,
   LuLayers,
@@ -45,7 +46,12 @@ export interface GroupListItem {
   readonly position: number;
   readonly featured: boolean;
   readonly updatedAt: Date | string;
-  readonly _count: { readonly collections: number };
+  readonly parent?: { readonly name: string; readonly slug: string } | null;
+  readonly _count: {
+    readonly collections: number;
+    readonly items?: number;
+    readonly children?: number;
+  };
 }
 
 export interface GroupStats {
@@ -88,16 +94,29 @@ export function GroupsClient({
 
   const [searchQuery, setSearchQuery] = useState(currentQuery);
   const [viewMode, setViewMode] = useState<'lista' | 'grade'>(currentViewMode);
+  const [isSearching, startSearchTransition] = useTransition();
+  const isTypingRef = useRef(false);
+  const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
-    setSearchQuery(currentQuery);
+    if (!isTypingRef.current) {
+      setSearchQuery(currentQuery);
+    }
   }, [currentQuery]);
+
+  useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     setViewMode(currentViewMode);
   }, [currentViewMode]);
 
-  const updateFilters = (updates: Record<string, string | null>) => {
+  const updateFilters = (updates: Record<string, string | null>, replace = false) => {
     const params = new URLSearchParams(searchParams?.toString() ?? '');
     for (const [key, value] of Object.entries(updates)) {
       if (value) {
@@ -110,15 +129,45 @@ export function GroupsClient({
       params.delete('pagina');
     }
     const qs = params.toString();
-    router.push(`/admin/grupos${qs ? `?${qs}` : ''}`);
+    const targetUrl = `/admin/grupos${qs ? `?${qs}` : ''}`;
+    if (replace && router.replace) {
+      startSearchTransition(() => {
+        router.replace(targetUrl, { scroll: false });
+      });
+    } else {
+      router.push(targetUrl);
+    }
+  };
+
+  const handleSearchChange = (val: string) => {
+    isTypingRef.current = true;
+    setSearchQuery(val);
+
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+
+    debounceTimerRef.current = setTimeout(() => {
+      const trimmed = val.trim();
+      updateFilters({ q: trimmed.length > 0 ? trimmed : null }, true);
+      isTypingRef.current = false;
+    }, 200);
   };
 
   const handleSearchSubmit = () => {
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+    isTypingRef.current = false;
     const trimmed = searchQuery.trim();
-    updateFilters({ q: trimmed.length > 0 ? trimmed : null });
+    updateFilters({ q: trimmed.length > 0 ? trimmed : null }, true);
   };
 
   const clearAllFilters = () => {
+    isTypingRef.current = false;
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
     setSearchQuery('');
     const params = new URLSearchParams();
     if (viewMode === 'grade') {
@@ -298,11 +347,15 @@ export function GroupsClient({
         <div className="flex flex-wrap items-center justify-between gap-3">
           {/* Campo de Busca */}
           <div className="relative flex-1 min-w-[240px] max-w-lg">
-            <LuSearch className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-ink-muted pointer-events-none" />
+            {isSearching ? (
+              <LuLoaderCircle className="absolute left-3 top-1/2 -translate-y-1/2 size-4 animate-spin text-action pointer-events-none" />
+            ) : (
+              <LuSearch className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-ink-muted pointer-events-none" />
+            )}
             <input
               type="text"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => handleSearchChange(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   handleSearchSubmit();
@@ -315,8 +368,12 @@ export function GroupsClient({
               <button
                 type="button"
                 onClick={() => {
+                  isTypingRef.current = false;
+                  if (debounceTimerRef.current) {
+                    clearTimeout(debounceTimerRef.current);
+                  }
                   setSearchQuery('');
-                  updateFilters({ q: null });
+                  updateFilters({ q: null }, true);
                 }}
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink p-0.5 cursor-pointer"
                 title="Limpar busca"
@@ -488,6 +545,20 @@ export function GroupsClient({
           {initialGroups.map((group) => {
             const { cleanUrl, style: framingStyle } = parseMediaFraming(group.coverUrl);
             const collectionsCount = group._count.collections;
+            const itemsCount = group._count.items ?? 0;
+            const childrenCount = group._count.children ?? 0;
+
+            const countParts: string[] = [];
+            if (childrenCount > 0) {
+              countParts.push(`${childrenCount} ${childrenCount === 1 ? 'subagrupamento' : 'subagrupamentos'}`);
+            }
+            if (collectionsCount > 0) {
+              countParts.push(`${collectionsCount} ${collectionsCount === 1 ? vocabulary.collection.one : vocabulary.collection.many}`);
+            }
+            if (itemsCount > 0) {
+              countParts.push(`${itemsCount} ${itemsCount === 1 ? 'acervo' : 'acervos'}`);
+            }
+            const countsLabel = countParts.length > 0 ? countParts.join(' · ') : `0 ${vocabulary.collection.many.toLowerCase()}`;
 
             return (
               <div
@@ -522,9 +593,16 @@ export function GroupsClient({
 
                   {/* Detalhes Textuais */}
                   <div className="p-4 space-y-2">
-                    <p className="text-2xs font-mono text-ink-muted truncate">
-                      /g/{group.slug}
-                    </p>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <p className="text-2xs font-mono text-ink-muted truncate">
+                        /g/{group.slug}
+                      </p>
+                      {group.parent && (
+                        <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-action/10 text-action truncate" title={`Subagrupamento de ${group.parent.name}`}>
+                          {group.parent.name}
+                        </span>
+                      )}
+                    </div>
 
                     <h3 className="line-clamp-2 text-sm sm:text-base font-bold text-ink leading-snug group-hover:text-action transition-colors">
                       <Link href={`/admin/grupos/${group.id}`} className="focus:outline-none">
@@ -543,11 +621,7 @@ export function GroupsClient({
                 {/* Rodapé com Quantidade de Coleções e Ações */}
                 <div className="flex items-center justify-between border-t border-line-subtle p-3.5 pt-3 text-xs text-ink-muted bg-surface/50">
                   <span className="text-2xs font-semibold text-ink">
-                    {collectionsCount}{' '}
-                    {(collectionsCount === 1
-                      ? vocabulary.collection.one
-                      : vocabulary.collection.many
-                    ).toLowerCase()}
+                    {countsLabel}
                   </span>
 
                   <div className="flex items-center gap-1.5">
@@ -586,13 +660,27 @@ export function GroupsClient({
         <div className="flex flex-col gap-3">
           {initialGroups.map((group) => {
             const collectionsCount = group._count.collections;
+            const itemsCount = group._count.items ?? 0;
+            const childrenCount = group._count.children ?? 0;
+
+            const countParts: string[] = [];
+            if (childrenCount > 0) {
+              countParts.push(`${childrenCount} ${childrenCount === 1 ? 'subagrupamento' : 'subagrupamentos'}`);
+            }
+            if (collectionsCount > 0) {
+              countParts.push(`${collectionsCount} ${collectionsCount === 1 ? vocabulary.collection.one : vocabulary.collection.many}`);
+            }
+            if (itemsCount > 0) {
+              countParts.push(`${itemsCount} ${itemsCount === 1 ? 'acervo' : 'acervos'}`);
+            }
+            const countsLabel = countParts.length > 0 ? countParts.join(' · ') : `0 ${vocabulary.collection.many.toLowerCase()}`;
 
             return (
               <AdminRow
                 key={group.id}
                 href={`/admin/grupos/${group.id}`}
                 title={group.name}
-                subtitle={`/g/${group.slug}`}
+                subtitle={group.parent ? `/g/${group.slug} · Subagrupamento de ${group.parent.name}` : `/g/${group.slug}`}
                 badges={
                   <>
                     <span className="flex size-6 items-center justify-center rounded-full bg-ink text-[11px] font-bold text-page shadow-sm">
@@ -607,7 +695,7 @@ export function GroupsClient({
                     fallback={<LuLayers size={16} />}
                   />
                 }
-                meta={`${collectionsCount} ${(collectionsCount === 1 ? vocabulary.collection.one : vocabulary.collection.many).toLowerCase()}`}
+                meta={countsLabel}
                 actions={
                   <div className="flex items-center gap-2">
                     <Link

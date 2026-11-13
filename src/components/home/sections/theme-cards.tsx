@@ -52,7 +52,7 @@ export function ThemeCards({
           ))}
         </Carousel>
       ) : (
-        <div className={`grid gap-gutter ${GRID_COLUMNS[perView] ?? GRID_COLUMNS[2]}`}>
+        <div className={`grid gap-4 sm:gap-5 lg:gap-6 ${GRID_COLUMNS[perView] ?? GRID_COLUMNS[2]}`}>
           {section.cards.map((card, idx) => (
             <ThemeCardItem key={(card.button?.href ?? '') + card.title + idx} card={card} />
           ))}
@@ -144,6 +144,8 @@ export function ThemeCardItem({ card }: { card: ThemeCard }) {
     <article
       data-testid="theme-card"
       className={`group relative flex h-full min-h-[220px] flex-col overflow-hidden rounded-3xl p-4 sm:p-7 md:p-8 transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-xl ${
+        isClickable ? 'cursor-pointer' : ''
+      } ${
         backgroundStyle ? 'border border-[color:var(--surface-line)]' : 'bg-raised border border-line-subtle shadow-xs'
       }`}
       style={
@@ -155,6 +157,16 @@ export function ThemeCardItem({ card }: { card: ThemeCard }) {
         } as React.CSSProperties
       }
     >
+      {isClickable && card.button?.href && (
+        <Link
+          href={card.button.href}
+          target={card.button.external ? '_blank' : undefined}
+          rel={card.button.external ? 'noreferrer' : undefined}
+          tabIndex={-1}
+          aria-hidden="true"
+          className="absolute inset-0 z-20"
+        />
+      )}
       {/* 1. Layout: NO TOPO (Stacked Top) */}
       {imageLayout === 'top' && hasIllustration ? (
         <div className="relative z-10 flex flex-1 flex-col justify-between gap-4">

@@ -129,6 +129,7 @@ exports.Prisma.GroupScalarFieldEnum = {
   eyebrow: 'eyebrow',
   position: 'position',
   featured: 'featured',
+  parentId: 'parentId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -182,6 +183,18 @@ exports.Prisma.ItemScalarFieldEnum = {
 exports.Prisma.CollectionOnItemScalarFieldEnum = {
   itemId: 'itemId',
   collectionId: 'collectionId',
+  position: 'position'
+};
+
+exports.Prisma.GroupOnCollectionScalarFieldEnum = {
+  groupId: 'groupId',
+  collectionId: 'collectionId',
+  position: 'position'
+};
+
+exports.Prisma.GroupOnItemScalarFieldEnum = {
+  groupId: 'groupId',
+  itemId: 'itemId',
   position: 'position'
 };
 
@@ -458,6 +471,8 @@ exports.Prisma.ModelName = {
   CollectionOnPerson: 'CollectionOnPerson',
   Item: 'Item',
   CollectionOnItem: 'CollectionOnItem',
+  GroupOnCollection: 'GroupOnCollection',
+  GroupOnItem: 'GroupOnItem',
   Person: 'Person',
   PersonRole: 'PersonRole',
   PersonAlbumImage: 'PersonAlbumImage',

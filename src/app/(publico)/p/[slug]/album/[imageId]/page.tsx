@@ -34,10 +34,12 @@ export async function generateMetadata({ params }: AlbumImagePageProps): Promise
   const baseUrl = rawInstitutionUrl && rawInstitutionUrl.startsWith('http') ? rawInstitutionUrl : fallbackUrl;
   const canonicalUrl = `${baseUrl}/p/${encodeURIComponent(person.slug)}/album/${encodeURIComponent(currentImage.id)}`;
 
-  const title = currentImage.caption
-    ? `${currentImage.caption} | Álbum de ${person.name}`
+  const isCustomCover = !currentImage.caption || currentImage.caption === '$$custom_cover$$' || currentImage.caption.includes('custom_cover');
+  const cleanCaption = isCustomCover ? null : currentImage.caption;
+  const title = cleanCaption
+    ? `${cleanCaption} | Álbum de ${person.name}`
     : `Fotografia | Álbum de ${person.name}`;
-  const description = currentImage.caption || `Fotografia do acervo e álbum pessoal de ${person.name}`;
+  const description = cleanCaption || `Fotografia do acervo e álbum pessoal de ${person.name}`;
 
   const imageAbsolute = currentImage.url.startsWith('http')
     ? currentImage.url
@@ -102,19 +104,26 @@ export default async function AlbumImagePage({ params }: AlbumImagePageProps) {
   const currentImage = person.albumImages.find((img) => img.id === imageId);
   if (!currentImage) notFound();
 
-  const allAlbumFiles = person.albumImages.map((img) => ({
+  const isCurrentCustomCover = !currentImage.caption || currentImage.caption === '$$custom_cover$$' || currentImage.caption.includes('custom_cover');
+  const cleanCurrentCaption = isCurrentCustomCover ? null : currentImage.caption;
+
+  const validAlbumImages = person.albumImages.filter(
+    (img) => !img.caption?.includes('custom_cover') && !img.url?.toLowerCase().endsWith('.pdf')
+  );
+
+  const allAlbumFiles = validAlbumImages.map((img) => ({
     id: img.id,
     url: img.url,
     fileName: img.originalName || img.fileName || 'Fotografia',
     mimeType: img.mimeType || 'image/jpeg',
-    caption: img.caption,
+    caption: img.caption && !img.caption.includes('custom_cover') ? img.caption : null,
   }));
 
-  const otherImages = person.albumImages.filter((img) => img.id !== imageId);
-  const currentIndex = person.albumImages.findIndex((img) => img.id === imageId);
+  const otherImages = validAlbumImages.filter((img) => img.id !== imageId);
+  const currentIndex = validAlbumImages.findIndex((img) => img.id === imageId);
 
-  const prevImage = currentIndex > 0 ? person.albumImages[currentIndex - 1] : null;
-  const nextImage = currentIndex < person.albumImages.length - 1 ? person.albumImages[currentIndex + 1] : null;
+  const prevImage = currentIndex > 0 ? validAlbumImages[currentIndex - 1] : null;
+  const nextImage = currentIndex < validAlbumImages.length - 1 ? validAlbumImages[currentIndex + 1] : null;
 
   const itemTitle = `Fotografia de ${person.name}`;
 
@@ -135,8 +144,8 @@ export default async function AlbumImagePage({ params }: AlbumImagePageProps) {
         '@id': `${canonicalUrl}#image`,
         contentUrl: imageAbsolute,
         url: canonicalUrl,
-        name: currentImage.caption || `Fotografia de ${person.name}`,
-        caption: currentImage.caption || `Fotografia de ${person.name}`,
+        name: cleanCurrentCaption || `Fotografia de ${person.name}`,
+        caption: cleanCurrentCaption || `Fotografia de ${person.name}`,
         author: {
           '@type': 'Person',
           name: person.name,

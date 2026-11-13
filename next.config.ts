@@ -103,7 +103,15 @@ const nextConfig: NextConfig = {
       // O padrão do Next é 1 MB, o que reprova qualquer digitalização de acervo.
       // Precisa acomodar o lote inteiro do formulário, não um arquivo só.
       bodySizeLimit: '60mb',
-      allowedOrigins: ['192.168.*', '192.168.*:*', 'localhost:*', '127.0.0.1:*'],
+      allowedOrigins: [
+        '192.168.*',
+        '192.168.*:*',
+        'localhost:*',
+        '127.0.0.1:*',
+        ...(process.env.ALLOWED_ORIGINS
+          ? process.env.ALLOWED_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean)
+          : []),
+      ],
     },
   },
 };

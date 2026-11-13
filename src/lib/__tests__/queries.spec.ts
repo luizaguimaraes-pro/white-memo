@@ -113,8 +113,14 @@ describe('grupo e coleção', () => {
   it('as coleções de um grupo seguem a mesma regra de vitrine', async () => {
     await getCollectionsOfGroup('campanhas', 4);
     const args = ultimoArgumento(db.prisma.collection.findMany);
-    expect(args.where).toEqual({ group: { slug: 'campanhas' }, status: PublishStatus.PUBLICADO, kind: CollectionKind.PADRAO });
-    expect(args.take).toBe(4);
+    expect(args.where).toEqual({
+      OR: [
+        { group: { slug: 'campanhas' } },
+        { groupLinks: { some: { group: { slug: 'campanhas' } } } },
+      ],
+      status: PublishStatus.PUBLICADO,
+      kind: CollectionKind.PADRAO,
+    });
   });
 
   it('as faixas da home trazem coleções e itens numa consulta só', async () => {
@@ -123,7 +129,6 @@ describe('grupo e coleção', () => {
     const include = args.include as Record<string, Record<string, unknown>>;
     // Uma consulta por faixa renderizada é o que derruba o tempo da home.
     expect(db.prisma.collection.findMany).toHaveBeenCalledTimes(1);
-    expect(args.take).toBe(6);
     expect(include.items.take).toBe(12);
     expect(include.items.where).toEqual({ item: { status: PublishStatus.PUBLICADO } });
   });
@@ -186,7 +191,7 @@ describe('grupo e coleção', () => {
     db.prisma.item.findUnique.mockResolvedValue(null);
     await getItem('ata-1964');
     const include = ultimoArgumento(db.prisma.item.findUnique).include as Record<string, unknown>;
-    expect(Object.keys(include).sort()).toEqual(['collections', 'event', 'files', 'people', 'tags']);
+    expect(Object.keys(include).sort()).toEqual(['collections', 'event', 'files', 'groups', 'people', 'tags']);
   });
 });
 
@@ -251,6 +256,7 @@ describe('searchItems — navegação sem termo', () => {
       dateStart: utc('1964-01-01'),
       dateEnd: null,
       coverUrl: '/api/media/t.png',
+      files: [{ url: '/api/media/a.png', thumbnailUrl: '/api/media/t.png' }],
       collectionSlug: 'atas',
       collectionTitle: 'Atas',
       rank: 0,
@@ -325,14 +331,14 @@ describe('searchItems — busca por termo', () => {
   });
 
   it('roda limiar, resultados e contagem numa transação só', async () => {
-    const resultado = await searchItems({ query: 'mangabeira' });
+    const resultado = await searchItems({ query: 'institucional' });
     expect(db.prisma.$transaction).toHaveBeenCalledTimes(1);
     expect(db.prisma.$transaction.mock.calls[0][0]).toHaveLength(3);
     expect(resultado.results).toEqual([linhaBruta]);
   });
 
   it('fixa o limiar de similaridade por transação, para o índice GIN ser usado', async () => {
-    await searchItems({ query: 'mangabeira' });
+    await searchItems({ query: 'institucional' });
     expect(db.prisma.$executeRawUnsafe).toHaveBeenCalledWith(
       expect.stringContaining('SET LOCAL pg_trgm.word_similarity_threshold'),
     );
@@ -360,10 +366,10 @@ describe('searchItems — busca por termo', () => {
   });
 
   it('recorta espaço em volta do termo digitado', async () => {
-    await searchItems({ query: '  mangabeira  ' });
+    await searchItems({ query: '  institucional  ' });
     const sqlObj = db.prisma.$queryRaw.mock.calls[0][0];
     const values = Array.isArray(sqlObj) ? db.prisma.$queryRaw.mock.calls[0].slice(1) : (sqlObj.values ?? []);
-    expect(values).toContain('mangabeira');
+    expect(values).toContain('institucional');
   });
 
   it('a busca por termo também respeita o filtro de tipo', async () => {
@@ -509,8 +515,8 @@ describe('getPeopleForGrid — grade de personalidades', () => {
     db.prisma.person.findMany.mockResolvedValue([
       {
         id: 'p2',
-        slug: 'miguel-arraes',
-        name: 'Miguel Arraes',
+        slug: 'personalidade-historica',
+        name: 'Personalidade Histórica',
         roles: [{ title: 'Presidente Nacional', period: '1993-2005', position: 1 }],
         _count: { items: 25 },
       },

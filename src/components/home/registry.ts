@@ -10,12 +10,16 @@ import { PeopleGrid } from '@/components/home/sections/people-grid';
 import { FeaturedCollections } from '@/components/home/sections/featured-collections';
 import { GroupShowcase } from '@/components/home/sections/group-showcase';
 import { CollectionRows } from '@/components/home/sections/collection-rows';
+import { VideoCarousel } from '@/components/home/sections/video-carousel';
+import { VideoCategory } from '@/components/home/sections/video-category';
 import { RecentItems } from '@/components/home/sections/recent-items';
 import { RichText } from '@/components/home/sections/rich-text';
 import { PartnerGallery } from '@/components/home/sections/partner-gallery';
 import { NavigationBar } from '@/components/home/sections/navigation-bar';
 import { Footer } from '@/components/home/sections/footer';
 import { Timeline } from '@/components/home/sections/timeline';
+import { EstadosGovernados } from '@/components/home/sections/estados-governados';
+import { EstadoDetalhe } from '@/components/home/sections/estado-detalhe';
 
 /**
  * Catálogo de seções da home.
@@ -40,10 +44,14 @@ export const SECTIONS: SectionRegistry = {
   'featured-collections': FeaturedCollections,
   'group-showcase': GroupShowcase,
   'collection-rows': CollectionRows,
+  'video-carousel': VideoCarousel,
+  'video-category': VideoCategory,
   'recent-items': RecentItems,
   timeline: Timeline,
   'rich-text': RichText,
   'partner-gallery': PartnerGallery,
+  'estados-governados': EstadosGovernados,
+  'estado-detalhe': EstadoDetalhe,
   'navigation-bar': NavigationBar,
   footer: Footer,
 };

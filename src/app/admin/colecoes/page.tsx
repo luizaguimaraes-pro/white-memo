@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/db';
 import { PublishStatus, CollectionKind, type Prisma } from '@/generated/prisma';
 import { getTenantVocabulary } from '@/lib/brand/tenant';
+import { fuzzyMatchFields, sortByRelevance } from '@/lib/fuzzy-search';
 import { CollectionsClient, type CollectionStats } from './client';
 
 export async function generateMetadata() {
@@ -72,14 +73,6 @@ export default async function CollectionsPage({ searchParams }: PageProps): Prom
     where.kind = kindParam;
   }
 
-  if (q) {
-    where.OR = [
-      { title: { contains: q, mode: 'insensitive' } },
-      { description: { contains: q, mode: 'insensitive' } },
-      { group: { name: { contains: q, mode: 'insensitive' } } },
-    ];
-  }
-
   // Ordenação Prisma `orderBy`
   let orderBy: Prisma.CollectionOrderByWithRelationInput | Prisma.CollectionOrderByWithRelationInput[] = [
     { group: { position: 'asc' } },
@@ -103,8 +96,8 @@ export default async function CollectionsPage({ searchParams }: PageProps): Prom
 
   // Consultas paralelas otimizadas
   const [
-    collections,
-    total,
+    rawCollections,
+    rawTotal,
     allCount,
     statusGroupCounts,
     groups,
@@ -112,14 +105,14 @@ export default async function CollectionsPage({ searchParams }: PageProps): Prom
     prisma.collection.findMany({
       where,
       orderBy,
-      skip: effectiveSkip,
-      take: effectiveTake,
+      skip: q ? undefined : effectiveSkip,
+      take: q ? undefined : effectiveTake,
       include: {
         group: { select: { id: true, name: true } },
         _count: { select: { items: true } },
       },
     }),
-    prisma.collection.count({ where }),
+    q ? Promise.resolve(0) : prisma.collection.count({ where }),
     prisma.collection.count(),
     prisma.collection.groupBy({ by: ['status'], _count: { _all: true } }),
     prisma.group.findMany({
@@ -127,6 +120,22 @@ export default async function CollectionsPage({ searchParams }: PageProps): Prom
       orderBy: { name: 'asc' },
     }),
   ]);
+
+  let collections = rawCollections;
+  let total = rawTotal;
+
+  if (q) {
+    const matched = sortByRelevance(
+      rawCollections.filter((c) => fuzzyMatchFields([c.title, c.description, c.group?.name], q)),
+      q,
+      (c) => c.title,
+    );
+    total = matched.length;
+    collections =
+      effectiveSkip !== undefined && effectiveTake !== undefined
+        ? matched.slice(effectiveSkip, effectiveSkip + effectiveTake)
+        : matched;
+  }
 
   const countOf = (val: PublishStatus): number =>
     statusGroupCounts.find((row) => row.status === val)?._count._all ?? 0;

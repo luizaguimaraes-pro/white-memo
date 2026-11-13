@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PublishStatus } from '@/generated/prisma';
 import { getPerson } from '@/lib/queries';
-import { Breadcrumbs, CollectionCard, ItemCard, SectionHeading, Pagination } from '@/components/acervo';
+import { Breadcrumbs, CollectionCard, ItemCard, SectionHeading, Pagination, getItemCoverUrl } from '@/components/acervo';
 import { getTenantVocabulary, getTenantConfig } from '@/lib/brand/tenant';
 import { parseMediaFraming } from '@/lib/media/framing';
 import { HiOutlinePhoto, HiArrowTopRightOnSquare, HiOutlineMagnifyingGlass } from 'react-icons/hi2';
@@ -131,10 +131,18 @@ export default async function PersonPage({ params, searchParams }: PersonPagePro
     ? albumSearchQuery.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
     : '';
 
-  const totalOriginalAlbumImages = person.albumImages.length;
+  const validAlbumImages = (person.albumImages || []).filter(
+    (img) =>
+      img.caption !== '$$custom_cover$$' &&
+      !img.caption?.includes('custom_cover') &&
+      !img.url?.toLowerCase().endsWith('.pdf') &&
+      !img.mimeType?.includes('pdf')
+  );
+
+  const totalOriginalAlbumImages = validAlbumImages.length;
 
   const filteredAlbumImages = normalizedQuery
-    ? person.albumImages.filter((image) => {
+    ? validAlbumImages.filter((image) => {
         const captionNorm = (image.caption ?? '')
           .normalize('NFD')
           .replace(/[\u0300-\u036f]/g, '')
@@ -153,7 +161,7 @@ export default async function PersonPage({ params, searchParams }: PersonPagePro
           origNameNorm.includes(normalizedQuery)
         );
       })
-    : person.albumImages;
+    : validAlbumImages;
 
   const totalFilteredAlbumImages = filteredAlbumImages.length;
   const totalAlbumPages = Math.ceil(totalFilteredAlbumImages / ALBUM_PER_PAGE);
@@ -329,9 +337,7 @@ export default async function PersonPage({ params, searchParams }: PersonPagePro
             description={
               albumSearchQuery
                 ? `Pesquisa por "${albumSearchQuery}" nas fotografias do álbum desta personalidade.`
-                : totalAlbumPages > 1
-                  ? `Registros fotográficos e acervo iconográfico que retratam a trajetória da personalidade (${totalOriginalAlbumImages} fotos • página ${safeAlbumPage} de ${totalAlbumPages}).`
-                  : "Registros fotográficos e acervo iconográfico que retratam a trajetória da personalidade."
+                : "Registros fotográficos e acervo iconográfico que retratam a trajetória da personalidade."
             }
           />
 
@@ -379,26 +385,30 @@ export default async function PersonPage({ params, searchParams }: PersonPagePro
               </Link>
             </div>
           ) : (
-            <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+            <div className="grid gap-4 sm:gap-5 lg:gap-6 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
               {paginatedAlbumImages.map((image) => {
                 const { cleanUrl: imgCleanUrl, style: imgFramingStyle } = parseMediaFraming(image.url);
+                const isCustomCover = !image.caption || image.caption === '$$custom_cover$$' || image.caption.includes('custom_cover');
+                const captionText = isCustomCover ? null : image.caption;
+                const labelText = captionText || `Fotografia de ${person.name}`;
+
                 return (
                   <article
                     key={image.id}
-                    className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-line-subtle bg-surface-elevated shadow-sm transition-all duration-300 ease-out hover:-translate-y-1.5 hover:shadow-xl hover:border-line"
+                    className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm transition-all duration-300 ease-out hover:-translate-y-2 hover:shadow-xl hover:border-red-100"
                   >
                     {/* Foto com Badge e Efeito Zoom */}
                     <div className="relative aspect-[4/3] w-full overflow-hidden bg-surface-muted">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={imgCleanUrl || image.url}
-                        alt={image.caption ? image.caption : `Fotografia de ${person.name}`}
+                        alt={labelText}
                         style={imgFramingStyle}
                         className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100 pointer-events-none" />
 
-                      <span className="absolute top-3 left-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-black/65 px-2.5 py-1 text-[10px] font-bold tracking-wide text-white uppercase backdrop-blur-md shadow-xs">
+                      <span className="absolute top-3 left-3 z-10 inline-flex items-center gap-1 rounded-full bg-black/65 px-2.5 py-1 text-[10px] font-bold tracking-wide text-white uppercase backdrop-blur-md shadow-xs">
                         <HiOutlinePhoto className="size-3" />
                         Fotografia
                       </span>
@@ -409,23 +419,23 @@ export default async function PersonPage({ params, searchParams }: PersonPagePro
                     </div>
 
                     {/* Corpo do Card: Legenda bem destacada */}
-                    <div className="flex flex-1 flex-col justify-between p-4 bg-surface-elevated">
+                    <div className="flex flex-1 flex-col justify-between p-5 bg-white">
                       <div className="flex-1">
-                        {image.caption ? (
-                          <p className="text-sm font-semibold leading-snug text-ink-1 line-clamp-3 transition-colors group-hover:text-action">
-                            {image.caption}
+                        {captionText ? (
+                          <p className="text-sm font-semibold leading-snug text-gray-900 line-clamp-2 transition-colors group-hover:text-action">
+                            {captionText}
                           </p>
                         ) : (
-                          <p className="text-xs font-medium italic leading-snug text-ink-muted">
+                          <p className="text-xs font-medium italic leading-snug text-gray-400">
                             Sem legenda informada
                           </p>
                         )}
                       </div>
 
                       {/* Rodapé do Card */}
-                      <div className="mt-3 flex items-center justify-end border-t border-line-subtle/50 pt-2.5 text-xs">
+                      <div className="mt-4 flex items-center justify-end border-t border-gray-50 pt-3 text-xs">
                         <span className="flex items-center gap-1 font-semibold text-link transition-colors group-hover:text-action">
-                          Visualizar <span aria-hidden className="transition-transform group-hover:translate-x-0.5">→</span>
+                          Visualizar <span aria-hidden className="transition-transform group-hover:translate-x-0.5">›</span>
                         </span>
                       </div>
                     </div>
@@ -434,7 +444,7 @@ export default async function PersonPage({ params, searchParams }: PersonPagePro
                     <Link
                       href={`/p/${person.slug}/album/${image.id}`}
                       className="absolute inset-0 z-20"
-                      aria-label={image.caption ? `Ver fotografia: ${image.caption}` : `Ver fotografia de ${person.name}`}
+                      aria-label={`Ver fotografia: ${labelText}`}
                     />
                   </article>
                 );
@@ -459,11 +469,7 @@ export default async function PersonPage({ params, searchParams }: PersonPagePro
         <section id="itens" className="mb-16 scroll-mt-24">
           <SectionHeading
             title="Itens no Acervo"
-            description={
-              totalItemPages > 1
-                ? `Documentos, fotografias e registros catalogados no acervo em que esta personalidade é citada ou retratada (${totalItems} itens • página ${safeItemsPage} de ${totalItemPages}).`
-                : "Documentos, fotografias e registros catalogados no acervo em que esta personalidade é citada ou retratada."
-            }
+            description="Documentos, fotografias e registros catalogados no acervo em que esta personalidade é citada ou retratada."
           />
 
           <div className="mb-8 flex items-center justify-between border-b border-line-subtle pb-4">
@@ -476,7 +482,7 @@ export default async function PersonPage({ params, searchParams }: PersonPagePro
             </span>
           </div>
 
-          <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+          <div className="grid gap-4 sm:gap-5 lg:gap-6 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
             {paginatedItems.map(({ item }) => (
               <ItemCard
                 key={item.id}
@@ -484,7 +490,8 @@ export default async function PersonPage({ params, searchParams }: PersonPagePro
                 title={item.title}
                 description={item.description}
                 type={item.type}
-                coverUrl={item.files[0]?.url}
+                files={item.files}
+                coverUrl={getItemCoverUrl(item)}
                 href={`/item/${item.slug}?p=${person.slug}`}
               />
             ))}
@@ -512,18 +519,21 @@ export default async function PersonPage({ params, searchParams }: PersonPagePro
                 : `${vocabulary.collection.many} Relacionadas`
             }
           />
-          <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-            {person.collections.map(({ collection }) => (
-              <CollectionCard
-                key={collection.id}
-                slug={collection.slug}
-                title={collection.title}
-                description={collection.description}
-                eyebrow={collection.eyebrow}
-                coverUrl={collection.coverUrl}
-                itemCount={collection._count.items}
-              />
-            ))}
+          <div className="grid gap-4 sm:gap-5 lg:gap-6 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+            {person.collections.map(({ collection }) => {
+              const fallbackCover = getItemCoverUrl((collection as any).items?.[0]?.item);
+              return (
+                <CollectionCard
+                  key={collection.id}
+                  slug={collection.slug}
+                  title={collection.title}
+                  description={collection.description}
+                  eyebrow={collection.eyebrow}
+                  coverUrl={collection.coverUrl || fallbackCover}
+                  itemCount={collection._count.items}
+                />
+              );
+            })}
           </div>
         </section>
       )}

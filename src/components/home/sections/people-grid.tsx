@@ -78,7 +78,7 @@ export const PeopleGrid: SectionComponent<'people-grid'> = async ({ section, ctx
           action={section.action}
         />
       )}
-      <div className={`grid gap-gutter ${GRID_COLUMNS[cols] ?? GRID_COLUMNS[defaultCols]}`}>
+      <div className={`grid gap-4 sm:gap-5 lg:gap-6 ${GRID_COLUMNS[cols] ?? GRID_COLUMNS[defaultCols]}`}>
         {people.map((person) => (
           <PersonCard
             key={person.id}

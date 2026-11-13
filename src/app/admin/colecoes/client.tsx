@@ -1,11 +1,12 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   LuSearch,
   LuX,
+  LuLoaderCircle,
   LuRotateCcw,
   LuPlus,
   LuLayers,
@@ -28,6 +29,7 @@ import { ClientPagination } from '@/components/admin/client-pagination';
 import { ReorderButton } from '@/components/admin/reorder-button';
 import { getCollectionsForReorder, reorderCollections } from '@/app/admin/actions';
 import { parseMediaFraming } from '@/lib/media/framing';
+import { stripHtml } from '@/lib/utils/strings';
 import {
   newLabel,
   withArticle,
@@ -45,7 +47,7 @@ import { cn } from '@/lib/utils';
 
 export const COLLECTION_STATUS_CONFIG = {
   [PublishStatus.RASCUNHO]: {
-    label: 'Incompletos',
+    label: 'Rascunhos',
     icon: LuFilePenLine,
     activeKpiClass: 'border-ink-muted ring-1 ring-ink-muted/20 bg-surface-2',
     textClass: 'text-ink-2',
@@ -72,23 +74,9 @@ export const COLLECTION_STATUS_CONFIG = {
     textClass: 'text-success-ink',
     description: 'Visíveis no acervo',
   },
-  [PublishStatus.ARQUIVADO]: {
-    label: 'Arquivados',
-    icon: LuArchive,
-    activeKpiClass: 'border-line ring-1 ring-line/20 bg-surface-2',
-    textClass: 'text-ink-muted',
-    description: 'Fora de circulação',
-  },
-} as const satisfies Record<
-  PublishStatus,
-  {
-    label: string;
-    icon: typeof LuFilePenLine;
-    activeKpiClass: string;
-    textClass: string;
-    description: string;
-  }
->;
+} as const;
+
+export type CollectionStatusKey = keyof typeof COLLECTION_STATUS_CONFIG;
 
 export interface CollectionListItem {
   readonly id: string;
@@ -112,7 +100,7 @@ export interface CollectionStats {
   readonly emRevisao: number;
   readonly aprovado: number;
   readonly publicado: number;
-  readonly arquivado: number;
+  readonly arquivado?: number;
 }
 
 export interface GroupOption {
@@ -158,16 +146,29 @@ export function CollectionsClient({
 
   const [searchQuery, setSearchQuery] = useState(currentQuery);
   const [viewMode, setViewMode] = useState<'lista' | 'grade'>(currentViewMode);
+  const [isSearching, startSearchTransition] = useTransition();
+  const isTypingRef = useRef(false);
+  const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
-    setSearchQuery(currentQuery);
+    if (!isTypingRef.current) {
+      setSearchQuery(currentQuery);
+    }
   }, [currentQuery]);
+
+  useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     setViewMode(currentViewMode);
   }, [currentViewMode]);
 
-  const updateFilters = (updates: Record<string, string | null>) => {
+  const updateFilters = (updates: Record<string, string | null>, replace = false) => {
     const params = new URLSearchParams(searchParams?.toString() ?? '');
     for (const [key, value] of Object.entries(updates)) {
       if (value) {
@@ -180,15 +181,45 @@ export function CollectionsClient({
       params.delete('pagina');
     }
     const qs = params.toString();
-    router.push(`/admin/colecoes${qs ? `?${qs}` : ''}`);
+    const targetUrl = `/admin/colecoes${qs ? `?${qs}` : ''}`;
+    if (replace && router.replace) {
+      startSearchTransition(() => {
+        router.replace(targetUrl, { scroll: false });
+      });
+    } else {
+      router.push(targetUrl);
+    }
+  };
+
+  const handleSearchChange = (val: string) => {
+    isTypingRef.current = true;
+    setSearchQuery(val);
+
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+
+    debounceTimerRef.current = setTimeout(() => {
+      const trimmed = val.trim();
+      updateFilters({ q: trimmed.length > 0 ? trimmed : null }, true);
+      isTypingRef.current = false;
+    }, 200);
   };
 
   const handleSearchSubmit = () => {
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+    isTypingRef.current = false;
     const trimmed = searchQuery.trim();
-    updateFilters({ q: trimmed.length > 0 ? trimmed : null });
+    updateFilters({ q: trimmed.length > 0 ? trimmed : null }, true);
   };
 
   const clearAllFilters = () => {
+    isTypingRef.current = false;
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
     setSearchQuery('');
     const params = new URLSearchParams();
     if (viewMode === 'grade') {
@@ -247,7 +278,7 @@ export function CollectionsClient({
       </div>
 
       {/* 2. KPI Summary Cards com Contadores em Tempo Real */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6 sm:gap-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 sm:gap-4">
         {/* Card Total / Todos */}
         <button
           type="button"
@@ -270,7 +301,7 @@ export function CollectionsClient({
         </button>
 
         {/* Cards por Status */}
-        {(Object.keys(COLLECTION_STATUS_CONFIG) as PublishStatus[]).map((st) => {
+        {(Object.keys(COLLECTION_STATUS_CONFIG) as CollectionStatusKey[]).map((st) => {
           const cfg = COLLECTION_STATUS_CONFIG[st];
           const Icon = cfg.icon;
           const count =
@@ -280,9 +311,7 @@ export function CollectionsClient({
               ? stats.emRevisao
               : st === PublishStatus.APROVADO
               ? stats.aprovado
-              : st === PublishStatus.PUBLICADO
-              ? stats.publicado
-              : stats.arquivado;
+              : stats.publicado;
           const isActive = currentStatus === st;
 
           return (
@@ -314,11 +343,15 @@ export function CollectionsClient({
         <div className="flex flex-wrap items-center justify-between gap-3">
           {/* Campo de Busca */}
           <div className="relative flex-1 min-w-[240px] max-w-lg">
-            <LuSearch className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-ink-muted pointer-events-none" />
+            {isSearching ? (
+              <LuLoaderCircle className="absolute left-3 top-1/2 -translate-y-1/2 size-4 animate-spin text-action pointer-events-none" />
+            ) : (
+              <LuSearch className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-ink-muted pointer-events-none" />
+            )}
             <input
               type="text"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => handleSearchChange(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   handleSearchSubmit();
@@ -331,8 +364,12 @@ export function CollectionsClient({
               <button
                 type="button"
                 onClick={() => {
+                  isTypingRef.current = false;
+                  if (debounceTimerRef.current) {
+                    clearTimeout(debounceTimerRef.current);
+                  }
                   setSearchQuery('');
-                  updateFilters({ q: null });
+                  updateFilters({ q: null }, true);
                 }}
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink p-0.5 cursor-pointer"
                 title="Limpar busca"
@@ -408,11 +445,10 @@ export function CollectionsClient({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="ALL">Todos os status</SelectItem>
-              <SelectItem value={PublishStatus.RASCUNHO}>Incompletos</SelectItem>
+              <SelectItem value={PublishStatus.RASCUNHO}>Rascunhos</SelectItem>
               <SelectItem value={PublishStatus.EM_REVISAO}>Em revisão</SelectItem>
               <SelectItem value={PublishStatus.APROVADO}>Aprovados</SelectItem>
               <SelectItem value={PublishStatus.PUBLICADO}>Publicados</SelectItem>
-              <SelectItem value={PublishStatus.ARQUIVADO}>Arquivados</SelectItem>
             </SelectContent>
           </Select>
 
@@ -587,7 +623,7 @@ export function CollectionsClient({
 
                     {collection.description && (
                       <p className="line-clamp-2 text-xs text-ink-muted leading-relaxed">
-                        {collection.description}
+                        {stripHtml(collection.description)}
                       </p>
                     )}
                   </div>

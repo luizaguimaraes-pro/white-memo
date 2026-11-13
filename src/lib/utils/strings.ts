@@ -12,7 +12,8 @@ export function slugify(value: string, maxLength = 90): string {
 }
 
 /**
- * Remove tags HTML e decodifica entidades comuns para exibição de texto limpo em resumos e cartões.
+ * Remove tags HTML, resíduos de formatação markdown e decodifica entidades comuns
+ * para exibição de texto limpo em resumos, cabeçalhos e cartões.
  */
 export function stripHtml(value?: string | null): string {
   if (!value) return '';
@@ -20,6 +21,9 @@ export function stripHtml(value?: string | null): string {
     .replace(/<\/(p|div|li|h[1-6]|tr|blockquote)>/gi, ' ')
     .replace(/<(br|hr)\s*\/?>/gi, ' ')
     .replace(/<[^>]*>/g, '')
+    .replace(/\*{1,4}([^*]+)\*{1,4}/g, '$1')
+    .replace(/\*{1,4}/g, '')
+    .replace(/_{1,2}([^_]+)_{1,2}/g, '$1')
     .replace(/&nbsp;/g, ' ')
     .replace(/&amp;/g, '&')
     .replace(/&lt;/g, '<')

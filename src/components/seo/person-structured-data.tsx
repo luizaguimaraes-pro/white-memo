@@ -51,7 +51,9 @@ export function PersonStructuredData({ person, config }: PersonStructuredDataPro
     : undefined;
 
   // Fotografias do álbum para indexação no Google Imagens
-  const albumImages = (person.albumImages || []).map((img) => {
+  const albumImages = (person.albumImages || [])
+    .filter((img) => !img.caption?.includes('custom_cover') && !img.url?.endsWith('.pdf'))
+    .map((img) => {
     const imgUrl = img.url.startsWith('http')
       ? img.url
       : `${baseUrl}${img.url.startsWith('/') ? '' : '/'}${img.url}`;

@@ -29,6 +29,31 @@ if (typeof document !== 'undefined') {
     }
   }
 
+  if (typeof (globalThis as any).IntersectionObserver === 'undefined') {
+    class IntersectionObserverMock {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+    (globalThis as any).IntersectionObserver = IntersectionObserverMock;
+    if (typeof window !== 'undefined') {
+      (window as any).IntersectionObserver = IntersectionObserverMock;
+    }
+  }
+
+  if (typeof window !== 'undefined' && !window.matchMedia) {
+    (window as any).matchMedia = (query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    });
+  }
+
   import('@testing-library/jest-dom/vitest');
   import('@testing-library/react').then(({ cleanup }) => {
     import('vitest').then(({ afterEach }) => {

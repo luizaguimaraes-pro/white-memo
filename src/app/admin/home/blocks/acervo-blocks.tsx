@@ -22,10 +22,11 @@ import {
   TextField,
   ImageUploadField,
   SectionBadgeFields,
+  SectionActionFields,
 } from './fields';
 import { CardGridPreview, PreviewBand, PreviewHeading, PreviewMissing } from './previews';
 import { CollectionsPicker, GroupPicker } from './pickers';
-import { getFeaturedCollectionsPreview } from '../actions';
+import { getFeaturedCollectionsPreview, getGroupCollectionsPreview } from '../actions';
 
 /**
  * Componente que carrega a prévia real das coleções (fixadas ou em destaque).
@@ -36,7 +37,8 @@ function FeaturedCollectionsPreview({
   section: {
     title?: string;
     description?: string;
-    align?: 'left' | 'center';
+    align?: 'left' | 'center' | 'right';
+    action?: { label: string; href: string };
     badge?: string;
     showBadge?: boolean;
     badgeIcon?: import('@/lib/brand/contract').SectionBadgeIcon;
@@ -92,6 +94,7 @@ function FeaturedCollectionsPreview({
         badgeHref={section.badgeHref}
         description={section.description}
         align={section.align}
+        action={section.action}
       />
       <CardGridPreview
         count={section.limit ?? 4}
@@ -162,6 +165,13 @@ export const featuredCollectionsBlock: BlockDefinition<'featured-collections'> =
         onChange={(description) => onChange({ description })}
       />
       <AlignField value={section.align} onChange={(align) => onChange({ align })} />
+      <SectionActionFields
+        action={section.action}
+        onChange={(action) => onChange({ action })}
+        defaultLabelPlaceholder="Ex: Ver vídeos das Homenagens"
+        defaultHrefPlaceholder="Ex: /#homenagens"
+        help="Botão de ação (CTA) exibido abaixo do título e descrição da seção."
+      />
       <SelectField<'card' | 'cover-only'>
         label="Estilo dos Itens"
         value={section.cardStyle ?? 'card'}
@@ -220,6 +230,13 @@ export const groupShowcaseBlock: BlockDefinition<'group-showcase'> = {
         onChange={(description) => onChange({ description })}
       />
       <AlignField value={section.align} onChange={(align) => onChange({ align })} />
+      <SectionActionFields
+        action={section.action}
+        onChange={(action) => onChange({ action })}
+        defaultLabelPlaceholder="Ex: Ver vídeos das Homenagens"
+        defaultHrefPlaceholder="Ex: /#homenagens"
+        help="Botão de ação (CTA) exibido abaixo do título e descrição da seção."
+      />
       <SelectField<'grid' | 'carousel'>
         label="Modo de Exibição"
         value={section.display ?? 'grid'}
@@ -237,28 +254,85 @@ export const groupShowcaseBlock: BlockDefinition<'group-showcase'> = {
 
   Preview: ({ section }) =>
     section.groupSlug ? (
-      <PreviewBand>
-        <PreviewHeading
-          title={section.title}
-          badge={section.badge}
-          showBadge={section.showBadge}
-          badgeIcon={section.badgeIcon}
-          badgeVariant={section.badgeVariant}
-          badgeHref={section.badgeHref}
-          description={section.description}
-          align={section.align}
-          action={{ label: 'Ver tudo', href: `/g/${section.groupSlug}` }}
-        />
-        <CardGridPreview
-          count={section.limit ?? 4}
-          columns={section.columns}
-          display={section.display}
-        />
-      </PreviewBand>
+      <GroupShowcasePreview section={section} />
     ) : (
       <PreviewMissing>Vitrine sem grupo escolhido — não vai aparecer na home.</PreviewMissing>
     ),
 };
+
+function GroupShowcasePreview({
+  section,
+}: {
+  section: {
+    title?: string;
+    description?: string;
+    align?: 'left' | 'center' | 'right';
+    action?: { label: string; href: string };
+    badge?: string;
+    showBadge?: boolean;
+    badgeIcon?: import('@/lib/brand/contract').SectionBadgeIcon;
+    badgeVariant?: import('@/lib/brand/contract').SectionBadgeVariant;
+    badgeHref?: string;
+    groupSlug: string;
+    limit?: number;
+    columns?: number;
+    display?: 'grid' | 'carousel';
+  };
+}) {
+  const [cards, setCards] = useState<Array<{
+    title: string;
+    description?: string;
+    href?: string;
+    image?: { src: string; alt?: string };
+    itemsCount?: number;
+    eyebrow?: string;
+  }> | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    getGroupCollectionsPreview(section.groupSlug, section.limit ?? 6)
+      .then((cols) => {
+        if (!active) return;
+        setCards(
+          cols.map((c) => ({
+            title: c.title,
+            description: c.description ?? undefined,
+            href: `/c/${c.slug}?g=${section.groupSlug}`,
+            image: c.coverUrl ? { src: c.coverUrl, alt: c.title } : undefined,
+            itemsCount: c._count?.items ?? 0,
+            eyebrow: c.eyebrow ?? undefined,
+          })),
+        );
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
+  }, [section.groupSlug, section.limit]);
+
+  return (
+    <PreviewBand>
+      <PreviewHeading
+        title={section.title}
+        badge={section.badge}
+        showBadge={section.showBadge}
+        badgeIcon={section.badgeIcon}
+        badgeVariant={section.badgeVariant}
+        badgeHref={section.badgeHref}
+        description={section.description}
+        align={section.align}
+        action={section.action}
+      />
+      <CardGridPreview
+        count={cards?.length || section.limit || 4}
+        columns={section.columns}
+        display={section.display}
+        customCards={cards ?? undefined}
+      />
+    </PreviewBand>
+  );
+}
 
 export const collectionRowsBlock: BlockDefinition<'collection-rows'> = {
   label: 'Linhas por coleção',
@@ -403,6 +477,13 @@ export const highlightsBlock: BlockDefinition<'highlights'> = {
         onChange={(description) => onChange({ description })}
       />
       <AlignField value={section.align} onChange={(align) => onChange({ align })} />
+      <SectionActionFields
+        action={section.action}
+        onChange={(action) => onChange({ action })}
+        defaultLabelPlaceholder="Ex: Ver vídeos das Homenagens"
+        defaultHrefPlaceholder="Ex: /#homenagens"
+        help="Botão de ação (CTA) exibido abaixo do título e descrição da seção."
+      />
       <SelectField<'card' | 'cover-only'>
         label="Estilo dos Itens"
         value={section.cardStyle ?? 'card'}

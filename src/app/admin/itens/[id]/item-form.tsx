@@ -33,6 +33,7 @@ import { FileDrop } from '@/components/admin/file-drop';
 import { MediaList } from '@/components/admin/media-list';
 import { DateField, type DateFieldValue } from '@/components/admin/date-field';
 import { CollectionPicker } from '@/components/admin/collection-picker';
+import { GroupPicker } from '@/components/admin/group-picker';
 import { StatePicker } from '@/components/admin/state-picker';
 import { PeopleTagInput } from '@/components/admin/people-tag-input';
 import { MEDIA_OPTIONS, getMediaComposition, detectVideoPlatform } from '@/lib/acervo';
@@ -67,6 +68,7 @@ export interface ItemFormData {
   capaUrl?: string | null;
   date: DateFieldValue;
   collectionIds: string[];
+  groupIds?: string[];
   people?: string;
   event?: string | null;
   locationState?: string | null;
@@ -80,6 +82,7 @@ function ItemFormFields({
   item,
   files,
   collections,
+  groups,
   canPublish,
   accept,
   maxBytes,
@@ -94,6 +97,7 @@ function ItemFormFields({
   item: ItemFormData;
   files: ExistingFile[];
   collections: Array<{ id: string; title: string; groupName: string | null }>;
+  groups: Array<{ id: string; name: string }>;
   canPublish: boolean;
   accept: string;
   maxBytes: number;
@@ -204,6 +208,7 @@ function ItemFormFields({
           typeof (err as { digest: string }).digest === 'string' &&
           (err as { digest: string }).digest.startsWith('NEXT_REDIRECT')
         ) {
+          toast.success(isNew ? 'Item criado com sucesso!' : 'Alterações salvas com sucesso!');
           throw err;
         }
         const msg = err instanceof Error ? err.message : 'Ocorreu um erro ao salvar o item.';
@@ -636,7 +641,6 @@ function ItemFormFields({
                       ? [
                           { value: PublishStatus.APROVADO, label: 'Aprovado' },
                           { value: PublishStatus.PUBLICADO, label: 'Publicado' },
-                          { value: PublishStatus.ARQUIVADO, label: 'Arquivado' },
                         ]
                       : []),
                   ]}
@@ -692,6 +696,13 @@ function ItemFormFields({
             <CollectionPicker
               collections={collections}
               selected={draftValues(saved, 'collectionIds', item.collectionIds ?? [])}
+            />
+          </Card>
+
+          <Card title="Agrupamentos">
+            <GroupPicker
+              groups={groups}
+              selected={draftValues(saved, 'groupIds', item.groupIds ?? [])}
             />
           </Card>
 
@@ -753,6 +764,7 @@ export function ItemForm({
   item,
   files,
   collections,
+  groups = [],
   canPublish,
   accept,
   maxBytes,
@@ -760,6 +772,7 @@ export function ItemForm({
   item: ItemFormData;
   files: ExistingFile[];
   collections: Array<{ id: string; title: string; groupName: string | null }>;
+  groups?: Array<{ id: string; name: string }>;
   canPublish: boolean;
   accept: string;
   maxBytes: number;
@@ -799,6 +812,7 @@ export function ItemForm({
           item={item}
           files={files}
           collections={collections}
+          groups={groups}
           canPublish={canPublish}
           accept={accept}
           maxBytes={maxBytes}

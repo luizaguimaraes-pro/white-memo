@@ -22,7 +22,7 @@ export function getSharedPDFDocument(url: string): Promise<PDFDocumentProxy> {
   const promise = (async () => {
     const PDFJS = await import('pdfjs-dist');
     if (typeof window !== 'undefined' && !PDFJS.GlobalWorkerOptions.workerSrc) {
-      PDFJS.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+      PDFJS.GlobalWorkerOptions.workerSrc = `/pdf.worker.min.mjs?v=${PDFJS.version || '4.10.38'}`;
     }
 
     const task = PDFJS.getDocument({
@@ -30,8 +30,8 @@ export function getSharedPDFDocument(url: string): Promise<PDFDocumentProxy> {
       cMapUrl: '/cmaps/',
       cMapPacked: true,
       standardFontDataUrl: '/standard_fonts/',
-      disableRange: true,
-      disableStream: true,
+      disableRange: false,
+      disableStream: false,
       disableAutoFetch: true,
       isImageDecoderSupported: false,
       verbosity: 0,

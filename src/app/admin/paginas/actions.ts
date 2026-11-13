@@ -7,6 +7,7 @@ import { audit, can, CAN_EDIT, getCurrentUser } from '@/lib/auth';
 import { AuditAction, AuditEntity } from '@/lib/constants';
 import { pageFormSchema, type PageFormValues } from '@/lib/schemas/page';
 import { ingestExternalImages, extractMediaUrls } from '@/lib/page-sections/ingest';
+import { syncSectionVideosToDatabase } from '@/lib/page-sections/sync-video-items';
 import { storeFiles, deleteStoredFile, downloadExternalImage } from '@/lib/uploads';
 import type { PageSection } from '@/lib/brand/contract';
 import { isReservedSlug } from '@/lib/pages/reserved-slugs';
@@ -76,6 +77,7 @@ export async function createPage(values: PageFormValues): Promise<ActionResponse
     revalidatePath('/admin/paginas');
     if (page.status === PublishStatus.PUBLICADO) {
       revalidatePath(`/${page.slug}`);
+      revalidatePath(`/g/${page.slug}`);
       revalidatePath('/');
     }
 
@@ -143,7 +145,9 @@ export async function updatePageMeta(id: string, values: PageFormValues): Promis
     revalidatePath('/admin/paginas');
     revalidatePath(`/admin/paginas/${id}`);
     revalidatePath(`/${current.slug}`);
+    revalidatePath(`/g/${current.slug}`);
     revalidatePath(`/${updated.slug}`);
+    revalidatePath(`/g/${updated.slug}`);
     revalidatePath('/');
 
     return { success: true };
@@ -195,6 +199,8 @@ export async function savePageSections(pageId: string, sectionsJson: string): Pr
       },
     });
 
+    await syncSectionVideosToDatabase(ingestedSections);
+
     await audit({
       userId: user.id,
       action: AuditAction.PAGINA_ATUALIZADA,
@@ -205,6 +211,7 @@ export async function savePageSections(pageId: string, sectionsJson: string): Pr
 
     revalidatePath(`/admin/paginas/${pageId}`);
     revalidatePath(`/${page.slug}`);
+    revalidatePath(`/g/${page.slug}`);
     revalidatePath('/');
 
     return { success: true };
@@ -242,6 +249,7 @@ export async function publishPage(id: string, publish: boolean): Promise<ActionR
     revalidatePath('/admin/paginas');
     revalidatePath(`/admin/paginas/${id}`);
     revalidatePath(`/${page.slug}`);
+    revalidatePath(`/g/${page.slug}`);
     revalidatePath('/');
 
     return { success: true };

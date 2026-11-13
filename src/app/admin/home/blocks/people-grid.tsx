@@ -84,12 +84,16 @@ export const peopleGridBlock: BlockDefinition<'people-grid'> = {
         onChange={(title) => onChange({ title })}
         help="Pressione Enter ou use <br/> para quebrar a linha do título."
       />
+      <AlignField
+        label="Posição do Título"
+        value={section.align}
+        onChange={(align) => onChange({ align })}
+      />
       <RichField
         label="Descrição"
         value={section.description}
         onChange={(description) => onChange({ description })}
       />
-      <AlignField value={section.align} onChange={(align) => onChange({ align })} />
 
       <SectionActionFields
         action={section.action}
