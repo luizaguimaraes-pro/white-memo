@@ -227,6 +227,34 @@ export async function ingestExternalImages(
       continue;
     }
 
+    // 10. Bloco Colunas Lado a Lado
+    if (section.type === 'columns' && Array.isArray(section.items)) {
+      const updatedItems = await Promise.all(
+        section.items.map(async (slot) => {
+          const src = slot?.image?.src?.trim();
+          if (src && /^https?:\/\//i.test(src)) {
+            const file = await downloadExternalImage(src);
+            if (file) {
+              const { stored } = await storeFiles([file], scope, { subCategory: 'colunas' });
+              if (stored.length > 0) {
+                return {
+                  ...slot,
+                  image: {
+                    ...slot.image,
+                    alt: slot.image?.alt ?? slot.title ?? '',
+                    src: stored[0].url,
+                  },
+                };
+              }
+            }
+          }
+          return slot;
+        }),
+      );
+      result.push({ ...section, items: updatedItems });
+      continue;
+    }
+
     result.push(section);
   }
 

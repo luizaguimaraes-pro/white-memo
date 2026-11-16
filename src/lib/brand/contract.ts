@@ -332,6 +332,16 @@ export interface FocalPoint {
   y: number; // 0 a 100%
 }
 
+export type ColumnsRatio = '50-50' | '33-33-33' | '33-67' | '67-33';
+
+export interface ColumnSlot {
+  title?: string;
+  body?: string;
+  image?: ImageRef;
+  imageAspect?: 'auto' | 'square' | 'video' | 'portrait';
+  button?: { label: string; href: string; external?: boolean };
+}
+
 export type PageSectionBody =
   | {
       type: 'hero';
@@ -532,6 +542,16 @@ export type PageSectionBody =
     }
   /** Bloco editorial com tipografia de leitura contínua. */
   | { type: 'rich-text'; title?: string; body: string }
+  /** Bloco de Colunas Lado a Lado (2 ou 3 colunas com texto, imagem e botão opcionais). */
+  | {
+      type: 'columns';
+      title?: string;
+      subtitle?: string;
+      ratio?: ColumnsRatio;
+      cardStyle?: 'card' | 'clean';
+      verticalAlign?: 'start' | 'center' | 'stretch';
+      items: ColumnSlot[];
+    }
   /** Bloco de Gestões Estaduais: grade dos estados com bandeiras e contagem de governadores. */
   | {
       type: 'estados-governados';

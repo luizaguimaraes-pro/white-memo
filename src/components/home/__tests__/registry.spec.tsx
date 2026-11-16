@@ -8,7 +8,7 @@ import type { HomeSectionBody } from '@/lib/brand/contract';
 const TIPOS_DO_CONTRATO: HomeSectionBody['type'][] = [
   'hero', 'banner', 'intro', 'search', 'navigation-bar', 'section-title', 'highlights',
   'featured-collections', 'group-showcase', 'collection-rows', 'video-carousel', 'video-category', 'recent-items',
-  'timeline', 'partner-gallery', 'rich-text', 'footer',
+  'timeline', 'partner-gallery', 'rich-text', 'columns', 'footer',
   'theme-cards', 'people-grid', 'estados-governados', 'estado-detalhe',
 ];
 

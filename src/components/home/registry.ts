@@ -14,6 +14,7 @@ import { VideoCarousel } from '@/components/home/sections/video-carousel';
 import { VideoCategory } from '@/components/home/sections/video-category';
 import { RecentItems } from '@/components/home/sections/recent-items';
 import { RichText } from '@/components/home/sections/rich-text';
+import { Columns } from '@/components/home/sections/columns';
 import { PartnerGallery } from '@/components/home/sections/partner-gallery';
 import { NavigationBar } from '@/components/home/sections/navigation-bar';
 import { Footer } from '@/components/home/sections/footer';
@@ -49,6 +50,7 @@ export const SECTIONS: SectionRegistry = {
   'recent-items': RecentItems,
   timeline: Timeline,
   'rich-text': RichText,
+  columns: Columns,
   'partner-gallery': PartnerGallery,
   'estados-governados': EstadosGovernados,
   'estado-detalhe': EstadoDetalhe,

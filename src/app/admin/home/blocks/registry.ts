@@ -18,6 +18,7 @@ import { footerBlock } from './footer';
 import { timelineBlock } from './timeline';
 import { videoCarouselBlock, videoCategoryBlock } from './video-blocks';
 import { estadosGovernadosBlock, estadoDetalheBlock } from './estados-blocks';
+import { columnsBlock } from './columns-block';
 
 /**
  * Catálogo de blocos do editor da home.
@@ -42,6 +43,7 @@ export const HOME_BLOCKS: BlockRegistry = {
   'estados-governados': estadosGovernadosBlock,
   'estado-detalhe': estadoDetalheBlock,
   'rich-text': richTextBlock,
+  columns: columnsBlock,
   'partner-gallery': partnerGalleryBlock,
   footer: footerBlock,
 };
@@ -69,6 +71,7 @@ export const BLOCK_CATEGORY_MAP: Partial<Record<HomeSection['type'], BlockCatego
   intro: 'text',
   'section-title': 'text',
   'rich-text': 'text',
+  columns: 'text',
   'featured-collections': 'acervo',
   'group-showcase': 'acervo',
   'collection-rows': 'acervo',
@@ -87,6 +90,7 @@ export const PALETTE_ORDER = [
   'navigation-bar',
   'search',
   'intro',
+  'columns',
   'section-title',
   'theme-cards',
   'featured-collections',
