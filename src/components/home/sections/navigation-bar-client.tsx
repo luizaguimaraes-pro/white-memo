@@ -52,15 +52,15 @@ export function NavigationBarClient({
             {showLogo && (
                 <div
                     id={id}
-                    className="hidden lg:flex w-full items-center justify-center border-b border-line-subtle bg-raised py-6"
+                    className="hidden lg:flex w-full items-center justify-center bg-white py-4"
                 >
-                    <Link href="/" aria-label="Início" className="flex items-center justify-center">
+                    <Link href="/" aria-label="Início" className="flex items-center justify-center transition-transform hover:scale-[1.01]">
                         {customLogoUrl ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img
                                 src={customLogoUrl}
                                 alt="Logo"
-                                className="h-16 md:h-20 max-h-20 max-w-[450px] w-auto object-contain transition-opacity duration-150 hover:opacity-95"
+                                className="h-[75px] max-h-[80px] max-w-[480px] w-auto object-contain transition-opacity duration-150 hover:opacity-95"
                             />
                         ) : (
                             logo
@@ -72,11 +72,11 @@ export function NavigationBarClient({
             {/* 2. Barra de links — sticky abaixo do header */}
             <div
                 style={isSticky ? { top: `${headerHeight}px` } : undefined}
-                className={`w-full border-b border-line-subtle bg-raised/95 backdrop-blur-md supports-[backdrop-filter]:bg-raised/85 shadow-sm ${
-                    isSticky ? "sticky z-30" : "relative z-20"
+                className={`w-full border-t border-b border-[#eaeaea] bg-[#f8f9fa] ${
+                    isSticky ? "sticky z-30 shadow-xs" : "relative z-20"
                 }`}
             >
-                <div className="container-memo flex items-center justify-between lg:justify-center py-2.5 lg:py-0 relative">
+                <div className="mx-auto flex w-full max-w-7xl items-center justify-between lg:justify-center px-4 py-2.5 lg:py-0 relative">
                     {/* Mobile: logo compacta à esquerda quando showLogo ativado */}
                     {showLogo && (
                         <div className="flex justify-center items-center lg:hidden shrink-0 min-w-0 pr-4">

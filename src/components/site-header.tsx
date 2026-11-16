@@ -7,16 +7,23 @@ import { GlobalNavbar } from '@/components/global-navbar';
 import { SiteHeaderSecondaryNav } from '@/components/site-header-secondary-nav';
 import { getTenantConfig } from '@/lib/brand/tenant';
 import { getPortalCustomConfig } from '@/lib/brand/portal-config';
+import { getSystemSetting } from '@/lib/system-settings';
 import { getDynamicNavigation } from '@/lib/queries';
-import type { NavItem } from '@/lib/brand/contract';
+import type { HomeSection, NavItem } from '@/lib/brand/contract';
 
 export async function SiteHeader() {
-  const [user, tenantConfig, portalConfig, dynamicNav] = await Promise.all([
+  const [user, tenantConfig, portalConfig, dynamicNav, savedHomeSections] = await Promise.all([
     getCurrentUser(),
     getTenantConfig(),
     getPortalCustomConfig(),
     getDynamicNavigation(),
+    getSystemSetting<HomeSection[]>('home_sections'),
   ]);
+
+  const activeHomeSections = savedHomeSections ?? tenantConfig.home;
+  const hasHomeNavigationBarBlock =
+    Array.isArray(activeHomeSections) &&
+    activeHomeSections.some((s) => s && s.type === 'navigation-bar');
 
   const brandName =
     portalConfig.header?.brandName ||
@@ -105,29 +112,31 @@ export async function SiteHeader() {
         </div>
       </div>
 
-      {/* ── 2. Faixa Branca: Logotipo Central + Menu de Navegação (Apenas na Home) ── */}
-      <SiteHeaderSecondaryNav>
-        <div className="relative z-10 flex w-full flex-col bg-white">
-          <div className="hidden lg:flex w-full items-center justify-center py-4 bg-white">
-            <Link href="/" aria-label={`${centerLogoAlt} — início`} className="transition-transform hover:scale-[1.01]">
-              <Image
-                src={centerLogoUrl}
-                alt={centerLogoAlt}
-                width={480}
-                height={110}
-                priority
-                className="h-[75px] w-auto object-contain"
-              />
-            </Link>
-          </div>
+      {/* ── 2. Faixa Branca: Logotipo Central + Menu de Navegação (Apenas na Home, quando não houver bloco navigation-bar dedicado) ── */}
+      {!hasHomeNavigationBarBlock && (
+        <SiteHeaderSecondaryNav>
+          <div className="relative z-10 flex w-full flex-col bg-white">
+            <div className="hidden lg:flex w-full items-center justify-center py-4 bg-white">
+              <Link href="/" aria-label={`${centerLogoAlt} — início`} className="transition-transform hover:scale-[1.01]">
+                <Image
+                  src={centerLogoUrl}
+                  alt={centerLogoAlt}
+                  width={480}
+                  height={110}
+                  priority
+                  className="h-[75px] w-auto object-contain"
+                />
+              </Link>
+            </div>
 
-          <div className="w-full border-t border-b border-[#eaeaea] bg-[#f8f9fa]">
-            <div className="mx-auto flex w-full max-w-7xl items-center justify-center px-4">
-              <GlobalNavbar navItems={navItems} variant="band" />
+            <div className="w-full border-t border-b border-[#eaeaea] bg-[#f8f9fa]">
+              <div className="mx-auto flex w-full max-w-7xl items-center justify-center px-4">
+                <GlobalNavbar navItems={navItems} variant="band" />
+              </div>
             </div>
           </div>
-        </div>
-      </SiteHeaderSecondaryNav>
+        </SiteHeaderSecondaryNav>
+      )}
     </header>
   );
 }

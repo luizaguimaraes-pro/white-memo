@@ -271,17 +271,17 @@ export const navigationBarBlock: BlockDefinition<'navigation-bar'> = {
     const showLogo = section.showLogo !== false;
 
     return (
-      <div className="w-full bg-surface">
+      <div className="w-full bg-white">
         {/* Faixa com a Logo Centralizada */}
         {showLogo && (
-          <div className="flex w-full items-center justify-center border-b border-line-subtle bg-raised py-6">
+          <div className="flex w-full items-center justify-center bg-white py-6">
             <div className="flex items-center justify-center">
               {section.logoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={section.logoUrl}
                   alt="Logo"
-                  className="h-12 md:h-14 lg:h-16 max-h-16 max-w-[300px] md:max-w-[380px] w-auto object-contain transition-opacity duration-150"
+                  className="h-[75px] md:h-[80px] max-h-[80px] max-w-[380px] md:max-w-[480px] w-auto object-contain transition-opacity duration-150"
                 />
               ) : (
                 <ClientLogo config={context?.config} tone="on-page" />
@@ -291,22 +291,24 @@ export const navigationBarBlock: BlockDefinition<'navigation-bar'> = {
         )}
 
         {/* Faixa com os links de navegação */}
-        <div className="border-b border-line-subtle bg-raised/95 py-2.5 px-4 shadow-2xs">
-          <div className="container-memo flex flex-wrap items-center justify-center gap-6">
+        <div className="border-t border-b border-[#eaeaea] bg-[#f8f9fa] px-4">
+          <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-center">
             {items.length > 0 ? (
               items.map((item, idx) => (
                 <div
                   key={item.href + item.label + idx}
-                  className="flex items-center gap-1.5 border-t-2 border-transparent px-3 py-1.5 text-[11px] font-semibold tracking-wider text-ink-2 uppercase transition-colors hover:border-action hover:text-action cursor-default"
+                  className="flex items-center border-t-2 border-transparent px-4 py-3.5 text-[11px] font-medium tracking-wider whitespace-nowrap text-[#333333] uppercase transition-colors hover:border-action hover:bg-white hover:text-action cursor-default"
                 >
                   <span>{item.label}</span>
                   {item.children && item.children.length > 0 && (
-                    <ChevronDown size={12} className="opacity-60" />
+                    <ChevronDown size={12} className="ml-1 opacity-70" />
                   )}
                 </div>
               ))
             ) : (
-              <span className="text-xs text-ink-muted italic">Nenhum link adicionado na navegação</span>
+              <span className="py-3.5 text-xs text-ink-muted italic">
+                Nenhum link adicionado na navegação
+              </span>
             )}
           </div>
         </div>

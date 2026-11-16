@@ -37,8 +37,8 @@ export function ClientLogo({
         className={`w-auto object-contain transition-opacity duration-150 ${
           compact
             ? 'h-9 md:h-10 max-h-10 max-w-[220px]'
-            : 'h-11 md:h-13 lg:h-15 max-h-15 max-w-[280px] md:max-w-[360px]'
-        } ${className}`}
+            : 'h-11 md:h-12 max-h-12 max-w-[280px] md:max-w-[360px]'
+        } ${isDarkBackground && isDedicatedDarkLogo ? 'brightness-0 invert opacity-95' : ''} ${className}`}
       />
     );
 
