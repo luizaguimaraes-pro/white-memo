@@ -582,6 +582,143 @@ export async function getCollectionWithPaginatedItems(
   };
 }
 
+/**
+ * Retorna todos os itens publicados e respectivos arquivos de uma coleção
+ * para alimentar o modal de Download em Massa (.zip).
+ */
+export async function getCollectionDownloadableItems(collectionId: string) {
+  if (!prisma.collectionOnItem?.findMany) return [];
+  const rows = await prisma.collectionOnItem.findMany({
+    where: {
+      collectionId,
+      item: PUBLICADO,
+    },
+    orderBy: [{ position: 'asc' }, { item: { dateStart: 'desc' } }],
+    include: {
+      item: {
+        include: {
+          files: { orderBy: { position: 'asc' } },
+        },
+      },
+    },
+  });
+
+  return rows.map(({ item }) => ({
+    id: item.id,
+    title: item.title,
+    type: item.type,
+    coverUrl: getItemCoverUrl(item),
+    files: item.files.map((f) => ({
+      id: f.id,
+      url: f.url,
+      fileName: f.fileName,
+      originalName: f.originalName,
+      thumbnailUrl: f.thumbnailUrl,
+      caption: f.caption,
+      mimeType: f.mimeType,
+    })),
+  }));
+}
+
+/**
+ * Retorna todas as coleções publicadas (e itens diretos) de um agrupamento
+ * com seus arquivos para alimentar o modal de Download em Massa (.zip).
+ */
+export async function getGroupDownloadableCollections(groupId: string, groupName: string) {
+  const [collections, directGroupItems] = await Promise.all([
+    prisma.collection.findMany({
+      where: {
+        OR: [{ groupId }, { groupLinks: { some: { groupId } } }],
+        ...LISTAVEL,
+      },
+      orderBy: [{ position: 'asc' }, { referenceDate: 'desc' }],
+      include: {
+        groupLinks: {
+          where: { groupId },
+          select: { position: true },
+        },
+        items: {
+          where: { item: PUBLICADO },
+          orderBy: [{ position: 'asc' }, { item: { dateStart: 'desc' } }],
+          include: {
+            item: {
+              include: {
+                files: { orderBy: { position: 'asc' } },
+              },
+            },
+          },
+        },
+      },
+    }),
+    prisma.groupOnItem.findMany({
+      where: {
+        groupId,
+        item: PUBLICADO,
+      },
+      orderBy: { position: 'asc' },
+      include: {
+        item: {
+          include: {
+            files: { orderBy: { position: 'asc' } },
+          },
+        },
+      },
+    }),
+  ]);
+
+  const sortedCollections = collections
+    .map((c) => ({
+      ...c,
+      position: c.groupLinks[0]?.position ?? c.position,
+    }))
+    .sort((a, b) => a.position - b.position)
+    .map((c) => ({
+      id: c.id,
+      title: c.title,
+      coverUrl: c.coverUrl,
+      items: c.items.map(({ item }) => ({
+        id: item.id,
+        title: item.title,
+        type: item.type,
+        coverUrl: getItemCoverUrl(item),
+        files: item.files.map((f) => ({
+          id: f.id,
+          url: f.url,
+          fileName: f.fileName,
+          originalName: f.originalName,
+          thumbnailUrl: f.thumbnailUrl,
+          caption: f.caption,
+          mimeType: f.mimeType,
+        })),
+      })),
+    }));
+
+  if (directGroupItems.length > 0) {
+    sortedCollections.push({
+      id: `direct-${groupId}`,
+      title: `${groupName} (Itens avulsos)`,
+      coverUrl: null,
+      items: directGroupItems.map(({ item }) => ({
+        id: item.id,
+        title: item.title,
+        type: item.type,
+        coverUrl: getItemCoverUrl(item),
+        files: item.files.map((f) => ({
+          id: f.id,
+          url: f.url,
+          fileName: f.fileName,
+          originalName: f.originalName,
+          thumbnailUrl: f.thumbnailUrl,
+          caption: f.caption,
+          mimeType: f.mimeType,
+        })),
+      })),
+    });
+  }
+
+  return sortedCollections;
+}
+
 export interface PersonQueryOptions {
   itemsPage?: number;
   itemsPerPage?: number;

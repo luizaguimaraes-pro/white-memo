@@ -5,6 +5,7 @@ import { redirect, notFound } from 'next/navigation';
 import { LuCirclePlay as PlayCircle } from 'react-icons/lu';
 import { getGroupWithCollections, getGroupWithPaginatedCollections } from '@/lib/queries';
 import { Breadcrumbs, CollectionCard, EmptyState, Eyebrow, GroupCard, ItemCard } from '@/components/acervo';
+import { BulkDownloadButton } from '@/components/acervo/bulk-download-button';
 import { PersonCard } from '@/components/acervo/person-card';
 import { Pagination } from '@/components/acervo/pagination';
 import { PageSections } from '@/components/home/home-sections';
@@ -239,6 +240,52 @@ export default async function GroupPage({ params, searchParams }: Props) {
   if (!result) notFound();
 
   const { group, children, collections, directItems, total, pages } = result;
+  const downloadableCollections = [
+    ...collections.map((c: any) => ({
+      id: c.id,
+      title: c.title,
+      coverUrl: c.coverUrl,
+      items: (c.items || []).map(({ item }: any) => ({
+        id: item.id,
+        title: item.title,
+        type: item.type,
+        coverUrl: getItemCoverUrl(item),
+        files: (item.files || []).map((f: any, idx: number) => ({
+          id: f.id || `${item.id}-${idx}`,
+          url: f.url,
+          fileName: f.fileName || `${item.title}-${idx + 1}`,
+          originalName: f.originalName,
+          thumbnailUrl: f.thumbnailUrl,
+          caption: f.caption,
+          mimeType: f.mimeType,
+        })),
+      })),
+    })),
+    ...(directItems.length > 0
+      ? [
+          {
+            id: `direct-${group.id}`,
+            title: `${group.name} (Itens avulsos)`,
+            coverUrl: null,
+            items: directItems.map((item: any) => ({
+              id: item.id,
+              title: item.title,
+              type: item.type,
+              coverUrl: getItemCoverUrl(item),
+              files: (item.files || []).map((f: any, idx: number) => ({
+                id: f.id || `${item.id}-${idx}`,
+                url: f.url,
+                fileName: f.fileName || `${item.title}-${idx + 1}`,
+                originalName: f.originalName,
+                thumbnailUrl: f.thumbnailUrl,
+                caption: f.caption,
+                mimeType: f.mimeType,
+              })),
+            })),
+          },
+        ]
+      : []),
+  ];
 
   type CardItem =
     | { kind: 'group'; key: string; position: number; data: (typeof children)[number] }
@@ -349,11 +396,19 @@ export default async function GroupPage({ params, searchParams }: Props) {
             </Suspense>
           </div>
 
-          <span className="text-xs font-medium text-ink-muted shrink-0">
-            {total === 0
-              ? 'Nenhum registro encontrado'
-              : `${total} ${total === 1 ? 'registro disponível' : 'registros disponíveis'}`}
-          </span>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <BulkDownloadButton
+              mode="group"
+              title={group.name}
+              groupSlug={group.slug}
+              collections={downloadableCollections}
+            />
+            <span className="text-xs font-medium text-ink-muted shrink-0">
+              {total === 0
+                ? 'Nenhum registro encontrado'
+                : `${total} ${total === 1 ? 'registro disponível' : 'registros disponíveis'}`}
+            </span>
+          </div>
         </div>
       </section>
 

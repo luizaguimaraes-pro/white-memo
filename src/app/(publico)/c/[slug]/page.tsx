@@ -7,6 +7,7 @@ import { getTenantSkin, getTenantVocabulary, getTenantConfig } from '@/lib/brand
 import { getPortalCustomConfig } from '@/lib/brand/portal-config';
 import { getCollectionWithPaginatedItems } from '@/lib/queries';
 import { Breadcrumbs, EmptyState, Eyebrow, ItemCard, Pagination } from '@/components/acervo';
+import { BulkDownloadButton } from '@/components/acervo/bulk-download-button';
 import { formatItemDate, isImageMedia, getItemCoverUrl } from '@/lib/acervo';
 import { parseMediaFraming } from '@/lib/media/framing';
 import { CollectionSearchInput } from './collection-search';
@@ -137,6 +138,21 @@ export default async function CollectionPage({ params, searchParams }: Collectio
   if (!result) notFound();
 
   const { collection, items, total, pages, typeCounts } = result;
+  const downloadableItems = items.map(({ item }) => ({
+    id: item.id,
+    title: item.title,
+    type: item.type,
+    coverUrl: getItemCoverUrl(item),
+    files: (item.files || []).map((f, idx) => ({
+      id: (f as { id?: string }).id || `${item.id}-${idx}`,
+      url: f.url,
+      fileName: (f as { fileName?: string }).fileName || `${item.title}-${idx + 1}`,
+      originalName: (f as { originalName?: string | null }).originalName,
+      thumbnailUrl: f.thumbnailUrl,
+      caption: (f as { caption?: string | null }).caption,
+      mimeType: (f as { mimeType?: string | null }).mimeType,
+    })),
+  }));
 
   const portalConfig = await getPortalCustomConfig();
   const statesGroupSlug = portalConfig.states?.groupSlug;
@@ -334,8 +350,15 @@ export default async function CollectionPage({ params, searchParams }: Collectio
             />
           </div>
 
-          {/* Lado direito: Contador de Itens */}
-          <div className="flex items-center shrink-0">
+          {/* Lado direito: Download em Massa (.zip) + Contador de Itens */}
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <BulkDownloadButton
+              mode="collection"
+              title={collection.title}
+              collectionSlug={collection.slug}
+              totalItemsCount={totalAllTypes || total}
+              items={downloadableItems}
+            />
             <span className="text-xs font-bold tracking-widest text-ink-muted uppercase">
               {total === 0
                 ? '0 itens'

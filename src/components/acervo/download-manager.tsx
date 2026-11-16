@@ -12,6 +12,7 @@ import {
 import { MediaPlaceholder } from '@/components/admin/media-placeholder';
 import { resolveMediaType, getMediaThumbBadge } from '@/lib/acervo';
 import { MediaType } from '@/generated/prisma';
+import { createZipBlob, sanitizeZipSegment, type ZipEntryInput } from '@/lib/media/zip-builder';
 
 export interface FileItem {
   id: string;
@@ -155,25 +156,61 @@ export function DownloadManager({ files: rawFiles, itemTitle }: DownloadManagerP
     setSelectedIds(next);
   };
 
+  const downloadBatch = async (toDownload: FileItem[]) => {
+    if (toDownload.length === 0) return;
+    setIsDownloading(true);
+    try {
+      if (toDownload.length === 1) {
+        const single = toDownload[0];
+        await triggerDownload(single.url, single.fileName || `${itemTitle}-${single.id}`);
+        return;
+      }
+
+      const entries: ZipEntryInput[] = [];
+      for (let i = 0; i < toDownload.length; i++) {
+        const file = toDownload[i];
+        try {
+          const response = await fetch(file.url);
+          if (response.ok) {
+            const buf = await response.arrayBuffer();
+            entries.push({
+              name: file.originalName || file.fileName || `${itemTitle}-${i + 1}`,
+              data: new Uint8Array(buf),
+            });
+          }
+        } catch {
+          // Ignora falha individual de CORS
+        }
+      }
+
+      if (entries.length > 0) {
+        const zipBlob = createZipBlob(entries);
+        const blobUrl = URL.createObjectURL(zipBlob);
+        const link = document.createElement('a');
+        link.href = blobUrl;
+        link.download = `${sanitizeZipSegment(itemTitle, 'arquivos')}.zip`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+      } else {
+        for (const file of toDownload) {
+          await triggerDownload(file.url, file.fileName || `${itemTitle}-${file.id}`);
+          await new Promise((resolve) => setTimeout(resolve, 300));
+        }
+      }
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
   const downloadSelected = async () => {
     if (selectedIds.size === 0) return;
-    setIsDownloading(true);
-    const toDownload = files.filter((f) => selectedIds.has(f.id));
-    for (const file of toDownload) {
-      await triggerDownload(file.url, file.fileName || `${itemTitle}-${file.id}`);
-      // Pequeno delay entre downloads para não travar o navegador
-      await new Promise((resolve) => setTimeout(resolve, 300));
-    }
-    setIsDownloading(false);
+    await downloadBatch(files.filter((f) => selectedIds.has(f.id)));
   };
 
   const downloadAll = async () => {
-    setIsDownloading(true);
-    for (const file of files) {
-      await triggerDownload(file.url, file.fileName || `${itemTitle}-${file.id}`);
-      await new Promise((resolve) => setTimeout(resolve, 300));
-    }
-    setIsDownloading(false);
+    await downloadBatch(files);
   };
 
   return (
