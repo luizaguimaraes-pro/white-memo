@@ -597,6 +597,7 @@ export function VideoCategoryClient({ section }: { section: SectionOf<'video-cat
                 onOpenVideo={handleOpenVideo}
                 maxVisibleVideos={section.maxVisibleVideos}
                 widgetTitle={section.title}
+                sectionSlug={sectionSlug}
                 index={index}
               />
             </div>
@@ -644,12 +645,14 @@ function CategoryCarouselRow({
   onOpenVideo,
   maxVisibleVideos = 8,
   widgetTitle = '',
+  sectionSlug = '',
   index = 0,
 }: {
   category: VideoCategoryGroupItem;
   onOpenVideo: (item: VideoEmbedItem) => void;
   maxVisibleVideos?: number;
   widgetTitle?: string;
+  sectionSlug?: string;
   index?: number;
 }) {
   const items = category.items || [];
@@ -658,10 +661,15 @@ function CategoryCarouselRow({
   const router = useRouter();
   const pathname = usePathname();
 
-  const fallbackTitle = widgetTitle ? `${widgetTitle}-category` : 'category';
-  const rawTitle = category.categoryTitle?.trim() || fallbackTitle;
-  let categorySlug = category.slug?.trim() || slugifyVideoSection(String(rawTitle));
-  if (!category.categoryTitle?.trim() && index > 0) {
+  const rawCatSlug = category.slug?.trim();
+  const hasMeaningfulCatSlug = Boolean(rawCatSlug && rawCatSlug !== 'nova-categoria');
+  const catTitle = category.categoryTitle?.trim();
+  let categorySlug = hasMeaningfulCatSlug
+    ? rawCatSlug!
+    : catTitle
+      ? slugifyVideoSection(catTitle)
+      : sectionSlug || slugifyVideoSection(widgetTitle || `category-${category.id || index + 1}`);
+  if (!catTitle && index > 0) {
     categorySlug += `-${index + 1}`;
   }
 

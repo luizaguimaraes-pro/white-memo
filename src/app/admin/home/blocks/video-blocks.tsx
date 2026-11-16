@@ -457,10 +457,12 @@ export const videoCategoryBlock: BlockDefinition<'video-category'> = {
     };
 
     const addCat = () => {
+      const nextIndex = categories.length + 1;
+      const baseSlug = slugify(section.title || 'videos') || 'videos';
       const created: VideoCategoryGroupItem = {
         id: makeId('cat'),
         categoryTitle: 'Nova Categoria',
-        slug: 'nova-categoria',
+        slug: `${baseSlug}-categoria-${nextIndex}`,
         items: [],
       };
       onChange({ categories: [...categories, created] });
@@ -472,7 +474,23 @@ export const videoCategoryBlock: BlockDefinition<'video-category'> = {
           label="Título da Seção Principal"
           value={section.title}
           placeholder="Ex: Campanhas Institucionais ou Programas Partidários"
-          onChange={(title) => onChange({ title })}
+          onChange={(title) => {
+            const nextSectionSlug = slugify(title || '');
+            const updatedCategories = categories.map((cat, idx) => {
+              if (!cat.categoryTitle?.trim() && (!cat.slug || cat.slug === 'nova-categoria')) {
+                return {
+                  ...cat,
+                  slug: nextSectionSlug
+                    ? idx > 0
+                      ? `${nextSectionSlug}-${idx + 1}`
+                      : nextSectionSlug
+                    : `cat-${idx + 1}`,
+                };
+              }
+              return cat;
+            });
+            onChange({ title, categories: updatedCategories });
+          }}
         />
 
         <SlugAnchorEditor
