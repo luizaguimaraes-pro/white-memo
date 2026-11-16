@@ -62,6 +62,7 @@ import {
 import { ExternalMediaDialog, type ExternalMediaEntry } from '@/components/admin/external-media-dialog';
 import { MediaType } from '@/generated/prisma';
 import { parseMediaFraming, encodeFramingValue } from '@/lib/media/framing';
+import { generatePdfThumbnailFile } from '@/lib/media/pdf-thumbnail';
 import { MediaFramingModal } from '@/components/admin/media-framing-modal';
 import { MediaCaptionDialog } from '@/components/admin/media-caption-dialog';
 import { MediaPlaceholder } from '@/components/admin/media-placeholder';
@@ -646,6 +647,7 @@ export function MediaList({
                         showCover={showCover}
                         isRemoved={removedIds.has(media.id)}
                         customCoverUrl={activeCoverUrl}
+                        customCoverFile={docCover?.file ?? null}
                         onSetCover={() => handleSetCover(media.id)}
                         onSetDocumentCover={(file) => handleSetDocumentCover(media.id, file)}
                         onRemoveDocumentCover={() => handleRemoveDocumentCover(media.id)}
@@ -688,6 +690,7 @@ export function MediaList({
                         showCover={showCover}
                         isRemoved={removedIds.has(media.id)}
                         customCoverUrl={activeCoverUrl}
+                        customCoverFile={docCover?.file ?? null}
                         onSetCover={() => handleSetCover(media.id)}
                         onSetDocumentCover={(file) => handleSetDocumentCover(media.id, file)}
                         onRemoveDocumentCover={() => handleRemoveDocumentCover(media.id)}
@@ -797,6 +800,7 @@ function GridCard({
   showCover = true,
   isRemoved,
   customCoverUrl,
+  customCoverFile,
   onSetCover,
   onSetDocumentCover,
   onRemoveDocumentCover,
@@ -814,6 +818,7 @@ function GridCard({
   showCover?: boolean;
   isRemoved: boolean;
   customCoverUrl?: string | null;
+  customCoverFile?: File | null;
   onSetCover: () => void;
   onSetDocumentCover: (file: File) => void;
   onRemoveDocumentCover: () => void;
@@ -830,6 +835,17 @@ function GridCard({
   });
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isExtractingPdfCover, setIsExtractingPdfCover] = useState(false);
+
+  useEffect(() => {
+    if (!fileInputRef.current || typeof DataTransfer === 'undefined') return;
+    if (!customCoverFile) return;
+    const dt = new DataTransfer();
+    if (customCoverFile.size > 0) {
+      dt.items.add(customCoverFile);
+    }
+    fileInputRef.current.files = dt.files;
+  }, [customCoverFile]);
   const [isZoomOpen, setIsZoomOpen] = useState(false);
   const [zoomScale, setZoomScale] = useState(1);
   const [zoomPosition, setZoomPosition] = useState({ x: 0, y: 0 });
@@ -907,6 +923,9 @@ function GridCard({
 
   const mediaType = resolveMediaType(media.mimeType, media.originalName || media.fileName || media.url);
   const isDirectImage = mediaType === MediaType.IMAGEM;
+  const isPdfMedia =
+    Boolean(media.mimeType?.toLowerCase().includes('pdf')) ||
+    (media.originalName || media.fileName || media.url).toLowerCase().split('?')[0].endsWith('.pdf');
   const detectedPlatform = detectVideoPlatform(media.url);
   const autoYtThumb = getYoutubeThumbnail(media.url);
   const effectiveCustomCover = customCoverUrl ?? autoYtThumb;
@@ -917,6 +936,21 @@ function GridCard({
   const cleanFileUrl = media.url.split('?')[0];
   const displayImageUrl = isDirectImage ? media.thumbnailUrl ?? media.url : effectiveCustomCover ?? null;
   const cleanDisplayImageUrl = displayImageUrl ? parseMediaFraming(displayImageUrl).cleanUrl : null;
+
+  const handleExtractPdfFirstPage = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    e.preventDefault();
+    if (isExtractingPdfCover) return;
+    setIsExtractingPdfCover(true);
+    try {
+      const thumb = await generatePdfThumbnailFile(cleanFileUrl, media.originalName || media.fileName);
+      if (thumb) {
+        onSetDocumentCover(thumb.file);
+      }
+    } finally {
+      setIsExtractingPdfCover(false);
+    }
+  };
 
   return (
     <div
@@ -1167,19 +1201,32 @@ function GridCard({
                   </button>
                 )
               ) : (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    e.preventDefault();
-                    fileInputRef.current?.click();
-                  }}
-                  className="inline-flex items-center gap-1 rounded-md border border-action/30 bg-action/5 hover:bg-action/10 px-2 py-0.5 text-xs font-semibold text-action transition-all cursor-pointer shadow-2xs hover:shadow-xs"
-                  title={`Definir imagem de capa para ${media.fileName}`}
-                >
-                  <ImagePlus size={12} />
-                  <span>Definir capa</span>
-                </button>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      e.preventDefault();
+                      fileInputRef.current?.click();
+                    }}
+                    className="inline-flex items-center gap-1 rounded-md border border-action/30 bg-action/5 hover:bg-action/10 px-2 py-0.5 text-xs font-semibold text-action transition-all cursor-pointer shadow-2xs hover:shadow-xs"
+                    title={`Definir imagem de capa para ${media.fileName}`}
+                  >
+                    <ImagePlus size={12} />
+                    <span>Definir capa</span>
+                  </button>
+                  {isPdfMedia && (
+                    <button
+                      type="button"
+                      disabled={isExtractingPdfCover}
+                      onClick={handleExtractPdfFirstPage}
+                      className="inline-flex items-center gap-1 rounded-md border border-line bg-surface hover:border-action hover:text-action px-2 py-0.5 text-xs font-semibold text-ink-2 transition-all cursor-pointer shadow-2xs disabled:opacity-50"
+                      title="Extrair 1ª página do PDF como capa"
+                    >
+                      <span>{isExtractingPdfCover ? 'Gerando…' : '1ª pág.'}</span>
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           )}
@@ -1369,6 +1416,7 @@ function ListRow({
   showCover = true,
   isRemoved,
   customCoverUrl,
+  customCoverFile,
   onSetCover,
   onSetDocumentCover,
   onRemoveDocumentCover,
@@ -1386,6 +1434,7 @@ function ListRow({
   showCover?: boolean;
   isRemoved: boolean;
   customCoverUrl?: string | null;
+  customCoverFile?: File | null;
   onSetCover: () => void;
   onSetDocumentCover: (file: File) => void;
   onRemoveDocumentCover: () => void;
@@ -1402,6 +1451,16 @@ function ListRow({
   });
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!fileInputRef.current || typeof DataTransfer === 'undefined') return;
+    if (!customCoverFile) return;
+    const dt = new DataTransfer();
+    if (customCoverFile.size > 0) {
+      dt.items.add(customCoverFile);
+    }
+    fileInputRef.current.files = dt.files;
+  }, [customCoverFile]);
   const mediaType = resolveMediaType(media.mimeType, media.originalName || media.fileName || media.url);
   const isDirectImage = mediaType === MediaType.IMAGEM;
   const detectedPlatform = detectVideoPlatform(media.url);

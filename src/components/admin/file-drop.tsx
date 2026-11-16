@@ -55,6 +55,7 @@ import {
   LuImagePlus as ImagePlus,
 } from 'react-icons/lu';
 import { encodeFramingValue } from '@/lib/media/framing';
+import { generatePdfThumbnailFile } from '@/lib/media/pdf-thumbnail';
 import { MediaFramingModal } from '@/components/admin/media-framing-modal';
 import { MediaPlaceholder } from '@/components/admin/media-placeholder';
 import { VideoPlayer } from '@/components/ui/video-player';
@@ -395,7 +396,31 @@ export function FileDrop({
     toast.success(
       `${newFiles.length} ${newFiles.length === 1 ? 'arquivo anexado com sucesso' : 'arquivos anexados com sucesso'}.`
     );
-    newFiles.forEach((f) => uploadFile(f.id, f.file));
+    newFiles.forEach((f) => {
+      uploadFile(f.id, f.file);
+
+      const isPdfFile =
+        f.file.type === 'application/pdf' || f.file.name.toLowerCase().endsWith('.pdf');
+      if (isPdfFile && f.file.size > 0) {
+        void generatePdfThumbnailFile(f.file, f.file.name).then((thumb) => {
+          if (!thumb) return;
+          setFiles((prev) => {
+            const idx = prev.findIndex((item) => item.id === f.id);
+            if (idx === -1 || prev[idx].coverFile) return prev;
+            const next = [...prev];
+            next[idx] = {
+              ...next[idx],
+              coverFile: thumb.file,
+              coverPreviewUrl: thumb.previewUrl,
+            };
+            if (!hasExistingFiles) {
+              setSelectedCoverIndex((curr) => (curr === null ? idx : curr));
+            }
+            return next;
+          });
+        });
+      }
+    });
   }
 
   const handlePaste = useCallback(
@@ -865,6 +890,15 @@ function SortableFile({
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
   const coverInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!coverInputRef.current || typeof DataTransfer === 'undefined') return;
+    const dt = new DataTransfer();
+    if (chosen.coverFile && chosen.coverFile.size > 0) {
+      dt.items.add(chosen.coverFile);
+    }
+    coverInputRef.current.files = dt.files;
+  }, [chosen.coverFile]);
 
   const style = {
     transform: CSS.Transform.toString(transform),
