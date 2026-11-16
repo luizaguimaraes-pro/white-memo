@@ -194,5 +194,37 @@ describe('GlobalNavbar — navegação principal e dropdowns', () => {
     expect(duplicadaLink).not.toHaveAttribute('aria-current');
     expect(duplicadaLink.className).toContain('border-transparent');
   });
+
+  it('marca o item dropdown ao passar o mouse (mouseEnter) e desmarca imediatamente ao tirar o cursor (mouseLeave)', async () => {
+    const user = userEvent.setup();
+    mockPathname = '/';
+
+    const itemsWithHashDropdown: NavItem[] = [
+      {
+        label: 'Vídeos Institucionais',
+        href: 'https://exemplo.org.br/videos',
+        children: [
+          { label: 'Campanhas', href: '/#campanhas' },
+          { label: 'Documentários', href: '/#documentarios' },
+        ],
+      },
+    ];
+
+    render(<GlobalNavbar navItems={itemsWithHashDropdown} variant="band" />);
+
+    const trigger = screen.getAllByRole('link', { name: /Vídeos Institucionais/i })[0];
+    expect(trigger.className).toContain('border-transparent');
+    expect(trigger.classList.contains('border-action')).toBe(false);
+
+    // Passa o cursor por cima
+    await user.hover(trigger);
+    expect(trigger.className).toContain('border-action');
+    expect(trigger.className).toContain('text-action');
+
+    // Tira o cursor de cima
+    await user.unhover(trigger);
+    expect(trigger.className).toContain('border-transparent');
+    expect(trigger.classList.contains('border-action')).toBe(false);
+  });
 });
 

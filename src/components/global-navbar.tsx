@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { HiChevronDown, HiBars3, HiXMark } from "react-icons/hi2";
@@ -29,30 +29,23 @@ function normalizeHref(href?: string): string {
 }
 
 /**
- * Avalia se uma URL de item ou sub-item corresponde à página ou âncora ativa.
+ * Avalia se uma URL de item ou sub-item corresponde à página ativa.
+ * Links de âncora (#) na página inicial não mantêm o item permanentemente marcado.
  */
-function isUrlActive(href: string | undefined, pathname: string, activeHash: string): boolean {
+function isUrlActive(href: string | undefined, pathname: string): boolean {
     if (!href) return false;
     const normalized = normalizeHref(href);
     if (!normalized || normalized === "#") return false;
 
-    // Link com âncora (ex.: /#linha-do-tempo ou #linha-do-tempo)
+    // Links com âncora (ex.: /#campanhas ou #homenagens) servem para rolagem na página
+    // e não devem prender o estado ativo do item após tirar o cursor do mouse.
     if (normalized.includes("#")) {
-        const [pathPart, hashPart] = normalized.split("#");
-        const expectedPath = pathPart || "/";
-        const isPathMatching =
-            pathname === expectedPath || (expectedPath === "/" && (pathname === "" || pathname === "/"));
-
-        if (isPathMatching && activeHash && hashPart) {
-            const cleanHash = activeHash.replace(/^#/, "");
-            return cleanHash.toLowerCase() === hashPart.toLowerCase();
-        }
         return false;
     }
 
     // Link raiz (Início)
     if (normalized === "/") {
-        return (pathname === "/" || pathname === "") && !activeHash;
+        return pathname === "/" || pathname === "";
     }
 
     // Link para rota do sistema (ex.: /c/..., /g/..., /p, /busca)
@@ -69,20 +62,19 @@ function isUrlActive(href: string | undefined, pathname: string, activeHash: str
 function isItemOrChildrenActive(
     item: NavItem,
     pathname: string,
-    activeHash: string,
     isRootActiveTaken: boolean
 ): boolean {
     const hasChildren = Boolean(item.children?.length);
 
     if (hasChildren) {
         // Se tem subitens, o menu dropdown só fica ativo se um dos subitens estiver ativo
-        const anyChildActive = item.children!.some((child) => isUrlActive(child.href, pathname, activeHash));
+        const anyChildActive = item.children!.some((child) => isUrlActive(child.href, pathname));
         if (anyChildActive) return true;
 
         // Ou se o próprio dropdown tiver uma URL específica (que NÃO seja a raiz '/' ou '#')
         const rawHref = item.href?.trim();
         if (rawHref && rawHref !== "/" && rawHref !== "#") {
-            return isUrlActive(rawHref, pathname, activeHash);
+            return isUrlActive(rawHref, pathname);
         }
 
         // Dropdown com link vazio ou '/' NUNCA deve ser considerado ativo na home
@@ -96,10 +88,10 @@ function isItemOrChildrenActive(
     const normalized = normalizeHref(rawHref);
     if (normalized === "/") {
         if (isRootActiveTaken) return false;
-        return (pathname === "/" || pathname === "") && !activeHash;
+        return pathname === "/" || pathname === "";
     }
 
-    return isUrlActive(rawHref, pathname, activeHash);
+    return isUrlActive(rawHref, pathname);
 }
 
 /**
@@ -172,68 +164,6 @@ export function GlobalNavbar({
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const rawPathname = usePathname();
     const pathname = rawPathname ?? "/";
-    const [activeHash, setActiveHash] = useState<string>("");
-
-    // Sincroniza e monitora o hash ativo via evento e IntersectionObserver
-    useEffect(() => {
-        if (typeof window !== "undefined") {
-            setActiveHash(window.location.hash || "");
-        }
-
-        function handleHashChange() {
-            setActiveHash(window.location.hash || "");
-        }
-
-        function handleScroll() {
-            // Se rolou próximo do topo e não há hash explícito, limpa o hash ativo
-            if (window.scrollY < 80 && !window.location.hash) {
-                setActiveHash("");
-            }
-        }
-
-        window.addEventListener("hashchange", handleHashChange);
-        window.addEventListener("scroll", handleScroll, { passive: true });
-
-        // Mapeia IDs de seções da home presentes nos links de navegação
-        const anchorIds = navItems
-            .flatMap((it) => [it.href, ...(it.children?.map((c) => c.href) ?? [])])
-            .map((href) => {
-                const match = href?.match(/#([a-zA-Z0-9_-]+)/);
-                return match ? match[1] : null;
-            })
-            .filter((id): id is string => Boolean(id));
-
-        const uniqueIds = Array.from(new Set(anchorIds));
-        const elements = uniqueIds
-            .map((id) => document.getElementById(id))
-            .filter((el): el is HTMLElement => el !== null);
-
-        if (elements.length === 0) {
-            return () => {
-                window.removeEventListener("hashchange", handleHashChange);
-                window.removeEventListener("scroll", handleScroll);
-            };
-        }
-
-        const observer = new IntersectionObserver(
-            (entries) => {
-                for (const entry of entries) {
-                    if (entry.isIntersecting && entry.target.id) {
-                        setActiveHash(`#${entry.target.id}`);
-                    }
-                }
-            },
-            { rootMargin: "-20% 0px -70% 0px", threshold: 0 }
-        );
-
-        elements.forEach((el) => observer.observe(el));
-
-        return () => {
-            window.removeEventListener("hashchange", handleHashChange);
-            window.removeEventListener("scroll", handleScroll);
-            observer.disconnect();
-        };
-    }, [navItems, pathname]);
 
     return (
         <>
@@ -245,7 +175,7 @@ export function GlobalNavbar({
                     {(() => {
                         let isRootActiveTaken = false;
                         return navItems.map((item, index) => {
-                            const isActive = isItemOrChildrenActive(item, pathname, activeHash, isRootActiveTaken);
+                            const isActive = isItemOrChildrenActive(item, pathname, isRootActiveTaken);
                             if (isActive && normalizeHref(item.href) === "/" && !item.children?.length) {
                                 isRootActiveTaken = true;
                             }
@@ -256,7 +186,6 @@ export function GlobalNavbar({
                                     variant={variant}
                                     isActive={isActive}
                                     pathname={pathname}
-                                    activeHash={activeHash}
                                 />
                             );
                         });
@@ -290,7 +219,7 @@ export function GlobalNavbar({
                             {(() => {
                                 let isRootActiveTaken = false;
                                 return navItems.map((item, index) => {
-                                    const isActive = isItemOrChildrenActive(item, pathname, activeHash, isRootActiveTaken);
+                                    const isActive = isItemOrChildrenActive(item, pathname, isRootActiveTaken);
                                     if (isActive && normalizeHref(item.href) === "/" && !item.children?.length) {
                                         isRootActiveTaken = true;
                                     }
@@ -300,7 +229,6 @@ export function GlobalNavbar({
                                             item={item}
                                             isActive={isActive}
                                             pathname={pathname}
-                                            activeHash={activeHash}
                                             onNavigate={() => setIsMobileMenuOpen(false)}
                                         />
                                     );
@@ -323,38 +251,58 @@ function DesktopNavItem({
     variant,
     isActive,
     pathname,
-    activeHash,
 }: {
     item: NavItem;
     variant: "clean" | "band";
     isActive: boolean;
     pathname: string;
-    activeHash: string;
 }) {
+    const [isHovered, setIsHovered] = useState(false);
     const hasChildren = Boolean(item.children?.length);
     const isLinkDisabled = !item.href || item.href === "/" || item.href === "#";
 
     const isBand = variant === "band";
+    const highlighted = isActive || isHovered;
 
     const baseClasses = cn(
-        "group relative flex items-center border-t-2 px-4 py-3.5 text-[11px] tracking-wider whitespace-nowrap uppercase transition-colors",
-        isActive
-            ? "border-action text-action font-semibold"
-            : "border-transparent font-medium text-ink-2 group-hover:border-action group-hover:text-action hover:border-action hover:text-action",
-        isBand && (isActive ? "bg-white" : "hover:bg-white group-hover:bg-white"),
-        variant === "clean" && !isActive && "hover:bg-surface"
+        "relative flex items-center border-t-2 px-4 py-3.5 text-[11px] tracking-wider whitespace-nowrap uppercase transition-colors",
+        highlighted
+            ? isActive
+                ? "border-action text-action font-semibold"
+                : "border-action text-action font-medium"
+            : "border-transparent font-medium text-ink-2",
+        isBand && (highlighted ? "bg-white" : "bg-transparent"),
+        variant === "clean" && !isActive && isHovered && "bg-surface"
     );
 
-    const wrapperClasses = "group relative cursor-pointer";
+    const wrapperClasses = "relative cursor-pointer";
+
+    const handleMouseLeave = (e: React.MouseEvent<HTMLLIElement>) => {
+        setIsHovered(false);
+        if (
+            typeof document !== "undefined" &&
+            document.activeElement instanceof HTMLElement &&
+            e.currentTarget.contains(document.activeElement)
+        ) {
+            document.activeElement.blur();
+        }
+    };
 
     if (!hasChildren) {
         return (
-            <li className={wrapperClasses}>
+            <li
+                className={wrapperClasses}
+                onMouseEnter={() => setIsHovered(true)}
+                onMouseLeave={handleMouseLeave}
+            >
                 <Link
                     href={normalizeHref(item.href)}
                     target={item.external ? "_blank" : undefined}
                     rel={item.external ? "noreferrer" : undefined}
-                    onClick={(e) => handleAnchorClick(e, item.href)}
+                    onClick={(e) => {
+                        handleAnchorClick(e, item.href);
+                        setIsHovered(false);
+                    }}
                     className={baseClasses}
                     aria-current={isActive ? "page" : undefined}
                 >
@@ -365,7 +313,11 @@ function DesktopNavItem({
     }
 
     return (
-        <li className={wrapperClasses}>
+        <li
+            className={wrapperClasses}
+            onMouseEnter={() => setIsHovered(true)}
+            onMouseLeave={handleMouseLeave}
+        >
             <Link
                 href={isLinkDisabled ? "#" : normalizeHref(item.href)}
                 target={item.external ? "_blank" : undefined}
@@ -376,6 +328,7 @@ function DesktopNavItem({
                     } else {
                         handleAnchorClick(e, item.href);
                     }
+                    setIsHovered(false);
                     e.currentTarget.blur();
                 }}
                 className={baseClasses}
@@ -386,16 +339,23 @@ function DesktopNavItem({
                 {item.label}
                 <HiChevronDown
                     className={cn(
-                        "ml-1 h-3 w-3 opacity-70 transition-opacity group-hover:opacity-100",
-                        isBand
-                            ? "group-hover:text-[#E20F19] " + (isActive ? "text-[#E20F19] opacity-100" : "")
-                            : "group-hover:text-action " + (isActive ? "text-action opacity-100" : "")
+                        "ml-1 h-3 w-3 transition-opacity",
+                        highlighted
+                            ? isBand
+                                ? "text-[#E20F19] opacity-100"
+                                : "text-action opacity-100"
+                            : "opacity-70"
                     )}
                 />
             </Link>
 
             {/* Dropdown Popover */}
-            <div className="invisible absolute top-full left-0 z-50 opacity-0 transition-all group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
+            <div
+                className={cn(
+                    "absolute top-full left-0 z-50 transition-all",
+                    isHovered ? "visible opacity-100" : "invisible opacity-0 pointer-events-none"
+                )}
+            >
                 <div
                     className={cn(
                         "flex min-w-[240px] flex-col border border-t-2 py-2",
@@ -405,7 +365,7 @@ function DesktopNavItem({
                     )}
                 >
                     {item.children!.map((sub, index) => {
-                        const isSubActive = isUrlActive(sub.href, pathname, activeHash);
+                        const isSubActive = isUrlActive(sub.href, pathname);
                         const isSubDisabled = !sub.href || sub.href === "#";
                         return (
                             <Link
@@ -419,6 +379,7 @@ function DesktopNavItem({
                                     } else {
                                         handleAnchorClick(e, sub.href);
                                     }
+                                    setIsHovered(false);
                                     e.currentTarget.blur();
                                 }}
                                 className={cn(
@@ -426,10 +387,10 @@ function DesktopNavItem({
                                     isBand
                                         ? isSubActive
                                             ? "border-gray-100 bg-gray-50 text-action font-semibold"
-                                            : "border-gray-100 font-medium text-gray-700 hover:bg-gray-50 hover:text-action focus:bg-gray-50 focus:text-action"
+                                            : "border-gray-100 font-medium text-gray-700 hover:bg-gray-50 hover:text-action"
                                         : isSubActive
                                             ? "border-line-subtle bg-surface-2-hover text-action font-semibold"
-                                            : "border-line-subtle font-medium text-ink-2 hover:bg-surface-2-hover hover:text-action focus:bg-surface-2-hover focus:text-action"
+                                            : "border-line-subtle font-medium text-ink-2 hover:bg-surface-2-hover hover:text-action"
                                 )}
                                 aria-current={isSubActive ? "page" : undefined}
                             >
@@ -447,13 +408,11 @@ function MobileNavItem({
     item,
     isActive,
     pathname,
-    activeHash,
     onNavigate,
 }: {
     item: NavItem;
     isActive: boolean;
     pathname: string;
-    activeHash: string;
     onNavigate?: () => void;
 }) {
     const [subOpen, setSubOpen] = useState(false);
@@ -531,7 +490,7 @@ function MobileNavItem({
             {subOpen && (
                 <div className="flex flex-col border-t border-line bg-surface py-2 shadow-inner">
                     {item.children!.map((sub, index) => {
-                        const isSubActive = isUrlActive(sub.href, pathname, activeHash);
+                        const isSubActive = isUrlActive(sub.href, pathname);
                         const isSubDisabled = !sub.href || sub.href === "#";
                         return (
                             <Link
