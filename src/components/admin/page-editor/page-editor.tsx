@@ -44,6 +44,7 @@ import {
   LuSearch as Search,
   LuGlobe as Globe,
   LuEyeOff as EyeOff,
+  LuLock as Lock,
 } from 'react-icons/lu';
 import { toast } from 'sonner';
 
@@ -53,6 +54,7 @@ import type { PageSection, MemoriaConfig } from '@/lib/brand/contract';
 import type { SkinPreset } from '@/lib/brand/skins';
 import { ConfirmModal } from '@/components/admin/confirm-modal';
 import { ClientLogo } from '@/components/client-logo';
+import { usePageLock } from '@/hooks/use-page-lock';
 import { setHeroBlockContext } from '@/app/admin/home/blocks/hero';
 import { setNavigationBarBlockContext } from '@/app/admin/home/blocks/navigation-bar';
 import { MockPageSections } from './visual-builder-preview';
@@ -970,8 +972,10 @@ export function PageEditor({
   const [isPending, startTransition] = useTransition();
   const [currentStatus, setCurrentStatus] = useState<PublishStatus | undefined>(status);
   const [isPublishing, setIsPublishing] = useState(false);
+  const { isLocked, lockedBy } = usePageLock(mediaScope);
 
   function duplicateSection(uid: string) {
+    if (isLocked) return;
     const index = sections.findIndex((s) => s.uid === uid);
     if (index === -1) return;
     const source = sections[index];
@@ -991,7 +995,7 @@ export function PageEditor({
   }
 
   async function togglePublish() {
-    if (!onPublish || !currentStatus) return;
+    if (!onPublish || !currentStatus || isLocked) return;
     const willPublish = currentStatus !== PublishStatus.PUBLICADO;
     setIsPublishing(true);
     const toastId = toast.loading(willPublish ? 'Publicando página...' : 'Despublicando página...');
@@ -1018,6 +1022,7 @@ export function PageEditor({
   );
 
   function save() {
+    if (isLocked) return;
     const toastId = toast.loading('Salvando alterações...');
     startTransition(async () => {
       try {
@@ -1036,7 +1041,7 @@ export function PageEditor({
   }
 
   function restore() {
-    if (!onReset) return;
+    if (!onReset || isLocked) return;
     const ok = window.confirm(
       'Descartar a composição salva e voltar à do arquivo do cliente?\n\n' +
         'A home volta a seguir config/clients/ e passa a acompanhar os deploys de novo.',
@@ -1057,7 +1062,7 @@ export function PageEditor({
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
     setActiveDragId(null);
-    if (!over) return;
+    if (!over || isLocked) return;
 
     const activeId = String(active.id);
     const overId = String(over.id);
@@ -1203,7 +1208,7 @@ export function PageEditor({
                   <button
                     type="button"
                     onClick={togglePublish}
-                    disabled={isPending || isPublishing}
+                    disabled={isPending || isPublishing || isLocked}
                     className={`flex items-center gap-1.5 rounded-pill border px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 ${
                       currentStatus === PublishStatus.PUBLICADO
                         ? 'border-line text-ink-2 hover:bg-surface-2-hover hover:text-amber-700 dark:hover:text-amber-400'
@@ -1234,7 +1239,7 @@ export function PageEditor({
             {overridden && onReset && (
               <button
                 onClick={restore}
-                disabled={isPending}
+                disabled={isPending || isLocked}
                 className="flex items-center gap-2 rounded-pill border border-line px-4 py-2 text-sm font-semibold text-ink-2 transition-all hover:bg-surface-2-hover disabled:opacity-70 cursor-pointer"
                 title="Voltar à composição do arquivo do cliente"
               >
@@ -1254,25 +1259,48 @@ export function PageEditor({
 
             <button
               onClick={save}
-              disabled={isPending}
+              disabled={isPending || isLocked}
               className="flex items-center gap-2 rounded-pill bg-action px-5 py-2 text-sm font-semibold text-on-action shadow-md shadow-action/20 transition-all hover:bg-action-hover disabled:opacity-70 cursor-pointer"
             >
-              <Save size={16} />
-              {isPending ? 'Salvando…' : 'Salvar alterações'}
+              {isLocked ? <Lock size={16} /> : <Save size={16} />}
+              {isPending ? 'Salvando…' : isLocked ? 'Somente leitura' : 'Salvar alterações'}
             </button>
           </div>
         </header>
+
+        {/* Banner de Aviso de Edição Simultânea (Page Lock) */}
+        {isLocked && (
+          <div
+            role="alert"
+            className="flex shrink-0 items-center justify-center gap-3 border-b border-red-200 bg-red-50 px-6 py-3 text-xs sm:text-sm text-red-900 shadow-xs"
+          >
+            <Lock size={18} className="shrink-0 text-red-600" />
+            <div>
+              <strong className="font-bold">Esta página está em modo Somente Leitura.</strong>{' '}
+              <span>
+                O usuário <strong>{lockedBy || 'outro curador'}</strong> está editando esta página
+                agora. Suas alterações estão bloqueadas até que ele conclua a edição.
+              </span>
+            </div>
+          </div>
+        )}
 
         {/* DND Context */}
         <DndContext
           id="page-builder-dnd-context"
           sensors={sensors}
           collisionDetection={customCollisionDetectionAlgorithm}
-          onDragStart={(event) => setActiveDragId(String(event.active.id))}
+          onDragStart={(event) => {
+            if (!isLocked) setActiveDragId(String(event.active.id));
+          }}
           onDragEnd={handleDragEnd}
           onDragCancel={() => setActiveDragId(null)}
         >
-          <div className="flex min-h-0 flex-1 overflow-hidden">
+          <div
+            className={`flex min-h-0 flex-1 overflow-hidden transition-opacity ${
+              isLocked ? 'pointer-events-none opacity-65' : ''
+            }`}
+          >
             {/* Mensagem em telas menores */}
             <div className="flex flex-1 items-center justify-center p-8 text-center lg:hidden">
               <p className="max-w-sm text-sm text-ink-muted">

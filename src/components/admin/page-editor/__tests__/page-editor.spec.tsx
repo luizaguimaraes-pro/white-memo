@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
 vi.mock('next/link', () => ({
   default: ({ children, ...props }: React.ComponentProps<'a'>) => <a {...props}>{children}</a>,
@@ -271,6 +271,40 @@ describe('PageEditor — Visual Builder', () => {
     const scale75Btn = screen.getByTitle('Escala 75%');
     fireEvent.click(scale75Btn);
     expect(scale75Btn).toHaveClass('font-bold');
+  });
+
+  it('exibe banner de Somente Leitura e bloqueia o botão de salvar quando outro curador está editando a página', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      headers: new Headers({ 'content-type': 'application/json' }),
+      json: async () => ({
+        locked: true,
+        lockedBy: 'Curadora Maria (maria@acervo.org)',
+      }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(
+      <PageEditor
+        initialSections={initialSections}
+        config={FALLBACK_CONFIG}
+        skin={SKINS['institucional-moderno']}
+        onSave={vi.fn()}
+        previewUrl="/preview"
+        mediaScope="pages/sobre"
+        palette="page"
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Esta página está em modo Somente Leitura.')).toBeInTheDocument();
+      expect(screen.getByText('Curadora Maria (maria@acervo.org)')).toBeInTheDocument();
+    });
+
+    const saveBtn = screen.getByRole('button', { name: /Somente leitura/i });
+    expect(saveBtn).toBeDisabled();
+
+    vi.unstubAllGlobals();
   });
 });
 
