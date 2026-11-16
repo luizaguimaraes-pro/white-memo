@@ -96,6 +96,41 @@ const nextConfig: NextConfig = {
         destination: '/',
         permanent: true,
       },
+      {
+        source: '/congresses',
+        destination: '/g/congressos',
+        permanent: true,
+      },
+      {
+        source: '/politicas-internacionais',
+        destination: '/g/politica',
+        permanent: true,
+      },
+      {
+        source: '/search',
+        destination: '/busca',
+        permanent: true,
+      },
+      {
+        source: '/timeline',
+        destination: '/linha-do-tempo',
+        permanent: true,
+      },
+      {
+        source: '/login',
+        destination: '/entrar',
+        permanent: true,
+      },
+      {
+        source: '/register',
+        destination: '/cadastro',
+        permanent: true,
+      },
+      {
+        source: '/dashboard',
+        destination: '/admin',
+        permanent: true,
+      },
     ];
   },
   experimental: {

@@ -226,5 +226,33 @@ describe('GlobalNavbar — navegação principal e dropdowns', () => {
     expect(trigger.className).toContain('border-transparent');
     expect(trigger.classList.contains('border-action')).toBe(false);
   });
+
+  it('normaliza rotas legadas (/group/, /congresses, /search, /timeline) automaticamente nos links do menu', () => {
+    const legacyNavItems: NavItem[] = [
+      { label: 'Congressos Legados', href: '/congresses' },
+      { label: 'Grupo Legado', href: '/group/historia-institucional' },
+      { label: 'Busca Legada', href: '/search' },
+      { label: 'Timeline Legada', href: '/timeline' },
+    ];
+
+    render(<GlobalNavbar navItems={legacyNavItems} variant="band" />);
+
+    expect(screen.getAllByRole('link', { name: 'Congressos Legados' })[0]).toHaveAttribute(
+      'href',
+      '/g/congressos',
+    );
+    expect(screen.getAllByRole('link', { name: 'Grupo Legado' })[0]).toHaveAttribute(
+      'href',
+      '/g/historia-institucional',
+    );
+    expect(screen.getAllByRole('link', { name: 'Busca Legada' })[0]).toHaveAttribute(
+      'href',
+      '/busca',
+    );
+    expect(screen.getAllByRole('link', { name: 'Timeline Legada' })[0]).toHaveAttribute(
+      'href',
+      '/linha-do-tempo',
+    );
+  });
 });
 

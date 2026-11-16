@@ -88,6 +88,9 @@ export interface PortalCustomConfig {
   };
   featuredPeopleOrder?: string[];
   groupVideoCtas?: GroupVideoCtaConfig[];
+  legacyGroupRedirects?: Record<string, string>;
+  legacyCollectionRedirects?: Record<string, string>;
+  legacyItemRedirects?: Record<string, string>;
 }
 
 export async function getPortalCustomConfig(): Promise<PortalCustomConfig> {

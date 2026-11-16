@@ -8,13 +8,23 @@ import type { NavItem } from "@/lib/brand/contract";
 import { cn } from "@/lib/utils";
 
 /**
- * Normaliza o link, tratando links vazios como '#' e adicionando
- * '/#' para IDs soltos de âncora.
+ * Normaliza o link, tratando links vazios como '#', adicionando '/#' para IDs soltos de âncora
+ * e convertendo rotas legadas (/group/, /congresses, /politicas-internacionais, /search, /timeline)
+ * para as rotas canônicas.
  */
 function normalizeHref(href?: string): string {
     if (!href || href === "#") return "#";
     const trimmed = href.trim();
     if (!trimmed || trimmed === "#") return "#";
+
+    if (trimmed === "/congresses") return "/g/congressos";
+    if (trimmed === "/politicas-internacionais") return "/g/politica";
+    if (trimmed === "/search") return "/busca";
+    if (trimmed === "/timeline") return "/linha-do-tempo";
+    if (trimmed.startsWith("/group/")) {
+        return `/g/${trimmed.slice("/group/".length)}`;
+    }
+
     if (
         trimmed.startsWith("/") ||
         trimmed.startsWith("http://") ||
