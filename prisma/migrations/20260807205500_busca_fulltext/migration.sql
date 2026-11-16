@@ -27,6 +27,6 @@ ALTER TABLE "Item"
 
 CREATE INDEX "Item_searchVector_idx" ON "Item" USING GIN ("searchVector");
 
--- Busca por prefixo/erro de digitação nos títulos ("mangabera" -> "Mangabeira").
+-- Busca por prefixo/erro de digitação nos títulos ("documnto" -> "Documento").
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 CREATE INDEX "Item_title_trgm_idx" ON "Item" USING GIN (memo_unaccent("title") gin_trgm_ops);
