@@ -91,9 +91,7 @@ export function BulkDownloadButton(props: BulkDownloadButtonProps) {
     }
   };
 
-  const buttonLabel =
-    props.label ||
-    (props.mode === 'group' ? 'Download em Massa (.zip)' : 'Baixar Mídias da Coleção (.zip)');
+  const buttonLabel = props.label || 'Download';
 
   return (
     <>

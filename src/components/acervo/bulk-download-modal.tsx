@@ -334,7 +334,7 @@ export function BulkDownloadModal(props: BulkDownloadModalProps) {
         <div className="flex items-center justify-between border-b border-line-subtle bg-raised px-6 py-4">
           <div className="min-w-0 pr-4">
             <h2 id="bulk-download-modal-title" className="text-lg sm:text-xl font-bold text-ink">
-              {mode === 'group' ? 'Download em Massa do Agrupamento' : 'Download em Massa da Coleção'}
+              {mode === 'group' ? 'Download do Agrupamento' : 'Download da Coleção'}
             </h2>
             <p className="truncate text-xs sm:text-sm text-ink-muted mt-0.5">
               {mode === 'group' ? 'Agrupamento' : 'Coleção'}:{' '}

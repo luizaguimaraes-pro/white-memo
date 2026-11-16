@@ -94,10 +94,10 @@ describe('BulkDownloadButton & BulkDownloadModal', () => {
       />,
     );
 
-    const openBtn = screen.getByRole('button', { name: /Baixar Mídias da Coleção/i });
+    const openBtn = screen.getByRole('button', { name: /^Download$/i });
     fireEvent.click(openBtn);
 
-    expect(screen.getByText('Download em Massa da Coleção')).toBeDefined();
+    expect(screen.getByText('Download da Coleção')).toBeDefined();
     expect(screen.getByText('Fotografia Histórica 1988')).toBeDefined();
     expect(screen.getByText('Manifesto Fundacional')).toBeDefined();
 
@@ -125,8 +125,8 @@ describe('BulkDownloadButton & BulkDownloadModal', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /Download em Massa/i }));
-    expect(screen.getByText('Download em Massa do Agrupamento')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: /^Download$/i }));
+    expect(screen.getByText('Download do Agrupamento')).toBeDefined();
     expect(screen.getByText('Coleção Congressos')).toBeDefined();
     expect(screen.getByText(/2 itens • 2 arquivos/i)).toBeDefined();
   });
