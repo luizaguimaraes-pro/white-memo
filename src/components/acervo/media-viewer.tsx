@@ -145,6 +145,76 @@ const CarouselThumbnail = React.forwardRef<HTMLButtonElement, CarouselThumbnailP
 );
 CarouselThumbnail.displayName = 'CarouselThumbnail';
 
+interface MediaBreakdown {
+  readonly pdfIndices: number[];
+  readonly imageIndices: number[];
+  readonly videoIndices: number[];
+  readonly docNumberByIndex: Map<number, number>;
+  readonly imageNumberByIndex: Map<number, number>;
+}
+
+function computeMediaBreakdown(files: ReadonlyArray<MediaFileItem>): MediaBreakdown {
+  const pdfIndices: number[] = [];
+  const imageIndices: number[] = [];
+  const videoIndices: number[] = [];
+  const docNumberByIndex = new Map<number, number>();
+  const imageNumberByIndex = new Map<number, number>();
+
+  files.forEach((f, idx) => {
+    const fIsPdf = !!(
+      f.mimeType?.includes('pdf') ||
+      f.fileName?.toLowerCase().endsWith('.pdf') ||
+      f.url?.toLowerCase().split(/[?#]/)[0].endsWith('.pdf')
+    );
+    if (fIsPdf) {
+      pdfIndices.push(idx);
+      docNumberByIndex.set(idx, pdfIndices.length);
+    } else if (
+      f.mimeType?.startsWith('video/') ||
+      isExternalVideoUrl(f.url) ||
+      /\.(mp4|webm|mov|avi|mkv|m4v|mpg|mpeg|ogv)$/i.test(f.fileName || f.url || '')
+    ) {
+      videoIndices.push(idx);
+    } else if (isImageMedia(f.mimeType, f.fileName || f.url)) {
+      imageIndices.push(idx);
+      imageNumberByIndex.set(idx, imageIndices.length);
+    }
+  });
+
+  return {
+    pdfIndices,
+    imageIndices,
+    videoIndices,
+    docNumberByIndex,
+    imageNumberByIndex,
+  };
+}
+
+function resolveDefaultFileIndex(
+  files: ReadonlyArray<MediaFileItem>,
+  breakdown: MediaBreakdown,
+  initialFileId?: string | null,
+  mediaType?: MediaType,
+  propViewMode?: MediaViewMode,
+): number {
+  if (initialFileId) {
+    const idx = files.findIndex((f) => f.id === initialFileId);
+    if (idx >= 0) return idx;
+  }
+
+  // Em documentos/livros em Modo Livro cujo primeiro arquivo é apenas a imagem de capa seguida de PDF,
+  // abre diretamente no PDF principal em vez de tentar montar o PDF como página de imagem.
+  if (
+    (mediaType === MediaType.LIVRO || propViewMode === MediaViewMode.BOOK) &&
+    breakdown.pdfIndices.length > 0 &&
+    breakdown.imageIndices.length <= 1
+  ) {
+    return breakdown.pdfIndices[0];
+  }
+
+  return 0;
+}
+
 export function MediaViewer({
   files,
   itemTitle,
@@ -157,24 +227,19 @@ export function MediaViewer({
 }: MediaViewerProps): React.JSX.Element {
   const isBookType = mediaType === MediaType.LIVRO;
 
-  const [currentIndex, setCurrentIndex] = useState(() => {
-    if (initialFileId) {
-      const idx = files.findIndex((f) => f.id === initialFileId);
-      if (idx >= 0) return idx;
-    }
-    return 0;
-  });
+  const mediaBreakdown = useMemo(() => computeMediaBreakdown(files), [files]);
+
+  const [currentIndex, setCurrentIndex] = useState(() =>
+    resolveDefaultFileIndex(files, mediaBreakdown, initialFileId, mediaType, propViewMode),
+  );
 
   const firstFileId = files[0]?.id;
   useEffect(() => {
-    if (initialFileId) {
-      const idx = files.findIndex((f) => f.id === initialFileId);
-      if (idx >= 0) {
-        setCurrentIndex(idx);
-        return;
-      }
-    }
-    setCurrentIndex(0);
+    setCurrentIndex(
+      resolveDefaultFileIndex(files, mediaBreakdown, initialFileId, mediaType, propViewMode),
+    );
+    // Sincroniza quando o item ou parâmetro inicial mudar externamente
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialFileId, firstFileId]);
 
   // Referências e controle do Carrossel de Miniaturas
@@ -247,44 +312,6 @@ export function MediaViewer({
 
   const activeFile = files[currentIndex] || files[0];
   const hasMultiple = files.length > 1;
-
-  // Mapeamento de índices por formato para navegação rápida entre documentos e mídias
-  const mediaBreakdown = useMemo(() => {
-    const pdfIndices: number[] = [];
-    const imageIndices: number[] = [];
-    const videoIndices: number[] = [];
-    const docNumberByIndex = new Map<number, number>();
-    const imageNumberByIndex = new Map<number, number>();
-
-    files.forEach((f, idx) => {
-      const fIsPdf = !!(
-        f.mimeType?.includes('pdf') ||
-        f.fileName?.toLowerCase().endsWith('.pdf') ||
-        f.url?.toLowerCase().split(/[?#]/)[0].endsWith('.pdf')
-      );
-      if (fIsPdf) {
-        pdfIndices.push(idx);
-        docNumberByIndex.set(idx, pdfIndices.length);
-      } else if (
-        f.mimeType?.startsWith('video/') ||
-        isExternalVideoUrl(f.url) ||
-        /\.(mp4|webm|mov|avi|mkv|m4v|mpg|mpeg|ogv)$/i.test(f.fileName || f.url || '')
-      ) {
-        videoIndices.push(idx);
-      } else if (isImageMedia(f.mimeType, f.fileName || f.url)) {
-        imageIndices.push(idx);
-        imageNumberByIndex.set(idx, imageIndices.length);
-      }
-    });
-
-    return {
-      pdfIndices,
-      imageIndices,
-      videoIndices,
-      docNumberByIndex,
-      imageNumberByIndex,
-    };
-  }, [files]);
 
   const activeDocNumber = mediaBreakdown.docNumberByIndex.get(currentIndex);
   const activeImageNumber = mediaBreakdown.imageNumberByIndex.get(currentIndex);
@@ -389,11 +416,29 @@ export function MediaViewer({
       ? activeViewMode
       : MediaViewMode.STANDARD;
 
+  // PDF alvo quando o Modo Livro está ativo (usa o PDF em foco ou o PDF principal em itens Capa + PDF)
+  const bookTargetPdfUrl =
+    activePdfUrl ||
+    (mediaBreakdown.imageIndices.length <= 1 && mediaBreakdown.pdfIndices.length > 0
+      ? files[mediaBreakdown.pdfIndices[0]]?.url.split('?')[0]
+      : undefined);
+
   // Notifica o parent sobre mudanças de modo para ajustar layout
-  const handleSetViewMode = useCallback((mode: MediaViewMode) => {
-    setInternalViewMode(mode);
-    onViewModeChange?.(mode);
-  }, [onViewModeChange]);
+  const handleSetViewMode = useCallback(
+    (mode: MediaViewMode) => {
+      if (
+        mode === MediaViewMode.BOOK &&
+        !isPdf &&
+        mediaBreakdown.pdfIndices.length > 0 &&
+        mediaBreakdown.imageIndices.length <= 1
+      ) {
+        setCurrentIndex(mediaBreakdown.pdfIndices[0]);
+      }
+      setInternalViewMode(mode);
+      onViewModeChange?.(mode);
+    },
+    [onViewModeChange, isPdf, mediaBreakdown.pdfIndices, mediaBreakdown.imageIndices.length],
+  );
 
   const [isFullscreen, setIsFullscreen] = useState(false);
 
@@ -417,16 +462,18 @@ export function MediaViewer({
     return Math.max(1, initialPage);
   }, [initialPage]);
 
-  // Prepara páginas formatadas para o BookReader caso seja um conjunto de imagens
+  // Prepara páginas formatadas para o BookReader apenas com imagens reais (nunca passa .pdf/vídeo para <img>)
   const imagePages = useMemo(() => {
     if (activePdfUrl) return [];
-    return files.map((f, idx) => ({
-      pageNumber: idx + 1,
-      dataUrl: f.url,
-      thumbUrl: f.thumbnailUrl || f.url,
-      width: 1000,
-      height: 1414,
-    }));
+    return files
+      .filter((f) => isImageMedia(f.mimeType, f.fileName || f.url))
+      .map((f, idx) => ({
+        pageNumber: idx + 1,
+        dataUrl: f.url,
+        thumbUrl: f.thumbnailUrl || f.url,
+        width: 1000,
+        height: 1414,
+      }));
   }, [files, activePdfUrl]);
 
   const next = useCallback(() => {
@@ -561,7 +608,17 @@ export function MediaViewer({
               {mediaBreakdown.imageIndices.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => setCurrentIndex(mediaBreakdown.imageIndices[0])}
+                  onClick={() => {
+                    const targetIdx = mediaBreakdown.imageIndices[0];
+                    setCurrentIndex(targetIdx);
+                    if (
+                      viewMode === MediaViewMode.BOOK &&
+                      mediaBreakdown.imageIndices.length <= 1 &&
+                      mediaBreakdown.pdfIndices.length > 0
+                    ) {
+                      handleSetViewMode(MediaViewMode.STANDARD);
+                    }
+                  }}
                   aria-label={`Ir para fotos (${mediaBreakdown.imageIndices.length})`}
                   className={`inline-flex shrink-0 items-center gap-1.5 rounded-pill px-2.5 py-1 text-xs font-semibold transition-all cursor-pointer border ${
                     activeImageNumber
@@ -606,17 +663,17 @@ export function MediaViewer({
         </nav>
       )}
 
-      {/* Barra de Seleção de Modo (Livro vs Padrão) idêntica ao original */}
+      {/* Barra de Seleção de Modo (Livro vs Padrão) responsiva */}
       {(canShowBookMode || activePdfUrl) && (
-        <div className="flex items-center justify-between gap-3 px-1 py-1">
+        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 px-1 py-1">
           {canShowBookMode ? (
-            <div className="inline-flex rounded-pill border border-line bg-sunken p-1 shadow-xs">
+            <div className="inline-flex max-w-full flex-wrap rounded-pill border border-line bg-sunken p-1 shadow-xs">
               <button
                 type="button"
                 onClick={() => handleSetViewMode(MediaViewMode.BOOK)}
                 title="Modo Livro (Flipbook)"
                 aria-label="Modo Livro (Flipbook)"
-                className={`flex items-center gap-1.5 rounded-pill px-3.5 py-1.5 text-xs sm:text-sm font-semibold transition-all ${
+                className={`flex items-center gap-1.5 rounded-pill px-3 sm:px-3.5 py-1.5 text-xs sm:text-sm font-semibold transition-all ${
                   viewMode === MediaViewMode.BOOK
                     ? 'bg-action text-on-action shadow-xs'
                     : 'text-ink-muted hover:text-ink'
@@ -630,7 +687,7 @@ export function MediaViewer({
                 onClick={() => handleSetViewMode(MediaViewMode.STANDARD)}
                 title="Modo Tradicional (Documento)"
                 aria-label="Modo Padrão"
-                className={`flex items-center gap-1.5 rounded-pill px-3.5 py-1.5 text-xs sm:text-sm font-semibold transition-all ${
+                className={`flex items-center gap-1.5 rounded-pill px-3 sm:px-3.5 py-1.5 text-xs sm:text-sm font-semibold transition-all ${
                   viewMode === MediaViewMode.STANDARD
                     ? 'bg-page text-ink shadow-xs border border-line/60'
                     : 'text-ink-muted hover:text-ink'
@@ -642,13 +699,13 @@ export function MediaViewer({
             </div>
           ) : <div />}
 
-          {activePdfUrl && (
+          {(activePdfUrl || (viewMode === MediaViewMode.BOOK && bookTargetPdfUrl)) && (
             <a
-              href={activePdfUrl}
+              href={activePdfUrl || bookTargetPdfUrl}
               target="_blank"
               rel="noreferrer"
               title="Abrir arquivo PDF original em nova aba"
-              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-ink-muted hover:text-action transition-colors ml-auto"
+              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-ink-muted hover:text-action transition-colors ml-auto whitespace-nowrap"
             >
               <ExternalLink size={15} />
               <span>PDF Original</span>
@@ -700,12 +757,12 @@ export function MediaViewer({
         </figure>
       ) : viewMode === MediaViewMode.BOOK && canShowBookMode ? (
         <BookReader
-          key={activePdfUrl || 'images'}
-          pdfUrl={activePdfUrl}
-          initialPages={activePdfUrl ? [] : imagePages}
+          key={bookTargetPdfUrl || 'images'}
+          pdfUrl={bookTargetPdfUrl}
+          initialPages={bookTargetPdfUrl ? [] : imagePages}
           title={activeFileTitle}
           mediaType={mediaType}
-          downloadUrl={activePdfUrl || cleanUrl}
+          downloadUrl={bookTargetPdfUrl || cleanUrl}
           initialPage={safeInitialPage}
         />
       ) : activePdfUrl ? (
@@ -893,7 +950,21 @@ export function MediaViewer({
                       ? mediaBreakdown.docNumberByIndex.get(idx)
                       : undefined
                   }
-                  onClick={() => setCurrentIndex(idx)}
+                  onClick={() => {
+                    const clickedFile = files[idx];
+                    const clickedIsImage = clickedFile
+                      ? isImageMedia(clickedFile.mimeType, clickedFile.fileName || clickedFile.url)
+                      : false;
+                    setCurrentIndex(idx);
+                    if (
+                      clickedIsImage &&
+                      viewMode === MediaViewMode.BOOK &&
+                      mediaBreakdown.imageIndices.length <= 1 &&
+                      mediaBreakdown.pdfIndices.length > 0
+                    ) {
+                      handleSetViewMode(MediaViewMode.STANDARD);
+                    }
+                  }}
                 />
               ))}
             </div>

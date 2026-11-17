@@ -3,6 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MediaViewer } from '../media-viewer';
 import { MediaType } from '@/generated/prisma';
+import { MediaViewMode } from '@/components/book-reader/types';
 
 describe('MediaViewer', () => {
   const mockImageFiles = [
@@ -628,6 +629,49 @@ describe('MediaViewer', () => {
     fireEvent.click(prevTopBtn);
     expect(screen.getByText('Item 2 de 3')).toBeInTheDocument();
     expect(screen.getByText('Documento 1 de 2')).toBeInTheDocument();
+  });
+
+  it('em itens DOCUMENTO com imagem de capa + PDF, abre e exibe o PDF no Modo Livro sem tentar renderizar .pdf como imagem', () => {
+    window.innerWidth = 1280;
+    window.innerHeight = 800;
+
+    const coverPlusPdfFiles = [
+      {
+        id: 'cover-png',
+        url: '/api/uploads/capa-manifesto.png',
+        thumbnailUrl: '/api/uploads/capa-manifesto.png',
+        caption: '',
+        mimeType: 'image/png',
+        fileName: 'capa-manifesto.png',
+      },
+      {
+        id: 'doc-pdf',
+        url: '/api/uploads/manifesto-psb.pdf',
+        thumbnailUrl: '/fjm_generic_image_asset.jpeg',
+        caption: '',
+        mimeType: 'application/pdf',
+        fileName: 'manifesto-psb.pdf',
+      },
+    ];
+
+    const { container } = render(
+      <MediaViewer
+        files={coverPlusPdfFiles}
+        itemTitle="Manifesto e Programa do PSB"
+        mediaType={MediaType.DOCUMENTO}
+        viewMode={MediaViewMode.BOOK}
+      />,
+    );
+
+    // Deve priorizar o PDF no Modo Livro e exibir os indicadores do documento
+    expect(screen.getByText('Item 2 de 2')).toBeInTheDocument();
+    expect(screen.getByText('Documento PDF')).toBeInTheDocument();
+    expect(screen.getByTitle(/abrir arquivo pdf original em nova aba/i)).toHaveAttribute(
+      'href',
+      '/api/uploads/manifesto-psb.pdf',
+    );
+    // Nunca pode existir <img> apontando para .pdf como "Página 2" dentro do leitor
+    expect(container.querySelector('img[src="/api/uploads/manifesto-psb.pdf"]')).toBeNull();
   });
 });
 

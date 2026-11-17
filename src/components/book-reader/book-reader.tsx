@@ -700,7 +700,7 @@ export function BookReader({
 
   const fittedDoubleDims = useMemo(() => {
     if (stageSize.width <= 0 || stageSize.height <= 0) return null;
-    const padX = isFullscreen ? 152 : Math.min(148, Math.max(80, stageSize.width * 0.14));
+    const padX = isFullscreen ? 152 : Math.min(160, Math.max(96, stageSize.width * 0.14));
     const padY = isFullscreen ? 56 : 48;
     const availW = Math.max(200, stageSize.width - padX);
     const availH = Math.max(200, stageSize.height - padY);
@@ -719,8 +719,14 @@ export function BookReader({
 
   const fittedSingleDims = useMemo(() => {
     if (stageSize.width <= 0 || stageSize.height <= 0) return null;
-    const padX = isFullscreen ? 96 : Math.min(104, Math.max(64, stageSize.width * 0.12));
-    const padY = isFullscreen ? 40 : 36;
+    const padX = isFullscreen
+      ? stageSize.width < 640
+        ? 24
+        : 96
+      : stageSize.width < 640
+        ? 20
+        : Math.min(112, Math.max(72, stageSize.width * 0.12));
+    const padY = isFullscreen ? 36 : 32;
     const availW = Math.max(160, stageSize.width - padX);
     const availH = Math.max(180, stageSize.height - padY);
     const ratio = pageAspectRatio;
@@ -787,8 +793,8 @@ export function BookReader({
     const check = (): void => {
       const mobile = window.innerWidth < 1024;
       setIsMobile(mobile);
-      // Zoom padrão menor no mobile/tablet para caber na tela
-      setZoom(mobile ? 0.8 : defaultZoom);
+      // fittedSingleDims já ajusta proporcionalmente a página ao palco em tablets/mobile; mantém defaultZoom=1.0
+      setZoom(defaultZoom);
     };
     check();
     window.addEventListener('resize', check);
@@ -1262,10 +1268,10 @@ export function BookReader({
   }
 
   const bookH = isFullscreen
-    ? 'calc(100vh - 72px)'
+    ? '100%'
     : isMobile
-      ? 'min(72vh, 560px)'
-      : 'min(76vh, 720px)';
+      ? 'clamp(360px, 68vh, 560px)'
+      : 'clamp(460px, 76vh, 740px)';
   const isForward = leaf?.direction === LeafDirection.FORWARD;
 
   // Transições sincronizadas de Capa e Contracapa
@@ -1320,7 +1326,7 @@ export function BookReader({
   return (
     <div
       className={cn(
-        'book-reader-container relative flex flex-col select-none overflow-hidden bg-sunken',
+        'book-reader-container relative flex w-full max-w-full min-w-0 flex-col select-none overflow-hidden bg-sunken',
         isFullscreen
           ? 'fixed inset-0 z-[9999] h-full rounded-none border-0'
           : 'isolate relative z-10 rounded-card border border-line-subtle shadow-2xl',
@@ -1379,7 +1385,7 @@ export function BookReader({
         {/* MOBILE / SINGLE — paginação página única */}
         {pages.length > 0 && useSingleMode && (
           <div
-            className="relative flex h-full w-full items-center justify-center py-4 px-12 sm:px-16"
+            className="relative flex h-full w-full items-center justify-center py-3 sm:py-4 px-2 sm:px-14"
             style={{ height: bookH }}
           >
             {/* Sombra */}
@@ -1444,9 +1450,9 @@ export function BookReader({
               onClick={goPrev}
               disabled={currentSpread === 0 || leafVisible}
               aria-label="Página anterior"
-              className="absolute top-1/2 left-2 z-40 flex h-11 w-11 sm:h-12 sm:w-12 -translate-y-1/2 items-center justify-center rounded-full border border-gray-200/90 bg-white/95 text-gray-800 shadow-xl backdrop-blur-md transition-all hover:scale-110 hover:bg-white hover:text-action active:scale-95 disabled:pointer-events-none disabled:opacity-0 cursor-pointer"
+              className="absolute top-1/2 left-1.5 sm:left-3 z-40 flex h-10 w-10 sm:h-12 sm:w-12 -translate-y-1/2 items-center justify-center rounded-full border border-gray-200/90 bg-white/95 text-gray-800 shadow-xl backdrop-blur-md transition-all hover:scale-110 hover:bg-white hover:text-action active:scale-95 disabled:pointer-events-none disabled:opacity-0 cursor-pointer"
             >
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <polyline points="15 18 9 12 15 6" />
               </svg>
             </button>
@@ -1455,9 +1461,9 @@ export function BookReader({
               onClick={goNext}
               disabled={currentSpread >= totalSpreads - 1 || leafVisible}
               aria-label="Próxima página"
-              className="absolute top-1/2 right-2 z-40 flex h-11 w-11 sm:h-12 sm:w-12 -translate-y-1/2 items-center justify-center rounded-full border border-gray-200/90 bg-white/95 text-gray-800 shadow-xl backdrop-blur-md transition-all hover:scale-110 hover:bg-white hover:text-action active:scale-95 disabled:pointer-events-none disabled:opacity-0 cursor-pointer"
+              className="absolute top-1/2 right-1.5 sm:right-3 z-40 flex h-10 w-10 sm:h-12 sm:w-12 -translate-y-1/2 items-center justify-center rounded-full border border-gray-200/90 bg-white/95 text-gray-800 shadow-xl backdrop-blur-md transition-all hover:scale-110 hover:bg-white hover:text-action active:scale-95 disabled:pointer-events-none disabled:opacity-0 cursor-pointer"
             >
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <polyline points="9 18 15 12 9 6" />
               </svg>
             </button>
@@ -1629,10 +1635,10 @@ export function BookReader({
               type="button"
               onClick={goPrev}
               disabled={currentSpread === 0 || leafVisible}
-              className="absolute top-1/2 left-2 md:left-6 z-50 flex h-32 w-12 sm:w-14 -translate-y-1/2 items-center justify-center rounded-2xl border border-gray-200/90 bg-white/95 text-gray-800 shadow-xl backdrop-blur-md transition-all hover:scale-105 hover:bg-white hover:text-action hover:shadow-2xl hover:border-action/40 active:scale-95 disabled:pointer-events-none disabled:opacity-0 cursor-pointer"
+              className="absolute top-1/2 left-1.5 md:left-4 lg:left-6 z-50 flex h-20 w-10 md:h-28 md:w-12 lg:h-32 lg:w-14 -translate-y-1/2 items-center justify-center rounded-2xl border border-gray-200/90 bg-white/95 text-gray-800 shadow-xl backdrop-blur-md transition-all hover:scale-105 hover:bg-white hover:text-action hover:shadow-2xl hover:border-action/40 active:scale-95 disabled:pointer-events-none disabled:opacity-0 cursor-pointer"
               aria-label="Página anterior"
             >
-              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <polyline points="15 18 9 12 15 6" />
               </svg>
             </button>
@@ -1640,10 +1646,10 @@ export function BookReader({
               type="button"
               onClick={goNext}
               disabled={currentSpread >= totalSpreads - 1 || leafVisible}
-              className="absolute top-1/2 right-2 md:right-6 z-50 flex h-32 w-12 sm:w-14 -translate-y-1/2 items-center justify-center rounded-2xl border border-gray-200/90 bg-white/95 text-gray-800 shadow-xl backdrop-blur-md transition-all hover:scale-105 hover:bg-white hover:text-action hover:shadow-2xl hover:border-action/40 active:scale-95 disabled:pointer-events-none disabled:opacity-0 cursor-pointer"
+              className="absolute top-1/2 right-1.5 md:right-4 lg:right-6 z-50 flex h-20 w-10 md:h-28 md:w-12 lg:h-32 lg:w-14 -translate-y-1/2 items-center justify-center rounded-2xl border border-gray-200/90 bg-white/95 text-gray-800 shadow-xl backdrop-blur-md transition-all hover:scale-105 hover:bg-white hover:text-action hover:shadow-2xl hover:border-action/40 active:scale-95 disabled:pointer-events-none disabled:opacity-0 cursor-pointer"
               aria-label="Próxima página"
             >
-              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <polyline points="9 18 15 12 9 6" />
               </svg>
             </button>

@@ -73,7 +73,7 @@ export function BookReaderToolbar({
     knownTotal > 1 ? (currentPage / (knownTotal - 1)) * 100 : 0;
 
   return (
-    <div className="book-reader-toolbar flex w-full items-center gap-1.5 overflow-hidden border-t border-white/10 px-2 py-1.5 text-white shadow-lg sm:gap-3 sm:px-4 sm:py-2">
+    <div className="book-reader-toolbar flex w-full flex-wrap sm:flex-nowrap items-center justify-between gap-1.5 border-t border-white/10 px-2 py-2 text-white shadow-lg sm:gap-3 sm:px-4">
       {/* Book title — hidden on mobile */}
       <div className="hidden min-w-0 flex-1 items-center gap-2 lg:flex">
         {layoutMode === BookLayoutMode.SINGLE ? (
@@ -160,8 +160,8 @@ export function BookReaderToolbar({
         />
       </div>
 
-      {/* Action buttons */}
-      <div className="flex items-center gap-1 sm:gap-1.5">
+        {/* Action buttons */}
+      <div className="flex flex-wrap items-center justify-end gap-1 sm:gap-1.5">
         {/* Layout Mode Toggle (Página Única vs Página Dupla) */}
         {onToggleLayoutMode && (
           <button
@@ -276,7 +276,7 @@ export function BookReaderToolbar({
             download
             target="_blank"
             rel="noopener noreferrer"
-            className="hidden h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-white/20 transition-all hover:bg-white hover:text-action sm:flex sm:h-9 sm:w-9"
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-white/20 transition-all hover:bg-white hover:text-action sm:h-9 sm:w-9"
             title="Baixar documento"
             aria-label="Baixar arquivo de documento original em formato PDF"
           >
