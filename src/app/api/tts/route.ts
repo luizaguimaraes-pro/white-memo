@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { checkRateLimit } from "@/lib/security/rate-limiter";
+import { buildRateLimitResponse, extractClientIp } from "@/lib/security/request-guards";
 
 /**
  * GET /api/tts?lang=pt-BR&text=...
@@ -8,7 +10,9 @@ import { NextRequest, NextResponse } from "next/server";
  * sem o Referer/User-Agent correto (CORS + bot detection).
  *
  * Segurança:
- *  - Limita o texto a 200 caracteres (Google TTS trunca acima disso)
+ *  - Rejeita payloads abusivos (> 500 caracteres) antes de consultar o upstream
+ *  - Aplica rate limiting por IP (30 req / 60s)
+ *  - Limita o texto enviado ao Google TTS em 200 caracteres
  *  - Valida o parâmetro lang contra uma allowlist
  *  - Retorna Content-Type correto para áudio
  *  - Não loga o texto (privacidade do usuário)
@@ -19,8 +23,21 @@ const ALLOWED_LANGS = new Set([
 ]);
 
 const MAX_TEXT_LENGTH = 200;
+const MAX_INPUT_LENGTH = 500;
 
 export async function GET(request: NextRequest) {
+  const clientIp = extractClientIp(request.headers);
+  const limit = checkRateLimit(`tts:ip:${clientIp}`, {
+    maxRequests: 30,
+    windowSeconds: 60,
+  });
+  if (!limit.success) {
+    return buildRateLimitResponse(
+      limit.resetMs,
+      "Limite de requisições de áudio atingido. Aguarde alguns segundos.",
+    );
+  }
+
   const { searchParams } = request.nextUrl;
 
   const text = searchParams.get("text") ?? "";
@@ -28,6 +45,13 @@ export async function GET(request: NextRequest) {
 
   if (!text || text.trim().length === 0) {
     return NextResponse.json({ error: "Parâmetro 'text' é obrigatório." }, { status: 400 });
+  }
+
+  if (text.length > MAX_INPUT_LENGTH) {
+    return NextResponse.json(
+      { error: `Parâmetro 'text' excede o limite de ${MAX_INPUT_LENGTH} caracteres.` },
+      { status: 400 },
+    );
   }
 
   if (!ALLOWED_LANGS.has(lang)) {

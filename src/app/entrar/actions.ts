@@ -8,6 +8,8 @@ import { Role } from "@/generated/prisma";
 import { AuditAction, AuditEntity } from "@/lib/constants";
 import { loginSchema } from "@/lib/schemas";
 import { sanitizeRedirectUrl } from "@/lib/utils";
+import { checkRateLimit } from "@/lib/security/rate-limiter";
+import { extractClientIp } from "@/lib/security/request-guards";
 
 export interface LoginState {
     error?: string;
@@ -16,11 +18,8 @@ export interface LoginState {
 async function getClientIp(): Promise<string | undefined> {
     try {
         const headerList = await headers();
-        return (
-            headerList.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-            headerList.get("x-real-ip") ||
-            undefined
-        );
+        const ip = extractClientIp(headerList);
+        return ip === "unknown" ? undefined : ip;
     } catch {
         return undefined;
     }
@@ -46,10 +45,16 @@ export async function login(_state: LoginState, formData: FormData): Promise<Log
     }
 
     const { email, senha, proximo } = parsed.data;
-
+    const normalizedEmail = email.trim().toLowerCase();
     const clientIp = await getClientIp();
 
-    const authResult = await authenticateWithBruteForceProtection(email, senha, clientIp);
+    const rateKey = clientIp ? `sa:login:ip:${clientIp}` : `sa:login:acct:${normalizedEmail}`;
+    const limit = checkRateLimit(rateKey, { maxRequests: 20, windowSeconds: 900 });
+    if (!limit.success) {
+        return { error: "Muitas tentativas de login. Aguarde alguns minutos e tente novamente." };
+    }
+
+    const authResult = await authenticateWithBruteForceProtection(normalizedEmail, senha, clientIp);
     if (!authResult.success) {
         return { error: authResult.error };
     }

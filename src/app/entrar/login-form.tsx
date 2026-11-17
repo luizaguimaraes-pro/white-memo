@@ -14,7 +14,7 @@ import {
     HiOutlineShieldCheck,
 } from "react-icons/hi2";
 import { loginSchema, type LoginInput } from "@/lib/schemas";
-import { login } from "./actions";
+import { sanitizeRedirectUrl } from "@/lib/utils/navigation";
 
 export function LoginForm({
     next,
@@ -25,6 +25,7 @@ export function LoginForm({
     defaultEmail?: string;
     defaultError?: string | null;
 }) {
+    const safeInitialNext = sanitizeRedirectUrl(next, "/admin");
     const [serverError, setServerError] = useState<string | null>(defaultError ?? null);
     const [showPassword, setShowPassword] = useState(false);
     const [isPending, startTransition] = useTransition();
@@ -38,7 +39,7 @@ export function LoginForm({
         defaultValues: {
             email: defaultEmail ?? "",
             senha: "",
-            proximo: next ?? "/admin",
+            proximo: safeInitialNext,
         },
     });
 
@@ -52,14 +53,14 @@ export function LoginForm({
                     body: JSON.stringify({
                         email: data.email,
                         senha: data.senha,
-                        proximo: data.proximo ?? next ?? "/admin",
+                        proximo: sanitizeRedirectUrl(data.proximo ?? safeInitialNext, "/admin"),
                     }),
                 });
                 const result = await res.json();
                 if (!res.ok || result.error) {
                     setServerError(result.error || "E-mail ou senha incorretos.");
                 } else if (result.redirect) {
-                    window.location.href = result.redirect;
+                    window.location.href = sanitizeRedirectUrl(result.redirect, "/admin");
                 }
             } catch {
                 setServerError("Falha na comunicação com o servidor.");

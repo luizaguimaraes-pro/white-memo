@@ -105,4 +105,27 @@ describe('LoginPage', () => {
 
     expect(screen.queryByRole('link', { name: /solicitar acesso|criar conta/i })).not.toBeInTheDocument();
   });
+
+  it('bloqueia open redirect em "proximo" mesmo para usuário autenticado e ignora credenciais via query string', async () => {
+    mockGetCurrentUser.mockResolvedValue({ id: '123' });
+
+    await LoginPage({
+      searchParams: Promise.resolve({ proximo: 'https://evil.attacker.com/phish' }),
+    });
+    expect(mockRedirect).toHaveBeenCalledWith('/admin');
+
+    mockRedirect.mockClear();
+    mockGetCurrentUser.mockResolvedValue(null);
+
+    const Component = await LoginPage({
+      searchParams: Promise.resolve({
+        proximo: '//evil.attacker.com',
+        email: 'user@test.com',
+        senha: 'plaintext-password',
+      } as Record<string, string>),
+    });
+    render(Component);
+    expect(mockRedirect).not.toHaveBeenCalled();
+    expect(screen.getByTestId('mock-login-form')).toHaveAttribute('data-next', '/admin');
+  });
 });

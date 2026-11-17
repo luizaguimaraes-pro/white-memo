@@ -10,6 +10,8 @@ vi.mock('next/headers', () => ({
 import {
   isPublicHttpUrl,
   resolvePublicBaseUrl,
+  resolveTrustedRequestOrigin,
+  sanitizePublicHostHeader,
   toAbsoluteUrl,
   buildCleanRedirectQuery,
 } from '../url';
@@ -17,6 +19,7 @@ import {
 describe('SEO URL Core (url.ts)', () => {
   beforeEach(() => {
     headersMock.mockReset();
+    delete process.env.ALLOWED_ORIGINS;
   });
 
   it('rejeita IPs crus e localhost como URL pública canônica', () => {
@@ -25,6 +28,40 @@ describe('SEO URL Core (url.ts)', () => {
     expect(isPublicHttpUrl('http://127.0.0.1:3010')).toBe(false);
     expect(isPublicHttpUrl('https://memoria.fjmangabeira.org.br')).toBe(true);
     expect(isPublicHttpUrl('https://memo.prolab.inf.br/')).toBe(true);
+  });
+
+  it('rejeita payloads de Host Header Injection com esquema, caminho ou domínio fora da allowlist', () => {
+    process.env.ALLOWED_ORIGINS = 'memo.prolab.inf.br,memoria.fjmangabeira.org.br';
+    const allow = new Set(['memo.prolab.inf.br', 'memoria.fjmangabeira.org.br']);
+
+    expect(sanitizePublicHostHeader('http://injected.tld/x', allow)).toBeNull();
+    expect(sanitizePublicHostHeader('memo.prolab.inf.br@injected.tld', allow)).toBeNull();
+    expect(sanitizePublicHostHeader('evil.tld', allow)).toBeNull();
+    expect(sanitizePublicHostHeader('memo.prolab.inf.br', allow)).toBe('memo.prolab.inf.br');
+  });
+
+  it('ignora X-Forwarded-Host injetado e mantém host confiável na URL canônica', async () => {
+    process.env.ALLOWED_ORIGINS = 'memo.prolab.inf.br';
+    headersMock.mockResolvedValue(
+      new Headers({
+        'x-forwarded-host': 'http://injected.tld/x',
+        host: 'memo.prolab.inf.br',
+        'x-forwarded-proto': 'http',
+      }),
+    );
+
+    const resolved = await resolvePublicBaseUrl('http://84.247.172.245:3010');
+    expect(resolved).toBe('https://memo.prolab.inf.br');
+  });
+
+  it('resolveTrustedRequestOrigin cai para domínio da allowlist mesmo se Host e X-Forwarded-Host forem forjados', () => {
+    process.env.ALLOWED_ORIGINS = 'memo.prolab.inf.br';
+    const fakeHeaders = new Headers({
+      'x-forwarded-host': 'evil.attacker.com',
+      host: 'evil.attacker.com',
+    });
+
+    expect(resolveTrustedRequestOrigin(fakeHeaders)).toBe('https://memo.prolab.inf.br');
   });
 
   it('prioriza domínio público real da requisição quando institution.url é um IP:porta', async () => {

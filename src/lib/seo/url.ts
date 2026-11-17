@@ -3,6 +3,66 @@ import { headers } from 'next/headers';
 const PRIVATE_OR_IP_HOST_RE =
   /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\]|\d{1,3}(?:\.\d{1,3}){3})(:\d+)?$/i;
 
+// Aceita estritamente hostname[:porta] sem esquemas, credenciais, barras ou caracteres de controle
+const SAFE_HOST_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+(?::\d{1,5})?$/i;
+const LOCAL_SAFE_HOST_RE = /^(localhost|127\.0\.0\.1)(:\d{1,5})?$/i;
+
+function normalizeBaseUrl(raw: string): string {
+  return raw.trim().replace(/\/+$/, '');
+}
+
+function addHostFromEntry(target: Set<string>, rawEntry?: string | null): void {
+  if (!rawEntry) return;
+  const trimmed = rawEntry.trim();
+  if (!trimmed) return;
+  try {
+    const parsed = trimmed.includes('://') ? new URL(trimmed) : new URL(`https://${trimmed}`);
+    if (!parsed.hostname || PRIVATE_OR_IP_HOST_RE.test(parsed.host)) return;
+    target.add(parsed.host.toLowerCase());
+    target.add(parsed.hostname.toLowerCase());
+  } catch {
+    // Entrada inválida ignorada para evitar poluição da allowlist
+  }
+}
+
+/**
+ * Monta a allowlist de hosts públicos confiáveis a partir de `ALLOWED_ORIGINS`,
+ * variáveis de ambiente da aplicação (`APP_URL`, `NEXT_PUBLIC_SITE_URL`, `NEXTAUTH_URL`)
+ * e opcionalmente `institutionUrl`.
+ */
+export function getAllowedPublicHosts(institutionUrl?: string | null): Set<string> {
+  const allowed = new Set<string>();
+  const envOrigins = process.env.ALLOWED_ORIGINS?.split(',') ?? [];
+  for (const entry of envOrigins) {
+    addHostFromEntry(allowed, entry);
+  }
+  addHostFromEntry(allowed, process.env.APP_URL);
+  addHostFromEntry(allowed, process.env.NEXT_PUBLIC_SITE_URL);
+  addHostFromEntry(allowed, process.env.NEXTAUTH_URL);
+  addHostFromEntry(allowed, institutionUrl);
+  return allowed;
+}
+
+/**
+ * Valida cabeçalho `Host` / `X-Forwarded-Host` contra sintaxe estrita e allowlist pública.
+ * Bloqueia Host Header Injection (`http://evil.tld/x`, CRLF, `@`, barras ou domínios estranhos).
+ */
+export function sanitizePublicHostHeader(
+  rawHeader: string | null | undefined,
+  allowedHosts: ReadonlySet<string>,
+): string | null {
+  if (!rawHeader) return null;
+  const candidate = rawHeader.split(',')[0]?.trim().toLowerCase() ?? '';
+  if (!candidate || !SAFE_HOST_RE.test(candidate) || PRIVATE_OR_IP_HOST_RE.test(candidate)) {
+    return null;
+  }
+  const hostname = candidate.split(':')[0];
+  if (allowedHosts.size > 0 && !allowedHosts.has(candidate) && !allowedHosts.has(hostname)) {
+    return null;
+  }
+  return candidate;
+}
+
 /**
  * Verifica se uma URL HTTP/HTTPS aponta para um domínio público válido
  * (descarta endereços IP crus, localhost ou URLs malformadas que quebram
@@ -22,15 +82,81 @@ export function isPublicHttpUrl(raw?: string | null): boolean {
   }
 }
 
-function normalizeBaseUrl(raw: string): string {
-  return raw.trim().replace(/\/+$/, '');
+function getFallbackAllowedBaseUrl(allowedHosts: ReadonlySet<string>): string | null {
+  for (const entry of process.env.ALLOWED_ORIGINS?.split(',') ?? []) {
+    const trimmed = entry.trim();
+    if (!trimmed) continue;
+    try {
+      const parsed = trimmed.includes('://') ? new URL(trimmed) : new URL(`https://${trimmed}`);
+      if (!PRIVATE_OR_IP_HOST_RE.test(parsed.host)) {
+        return `https://${parsed.host.toLowerCase()}`;
+      }
+    } catch {
+      // ignora entrada inválida
+    }
+  }
+  const firstPublic = Array.from(allowedHosts).find((h) => !PRIVATE_OR_IP_HOST_RE.test(h));
+  return firstPublic ? `https://${firstPublic}` : null;
+}
+
+/**
+ * Resolve a origem pública confiável a partir de um leitor de headers (NextRequest ou Headers).
+ * Nunca confia em `x-forwarded-host` ou `host` fora da allowlist pública quando configurada.
+ */
+export function resolveTrustedPublicOrigin(
+  headerReader: { get(name: string): string | null },
+  institutionUrl?: string | null,
+): string | null {
+  const allowedHosts = getAllowedPublicHosts(institutionUrl);
+  const candidate =
+    sanitizePublicHostHeader(headerReader.get('x-forwarded-host'), allowedHosts) ||
+    sanitizePublicHostHeader(headerReader.get('host'), allowedHosts);
+
+  if (candidate) {
+    const rawProto = headerReader.get('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase();
+    const hasCustomPort = candidate.includes(':') && !candidate.endsWith(':443');
+    // Proxies HTTPS->HTTP sem X-Forwarded-Proto explícito (ex.: Apache mod_proxy padrão)
+    // reportam 'http' internamente para domínios públicos; padroniza HTTPS em produção.
+    const proto = hasCustomPort && rawProto === 'http' ? 'http' : 'https';
+    return `${proto}://${candidate}`;
+  }
+
+  return null;
+}
+
+/**
+ * Resolve a origem segura para redirecionamentos de uma requisição HTTP (ex.: `/api/auth/login`, `proxy.ts`),
+ * impedindo envenenamento por `X-Forwarded-Host` ou `Host` maliciosos.
+ */
+export function resolveTrustedRequestOrigin(
+  headerReader: { get(name: string): string | null },
+  institutionUrl?: string | null,
+): string {
+  const publicOrigin = resolveTrustedPublicOrigin(headerReader, institutionUrl);
+  if (publicOrigin) return publicOrigin;
+
+  const allowedHosts = getAllowedPublicHosts(institutionUrl);
+  const envUrl = process.env.APP_URL || process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXTAUTH_URL;
+  if (envUrl && isPublicHttpUrl(envUrl)) {
+    return normalizeBaseUrl(envUrl);
+  }
+
+  const allowedFallback = getFallbackAllowedBaseUrl(allowedHosts);
+  if (allowedFallback) return allowedFallback;
+
+  const localHost = headerReader.get('host')?.split(',')[0]?.trim().toLowerCase();
+  if (localHost && LOCAL_SAFE_HOST_RE.test(localHost)) {
+    return `http://${localHost}`;
+  }
+
+  return 'http://localhost:3000';
 }
 
 /**
  * Resolve a URL pública canônica do portal com prioridade para domínio público real:
  * 1. `institutionUrl` (se for domínio público válido, nunca IP:porta/localhost)
- * 2. Cabeçalhos HTTP da requisição (`x-forwarded-host` / `host` + `x-forwarded-proto`)
- * 3. Variáveis de ambiente `APP_URL` / `NEXT_PUBLIC_SITE_URL`
+ * 2. Cabeçalhos HTTP validados contra sintaxe estrita + allowlist (`ALLOWED_ORIGINS`)
+ * 3. Variáveis de ambiente (`APP_URL` / `NEXT_PUBLIC_SITE_URL`) ou primeiro domínio em `ALLOWED_ORIGINS`
  * 4. Fallback seguro (`institutionUrl` ou `http://localhost:3000`)
  */
 export async function resolvePublicBaseUrl(institutionUrl?: string | null): Promise<string> {
@@ -40,15 +166,9 @@ export async function resolvePublicBaseUrl(institutionUrl?: string | null): Prom
 
   try {
     const headerList = await headers();
-    const rawHost = headerList.get('x-forwarded-host') || headerList.get('host');
-    const host = rawHost?.split(',')[0]?.trim();
-    if (host && !PRIVATE_OR_IP_HOST_RE.test(host)) {
-      const rawProto = headerList.get('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase();
-      const hasCustomPort = host.includes(':') && !host.endsWith(':443');
-      // Proxies HTTPS->HTTP sem X-Forwarded-Proto explícito (ex.: Apache mod_proxy padrão)
-      // reportam 'http' internamente para domínios públicos; padroniza HTTPS em produção.
-      const proto = hasCustomPort ? rawProto || 'http' : 'https';
-      return `${proto}://${host}`;
+    const origin = resolveTrustedPublicOrigin(headerList, institutionUrl);
+    if (origin) {
+      return origin;
     }
   } catch {
     // Contextos estáticos ou testes unitários sem `headers()` disponível
@@ -57,6 +177,11 @@ export async function resolvePublicBaseUrl(institutionUrl?: string | null): Prom
   const envUrl = process.env.APP_URL || process.env.NEXT_PUBLIC_SITE_URL;
   if (envUrl && isPublicHttpUrl(envUrl)) {
     return normalizeBaseUrl(envUrl);
+  }
+
+  const allowedFallback = getFallbackAllowedBaseUrl(getAllowedPublicHosts(institutionUrl));
+  if (allowedFallback) {
+    return allowedFallback;
   }
 
   if (institutionUrl && (institutionUrl.startsWith('http://') || institutionUrl.startsWith('https://'))) {

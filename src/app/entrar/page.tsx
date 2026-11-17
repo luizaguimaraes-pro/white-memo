@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { HiArrowLeft, HiUserPlus, HiShieldCheck } from "react-icons/hi2";
 import { getTenantConfig } from "@/lib/brand/tenant";
 import { getCurrentUser } from "@/lib/auth";
+import { sanitizeRedirectUrl } from "@/lib/utils";
 import { Logo } from "@/components/logo";
 import { LoginForm } from "./login-form";
 
@@ -16,22 +17,17 @@ export const metadata: Metadata = {
 type Props = {
     searchParams: Promise<{
         proximo?: string;
-        email?: string;
-        senha?: string;
         error?: string;
     }>;
 };
 
 export default async function LoginPage({ searchParams }: Props) {
     const config = await getTenantConfig();
-    const { proximo, email, senha, error } = await searchParams;
+    const { proximo, error } = await searchParams;
+    const safeNext = proximo ? sanitizeRedirectUrl(proximo, "/admin") : undefined;
 
     if (await getCurrentUser()) {
-        redirect(proximo ?? "/admin");
-    }
-
-    if (email && senha) {
-        redirect(`/api/auth/login?email=${encodeURIComponent(email)}&senha=${encodeURIComponent(senha)}&proximo=${encodeURIComponent(proximo || "/admin")}`);
+        redirect(safeNext ?? "/admin");
     }
 
     return (
@@ -96,7 +92,7 @@ export default async function LoginPage({ searchParams }: Props) {
                         </p>
                     </div>
 
-                    <LoginForm next={proximo} defaultEmail={email} defaultError={error} />
+                    <LoginForm next={safeNext} defaultError={error} />
                 </div>
 
                 {/* Links de Apoio & Navegação Externa */}
