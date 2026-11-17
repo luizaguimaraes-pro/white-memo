@@ -234,6 +234,21 @@ export function GroupCard({
   );
 }
 
+/** Renderiza snippet do PostgreSQL (`<b>termo</b>`) com escape nativo do React (sem `dangerouslySetInnerHTML`). */
+function HighlightedSnippet({ snippet }: { readonly snippet: string }) {
+  const parts = snippet.split(/(<b>.*?<\/b>)/gi);
+  return (
+    <>
+      {parts.map((part, index) => {
+        if (/^<b>.*<\/b>$/i.test(part)) {
+          return <b key={index}>{part.slice(3, -4)}</b>;
+        }
+        return <span key={index}>{part}</span>;
+      })}
+    </>
+  );
+}
+
 export interface ItemCardProps {
   readonly slug: string;
   readonly title: string;
@@ -354,10 +369,9 @@ export function ItemCard({
                       href={pageHref}
                       className="group/snip relative z-20 flex flex-col justify-between rounded-xl bg-surface-2/60 hover:bg-surface-2 hover:border-action/40 border border-line-subtle p-2.5 transition-all cursor-pointer"
                     >
-                      <div
-                        className="search-snippet line-clamp-2 text-xs leading-relaxed text-ink-2 mb-1.5"
-                        dangerouslySetInnerHTML={{ __html: match.snippet }}
-                      />
+                      <div className="search-snippet line-clamp-2 text-xs leading-relaxed text-ink-2 mb-1.5">
+                        <HighlightedSnippet snippet={match.snippet} />
+                      </div>
                       <div className="flex items-center justify-between text-[11px] pt-1 border-t border-line-subtle/40">
                         <span className="inline-flex items-center gap-1 font-bold text-action">
                           Pág. {match.pageNumber}
@@ -472,10 +486,9 @@ export function ItemCard({
                         Ir à página
                       </span>
                     </div>
-                    <div
-                      className="search-snippet line-clamp-2 text-[11px] leading-relaxed text-ink-2"
-                      dangerouslySetInnerHTML={{ __html: match.snippet }}
-                    />
+                    <div className="search-snippet line-clamp-2 text-[11px] leading-relaxed text-ink-2">
+                      <HighlightedSnippet snippet={match.snippet} />
+                    </div>
                   </Link>
                 );
               })}

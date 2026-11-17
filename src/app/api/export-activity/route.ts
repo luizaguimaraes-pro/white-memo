@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { PublishStatus } from '@/generated/prisma';
-import { getCurrentUser } from '@/lib/auth';
+import { getCurrentUser, can, CAN_EDIT } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
 
@@ -8,6 +8,9 @@ export async function GET(req: Request) {
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+  }
+  if (!can(user, CAN_EDIT)) {
+    return NextResponse.json({ error: 'Permissão insuficiente' }, { status: 403 });
   }
 
   const { searchParams } = new URL(req.url);
