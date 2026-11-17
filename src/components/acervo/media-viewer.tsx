@@ -28,6 +28,7 @@ import { MediaPlaceholder } from '@/components/admin/media-placeholder';
 import { BookReader } from '@/components/book-reader/book-reader';
 import { DocumentReader } from '@/components/book-reader/document-reader';
 import { VideoPlayer } from '@/components/ui/video-player';
+import { resolveDisplayImageUrl } from '@/lib/storage/media-variants';
 import { MediaType } from '@/generated/prisma';
 import { MediaViewMode } from '@/components/book-reader/types';
 
@@ -469,7 +470,7 @@ export function MediaViewer({
       .filter((f) => isImageMedia(f.mimeType, f.fileName || f.url))
       .map((f, idx) => ({
         pageNumber: idx + 1,
-        dataUrl: f.url,
+        dataUrl: resolveDisplayImageUrl(f.url, f.thumbnailUrl),
         thumbUrl: f.thumbnailUrl || f.url,
         width: 1000,
         height: 1414,
@@ -783,7 +784,12 @@ export function MediaViewer({
             {isImage ? (
               <>
                 <img
-                  src={activeFile.url}
+                  src={resolveDisplayImageUrl(activeFile.url, activeFile.thumbnailUrl)}
+                  onError={(e) => {
+                    if (e.currentTarget.getAttribute('src') !== activeFile.url) {
+                      e.currentTarget.src = activeFile.url;
+                    }
+                  }}
                   alt={activeFile.caption ? '' : itemTitle}
                   className="max-h-[600px] w-full object-contain"
                 />
@@ -1029,7 +1035,12 @@ export function MediaViewer({
             onClick={(e) => e.stopPropagation()}
           >
             <img
-              src={activeFile.url}
+              src={resolveDisplayImageUrl(activeFile.url, activeFile.thumbnailUrl)}
+              onError={(e) => {
+                if (e.currentTarget.getAttribute('src') !== activeFile.url) {
+                  e.currentTarget.src = activeFile.url;
+                }
+              }}
               alt={activeFile.caption ? '' : itemTitle}
               className="max-h-[90vh] max-w-[90vw] object-contain rounded-sm"
             />

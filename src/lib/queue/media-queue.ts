@@ -1,19 +1,18 @@
 import 'server-only';
 import { randomUUID } from 'node:crypto';
-import sharp from 'sharp';
-import { GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
+import { GetObjectCommand } from '@aws-sdk/client-s3';
 import { s3Client, BUCKET_NAME } from '@/lib/storage/s3-client';
 import { logger } from '@/lib/logger';
 import { prisma } from '@/lib/db';
 import {
   MediaJobStatus,
-  MediaVariant,
-  S3MetadataKey,
   type MediaJob,
   type ProcessingResult,
   type StorageFolderInput,
   type QueueDetailedStatus,
 } from '@/lib/storage/contracts';
+import { preserveFramingSuffix } from '@/lib/storage/media-variants';
+import { generateAndUploadWebpDerivatives } from '@/lib/storage/webp-processor';
 
 export type { MediaJob, ProcessingResult, StorageFolderInput, QueueDetailedStatus };
 
@@ -130,12 +129,16 @@ class MediaProcessingQueue {
         job.originalName
       );
 
-      // 3. Se houver mediaFileId vinculado, atualizar no banco de dados
+      // 3. Se houver mediaFileId vinculado, atualizar no banco preservando enquadramento existente
       if (job.mediaFileId && result?.thumbnailUrl) {
+        const current = await prisma.mediaFile.findUnique({
+          where: { id: job.mediaFileId },
+          select: { thumbnailUrl: true },
+        });
         await prisma.mediaFile.update({
           where: { id: job.mediaFileId },
           data: {
-            thumbnailUrl: result.thumbnailUrl,
+            thumbnailUrl: preserveFramingSuffix(result.thumbnailUrl, current?.thumbnailUrl),
           },
         });
       }
@@ -206,104 +209,7 @@ class MediaProcessingQueue {
     folderCategory: StorageFolderInput,
     originalName: string
   ): Promise<ProcessingResult | null> {
-    const isSvg = originalKey.endsWith('.svg');
-    if (isSvg) {
-      return {
-        thumbnailKey: originalKey,
-        thumbnailUrl: `/api/media/${originalKey}`,
-      };
-    }
-
-    const image = sharp(buffer, { failOn: 'none' });
-    const metadata = await image.metadata();
-
-    if (!metadata.width || !metadata.height) {
-      return null;
-    }
-
-    // 1. Thumbnail WebP (480x480 max, preservando proporção, 80% qualidade)
-    const thumbBuffer = await sharp(buffer)
-      .resize(480, 480, { fit: 'inside', withoutEnlargement: true })
-      .webp({ quality: 80, effort: 4 })
-      .toBuffer();
-
-    let thumbKey: string;
-    let webpKey: string | undefined = undefined;
-    const isPatrocinadores = originalKey.startsWith('home/patrocinadores/');
-
-    if (originalKey.includes('/originals/')) {
-      thumbKey = originalKey.replace('/originals/', '/thumbs/').replace(/\.[^.]+$/, '.webp');
-      webpKey = originalKey.replace('/originals/', '/webp/').replace(/\.[^.]+$/, '.webp');
-    } else if (originalKey.includes('/')) {
-      const parts = originalKey.split('/');
-      const filename = parts.pop()!;
-      const baseName = filename.replace(/\.[^.]+$/, '');
-      thumbKey = isPatrocinadores ? `${parts.join('/')}/webp/${baseName}.webp` : `${parts.join('/')}/thumbs/${baseName}.webp`;
-      webpKey = `${parts.join('/')}/webp/${baseName}.webp`;
-    } else {
-      const baseName = originalKey.replace(/\.[^.]+$/, '');
-      thumbKey = isPatrocinadores ? `${folderCategory}/webp/${baseName}.webp` : `${folderCategory}/thumbs/${baseName}.webp`;
-      webpKey = `${folderCategory}/webp/${baseName}.webp`;
-    }
-
-    // Grava Thumbnail WebP no S3 (exceto para patrocinadores onde a pasta webp/ já atende)
-    if (!isPatrocinadores) {
-      await s3Client.send(
-        new PutObjectCommand({
-          Bucket: BUCKET_NAME,
-          Key: thumbKey,
-          Body: thumbBuffer,
-          ContentType: 'image/webp',
-          ContentLength: thumbBuffer.length,
-          Metadata: {
-            [S3MetadataKey.ORIGINAL_FILENAME]: encodeURIComponent(`thumb_${originalName}`),
-            [S3MetadataKey.FOLDER_CATEGORY]: folderCategory,
-            [S3MetadataKey.PARENT_MASTER_KEY]: originalKey,
-            [S3MetadataKey.VARIANT]: MediaVariant.THUMBNAIL,
-            [S3MetadataKey.UPLOADED_AT]: new Date().toISOString(),
-          },
-        })
-      );
-    }
-
-    // Grava Display WebP (1920px máx, 85% qualidade)
-    if (webpKey) {
-      try {
-        const webpBuffer = await sharp(buffer)
-          .resize(1920, 1920, { fit: 'inside', withoutEnlargement: true })
-          .webp({ quality: 85, effort: 4 })
-          .toBuffer();
-
-        await s3Client.send(
-          new PutObjectCommand({
-            Bucket: BUCKET_NAME,
-            Key: webpKey,
-            Body: webpBuffer,
-            ContentType: 'image/webp',
-            ContentLength: webpBuffer.length,
-            Metadata: {
-              [S3MetadataKey.ORIGINAL_FILENAME]: encodeURIComponent(`webp_${originalName}`),
-              [S3MetadataKey.FOLDER_CATEGORY]: folderCategory,
-              [S3MetadataKey.PARENT_MASTER_KEY]: originalKey,
-              [S3MetadataKey.VARIANT]: MediaVariant.DISPLAY,
-              [S3MetadataKey.UPLOADED_AT]: new Date().toISOString(),
-            },
-          }),
-        );
-      } catch (err: unknown) {
-        const errMsg = err instanceof Error ? err.message : String(err);
-        logger.warn({ err: errMsg, key: webpKey }, '[MediaQueue] Falha ao gerar display webp');
-      }
-    }
-
-    return {
-      thumbnailKey: thumbKey,
-      thumbnailUrl: `/api/media/${thumbKey}`,
-      displayKey: webpKey,
-      displayUrl: webpKey ? `/api/media/${webpKey}` : undefined,
-      width: metadata.width,
-      height: metadata.height,
-    };
+    return generateAndUploadWebpDerivatives(buffer, originalKey, folderCategory, originalName);
   }
 
   private addToHistory(job: MediaJob) {

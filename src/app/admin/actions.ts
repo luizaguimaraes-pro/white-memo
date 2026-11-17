@@ -21,6 +21,7 @@ import {
 } from '@/lib/acervo';
 import { decodeFramingValue, stringifyMediaFraming } from '@/lib/media/framing';
 import { StorageFolder, type StorageFolderInput } from '@/lib/storage/contracts';
+import { mediaQueue } from '@/lib/queue/media-queue';
 import { logger } from '@/lib/logger';
 import {
   Role,
@@ -245,7 +246,8 @@ async function resolveCover(
     }
     // A imagem anterior sai do storage se era local: capa substituída não tem mais uso.
     if (currentUrl && currentUrl.startsWith('/api/media/')) await deleteStoredFile(currentUrl);
-    const framedUrl = stringifyMediaFraming(stored[0].url, focalPoint, fitMode);
+    const preferredCover = stored[0].displayUrl ?? stored[0].thumbnailUrl ?? stored[0].url;
+    const framedUrl = stringifyMediaFraming(preferredCover, focalPoint, fitMode);
     return { url: framedUrl };
   }
 
@@ -632,6 +634,17 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
       if (parsed.fileType.includes('pdf') || parsed.fileType.startsWith('image/')) {
         enqueueOcrJob(fileId).catch((err) => {
           logger.error({ err, fileId }, 'Falha ao enfileirar job de OCR');
+        });
+      }
+
+      if (inferredType === MediaType.IMAGEM && !coverThumbnailUrl) {
+        mediaQueue.enqueue({
+          mediaFileId: fileId,
+          originalKey: definitiveKey,
+          folderCategory: StorageFolder.ACERVOS,
+          mimeType: parsed.fileType,
+          originalName: parsed.fileName,
+          sizeBytes: parsed.fileSize,
         });
       }
 
@@ -1356,7 +1369,7 @@ export async function savePerson(_state: FormState, form: FormData): Promise<For
     await prisma.personAlbumImage.createMany({
       data: albumStored.map((file) => ({
         personId: saved.id,
-        url: file.url,
+        url: file.displayUrl ?? file.url,
         fileName: file.fileName,
         originalName: file.originalName,
         mimeType: file.mimeType,

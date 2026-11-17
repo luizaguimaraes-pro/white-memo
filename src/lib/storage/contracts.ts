@@ -122,6 +122,7 @@ export interface StoredFile {
   fileId: string;
   url: string;
   thumbnailUrl?: string;
+  displayUrl?: string;
   fileName: string;
   originalName: string;
   mimeType: string;

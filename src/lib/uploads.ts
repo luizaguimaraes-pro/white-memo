@@ -215,6 +215,7 @@ export async function storeFiles(
 
     const savedUrl = `/api/media/${objectKey}`;
     let thumbnailUrl: string | undefined = undefined;
+    let displayUrl: string | undefined = undefined;
     let width: number | undefined = undefined;
     let height: number | undefined = undefined;
 
@@ -238,7 +239,7 @@ export async function storeFiles(
         }),
       );
 
-      // 2. Se for imagem, gerar thumbnail otimizado via pipeline
+      // 2. Se for imagem, gerar derivadas WebP (thumbnail 480px + display 1920px) via pipeline
       if (mediaType === MediaType.IMAGEM) {
         const derivative = await mediaQueue.processImmediately(
           bytes,
@@ -248,6 +249,7 @@ export async function storeFiles(
         );
         if (derivative) {
           thumbnailUrl = derivative.thumbnailUrl;
+          displayUrl = derivative.displayUrl;
           width = derivative.width;
           height = derivative.height;
         }
@@ -269,6 +271,7 @@ export async function storeFiles(
         fileId,
         url: savedUrl,
         thumbnailUrl: thumbnailUrl ?? (mediaType === MediaType.IMAGEM ? savedUrl : undefined),
+        displayUrl: displayUrl ?? (mediaType === MediaType.IMAGEM ? savedUrl : undefined),
         fileName: file.name,
         originalName: file.name,
         mimeType: file.type,
@@ -384,8 +387,10 @@ export async function storeDocumentCover(
       folderCategory,
       coverFile.name,
     );
+    let displayUrl: string | undefined = undefined;
     if (derivative) {
       thumbnailUrl = derivative.thumbnailUrl;
+      displayUrl = derivative.displayUrl;
       width = derivative.width;
       height = derivative.height;
     }
@@ -404,6 +409,7 @@ export async function storeDocumentCover(
         fileId: targetFileId,
         url: savedUrl,
         thumbnailUrl: thumbnailUrl ?? savedUrl,
+        displayUrl: displayUrl ?? savedUrl,
         fileName: coverFile.name,
         originalName: coverFile.name,
         mimeType: coverFile.type,

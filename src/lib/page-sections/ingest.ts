@@ -1,5 +1,9 @@
-import { storeFiles, downloadExternalImage } from '@/lib/uploads';
+import { storeFiles, downloadExternalImage, type StoredFile } from '@/lib/uploads';
 import type { PageSection, HighlightCard, ThemeCard } from '@/lib/brand/contract';
+
+function pickPreferredWebpUrl(file: Pick<StoredFile, 'url' | 'thumbnailUrl' | 'displayUrl'>): string {
+  return file.displayUrl ?? file.thumbnailUrl ?? file.url;
+}
 
 /**
  * Percorre as seções de uma página ou da home e garante que qualquer imagem referenciada
@@ -32,7 +36,7 @@ export async function ingestExternalImages(
                   ...logo,
                   image: {
                     ...logo.image,
-                    src: stored[0].url,
+                    src: pickPreferredWebpUrl(stored[0]),
                   },
                 };
               }
@@ -55,7 +59,7 @@ export async function ingestExternalImages(
           if (stored.length > 0) {
             result.push({
               ...section,
-              image: { ...section.image, src: stored[0].url },
+              image: { ...section.image, src: pickPreferredWebpUrl(stored[0]) },
             });
             continue;
           }
@@ -73,7 +77,7 @@ export async function ingestExternalImages(
           if (stored.length > 0) {
             result.push({
               ...section,
-              image: { ...section.image, src: stored[0].url },
+              image: { ...section.image, src: pickPreferredWebpUrl(stored[0]) },
             });
             continue;
           }
@@ -96,7 +100,7 @@ export async function ingestExternalImages(
                   image: {
                     ...card.image,
                     alt: card.image?.alt ?? card.title ?? '',
-                    src: stored[0].url,
+                    src: pickPreferredWebpUrl(stored[0]),
                   },
                 };
               }
@@ -129,7 +133,7 @@ export async function ingestExternalImages(
                 return {
                   ...card,
                   illustration: {
-                    src: stored[0].url,
+                    src: pickPreferredWebpUrl(stored[0]),
                     alt: card.illustration?.alt ?? '',
                   },
                 };
@@ -153,7 +157,7 @@ export async function ingestExternalImages(
           if (stored.length > 0) {
             result.push({
               ...section,
-              image: { ...section.image, src: stored[0].url },
+              image: { ...section.image, src: pickPreferredWebpUrl(stored[0]) },
             });
             continue;
           }
@@ -171,7 +175,7 @@ export async function ingestExternalImages(
           if (stored.length > 0) {
             result.push({
               ...section,
-              logoUrl: stored[0].url,
+              logoUrl: pickPreferredWebpUrl(stored[0]),
             });
             continue;
           }
@@ -189,7 +193,7 @@ export async function ingestExternalImages(
             if (file) {
               const { stored } = await storeFiles([file], scope, { subCategory: 'videos' });
               if (stored.length > 0) {
-                return { ...item, thumbnailUrl: stored[0].url };
+                return { ...item, thumbnailUrl: pickPreferredWebpUrl(stored[0]) };
               }
             }
           }
@@ -213,7 +217,7 @@ export async function ingestExternalImages(
                 if (file) {
                   const { stored } = await storeFiles([file], scope, { subCategory: 'videos' });
                   if (stored.length > 0) {
-                    return { ...item, thumbnailUrl: stored[0].url };
+                    return { ...item, thumbnailUrl: pickPreferredWebpUrl(stored[0]) };
                   }
                 }
               }
@@ -242,7 +246,7 @@ export async function ingestExternalImages(
                   image: {
                     ...slot.image,
                     alt: slot.image?.alt ?? slot.title ?? '',
-                    src: stored[0].url,
+                    src: pickPreferredWebpUrl(stored[0]),
                   },
                 };
               }
