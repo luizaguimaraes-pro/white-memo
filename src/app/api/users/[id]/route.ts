@@ -4,8 +4,19 @@ import { authOptions, getCurrentUser } from "@/lib/auth";
 import db from "@/lib/db";
 import { Role } from "@/generated/prisma";
 import { normalizeRole } from "@/lib/constants";
+import { verifySameOriginRequest } from "@/lib/security/request-guards";
 
 type RouteContext = { params: Promise<{ id: string }> };
+
+const SAFE_USER_SELECT = {
+  id: true,
+  name: true,
+  email: true,
+  role: true,
+  active: true,
+  createdAt: true,
+  updatedAt: true,
+} as const;
 
 async function checkAdmin() {
   const currentUser = await getCurrentUser();
@@ -18,6 +29,10 @@ async function checkAdmin() {
 
 // ── PATCH /api/users/[id] — Update user (name, email, role) ─────────────────
 export async function PATCH(req: Request, context: RouteContext) {
+  if (!verifySameOriginRequest(req.headers)) {
+    return NextResponse.json({ error: "Origem da requisição não permitida." }, { status: 403 });
+  }
+
   const admin = await checkAdmin();
   if (!admin) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
@@ -58,6 +73,7 @@ export async function PATCH(req: Request, context: RouteContext) {
         ...(email && { email }),
         ...(targetRole && { role: targetRole }),
       },
+      select: SAFE_USER_SELECT,
     });
 
     return NextResponse.json(updated);
@@ -70,7 +86,11 @@ export async function PATCH(req: Request, context: RouteContext) {
 }
 
 // ── DELETE /api/users/[id] — Hard delete ─────────────────────────────────────
-export async function DELETE(_req: Request, context: RouteContext) {
+export async function DELETE(req: Request, context: RouteContext) {
+  if (!verifySameOriginRequest(req.headers)) {
+    return NextResponse.json({ error: "Origem da requisição não permitida." }, { status: 403 });
+  }
+
   const admin = await checkAdmin();
   if (!admin) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 403 });

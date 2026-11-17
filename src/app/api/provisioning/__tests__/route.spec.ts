@@ -88,4 +88,15 @@ describe('GET /api/provisioning', () => {
     const registrado = [...log.logger.warn.mock.calls, ...log.logger.error.mock.calls].flat().join(' ');
     expect(registrado).not.toContain('token-do-invasor');
   });
+
+  it('desabilita endpoint em produção (404) se PROVISIONING_ENABLED não estiver ativo', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('PROVISIONING_ENABLED', '');
+    try {
+      const res = await GET(requisicao(`?client_id=${CLIENTE}`, comToken()));
+      expect(res.status).toBe(404);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 });

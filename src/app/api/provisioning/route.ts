@@ -90,6 +90,10 @@ async function mockDecryptEnv(encryptedData: string): Promise<ProvisioningRespon
 // ============================================================================
 
 export async function GET(request: Request) {
+  if (process.env.NODE_ENV === 'production' && process.env.PROVISIONING_ENABLED !== 'true') {
+    return NextResponse.json({ error: 'Endpoint desabilitado.' }, { status: 404 });
+  }
+
   try {
     const { searchParams } = new URL(request.url);
     const clientId = searchParams.get('client_id');

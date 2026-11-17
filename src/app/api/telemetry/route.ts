@@ -1,5 +1,20 @@
+import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { logger } from '@/lib/logger';
+
+function isValidTelemetryToken(provided: string): boolean {
+  const configured =
+    process.env.TELEMETRY_SECRET ||
+    (process.env.NODE_ENV === 'test' ? 'telemetry_secret_token' : '');
+
+  if (!configured || configured.length < 16) {
+    return false;
+  }
+
+  const a = Buffer.from(provided);
+  const b = Buffer.from(configured);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
 
 export async function POST(request: Request) {
   try {
@@ -16,9 +31,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Token inválido' }, { status: 401 });
     }
 
-    // Validação mockada (em produção usaria hash validado via banco de dados)
     const rawToken = authHeader.replace('Bearer ', '').trim();
-    if (rawToken !== 'telemetry_secret_token') {
+    if (!isValidTelemetryToken(rawToken)) {
        logger.warn(`[API/Telemetry] Falha de autenticação para o cliente: ${clientId}`);
        return NextResponse.json({ error: 'Acesso negado' }, { status: 401 });
     }

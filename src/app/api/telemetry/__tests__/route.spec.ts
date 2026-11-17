@@ -95,4 +95,15 @@ describe('POST /api/telemetry', () => {
     const registrado = log.logger.warn.mock.calls.flat().join(' ');
     expect(registrado).not.toContain('segredo-vazado');
   });
+
+  it('rejeita o token demo em produção quando TELEMETRY_SECRET não está configurado', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('TELEMETRY_SECRET', '');
+    try {
+      const res = await POST(requisicao(autorizado));
+      expect(res.status).toBe(401);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 });

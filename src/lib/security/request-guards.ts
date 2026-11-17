@@ -1,15 +1,21 @@
 import { NextResponse } from 'next/server';
 import { getAllowedPublicHosts, sanitizePublicHostHeader } from '@/lib/seo/url';
+import { sanitizeAndValidateIp } from '@/lib/security/request-ip';
 
 const LOCAL_HOST_RE = /^(localhost|127\.0\.0\.1)(:\d{1,5})?$/i;
 
 /**
- * Extrai o endereço IP do cliente a partir dos cabeçalhos de proxy de forma consistente.
+ * Extrai e valida o endereço IP do cliente a partir dos cabeçalhos de proxy (DRY com `request-ip.ts`).
  */
 export function extractClientIp(headerReader: { get(name: string): string | null }): string {
-  const forwarded = headerReader.get('x-forwarded-for')?.split(',')[0]?.trim();
-  if (forwarded) return forwarded;
-  const realIp = headerReader.get('x-real-ip')?.trim();
+  const xff = headerReader.get('x-forwarded-for');
+  if (xff) {
+    for (const part of xff.split(',')) {
+      const valid = sanitizeAndValidateIp(part);
+      if (valid) return valid;
+    }
+  }
+  const realIp = sanitizeAndValidateIp(headerReader.get('x-real-ip'));
   if (realIp) return realIp;
   return 'unknown';
 }

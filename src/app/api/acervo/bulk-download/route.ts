@@ -1,15 +1,31 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
+import { PublishStatus } from '@/generated/prisma';
 import { getCollectionDownloadableItems, getGroupDownloadableCollections } from '@/lib/queries';
+import { checkRateLimit } from '@/lib/security/rate-limiter';
+import { buildRateLimitResponse, extractClientIp } from '@/lib/security/request-guards';
 
 export async function GET(request: Request) {
+  const clientIp = extractClientIp(request.headers);
+  const limit = checkRateLimit(`bulkdl:ip:${clientIp}`, {
+    maxRequests: 30,
+    windowSeconds: 60,
+  });
+  if (!limit.success) {
+    return buildRateLimitResponse(
+      limit.resetMs,
+      'Limite de consultas para download atingido. Aguarde alguns segundos.',
+    );
+  }
+
   const { searchParams } = new URL(request.url);
   const collectionSlug = searchParams.get('collectionSlug')?.trim();
   const groupSlug = searchParams.get('groupSlug')?.trim();
 
   if (collectionSlug) {
-    const collection = await prisma.collection.findUnique({
-      where: { slug: collectionSlug },
+    // Exige coleção PUBLICADO para impedir enumeração/vazamento de rascunhos
+    const collection = await prisma.collection.findFirst({
+      where: { slug: collectionSlug, status: PublishStatus.PUBLICADO },
       select: { id: true },
     });
     if (!collection) {

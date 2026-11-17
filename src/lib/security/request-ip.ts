@@ -18,7 +18,7 @@ const IP_HEADER_CANDIDATES = [
  * Sanitiza e valida uma string candidata a endereço IPv4 ou IPv6.
  * Remove portas opcionais (ex: "192.0.2.1:8080" ou "[2001:db8::1]:8080").
  */
-function sanitizeAndValidateIp(rawCandidate: string | null | undefined): string | null {
+export function sanitizeAndValidateIp(rawCandidate: string | null | undefined): string | null {
   if (!rawCandidate) return null;
 
   const trimmed = rawCandidate.trim();

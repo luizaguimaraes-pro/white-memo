@@ -40,6 +40,8 @@ export interface HealthCheckResponse {
 export async function GET(): Promise<NextResponse<HealthCheckResponse>> {
   const startTime = performance.now();
 
+  const isProduction = process.env.NODE_ENV === 'production';
+
   // 1. Verificação do Banco de Dados PostgreSQL
   let dbHealth: ServiceHealth;
   const dbStart = performance.now();
@@ -55,7 +57,7 @@ export async function GET(): Promise<NextResponse<HealthCheckResponse>> {
     dbHealth = {
       status: 'down',
       latencyMs: Math.round(performance.now() - dbStart),
-      error: errorMsg,
+      error: isProduction ? 'Serviço indisponível' : errorMsg,
     };
   }
 
@@ -67,7 +69,7 @@ export async function GET(): Promise<NextResponse<HealthCheckResponse>> {
     storageHealth = {
       status: 'up',
       latencyMs: Math.round(performance.now() - storageStart),
-      details: { bucket: BUCKET_NAME },
+      ...(isProduction ? {} : { details: { bucket: BUCKET_NAME } }),
     };
   } catch (err: unknown) {
     const errorMsg = err instanceof Error ? err.message : String(err);
@@ -75,8 +77,8 @@ export async function GET(): Promise<NextResponse<HealthCheckResponse>> {
     storageHealth = {
       status: 'down',
       latencyMs: Math.round(performance.now() - storageStart),
-      error: errorMsg,
-      details: { bucket: BUCKET_NAME },
+      error: isProduction ? 'Serviço indisponível' : errorMsg,
+      ...(isProduction ? {} : { details: { bucket: BUCKET_NAME } }),
     };
   }
 
