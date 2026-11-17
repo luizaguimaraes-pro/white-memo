@@ -158,32 +158,32 @@ export function PersonCard({
 
     const photoWidthClass =
       photoWidth === 'narrow'
-        ? (cardSize === 'compact' ? 'w-28 sm:w-36' : cardSize === 'expanded' ? 'w-36 sm:w-44' : 'w-32 sm:w-40')
+        ? (cardSize === 'compact' ? 'w-full sm:w-36' : cardSize === 'expanded' ? 'w-full sm:w-44' : 'w-full sm:w-40')
         : photoWidth === 'wide'
-          ? (cardSize === 'compact' ? 'w-36 sm:w-44' : cardSize === 'expanded' ? 'w-48 sm:w-56' : 'w-44 sm:w-48')
-          : (cardSize === 'compact' ? 'w-32 sm:w-40' : cardSize === 'expanded' ? 'w-44 sm:w-48' : 'w-36 sm:w-44');
+          ? (cardSize === 'compact' ? 'w-full sm:w-44' : cardSize === 'expanded' ? 'w-full sm:w-56' : 'w-full sm:w-48')
+          : (cardSize === 'compact' ? 'w-full sm:w-40' : cardSize === 'expanded' ? 'w-full sm:w-48' : 'w-full sm:w-44');
 
     const paddingClass =
       cardSize === 'compact'
         ? 'p-4 sm:p-5'
         : cardSize === 'expanded'
-          ? 'p-6 sm:p-8'
-          : 'p-5 sm:p-6 md:p-8';
+          ? 'p-5 sm:p-8'
+          : 'p-4 sm:p-6 md:p-8';
 
     const titleClass =
       cardSize === 'compact'
-        ? 'line-clamp-2 group-hover:line-clamp-none font-serif text-lg sm:text-xl font-bold leading-tight tracking-tight text-ink transition-colors group-hover:text-action'
+        ? 'line-clamp-2 group-hover:line-clamp-none font-serif text-lg sm:text-xl font-bold leading-tight tracking-tight text-ink transition-colors group-hover:text-action break-words [overflow-wrap:anywhere]'
         : cardSize === 'expanded'
-          ? 'line-clamp-2 group-hover:line-clamp-none font-serif text-2xl sm:text-3xl font-bold leading-tight tracking-tight text-ink transition-colors group-hover:text-action'
-          : 'line-clamp-2 group-hover:line-clamp-none font-serif text-xl sm:text-2xl font-bold leading-tight tracking-tight text-ink transition-colors group-hover:text-action';
+          ? 'line-clamp-2 group-hover:line-clamp-none font-serif text-2xl sm:text-3xl font-bold leading-tight tracking-tight text-ink transition-colors group-hover:text-action break-words [overflow-wrap:anywhere]'
+          : 'line-clamp-2 group-hover:line-clamp-none font-serif text-xl sm:text-2xl font-bold leading-tight tracking-tight text-ink transition-colors group-hover:text-action break-words [overflow-wrap:anywhere]';
 
     return (
       <Link
         href={`/p/${person.slug}`}
-        className={`group relative flex w-full ${maxWidthClass} flex-row overflow-hidden rounded-xl border border-line-subtle bg-surface shadow-xs transition-all duration-300 ease-out hover:-translate-y-1 hover:border-line hover:shadow-lg ${className}`}
+        className={`group relative flex w-full ${maxWidthClass} flex-col sm:flex-row overflow-hidden rounded-xl border border-line-subtle bg-surface shadow-xs transition-all duration-300 ease-out hover:-translate-y-1 hover:border-line hover:shadow-lg ${className}`}
       >
-        {/* Foto à Esquerda — aspect-[3/4] fixo para nunca espichar verticalmente */}
-        <div className={`relative ${photoWidthClass} shrink-0 overflow-hidden bg-sunken aspect-[3/4]`}>
+        {/* Foto no topo no mobile, à esquerda em telas maiores */}
+        <div className={`relative ${photoWidthClass} shrink-0 overflow-hidden bg-sunken aspect-[4/3] sm:aspect-[3/4]`}>
           {person.coverUrl ? (
             <div className="relative size-full">
               {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -1598,7 +1598,7 @@ describe('PeopleGrid — grade de pessoas', () => {
     expect(screen.getByText('1999 a 2006')).toBeInTheDocument();
 
     const link = container.querySelector('a[href="/p/ronaldo-lessa"]');
-    expect(link).toHaveClass('flex-row');
+    expect(link).toHaveClass('flex-col', 'sm:flex-row');
 
     // Colunas padrão para horizontal é 2 (sm:grid-cols-2)
     const grid = container.querySelector('.grid');

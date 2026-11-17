@@ -370,6 +370,7 @@ export function AllVideosModal({
   onPageChange,
   onClose,
   onSelectVideo,
+  videoHrefs,
 }: {
   isOpen: boolean;
   title: string;
@@ -378,6 +379,7 @@ export function AllVideosModal({
   onPageChange: (page: number) => void;
   onClose: () => void;
   onSelectVideo: (video: VideoEmbedItem) => void;
+  videoHrefs?: Record<string, string>;
 }) {
   const [mounted, setMounted] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -470,21 +472,22 @@ export function AllVideosModal({
           <div className="mx-auto max-w-7xl">
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {paginatedItems.map((item) => (
-                <div
-                  key={item.id}
-                  className="h-full"
-                  onClick={() => {
-                    onClose();
-                    onSelectVideo(item);
-                  }}
-                >
-                  <HomeVideoCard item={item} onClick={() => {}} showFullTitle />
+                <div key={item.id} className="h-full min-w-0">
+                  <HomeVideoCard
+                    item={item}
+                    videoHref={videoHrefs?.[item.id]}
+                    onClick={() => {
+                      onClose();
+                      onSelectVideo(item);
+                    }}
+                    showFullTitle
+                  />
                 </div>
               ))}
             </div>
 
             {totalPages > 1 && (
-              <div className="mt-12 flex justify-center gap-3 pb-8">
+              <div className="mt-10 sm:mt-12 flex flex-wrap items-center justify-center gap-2 sm:gap-3 pb-8">
                 <button
                   type="button"
                   onClick={() => changePage(Math.max(1, safePage - 1))}
@@ -796,6 +799,7 @@ function CategoryCarouselRow({
         onPageChange={handlePageChange}
         onClose={handleCloseModal}
         onSelectVideo={onOpenVideo}
+        videoHrefs={videoHrefs}
       />
     </>
   );
@@ -975,6 +979,7 @@ export function VideoCarouselClient({
           onPageChange={handlePageChange}
           onClose={handleCloseModal}
           onSelectVideo={handleOpenVideo}
+          videoHrefs={videoHrefs}
         />
 
         <VideoPlayerModal video={activeVideo} onClose={handleCloseVideo} />
