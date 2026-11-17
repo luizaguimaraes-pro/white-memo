@@ -33,6 +33,28 @@ describe('loginSchema', () => {
     const resSemSenha = loginSchema.safeParse({ email: 'a@b.com', senha: '' });
     expect(resSemSenha.success).toBe(false);
   });
+
+  it('sanitiza proximo contra open redirect no schema de login', () => {
+    const external = loginSchema.safeParse({
+      email: 'usuario@exemplo.com',
+      senha: '123',
+      proximo: 'https://evil.com/phish',
+    });
+    expect(external.success).toBe(true);
+    if (external.success) {
+      expect(external.data.proximo).toBe('/admin');
+    }
+
+    const protoRel = loginSchema.safeParse({
+      email: 'usuario@exemplo.com',
+      senha: '123',
+      proximo: '//evil.com',
+    });
+    expect(protoRel.success).toBe(true);
+    if (protoRel.success) {
+      expect(protoRel.data.proximo).toBe('/admin');
+    }
+  });
 });
 
 describe('registerSchema', () => {

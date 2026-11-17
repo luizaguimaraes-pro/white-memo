@@ -56,7 +56,10 @@ describe('sitemap', () => {
     const urls = routes.map((r) => r.url);
     expect(urls).toContain('https://memoria.exemplo.org');
     expect(urls).toContain('https://memoria.exemplo.org/busca');
-    expect(urls).toContain('https://memoria.exemplo.org/p');
+    expect(urls).toContain('https://memoria.exemplo.org/personalidades');
+    expect(urls).toContain('https://memoria.exemplo.org/gallery');
+    expect(urls).toContain('https://memoria.exemplo.org/linha-do-tempo');
+    expect(urls).not.toContain('https://memoria.exemplo.org/p');
     expect(urls).toContain('https://memoria.exemplo.org/sobre-nos');
     expect(urls).toContain('https://memoria.exemplo.org/contato');
     expect(urls).toContain('https://memoria.exemplo.org/g/historia-institucional');
@@ -73,8 +76,10 @@ describe('sitemap', () => {
     const urls = routes.map((r) => r.url);
     expect(urls).toContain('https://memoria.exemplo.org');
     expect(urls).toContain('https://memoria.exemplo.org/busca');
-    expect(urls).toContain('https://memoria.exemplo.org/p');
-    expect(urls.length).toBe(3);
+    expect(urls).toContain('https://memoria.exemplo.org/personalidades');
+    expect(urls).toContain('https://memoria.exemplo.org/gallery');
+    expect(urls).toContain('https://memoria.exemplo.org/linha-do-tempo');
+    expect(urls.length).toBe(5);
   });
 
   it('inclui imagens e vídeos nas rotas de itens, coleções e personalidades', async () => {

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { strongPasswordSchema } from './user';
+import { sanitizeRedirectUrl } from '@/lib/utils/navigation';
 
 export const loginSchema = z.object({
   email: z
@@ -9,7 +10,10 @@ export const loginSchema = z.object({
     .min(1, 'Campo obrigatório.')
     .pipe(z.email('Informe um e-mail válido.')),
   senha: z.string().min(1, 'Campo obrigatório.'),
-  proximo: z.string().optional(),
+  proximo: z
+    .string()
+    .transform((val) => sanitizeRedirectUrl(val, '/admin'))
+    .optional(),
 });
 
 export type LoginInput = z.infer<typeof loginSchema>;
