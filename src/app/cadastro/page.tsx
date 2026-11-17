@@ -5,7 +5,10 @@ import { getTenantConfig } from '@/lib/brand/tenant';
 import { getCurrentUser } from '@/lib/auth';
 import { RegisterForm } from './register-form';
 
-export const metadata: Metadata = { title: 'Criar conta' };
+export const metadata: Metadata = {
+  title: 'Criar conta',
+  robots: { index: false, follow: false },
+};
 
 export default async function RegisterPage() {
   const config = await getTenantConfig();

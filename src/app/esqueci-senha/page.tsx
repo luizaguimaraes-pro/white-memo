@@ -8,6 +8,7 @@ import { ForgotPasswordForm } from "./forgot-password-form";
 export const metadata: Metadata = {
   title: "Recuperação de Acesso",
   description: "Solicitação segura de redefinição de credenciais de acesso institucional.",
+  robots: { index: false, follow: false },
 };
 
 export default async function ForgotPasswordPage() {

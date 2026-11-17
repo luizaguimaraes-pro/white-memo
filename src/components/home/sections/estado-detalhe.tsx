@@ -107,11 +107,11 @@ export async function EstadoDetalhe({
 
   return (
     <section id={section.id || `estado-${slug}`} className="w-full bg-[#F8F9FA] py-10">
-      <div className="container mx-auto px-6 max-w-7xl">
+      <div className="container mx-auto px-4 sm:px-6 max-w-7xl">
         {/* Banner with Flag & Title */}
-        <div className="mb-12 flex flex-col items-center gap-6 md:flex-row md:items-start md:gap-10 border-b border-gray-100 bg-white p-8 rounded-2xl shadow-xs">
+        <div className="mb-8 sm:mb-12 flex flex-col items-center gap-6 md:flex-row md:items-start md:gap-10 border-b border-gray-100 bg-white p-5 sm:p-8 rounded-2xl shadow-xs">
           {collection.coverUrl && (
-            <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-2xl bg-gray-50 p-2 shadow-lg ring-1 ring-gray-100 md:h-36 md:w-36">
+            <div className="relative h-24 w-24 sm:h-28 sm:w-28 shrink-0 overflow-hidden rounded-2xl bg-gray-50 p-2 shadow-lg ring-1 ring-gray-100 md:h-36 md:w-36">
               <Image
                 src={collection.coverUrl}
                 alt={`Bandeira de ${collection.title}`}
@@ -122,8 +122,8 @@ export async function EstadoDetalhe({
             </div>
           )}
 
-          <div className="flex flex-col text-center md:text-left">
-            <h2 className="mb-3 font-serif text-4xl leading-tight font-bold tracking-tight text-gray-900 md:text-6xl">
+          <div className="flex min-w-0 flex-col text-center md:text-left">
+            <h2 className="mb-3 font-serif text-2xl sm:text-4xl leading-tight font-bold tracking-tight text-gray-900 md:text-6xl break-words [overflow-wrap:anywhere]">
               {section.title || collection.title}
             </h2>
             {governorsWithRoles.length > 0 && (
@@ -155,10 +155,10 @@ export async function EstadoDetalhe({
                 <Link
                   key={person.id}
                   href={`/p/${person.slug}?from=${routeBase.replace(/^\//, '')}_${slug}`}
-                  className="group animate-in fade-in slide-in-from-bottom-8 fill-mode-backwards flex w-full max-w-2xl flex-row overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-[#E7000B]/15"
+                  className="group animate-in fade-in slide-in-from-bottom-8 fill-mode-backwards flex w-full max-w-2xl flex-col sm:flex-row overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-[#E7000B]/15"
                   style={{ animationDelay: `${index * 100}ms` }}
                 >
-                  <div className="relative aspect-[3/4] w-36 shrink-0 bg-gray-200 sm:w-44">
+                  <div className="relative aspect-[4/3] sm:aspect-[3/4] w-full shrink-0 bg-gray-200 sm:w-44">
                     {person.coverUrl ? (
                       <div className="relative h-full w-full">
                         <Image
@@ -266,7 +266,7 @@ export async function EstadoDetalhe({
 
                   {(section.description || collection.description) && (
                     <div
-                      className="prose prose-sm max-w-none leading-relaxed text-gray-600 [&>h1]:font-serif [&>h2]:font-serif [&>p]:mb-4 [&_p]:text-sm [&_p]:leading-relaxed [&_p]:text-gray-600"
+                      className="prose prose-sm max-w-none leading-relaxed text-gray-600 break-words [overflow-wrap:anywhere] [&>h1]:font-serif [&>h2]:font-serif [&>p]:mb-4 [&_p]:text-sm [&_p]:leading-relaxed [&_p]:text-gray-600"
                       dangerouslySetInnerHTML={{
                         __html: section.description || collection.description || '',
                       }}

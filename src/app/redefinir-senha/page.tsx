@@ -15,6 +15,7 @@ import { ResetPasswordForm } from "./reset-password-form";
 export const metadata: Metadata = {
   title: "Definir Nova Senha",
   description: "Defina uma nova senha para sua conta com proteção criptográfica avançada.",
+  robots: { index: false, follow: false },
 };
 
 interface ResetPasswordPageProps {

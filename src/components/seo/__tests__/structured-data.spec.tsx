@@ -188,4 +188,34 @@ describe('SEO Structured Data Components', () => {
     expect(personEntity.subjectOf[0]['@type']).toBe('ImageObject');
     expect(personEntity.subjectOf[0].caption).toBe('João Santos fiscalizando obra');
   });
+
+  it('ItemStructuredData expõe thumbnailUrl, uploadDate e embedUrl no VideoObject raiz para indexação no Google Vídeos', () => {
+    const videoItem = {
+      id: 'item-vid-1',
+      slug: 'entrevista-historica',
+      title: 'Entrevista Histórica',
+      description: 'Registro em vídeo da entrevista.',
+      type: MediaType.VIDEO,
+      createdAt: new Date('2026-05-01T10:00:00Z'),
+      updatedAt: new Date('2026-05-02T10:00:00Z'),
+      publishedAt: new Date('2026-05-01T12:00:00Z'),
+      embedUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      files: [],
+    };
+
+    const html = renderToString(
+      <ItemStructuredData
+        item={videoItem}
+        config={mockConfig}
+        baseUrl="https://memo.prolab.inf.br"
+      />,
+    );
+    const data = parseJsonLd(html);
+    const graph = data['@graph'] as Record<string, unknown>[];
+    const rootVideo = graph.find((e) => e['@type'] === 'VideoObject');
+    expect(rootVideo).toBeDefined();
+    expect(rootVideo?.thumbnailUrl).toBe('https://img.youtube.com/vi/dQw4w9WgXcQ/hqdefault.jpg');
+    expect(rootVideo?.uploadDate).toBe('2026-05-01T12:00:00.000Z');
+    expect(rootVideo?.embedUrl).toBe('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ');
+  });
 });

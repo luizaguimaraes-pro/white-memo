@@ -10,6 +10,7 @@ import { LoginForm } from "./login-form";
 export const metadata: Metadata = {
     title: "Acesso Restrito · Entrar",
     description: "Área institucional de curadoria e administração do acervo digital.",
+    robots: { index: false, follow: false },
 };
 
 type Props = {

@@ -11,6 +11,7 @@ import { confirmAccountAction } from "@/app/actions/auth-recovery";
 export const metadata: Metadata = {
   title: "Confirmação de Conta",
   description: "Confirmação e ativação segura de conta institucional.",
+  robots: { index: false, follow: false },
 };
 
 interface ConfirmAccountPageProps {

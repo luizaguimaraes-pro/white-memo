@@ -246,6 +246,11 @@ export function ItemStructuredData({ item, config, baseUrl: explicitBaseUrl }: I
     item: canonicalUrl,
   });
 
+  const primaryVideo =
+    item.type === MediaType.VIDEO
+      ? associatedMedia.find((m) => m['@type'] === 'VideoObject')
+      : undefined;
+
   const jsonLd = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -261,6 +266,15 @@ export function ItemStructuredData({ item, config, baseUrl: explicitBaseUrl }: I
         dateCreated: createdIso,
         datePublished: publishedIso,
         dateModified: modifiedIso,
+        ...(primaryVideo
+          ? {
+              thumbnailUrl: primaryVideo.thumbnailUrl,
+              uploadDate: primaryVideo.uploadDate,
+              embedUrl: primaryVideo.embedUrl,
+              contentUrl: primaryVideo.contentUrl,
+              encodingFormat: primaryVideo.encodingFormat,
+            }
+          : {}),
         copyrightHolder: {
           '@type': 'Organization',
           name: institution.name,
@@ -283,12 +297,6 @@ export function ItemStructuredData({ item, config, baseUrl: explicitBaseUrl }: I
         },
         image: imageObjects.length > 0 ? imageObjects : undefined,
         associatedMedia: associatedMedia.length > 0 ? associatedMedia : undefined,
-        // Propriedades complementares de vídeo se o item for do tipo Vídeo
-        ...(item.type === MediaType.VIDEO && associatedMedia.find((m) => m['@type'] === 'VideoObject')
-          ? {
-              video: associatedMedia.find((m) => m['@type'] === 'VideoObject'),
-            }
-          : {}),
       },
       // Navegação em Breadcrumb
       {
