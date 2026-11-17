@@ -2,10 +2,35 @@ import type { MetadataRoute } from 'next';
 import { prisma } from '@/lib/db';
 import { getTenantConfig } from '@/lib/brand/tenant';
 import { getPortalCustomConfig } from '@/lib/brand/portal-config';
+import { getSystemSetting } from '@/lib/system-settings';
+import type { HomeSection, PageSection } from '@/lib/brand/contract';
 import { PublishStatus } from '@/generated/prisma';
 import { logger } from '@/lib/logger';
-import { isImageMedia, toEmbedUrl, getYoutubeThumbnail, isExternalVideoUrl } from '@/lib/acervo';
+import {
+  isImageMedia,
+  toEmbedUrl,
+  getYoutubeThumbnail,
+  isExternalVideoUrl,
+  isDirectVideoUrl,
+} from '@/lib/acervo';
+import { extractSectionVideoEntries } from '@/lib/page-sections/sync-video-items';
+import { resolveHomeVideoIndexing, type HomeIndexedVideo } from '@/lib/seo/home-videos';
 import { resolvePublicBaseUrl, toAbsoluteUrl } from '@/lib/seo/url';
+
+type SitemapVideoEntries = NonNullable<MetadataRoute.Sitemap[number]['videos']>;
+
+function toSitemapVideos(videos: HomeIndexedVideo[]): SitemapVideoEntries {
+  return videos
+    .filter((v) => Boolean(v.embedUrl || v.contentUrl))
+    .map((v) => ({
+      title: v.title || 'Vídeo em destaque',
+      description: v.description || v.title || 'Registro em vídeo do acervo histórico',
+      thumbnail_loc: v.thumbnailUrl,
+      player_loc: v.embedUrl || undefined,
+      content_loc: v.contentUrl || undefined,
+      publication_date: v.uploadDate,
+    }));
+}
 
 export const dynamic = 'force-dynamic';
 
@@ -13,18 +38,31 @@ export const dynamic = 'force-dynamic';
  * Geração dinâmica de `sitemap.xml` para indexação em motores de busca (Google Search Console).
  *
  * Emite exclusivamente URLs canônicas definitivas (sem rotas de redirecionamento como `/p`),
+ * inclui os vídeos da página inicial e do acervo com `player_loc` / `content_loc` absolutos,
  * utiliza o domínio público HTTPS resolvido dinamicamente e formata `<video:publication_date>`
  * no padrão ISO-8601 exigido pelo Google Vídeos.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [config, portalConfig] = await Promise.all([
+  const [config, portalConfig, dynamicHomeSections] = await Promise.all([
     getTenantConfig(),
     getPortalCustomConfig(),
+    getSystemSetting<HomeSection[]>('home_sections').catch(() => null),
   ]);
 
   const baseUrl = await resolvePublicBaseUrl(config.institution.url);
   const now = new Date();
   const statesRouteBase = portalConfig.states?.routeBase || '/estados';
+  const homeSections = Array.isArray(dynamicHomeSections)
+    ? dynamicHomeSections
+    : Array.isArray(config.home)
+      ? config.home
+      : [];
+
+  const { videos: homeVideos } = await resolveHomeVideoIndexing(homeSections, baseUrl, '/').catch(
+    () => ({ videos: [] }),
+  );
+
+  const homeVideoSitemapEntries = toSitemapVideos(homeVideos);
 
   const staticRoutes: MetadataRoute.Sitemap = [
     {
@@ -32,6 +70,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: now,
       changeFrequency: 'daily',
       priority: 1.0,
+      videos: homeVideoSitemapEntries.length > 0 ? homeVideoSitemapEntries : undefined,
     },
     {
       url: `${baseUrl}/busca`,
@@ -67,7 +106,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }),
       prisma.collection.findMany({
         where: { status: PublishStatus.PUBLICADO },
-        select: { slug: true, updatedAt: true, coverUrl: true },
+        select: {
+          slug: true,
+          updatedAt: true,
+          coverUrl: true,
+          group: { select: { slug: true } },
+        },
         orderBy: { updatedAt: 'desc' },
       }),
       prisma.person.findMany({
@@ -111,7 +155,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }),
       prisma.page.findMany({
         where: { status: PublishStatus.PUBLICADO },
-        select: { slug: true, updatedAt: true },
+        select: { slug: true, updatedAt: true, sections: true },
         orderBy: { updatedAt: 'desc' },
       }),
     ]);
@@ -126,12 +170,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     const pageRoutes: MetadataRoute.Sitemap = [];
     for (const page of pages) {
+      const pagePath = `/${encodeURIComponent(page.slug)}`;
+      const pageSections = Array.isArray((page as { sections?: unknown }).sections)
+        ? ((page as { sections?: unknown }).sections as PageSection[])
+        : [];
+      let pageVideos: SitemapVideoEntries = [];
+      if (extractSectionVideoEntries(pageSections).length > 0) {
+        const { videos } = await resolveHomeVideoIndexing(pageSections, baseUrl, pagePath).catch(
+          () => ({ videos: [] }),
+        );
+        pageVideos = toSitemapVideos(videos);
+      }
+
       pushUnique(
         {
-          url: `${baseUrl}/${encodeURIComponent(page.slug)}`,
+          url: `${baseUrl}${pagePath}`,
           lastModified: page.updatedAt,
           changeFrequency: 'weekly',
           priority: 0.7,
+          videos: pageVideos.length > 0 ? pageVideos : undefined,
         },
         pageRoutes,
       );
@@ -162,9 +219,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         images.push(toAbsoluteUrl(c.coverUrl, baseUrl));
       }
 
+      const isStateCollection = Boolean(
+        statesGroupSlug && (c as { group?: { slug?: string } | null }).group?.slug === statesGroupSlug,
+      );
+      const collectionUrl = isStateCollection
+        ? `${baseUrl}${statesRouteBase}/${encodeURIComponent(c.slug)}`
+        : `${baseUrl}/c/${encodeURIComponent(c.slug)}`;
+
       pushUnique(
         {
-          url: `${baseUrl}/c/${encodeURIComponent(c.slug)}`,
+          url: collectionUrl,
           lastModified: c.updatedAt,
           changeFrequency: 'weekly',
           priority: 0.8,
@@ -231,18 +295,27 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         const embed = toEmbedUrl(rawVideoUrl);
         const ytThumb = getYoutubeThumbnail(rawVideoUrl);
         const thumb = ytThumb || itemImages[0] || `${baseUrl}/favicon.png`;
+        const isDirectContent = Boolean(
+          rawVideoUrl && !embed && (item.type === 'VIDEO' || isDirectVideoUrl(rawVideoUrl)),
+        );
         const videoContentUrl =
-          !embed && videoFile?.url ? toAbsoluteUrl(videoFile.url, baseUrl) : undefined;
+          !embed && videoFile?.url && !isExternalVideoUrl(videoFile.url)
+            ? toAbsoluteUrl(videoFile.url, baseUrl)
+            : isDirectContent && rawVideoUrl
+              ? toAbsoluteUrl(rawVideoUrl, baseUrl)
+              : undefined;
         const pubDate = (item.publishedAt || item.createdAt || item.updatedAt).toISOString();
 
-        videoEntry = {
-          title: item.title || 'Vídeo do acervo',
-          description: item.description || item.title || 'Registro em vídeo do acervo histórico',
-          thumbnail_loc: thumb,
-          player_loc: embed || undefined,
-          content_loc: videoContentUrl,
-          publication_date: pubDate,
-        };
+        if (embed || videoContentUrl) {
+          videoEntry = {
+            title: item.title || 'Vídeo do acervo',
+            description: item.description || item.title || 'Registro em vídeo do acervo histórico',
+            thumbnail_loc: thumb,
+            player_loc: embed || undefined,
+            content_loc: videoContentUrl,
+            publication_date: pubDate,
+          };
+        }
       }
 
       pushUnique(

@@ -61,7 +61,7 @@ export function ContributionForm({ itemId, userId, onSuccess }: ContributionForm
   }
 
   return (
-    <div className="rounded-xl border border-line bg-surface p-6 shadow-xs">
+    <div className="rounded-xl border border-line bg-surface p-4 sm:p-6 shadow-xs">
       <div className="mb-4">
         <h3 className="text-lg font-bold text-ink">Contribuir com o Acervo</h3>
         <p className="mt-1 text-sm text-ink-2">

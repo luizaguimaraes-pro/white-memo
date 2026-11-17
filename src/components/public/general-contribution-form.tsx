@@ -90,7 +90,7 @@ export function GeneralContributionForm({
       <div
         role="status"
         aria-live="polite"
-        className="rounded-card border border-success-ink/20 bg-success p-8 text-center shadow-xs transition-all animate-in fade-in-50 duration-200"
+        className="rounded-card border border-success-ink/20 bg-success p-5 sm:p-8 text-center shadow-xs transition-all animate-in fade-in-50 duration-200"
       >
         <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-success-ink/10 text-success-ink">
           <CheckCircle2 className="size-7 text-success-ink" />
@@ -111,7 +111,7 @@ export function GeneralContributionForm({
   }
 
   return (
-    <div className="rounded-card border border-line bg-raised p-6 md:p-8 shadow-xs">
+    <div className="rounded-card border border-line bg-raised p-4 sm:p-6 md:p-8 shadow-xs">
       <div className="mb-6">
         <h2 className="text-xl font-bold text-ink">Formulário de Contribuição</h2>
         <p className="mt-1 text-sm text-ink-2">

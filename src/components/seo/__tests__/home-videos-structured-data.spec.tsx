@@ -37,6 +37,32 @@ describe('HomeVideosStructuredData', () => {
     expect(item.uploadDate).toBe('2026-11-13T12:00:00.000Z');
   });
 
+  it('emite contentUrl para vídeo nativo sem gerar embedUrl inválido', () => {
+    const { container } = render(
+      <HomeVideosStructuredData
+        baseUrl="https://memo.prolab.inf.br"
+        institutionName="Centro de Memória"
+        videos={[
+          {
+            id: 'vid-native',
+            slug: 'doc-nativo',
+            href: '/item/doc-nativo',
+            title: 'Documentário Nativo',
+            thumbnailUrl: 'https://memo.prolab.inf.br/api/media/thumb.webp',
+            contentUrl: 'https://memo.prolab.inf.br/api/media/doc.mp4',
+            uploadDate: '2026-11-13T12:00:00.000Z',
+          },
+        ]}
+      />,
+    );
+
+    const script = container.querySelector('#home-videos-structured-data-jsonld');
+    const parsed = JSON.parse(script!.textContent || '{}');
+    const item = parsed['@graph'][0].itemListElement[0].item;
+    expect(item.contentUrl).toBe('https://memo.prolab.inf.br/api/media/doc.mp4');
+    expect(item.embedUrl).toBeUndefined();
+  });
+
   it('não renderiza script quando não há vídeos', () => {
     const { container } = render(
       <HomeVideosStructuredData

@@ -295,9 +295,11 @@ export default async function PersonPage({ params, searchParams }: PersonPagePro
                   })}
                 </div>
               ) : person.role ? (
-                <div className="flex items-center gap-3">
-                  <div className="flex flex-col text-left">
-                    <span className="text-lg font-bold uppercase tracking-widest text-ink-1">{person.role}</span>
+                <div className="flex items-center justify-center md:justify-start gap-3">
+                  <div className="flex flex-col text-center md:text-left">
+                    <span className="text-base sm:text-lg font-bold uppercase tracking-widest text-ink-1 break-words [overflow-wrap:anywhere]">
+                      {person.role}
+                    </span>
                   </div>
                 </div>
               ) : null}
@@ -367,7 +369,7 @@ export default async function PersonPage({ params, searchParams }: PersonPagePro
           </div>
 
           {filteredAlbumImages.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-line p-12 text-center bg-surface-muted/20">
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-line p-6 sm:p-12 text-center bg-surface-muted/20">
               <div className="flex size-14 items-center justify-center rounded-full bg-surface-elevated text-ink-muted shadow-sm mb-4">
                 <HiOutlineMagnifyingGlass className="size-7" />
               </div>
@@ -411,13 +413,13 @@ export default async function PersonPage({ params, searchParams }: PersonPagePro
                         Fotografia
                       </span>
 
-                      <span className="absolute bottom-3 right-3 z-10 inline-flex size-7 items-center justify-center rounded-full bg-black/60 text-white opacity-0 transition-all duration-300 group-hover:opacity-100 group-hover:scale-100 scale-75 backdrop-blur-md">
+                      <span className="absolute bottom-3 right-3 z-10 inline-flex size-7 items-center justify-center rounded-full bg-black/60 text-white opacity-100 sm:opacity-0 transition-all duration-300 sm:group-hover:opacity-100 sm:group-hover:scale-100 sm:scale-75 backdrop-blur-md">
                         <HiArrowTopRightOnSquare className="size-3.5" />
                       </span>
                     </div>
 
                     {/* Corpo do Card: Legenda bem destacada */}
-                    <div className="flex flex-1 flex-col justify-between p-5 bg-white">
+                    <div className="flex flex-1 flex-col justify-between p-4 sm:p-5 bg-white">
                       <div className="flex-1">
                         {captionText ? (
                           <p className="text-sm font-semibold leading-snug text-gray-900 line-clamp-2 transition-colors group-hover:text-action">

@@ -40,10 +40,12 @@ export function HomeSections({
     sections,
     repo,
     isDraft = false,
+    videoHrefs,
 }: {
     sections: PageSection[];
     repo: HomeRepository;
     isDraft?: boolean;
+    videoHrefs?: Record<string, string>;
 }) {
     const cleanSections = sanitizeSectionUrls(sections).filter(s => s.type !== 'footer');
 
@@ -53,7 +55,7 @@ export function HomeSections({
                 <SectionSlot
                     key={`${section.type}-${index}`}
                     section={section}
-                    ctx={{ first: index === 0, repo, isDraft }}
+                    ctx={{ first: index === 0, repo, isDraft, videoHrefs }}
                 />
             ))}
         </div>

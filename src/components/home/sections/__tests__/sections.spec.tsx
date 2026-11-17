@@ -1751,6 +1751,34 @@ describe('NavigationBar — barra de navegação customizada', () => {
   });
 });
 
+describe('ThemeCards — responsividade mobile', () => {
+  it('mantém flex-col no celular quando mobileLayout="stack" mesmo com illustrationPosition="left"', () => {
+    const { container } = render(
+      <ThemeCards
+        section={{
+          type: 'theme-cards',
+          cards: [
+            {
+              title: 'Memória Regional',
+              imageLayout: 'side',
+              mobileLayout: 'stack',
+              illustrationPosition: 'left',
+              illustration: { src: '/api/media/mapa.png', alt: 'Mapa' },
+              button: { label: 'Explorar', href: '/g/regional' },
+            },
+          ],
+        }}
+      />,
+    );
+
+    const card = container.querySelector('[data-testid="theme-card"]');
+    const flexLayout = card?.querySelector('.sm\\:flex-row-reverse');
+    expect(flexLayout).toBeTruthy();
+    expect(flexLayout?.className).toContain('flex-col');
+    expect(flexLayout?.className).not.toMatch(/(?<![:\w-])flex-row-reverse/);
+  });
+});
+
 
 
 

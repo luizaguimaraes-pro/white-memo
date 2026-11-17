@@ -137,25 +137,25 @@ export async function EstadoDetalhe({
         </div>
 
         {/* Governors (Left) + About State (Right) */}
-        <div className="flex flex-col gap-10 lg:flex-row lg:gap-14">
+        <div className="flex flex-col gap-8 sm:gap-10 lg:flex-row lg:gap-14">
           {/* Left Column: Governors */}
-          <div className="flex-1">
-            <div className="mb-8 flex items-center gap-4">
+          <div className="flex-1 min-w-0">
+            <div className="mb-6 sm:mb-8 flex items-center gap-3 sm:gap-4 min-w-0">
               <div className="h-1 flex-1 overflow-hidden rounded-full bg-gray-100">
-                <div className="h-full w-[100px] bg-[#E7000B]"></div>
+                <div className="h-full w-16 sm:w-[100px] bg-[#E7000B]"></div>
               </div>
-              <span className="text-sm font-bold tracking-widest whitespace-nowrap text-gray-400 uppercase">
+              <span className="text-xs sm:text-sm font-bold tracking-widest whitespace-nowrap text-gray-400 uppercase">
                 <Users size={14} className="mr-1 inline" />
                 Governadores
               </span>
             </div>
 
-            <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-5 sm:gap-6">
               {governorsWithRoles.map((person, index) => (
                 <Link
                   key={person.id}
                   href={`/p/${person.slug}?from=${routeBase.replace(/^\//, '')}_${slug}`}
-                  className="group animate-in fade-in slide-in-from-bottom-8 fill-mode-backwards flex w-full max-w-2xl flex-col sm:flex-row overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-[#E7000B]/15"
+                  className="group animate-in fade-in slide-in-from-bottom-8 fill-mode-backwards flex w-full max-w-2xl min-w-0 flex-col sm:flex-row overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-[#E7000B]/15"
                   style={{ animationDelay: `${index * 100}ms` }}
                 >
                   <div className="relative aspect-[4/3] sm:aspect-[3/4] w-full shrink-0 bg-gray-200 sm:w-44">
@@ -166,7 +166,7 @@ export async function EstadoDetalhe({
                           src={person.coverUrl}
                           alt={person.name}
                           className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                          sizes="176px"
+                          sizes="(max-width: 640px) 100vw, 176px"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-40 transition-opacity group-hover:opacity-20" />
                       </div>
@@ -177,19 +177,19 @@ export async function EstadoDetalhe({
                     )}
                   </div>
 
-                  <div className="flex flex-1 flex-col justify-center p-5 sm:p-6 md:p-8">
-                    <h3 className="line-clamp-2 font-serif text-xl leading-tight font-bold text-gray-900 sm:text-2xl">
+                  <div className="flex flex-1 min-w-0 flex-col justify-center p-4 sm:p-6 md:p-8">
+                    <h3 className="line-clamp-2 font-serif text-xl leading-tight font-bold text-gray-900 sm:text-2xl break-words [overflow-wrap:anywhere]">
                       {person.name}
                     </h3>
 
                     {person.stateRoles.length > 0 && (
-                      <div className="mt-4 flex w-full flex-col gap-3">
+                      <div className="mt-4 flex w-full min-w-0 flex-col gap-3">
                         {person.stateRoles.map((role) => (
                           <div
                             key={role.id}
-                            className="flex flex-col rounded-xl border border-gray-100 bg-gray-50/50 p-3 sm:p-4"
+                            className="flex min-w-0 flex-col rounded-xl border border-gray-100 bg-gray-50/50 p-3 sm:p-4"
                           >
-                            <div className="flex items-center gap-3">
+                            <div className="flex min-w-0 items-center gap-3">
                               <Image
                                 width={20}
                                 height={20}
@@ -197,14 +197,14 @@ export async function EstadoDetalhe({
                                 alt={emblemAlt}
                                 className="h-5 w-5 shrink-0 object-contain"
                               />
-                              <span className="truncate text-xs font-bold text-gray-900 uppercase sm:text-sm">
+                              <span className="min-w-0 truncate text-xs font-bold text-gray-900 uppercase sm:text-sm">
                                 {formatGovernorRoleTitle(role.title, person.name)}
                               </span>
                             </div>
                             {role.period && (
-                              <div className="mt-2 ml-8 flex items-center gap-2">
-                                <Calendar size={12} className="text-gray-400" />
-                                <span className="text-xs font-semibold text-gray-500 sm:text-sm">
+                              <div className="mt-2 ml-8 flex min-w-0 items-center gap-2">
+                                <Calendar size={12} className="shrink-0 text-gray-400" />
+                                <span className="text-xs font-semibold text-gray-500 sm:text-sm break-words">
                                   {role.period}
                                 </span>
                               </div>
@@ -219,14 +219,14 @@ export async function EstadoDetalhe({
             </div>
 
             {governorsWithRoles.length === 0 && (
-              <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-gray-200 bg-white py-20 text-center">
+              <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-gray-200 bg-white px-4 py-12 sm:py-20 text-center">
                 <div className="mb-6 rounded-full bg-gray-50 p-6">
                   <Users size={48} className="text-gray-300" />
                 </div>
                 <h4 className="mb-2 text-xl font-bold text-gray-900">
                   Nenhum governador cadastrado
                 </h4>
-                <p className="mx-auto max-w-sm text-gray-500">
+                <p className="mx-auto max-w-sm text-sm sm:text-base text-gray-500">
                   As informações dos governadores deste estado ainda estão sendo adicionadas.
                 </p>
               </div>
@@ -234,20 +234,20 @@ export async function EstadoDetalhe({
           </div>
 
           {/* Right Column: About State */}
-          <div className="w-full shrink-0 lg:w-[380px] xl:w-[420px]">
-            <div className="sticky top-32">
-              <div className="mb-8 flex items-center gap-4">
+          <div className="w-full min-w-0 shrink-0 lg:w-[380px] xl:w-[420px]">
+            <div className="lg:sticky lg:top-32">
+              <div className="mb-6 sm:mb-8 flex items-center gap-3 sm:gap-4 min-w-0">
                 <div className="h-1 flex-1 overflow-hidden rounded-full bg-gray-100">
-                  <div className="h-full w-[100px] bg-[#E7000B]"></div>
+                  <div className="h-full w-16 sm:w-[100px] bg-[#E7000B]"></div>
                 </div>
-                <span className="text-sm font-bold tracking-widest whitespace-nowrap text-gray-400 uppercase">
+                <span className="text-xs sm:text-sm font-bold tracking-widest whitespace-nowrap text-gray-400 uppercase">
                   Sobre o Estado
                 </span>
               </div>
 
               <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-lg">
                 {collection.coverUrl && (
-                  <div className="w-full border-b border-gray-100 bg-gray-50 flex items-center justify-center p-6">
+                  <div className="w-full border-b border-gray-100 bg-gray-50 flex items-center justify-center p-5 sm:p-6">
                     <Image
                       src={collection.coverUrl}
                       alt={`Bandeira de ${collection.title}`}
@@ -259,14 +259,14 @@ export async function EstadoDetalhe({
                   </div>
                 )}
 
-                <div className="p-6">
-                  <h3 className="mb-4 font-serif text-2xl font-bold text-gray-900">
+                <div className="p-5 sm:p-6 min-w-0">
+                  <h3 className="mb-4 font-serif text-xl sm:text-2xl font-bold text-gray-900 break-words [overflow-wrap:anywhere]">
                     {collection.title}
                   </h3>
 
                   {(section.description || collection.description) && (
                     <div
-                      className="prose prose-sm max-w-none leading-relaxed text-gray-600 break-words [overflow-wrap:anywhere] [&>h1]:font-serif [&>h2]:font-serif [&>p]:mb-4 [&_p]:text-sm [&_p]:leading-relaxed [&_p]:text-gray-600"
+                      className="prose prose-sm max-w-none leading-relaxed text-gray-600 break-words [overflow-wrap:anywhere] [&_a]:[overflow-wrap:anywhere] [&_img]:max-w-full [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&>h1]:font-serif [&>h2]:font-serif [&>p]:mb-4 [&_p]:text-sm [&_p]:leading-relaxed [&_p]:text-gray-600"
                       dangerouslySetInnerHTML={{
                         __html: section.description || collection.description || '',
                       }}

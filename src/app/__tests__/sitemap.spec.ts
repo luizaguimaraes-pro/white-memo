@@ -16,6 +16,11 @@ vi.mock('@/lib/brand/tenant', () => ({
     institution: { url: 'https://memoria.exemplo.org' },
   }),
 }));
+vi.mock('@/lib/brand/portal-config', () => ({
+  getPortalCustomConfig: vi.fn().mockResolvedValue({
+    states: { groupSlug: 'estados-governados', routeBase: '/estados' },
+  }),
+}));
 
 import sitemap from '@/app/sitemap';
 import { PublishStatus } from '@/generated/prisma';
@@ -49,7 +54,7 @@ describe('sitemap', () => {
 
     expect(db.prisma.page.findMany).toHaveBeenCalledWith({
       where: { status: PublishStatus.PUBLICADO },
-      select: { slug: true, updatedAt: true },
+      select: { slug: true, updatedAt: true, sections: true },
       orderBy: { updatedAt: 'desc' },
     });
 
@@ -141,5 +146,124 @@ describe('sitemap', () => {
     expect(itemVideoRoute?.videos).toBeDefined();
     expect(itemVideoRoute?.videos?.[0].title).toBe('Entrevista Exclusiva');
     expect(itemVideoRoute?.videos?.[0].player_loc).toContain('youtube-nocookie.com/embed');
+  });
+
+  it('inclui vídeos da página inicial, content_loc de uploads nativos e URL canônica de estados', async () => {
+    const updatedAt = new Date('2026-09-20T12:00:00Z');
+
+    db.prisma.group.findMany.mockResolvedValue([]);
+    db.prisma.page.findMany.mockResolvedValue([]);
+    db.prisma.collection.findMany.mockResolvedValue([
+      {
+        slug: 'pernambuco',
+        updatedAt,
+        coverUrl: '/uploads/pe.png',
+        group: { slug: 'estados-governados' },
+      },
+    ]);
+    db.prisma.person.findMany.mockResolvedValue([]);
+    db.prisma.item.findMany.mockResolvedValue([
+      {
+        slug: 'documentario-nativo',
+        updatedAt,
+        title: 'Documentário Nativo',
+        description: 'Upload direto MP4',
+        type: 'VIDEO',
+        embedUrl: '/api/media/videos/doc.mp4',
+        files: [
+          {
+            url: '/api/media/videos/doc-thumb.jpg',
+            thumbnailUrl: '/api/media/videos/doc-thumb.jpg',
+            mimeType: 'image/jpeg',
+            fileName: 'doc-thumb.jpg',
+          },
+        ],
+      },
+    ]);
+
+    const { getTenantConfig } = await import('@/lib/brand/tenant');
+    vi.mocked(getTenantConfig).mockResolvedValueOnce({
+      institution: { url: 'https://memoria.exemplo.org' },
+      home: [
+        {
+          type: 'video-carousel',
+          title: 'Vídeos da Home',
+          items: [
+            {
+              id: 'home-v1',
+              title: 'Documentário Nativo',
+              thumbnailUrl: '/api/media/videos/doc-thumb.jpg',
+              videoSource: 'NATIVE_UPLOAD',
+              videoUrl: '/api/media/videos/doc.mp4',
+            },
+          ],
+        },
+      ],
+    } as never);
+
+    const routes = await sitemap();
+
+    const homeRoute = routes.find((r) => r.url === 'https://memoria.exemplo.org');
+    expect(homeRoute?.videos).toBeDefined();
+    expect(homeRoute?.videos?.[0]).toMatchObject({
+      title: 'Documentário Nativo',
+      thumbnail_loc: 'https://memoria.exemplo.org/api/media/videos/doc-thumb.jpg',
+      content_loc: 'https://memoria.exemplo.org/api/media/videos/doc.mp4',
+    });
+
+    const nativeItemRoute = routes.find((r) => r.url.endsWith('/item/documentario-nativo'));
+    expect(nativeItemRoute?.videos?.[0]).toMatchObject({
+      title: 'Documentário Nativo',
+      content_loc: 'https://memoria.exemplo.org/api/media/videos/doc.mp4',
+    });
+
+    const urls = routes.map((r) => r.url);
+    expect(urls).toContain('https://memoria.exemplo.org/estados/pernambuco');
+    expect(urls).not.toContain('https://memoria.exemplo.org/c/pernambuco');
+  });
+
+  it('inclui vídeos incorporados em páginas personalizadas publicadas no sitemap', async () => {
+    const updatedAt = new Date('2026-09-20T12:00:00Z');
+
+    db.prisma.group.findMany.mockResolvedValue([]);
+    db.prisma.collection.findMany.mockResolvedValue([]);
+    db.prisma.person.findMany.mockResolvedValue([]);
+    db.prisma.item.findMany.mockResolvedValue([]);
+    db.prisma.page.findMany.mockResolvedValue([
+      {
+        slug: 'cinema-documental',
+        updatedAt,
+        sections: [
+          {
+            type: 'video-category',
+            title: 'Mostra de Cinema',
+            categories: [
+              {
+                categoryTitle: 'Documentários',
+                items: [
+                  {
+                    id: 'doc-1',
+                    title: 'Curta da Mostra',
+                    description: 'Documentário histórico',
+                    videoUrl: 'https://vimeo.com/123456789',
+                    thumbnailUrl: '/uploads/curta.jpg',
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ]);
+
+    const routes = await sitemap();
+    const pageRoute = routes.find((r) => r.url === 'https://memoria.exemplo.org/cinema-documental');
+
+    expect(pageRoute?.videos).toHaveLength(1);
+    expect(pageRoute?.videos?.[0]).toMatchObject({
+      title: 'Curta da Mostra',
+      thumbnail_loc: 'https://memoria.exemplo.org/uploads/curta.jpg',
+      player_loc: 'https://player.vimeo.com/video/123456789',
+    });
   });
 });

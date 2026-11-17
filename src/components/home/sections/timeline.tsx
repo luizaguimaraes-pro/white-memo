@@ -37,7 +37,7 @@ export const Timeline: SectionComponent<'timeline'> = async ({ section, ctx }) =
           badgeVariant={section.badgeVariant}
           badgeHref={section.badgeHref}
         />
-        <div className="rounded-card border border-dashed border-line bg-surface/50 p-12 text-center text-ink-muted shadow-xs">
+        <div className="rounded-card border border-dashed border-line bg-surface/50 p-6 sm:p-12 text-center text-ink-muted shadow-xs">
           <HiCalendar className="mx-auto size-10 text-ink-muted/60 mb-3" aria-hidden="true" />
           <p className="text-base font-semibold text-ink">Nenhum marco cronológico encontrado</p>
           <p className="mt-1 text-sm text-ink-2">
@@ -129,7 +129,7 @@ export const Timeline: SectionComponent<'timeline'> = async ({ section, ctx }) =
               {/* Cartão do marco */}
               <Link
                 href={`/c/${event.slug}`}
-                className="block rounded-card border border-line bg-raised p-5 md:p-6 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-action/40 hover:shadow-md focus-visible:outline-2 focus-visible:outline-action"
+                className="block rounded-card border border-line bg-raised p-4 sm:p-5 md:p-6 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-action/40 hover:shadow-md focus-visible:outline-2 focus-visible:outline-action"
               >
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
                   {event.coverUrl && (() => {
@@ -150,17 +150,17 @@ export const Timeline: SectionComponent<'timeline'> = async ({ section, ctx }) =
                   })()}
 
                   <div className="min-w-0 flex-1">
-                    <h3 className="text-lg font-bold text-ink transition-colors group-hover:text-action">
+                    <h3 className="text-base sm:text-lg font-bold text-ink transition-colors group-hover:text-action break-words [overflow-wrap:anywhere]">
                       {event.title}
                     </h3>
 
                     {event.description && (
-                      <p className="mt-1.5 line-clamp-2 text-sm text-ink-2 leading-relaxed">
+                      <p className="mt-1.5 line-clamp-2 text-xs sm:text-sm text-ink-2 leading-relaxed break-words [overflow-wrap:anywhere]">
                         {event.description}
                       </p>
                     )}
 
-                    <div className="mt-4 flex items-center justify-between gap-4 border-t border-line-subtle pt-3 text-xs">
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 sm:gap-4 border-t border-line-subtle pt-3 text-xs">
                       <span className="inline-flex items-center gap-1.5 font-medium text-ink-muted">
                         <HiFolder className="size-3.5 text-action" aria-hidden="true" />
                         {event.itemCount} {event.itemCount === 1 ? 'item' : 'itens'}

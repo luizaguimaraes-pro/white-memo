@@ -13,8 +13,8 @@ function UsersLoadingFallback() {
   return (
     <div className="container-memo py-10 space-y-8 animate-pulse">
       <div className="space-y-2">
-        <div className="h-9 w-72 rounded-xl bg-surface-2" />
-        <div className="h-4 w-96 rounded-lg bg-surface-2/60" />
+        <div className="h-9 w-72 max-w-full rounded-xl bg-surface-2" />
+        <div className="h-4 w-96 max-w-full rounded-lg bg-surface-2/60" />
       </div>
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         {[1, 2, 3, 4].map((i) => (

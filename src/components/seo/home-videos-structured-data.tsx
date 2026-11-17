@@ -25,26 +25,30 @@ export function HomeVideosStructuredData({
         '@id': `${baseUrl}/#home-videos`,
         name: `Vídeos em destaque — ${institutionName}`,
         numberOfItems: videos.length,
-        itemListElement: videos.map((video, idx) => ({
-          '@type': 'ListItem',
-          position: idx + 1,
-          url: toAbsoluteUrl(video.href, baseUrl),
-          item: {
-            '@type': 'VideoObject',
-            '@id': `${toAbsoluteUrl(video.href, baseUrl)}#video`,
-            url: toAbsoluteUrl(video.href, baseUrl),
-            name: video.title,
-            description: video.description || video.title,
-            thumbnailUrl: video.thumbnailUrl,
-            embedUrl: video.embedUrl,
-            uploadDate: video.uploadDate,
-            publisher: {
-              '@type': 'Organization',
-              name: institutionName,
-              url: baseUrl,
+        itemListElement: videos.map((video, idx) => {
+          const watchUrl = toAbsoluteUrl(video.href, baseUrl);
+          return {
+            '@type': 'ListItem',
+            position: idx + 1,
+            url: watchUrl,
+            item: {
+              '@type': 'VideoObject',
+              '@id': `${watchUrl}#video`,
+              url: watchUrl,
+              name: video.title,
+              description: video.description || video.title,
+              thumbnailUrl: video.thumbnailUrl,
+              ...(video.embedUrl ? { embedUrl: video.embedUrl } : {}),
+              ...(video.contentUrl ? { contentUrl: video.contentUrl } : {}),
+              uploadDate: video.uploadDate,
+              publisher: {
+                '@type': 'Organization',
+                name: institutionName,
+                url: baseUrl,
+              },
             },
-          },
-        })),
+          };
+        }),
       },
     ],
   };

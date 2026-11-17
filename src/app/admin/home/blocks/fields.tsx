@@ -282,42 +282,42 @@ export function AlignField({
   return (
     <div>
       <label className={LABEL}>{label}</label>
-      <div className="grid grid-cols-3 gap-1.5 rounded-lg border border-line bg-surface-2 p-1">
+      <div className="grid grid-cols-3 gap-1 sm:gap-1.5 rounded-lg border border-line bg-surface-2 p-1">
         <button
           type="button"
           onClick={() => onChange('left')}
-          className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+          className={`flex min-w-0 items-center justify-center gap-1 sm:gap-1.5 rounded-md px-1.5 py-1.5 text-[11px] sm:text-xs font-semibold transition-all cursor-pointer ${
             current === 'left'
               ? 'bg-surface text-ink shadow-xs border border-line-subtle'
               : 'text-ink-muted hover:text-ink'
           }`}
         >
-          <AlignLeft size={14} />
-          <span>Esquerda</span>
+          <AlignLeft size={14} className="shrink-0" />
+          <span className="truncate">Esquerda</span>
         </button>
         <button
           type="button"
           onClick={() => onChange('center')}
-          className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+          className={`flex min-w-0 items-center justify-center gap-1 sm:gap-1.5 rounded-md px-1.5 py-1.5 text-[11px] sm:text-xs font-semibold transition-all cursor-pointer ${
             current === 'center'
               ? 'bg-surface text-ink shadow-xs border border-line-subtle'
               : 'text-ink-muted hover:text-ink'
           }`}
         >
-          <AlignCenter size={14} />
-          <span>Centralizado</span>
+          <AlignCenter size={14} className="shrink-0" />
+          <span className="truncate">Centralizado</span>
         </button>
         <button
           type="button"
           onClick={() => onChange('right')}
-          className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+          className={`flex min-w-0 items-center justify-center gap-1 sm:gap-1.5 rounded-md px-1.5 py-1.5 text-[11px] sm:text-xs font-semibold transition-all cursor-pointer ${
             current === 'right'
               ? 'bg-surface text-ink shadow-xs border border-line-subtle'
               : 'text-ink-muted hover:text-ink'
           }`}
         >
-          <AlignRight size={14} />
-          <span>Direita</span>
+          <AlignRight size={14} className="shrink-0" />
+          <span className="truncate">Direita</span>
         </button>
       </div>
     </div>

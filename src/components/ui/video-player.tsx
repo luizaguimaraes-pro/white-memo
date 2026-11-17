@@ -844,15 +844,15 @@ export function VideoPlayer({
         </div>
 
         {/* BOTÕES DE CONTROLE */}
-        <div className="flex items-center justify-between gap-2 pt-1.5 text-white">
+        <div className="flex items-center justify-between gap-1 sm:gap-2 pt-1.5 text-white min-w-0">
           {/* LADO ESQUERDO: Play, Saltos, Volume, Tempo */}
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex items-center gap-0.5 sm:gap-2 min-w-0">
             {/* Play / Pause */}
             <button
               type="button"
               onClick={togglePlay}
               aria-label={isPlaying ? 'Pausar (espaço)' : 'Reproduzir (espaço)'}
-              className="flex size-9 items-center justify-center rounded-pill text-white/95 transition-all hover:bg-white/20 hover:text-white active:scale-95"
+              className="flex size-8 sm:size-9 shrink-0 items-center justify-center rounded-pill text-white/95 transition-all hover:bg-white/20 hover:text-white active:scale-95"
             >
               {isPlaying ? (
                 <Pause size={19} className="fill-white" />
@@ -867,7 +867,7 @@ export function VideoPlayer({
               onClick={() => seekRelative(-10)}
               aria-label="Retroceder 10 segundos"
               title="Retroceder 10s"
-              className="flex size-8 items-center justify-center rounded-pill text-white/80 transition-all hover:bg-white/15 hover:text-white active:scale-95"
+              className="hidden min-[420px]:flex size-8 shrink-0 items-center justify-center rounded-pill text-white/80 transition-all hover:bg-white/15 hover:text-white active:scale-95"
             >
               <RotateCcw size={16} />
             </button>
@@ -878,7 +878,7 @@ export function VideoPlayer({
               onClick={() => seekRelative(10)}
               aria-label="Avançar 10 segundos"
               title="Avançar 10s"
-              className="flex size-8 items-center justify-center rounded-pill text-white/80 transition-all hover:bg-white/15 hover:text-white active:scale-95"
+              className="hidden min-[420px]:flex size-8 shrink-0 items-center justify-center rounded-pill text-white/80 transition-all hover:bg-white/15 hover:text-white active:scale-95"
             >
               <RotateCw size={16} />
             </button>

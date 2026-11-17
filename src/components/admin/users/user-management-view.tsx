@@ -455,7 +455,7 @@ export function UserManagementView({
       </div>
 
       {/* ─── KPIs Executivos — Sincronizados com URL State ─── */}
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 sm:gap-4">
         {/* Total Cadastrado */}
         <button
           type="button"
@@ -465,21 +465,21 @@ export function UserManagementView({
             setPage(1);
             updateUrlParams({ role: "ALL", status: "ALL", page: 1 });
           }}
-          className={`group rounded-card border p-5 text-left transition-all duration-200 ${
+          className={`group rounded-card border p-4 sm:p-5 text-left transition-all duration-200 ${
             roleFilter === "ALL" && statusFilter === "ALL"
               ? "border-action bg-raised ring-2 ring-action/20 shadow-sm"
               : "border-line-subtle bg-raised hover:border-line hover:shadow-sm"
           }`}
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold uppercase tracking-wider text-ink-muted">
               Total Cadastrado
             </span>
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-surface-2 text-ink border border-line-subtle shadow-2xs transition-transform group-hover:scale-105">
-              <HiUsers size={24} />
+            <div className="flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-2xl bg-surface-2 text-ink border border-line-subtle shadow-2xs transition-transform group-hover:scale-105">
+              <HiUsers size={22} />
             </div>
           </div>
-          <div className="mt-3 text-3xl font-black tracking-tight text-ink">{stats.total}</div>
+          <div className="mt-3 text-2xl sm:text-3xl font-black tracking-tight text-ink">{stats.total}</div>
           <p className="text-xs text-ink-muted mt-1 font-medium">Membros da equipe</p>
         </button>
 
@@ -490,21 +490,21 @@ export function UserManagementView({
             const next = statusFilter === "ACTIVE" ? "ALL" : "ACTIVE";
             handleStatusChange(next);
           }}
-          className={`group rounded-card border p-5 text-left transition-all duration-200 ${
+          className={`group rounded-card border p-4 sm:p-5 text-left transition-all duration-200 ${
             statusFilter === "ACTIVE"
               ? "border-action bg-raised ring-2 ring-action/20 shadow-sm"
               : "border-line-subtle bg-raised hover:border-line hover:shadow-sm"
           }`}
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold uppercase tracking-wider text-success-ink">
               Contas Ativas
             </span>
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-surface-2 text-success-ink border border-line-subtle shadow-2xs transition-transform group-hover:scale-105">
-              <HiCheckCircle size={24} />
+            <div className="flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-2xl bg-surface-2 text-success-ink border border-line-subtle shadow-2xs transition-transform group-hover:scale-105">
+              <HiCheckCircle size={22} />
             </div>
           </div>
-          <div className="mt-3 text-3xl font-black tracking-tight text-ink">{stats.activeCount}</div>
+          <div className="mt-3 text-2xl sm:text-3xl font-black tracking-tight text-ink">{stats.activeCount}</div>
           <p className="text-xs text-ink-muted mt-1 font-medium">Com permissão de acesso</p>
         </button>
 
@@ -515,21 +515,21 @@ export function UserManagementView({
             const next = statusFilter === "PENDING" ? "ALL" : "PENDING";
             handleStatusChange(next);
           }}
-          className={`group rounded-card border p-5 text-left transition-all duration-200 ${
+          className={`group rounded-card border p-4 sm:p-5 text-left transition-all duration-200 ${
             statusFilter === "PENDING"
               ? "border-action bg-raised ring-2 ring-action/20 shadow-sm"
               : "border-line-subtle bg-raised hover:border-line hover:shadow-sm"
           }`}
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold uppercase tracking-wider text-warning-ink">
               E-mail Pendente
             </span>
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-surface-2 text-warning-ink border border-line-subtle shadow-2xs transition-transform group-hover:scale-105">
-              <HiClock size={24} />
+            <div className="flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-2xl bg-surface-2 text-warning-ink border border-line-subtle shadow-2xs transition-transform group-hover:scale-105">
+              <HiClock size={22} />
             </div>
           </div>
-          <div className="mt-3 text-3xl font-black tracking-tight text-ink">{stats.pendingCount}</div>
+          <div className="mt-3 text-2xl sm:text-3xl font-black tracking-tight text-ink">{stats.pendingCount}</div>
           <p className="text-xs text-ink-muted mt-1 font-medium">Aguardando confirmação</p>
         </button>
 
@@ -540,27 +540,27 @@ export function UserManagementView({
             const next = statusFilter === "LOCKED" ? "ALL" : "LOCKED";
             handleStatusChange(next);
           }}
-          className={`group rounded-card border p-5 text-left transition-all duration-200 ${
+          className={`group rounded-card border p-4 sm:p-5 text-left transition-all duration-200 ${
             statusFilter === "LOCKED"
               ? "border-action bg-raised ring-2 ring-action/20 shadow-sm"
               : "border-line-subtle bg-raised hover:border-line hover:shadow-sm"
           }`}
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold uppercase tracking-wider text-danger-ink">
               Lockout / Bloqueados
             </span>
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-surface-2 text-danger-ink border border-line-subtle shadow-2xs transition-transform group-hover:scale-105">
-              <HiShieldExclamation size={24} />
+            <div className="flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-2xl bg-surface-2 text-danger-ink border border-line-subtle shadow-2xs transition-transform group-hover:scale-105">
+              <HiShieldExclamation size={22} />
             </div>
           </div>
-          <div className="mt-3 text-3xl font-black tracking-tight text-ink">{stats.lockedCount}</div>
+          <div className="mt-3 text-2xl sm:text-3xl font-black tracking-tight text-ink">{stats.lockedCount}</div>
           <p className="text-xs text-ink-muted mt-1 font-medium">Protegidos contra invasão</p>
         </button>
       </div>
 
       {/* ─── Abas de Papéis — Sincronizadas com URL State ─── */}
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
         {ROLES_ORDER.map((roleKey) => {
           const cfg = ROLE_CONFIG[roleKey];
           const isSelected = roleFilter === roleKey;
@@ -608,7 +608,7 @@ export function UserManagementView({
       {/* ─── Barra de Busca & Filtros com URL State ─── */}
       <div className="flex flex-wrap items-center gap-3">
         {/* Campo de Busca com debounce de 300ms na URL */}
-        <div className="relative min-w-72 flex-1">
+        <div className="relative w-full min-w-0 sm:min-w-72 flex-1">
           <HiMagnifyingGlass className="absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-muted" size={20} />
           <input
             type="text"
@@ -634,7 +634,7 @@ export function UserManagementView({
           value={roleFilter}
           onValueChange={(val) => handleRoleChange(val as Role | "ALL")}
         >
-          <SelectTrigger className="h-10 w-[190px] rounded-pill border-line bg-page text-sm text-ink focus:border-action focus:ring-1 focus:ring-action/20">
+          <SelectTrigger className="h-10 w-full sm:w-[190px] rounded-pill border-line bg-page text-sm text-ink focus:border-action focus:ring-1 focus:ring-action/20">
             <div className="flex items-center gap-2">
               <HiFunnel size={18} className="text-ink-muted" />
               <SelectValue placeholder="Todos os papéis" />
@@ -655,7 +655,7 @@ export function UserManagementView({
           value={statusFilter}
           onValueChange={(val) => handleStatusChange(val as UserStatusFilter)}
         >
-          <SelectTrigger className="h-10 w-[190px] rounded-pill border-line bg-page text-sm text-ink focus:border-action focus:ring-1 focus:ring-action/20">
+          <SelectTrigger className="h-10 w-full sm:w-[190px] rounded-pill border-line bg-page text-sm text-ink focus:border-action focus:ring-1 focus:ring-action/20">
             <div className="flex items-center gap-2">
               <HiShieldCheck size={18} className="text-ink-muted" />
               <SelectValue placeholder="Todos os status" />

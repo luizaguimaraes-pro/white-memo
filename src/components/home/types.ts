@@ -21,6 +21,8 @@ export interface SectionContext {
   repo: HomeRepository;
   /** Indica se a página está sendo exibida em modo de rascunho / pré-visualização. */
   isDraft?: boolean;
+  /** Mapa pré-resolvido de links canônicos `/item/<slug>` para vídeos da seção. */
+  videoHrefs?: Record<string, string>;
 }
 
 /**

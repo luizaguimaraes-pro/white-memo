@@ -274,14 +274,14 @@ export const navigationBarBlock: BlockDefinition<'navigation-bar'> = {
       <div className="w-full bg-white">
         {/* Faixa com a Logo Centralizada */}
         {showLogo && (
-          <div className="flex w-full items-center justify-center bg-white py-6">
-            <div className="flex items-center justify-center">
+          <div className="flex w-full items-center justify-center bg-white px-4 py-6">
+            <div className="flex max-w-full items-center justify-center">
               {section.logoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={section.logoUrl}
                   alt="Logo"
-                  className="h-[75px] md:h-[80px] max-h-[80px] max-w-[380px] md:max-w-[480px] w-auto object-contain transition-opacity duration-150"
+                  className="h-[75px] md:h-[80px] max-h-[80px] max-w-[min(380px,100%)] md:max-w-[480px] w-auto object-contain transition-opacity duration-150"
                 />
               ) : (
                 <ClientLogo config={context?.config} tone="on-page" />

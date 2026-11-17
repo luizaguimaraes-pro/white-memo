@@ -346,7 +346,7 @@ export function GroupsClient({
         {/* Linha Superior: Busca Textual + Alternador de Visualização + Botão Limpar */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           {/* Campo de Busca */}
-          <div className="relative flex-1 min-w-[240px] max-w-lg">
+          <div className="relative w-full sm:w-auto sm:flex-1 sm:min-w-[240px] max-w-lg">
             {isSearching ? (
               <LuLoaderCircle className="absolute left-3 top-1/2 -translate-y-1/2 size-4 animate-spin text-action pointer-events-none" />
             ) : (
@@ -446,7 +446,7 @@ export function GroupsClient({
               updateFilters({ featured: val === 'ALL' ? null : val })
             }
           >
-            <SelectTrigger className="w-[160px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
+            <SelectTrigger className="w-full sm:w-[160px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
               <SelectValue placeholder="Destaque" />
             </SelectTrigger>
             <SelectContent>
@@ -463,7 +463,7 @@ export function GroupsClient({
               updateFilters({ hasCollections: val === 'ALL' ? null : val })
             }
           >
-            <SelectTrigger className="w-[180px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
+            <SelectTrigger className="w-full sm:w-[180px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
               <SelectValue placeholder="Coleções vinculadas" />
             </SelectTrigger>
             <SelectContent>
@@ -478,7 +478,7 @@ export function GroupsClient({
             value={currentSort || 'posicao'}
             onValueChange={(val) => updateFilters({ sort: val === 'posicao' ? null : val })}
           >
-            <SelectTrigger className="w-[175px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
+            <SelectTrigger className="w-full sm:w-[175px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
               <SelectValue placeholder="Ordenar por" />
             </SelectTrigger>
             <SelectContent>
@@ -501,7 +501,7 @@ export function GroupsClient({
               })
             }
           >
-            <SelectTrigger className="w-[140px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
+            <SelectTrigger className="w-full sm:w-[140px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
               <SelectValue placeholder="Por página" />
             </SelectTrigger>
             <SelectContent>

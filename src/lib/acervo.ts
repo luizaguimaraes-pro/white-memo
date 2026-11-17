@@ -479,6 +479,48 @@ export function isExternalVideoUrl(raw: string | null | undefined): boolean {
 }
 
 /**
+ * Verifica se uma URL aponta diretamente para um arquivo ou stream de vídeo nativo
+ * (ex.: `.mp4`, `.webm`, `.m3u8`), diferenciando uploads diretos de players em iframe.
+ */
+export function isDirectVideoUrl(raw: string | null | undefined): boolean {
+  if (!raw) return false;
+  const trimmed = raw.trim();
+  if (!trimmed) return false;
+  const clean = trimmed.split(/[?#]/)[0]?.toLowerCase() ?? '';
+  if (/\.(mp4|webm|ogg|ogv|mov|m4v|m3u8|avi|mkv)$/i.test(clean)) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Gera chaves normalizadas de correspondência para URLs/IDs de vídeo (YouTube, Vimeo,
+ * IPTVMax, embeds e arquivos diretos), evitando falhas de vínculo entre formatos diferentes.
+ */
+export function getVideoLookupKeys(raw: string | null | undefined): string[] {
+  if (!raw) return [];
+  let candidate = raw.trim();
+  if (!candidate) return [];
+
+  if (candidate.includes('<iframe') && candidate.includes('src=')) {
+    const match = candidate.match(/src=["'](.*?)["']/);
+    if (match?.[1]) candidate = match[1].trim();
+  }
+
+  const keys = new Set<string>([candidate]);
+  const embed = toEmbedUrl(candidate);
+  if (embed) keys.add(embed);
+
+  const ytId = getYoutubeVideoId(candidate) ?? (embed ? getYoutubeVideoId(embed) : null);
+  if (ytId) keys.add(`yt:${ytId}`);
+
+  const vimeoId = getVimeoVideoId(candidate) ?? (embed ? getVimeoVideoId(embed) : null);
+  if (vimeoId) keys.add(`vimeo:${vimeoId}`);
+
+  return Array.from(keys);
+}
+
+/**
  * Detecta o mimeType apropriado para uma URL de vídeo externo.
  */
 export function detectVideoMimeType(raw: string | null | undefined): string {

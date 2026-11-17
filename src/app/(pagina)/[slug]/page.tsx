@@ -176,9 +176,9 @@ export default async function PublicCustomPage({ params, searchParams }: PagePro
 
   const config = await getTenantConfig();
   const baseUrl = await resolvePublicBaseUrl(config.institution.url);
-  const { videos: indexedVideos } = isPublished
-    ? await resolveHomeVideoIndexing(sections, baseUrl)
-    : { videos: [] };
+  const { hrefMap: videoHrefs, videos: indexedVideos } = isPublished
+    ? await resolveHomeVideoIndexing(sections, baseUrl, `/${encodeURIComponent(page.slug)}`)
+    : { hrefMap: {}, videos: [] };
 
   return (
     <>
@@ -193,9 +193,9 @@ export default async function PublicCustomPage({ params, searchParams }: PagePro
         <aside
           role="status"
           aria-label="Aviso de pré-visualização de página em rascunho"
-          className="sticky top-0 z-50 flex items-center justify-between border-b border-amber-300 bg-amber-50 px-4 py-2.5 text-xs text-amber-950 shadow-sm backdrop-blur-md dark:border-amber-700/60 dark:bg-amber-950/80 dark:text-amber-200"
+          className="sticky top-0 z-50 flex flex-wrap items-center justify-between gap-2 border-b border-amber-300 bg-amber-50 px-4 py-2.5 text-xs text-amber-950 shadow-sm backdrop-blur-md dark:border-amber-700/60 dark:bg-amber-950/80 dark:text-amber-200"
         >
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
             <span className="rounded-md bg-amber-200/80 px-2 py-0.5 font-bold uppercase tracking-wider text-amber-900 dark:bg-amber-900/60 dark:text-amber-200">
               Pré-visualização
             </span>
@@ -205,7 +205,7 @@ export default async function PublicCustomPage({ params, searchParams }: PagePro
           </div>
           <Link
             href={`/admin/paginas/${page.id}`}
-            className="flex items-center gap-1.5 rounded-md bg-amber-200/60 px-2.5 py-1 font-semibold text-amber-950 transition-colors hover:bg-amber-200 dark:bg-amber-900/40 dark:text-amber-100 dark:hover:bg-amber-900/80"
+            className="flex items-center gap-1.5 rounded-md bg-amber-200/60 px-2.5 py-1 font-semibold text-amber-950 transition-colors hover:bg-amber-200 dark:bg-amber-900/40 dark:text-amber-100 dark:hover:bg-amber-900/80 shrink-0"
           >
             <FileEdit size={13} />
             Editar ou Publicar
@@ -217,7 +217,7 @@ export default async function PublicCustomPage({ params, searchParams }: PagePro
           <Breadcrumbs trail={trail} className="mb-0" />
         </div>
       )}
-      <PageSections sections={sections} repo={acervoRepository} isDraft={!isPublished} />
+      <PageSections sections={sections} repo={acervoRepository} isDraft={!isPublished} videoHrefs={videoHrefs} />
     </>
   );
 }

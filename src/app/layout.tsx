@@ -65,9 +65,6 @@ export async function generateMetadata(): Promise<Metadata> {
       address: false,
       email: false,
     },
-    alternates: {
-      canonical: siteUrl.toString(),
-    },
     robots: {
       index: true,
       follow: true,

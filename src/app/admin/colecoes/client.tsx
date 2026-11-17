@@ -342,7 +342,7 @@ export function CollectionsClient({
         {/* Linha Superior: Busca Textual + Alternador de Visualização + Botão Limpar */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           {/* Campo de Busca */}
-          <div className="relative flex-1 min-w-[240px] max-w-lg">
+          <div className="relative w-full sm:w-auto sm:flex-1 sm:min-w-[240px] max-w-lg">
             {isSearching ? (
               <LuLoaderCircle className="absolute left-3 top-1/2 -translate-y-1/2 size-4 animate-spin text-action pointer-events-none" />
             ) : (
@@ -440,7 +440,7 @@ export function CollectionsClient({
             value={currentStatus || 'ALL'}
             onValueChange={(val) => updateFilters({ status: val === 'ALL' ? null : val })}
           >
-            <SelectTrigger className="w-[160px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
+            <SelectTrigger className="w-full sm:w-[160px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
               <SelectValue placeholder="Todos os Status" />
             </SelectTrigger>
             <SelectContent>
@@ -458,7 +458,7 @@ export function CollectionsClient({
               value={currentGroupId || 'ALL'}
               onValueChange={(val) => updateFilters({ groupId: val === 'ALL' ? null : val })}
             >
-              <SelectTrigger className="w-[185px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
+              <SelectTrigger className="w-full sm:w-[185px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
                 <SelectValue placeholder={`Todos os ${vocabulary.group.many.toLowerCase()}`} />
               </SelectTrigger>
               <SelectContent>
@@ -479,7 +479,7 @@ export function CollectionsClient({
             value={currentFeatured || 'ALL'}
             onValueChange={(val) => updateFilters({ featured: val === 'ALL' ? null : val })}
           >
-            <SelectTrigger className="w-[155px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
+            <SelectTrigger className="w-full sm:w-[155px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
               <SelectValue placeholder="Destaque" />
             </SelectTrigger>
             <SelectContent>
@@ -494,7 +494,7 @@ export function CollectionsClient({
             value={currentKind || 'ALL'}
             onValueChange={(val) => updateFilters({ kind: val === 'ALL' ? null : val })}
           >
-            <SelectTrigger className="w-[160px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
+            <SelectTrigger className="w-full sm:w-[160px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
               <SelectValue placeholder="Natureza" />
             </SelectTrigger>
             <SelectContent>
@@ -509,7 +509,7 @@ export function CollectionsClient({
             value={currentSort || 'posicao'}
             onValueChange={(val) => updateFilters({ sort: val === 'posicao' ? null : val })}
           >
-            <SelectTrigger className="w-[175px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
+            <SelectTrigger className="w-full sm:w-[175px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
               <SelectValue placeholder="Ordenar por" />
             </SelectTrigger>
             <SelectContent>
@@ -532,7 +532,7 @@ export function CollectionsClient({
               })
             }
           >
-            <SelectTrigger className="w-[140px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
+            <SelectTrigger className="w-full sm:w-[140px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
               <SelectValue placeholder="Por página" />
             </SelectTrigger>
             <SelectContent>

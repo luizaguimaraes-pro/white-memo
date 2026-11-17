@@ -275,12 +275,12 @@ export function UserModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* ─── Header ─── */}
-        <div className="flex items-center justify-between border-b border-line-subtle px-6 py-5 bg-raised">
-          <div className="flex items-center gap-3.5">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-surface-2 text-ink border border-line-subtle shadow-2xs">
+        <div className="flex items-center justify-between gap-3 border-b border-line-subtle px-4 py-4 sm:px-6 sm:py-5 bg-raised">
+          <div className="flex items-center gap-3 min-w-0 sm:gap-3.5">
+            <div className="flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-2xl bg-surface-2 text-ink border border-line-subtle shadow-2xs">
               <HiUser size={24} className="text-action" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h2 className="text-base font-extrabold tracking-tight text-ink sm:text-lg">
                 {isEditing ? "Editar Usuário Institucional" : "Novo Usuário Institucional"}
               </h2>
@@ -295,7 +295,7 @@ export function UserModal({
             type="button"
             onClick={onClose}
             title="Fechar formulário"
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-line-subtle bg-page text-ink-muted transition-all hover:bg-raised hover:text-ink hover:border-line"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line-subtle bg-page text-ink-muted transition-all hover:bg-raised hover:text-ink hover:border-line"
           >
             <HiXMark size={22} />
           </button>
@@ -303,7 +303,7 @@ export function UserModal({
 
         {/* ─── Alerta de Lockout se bloqueado ─── */}
         {isEditing && isLocked && (
-          <div className="flex items-center justify-between bg-danger/10 border-b border-danger-ink/20 px-6 py-3.5 text-xs text-danger-ink">
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-danger/10 border-b border-danger-ink/20 px-4 sm:px-6 py-3.5 text-xs text-danger-ink">
             <div className="flex items-center gap-2.5">
               <HiShieldExclamation size={22} className="shrink-0 text-danger-ink" />
               <span>

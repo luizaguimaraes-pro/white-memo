@@ -105,7 +105,7 @@ export default function CreateUserPage(): React.JSX.Element {
 
         {/* Formulário Card */}
         <div className="overflow-hidden rounded-card border border-line-subtle bg-raised shadow-sm">
-          <form onSubmit={handleSubmit(onSubmit)} className="p-8 space-y-6" noValidate>
+          <form onSubmit={handleSubmit(onSubmit)} className="p-4 sm:p-8 space-y-6" noValidate>
             {serverError && (
               <div className="flex items-center gap-2.5 rounded-xl border border-danger-ink/20 bg-danger/10 p-3.5 text-xs font-medium text-danger-ink">
                 <HiOutlineExclamationTriangle size={16} className="shrink-0" />
