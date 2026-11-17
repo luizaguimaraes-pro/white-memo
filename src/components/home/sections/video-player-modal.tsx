@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useRef, Suspense } from 'react';
+import React, { useState, useEffect, useCallback, useRef, Suspense, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
@@ -15,6 +15,7 @@ import {
   LuSearch as Search,
 } from 'react-icons/lu';
 import { Carousel, Slide } from '@/components/home/carousel';
+import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock';
 import type { SectionOf } from '@/components/home/types';
 import type { VideoCategoryGroupItem, VideoEmbedItem } from '@/lib/brand/contract';
 
@@ -168,6 +169,16 @@ export function HomeVideoCard({
   );
 }
 
+const subscribeNoop = () => () => {};
+
+function useIsMounted(): boolean {
+  return useSyncExternalStore(
+    subscribeNoop,
+    () => true,
+    () => false,
+  );
+}
+
 export function VideoPlayerModal({
   video,
   onClose,
@@ -175,24 +186,18 @@ export function VideoPlayerModal({
   video: VideoEmbedItem | null;
   onClose: () => void;
 }) {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useIsMounted();
   const [copied, setCopied] = useState(false);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  useBodyScrollLock(Boolean(video));
 
   useEffect(() => {
     if (!video) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => {
-      document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [video, onClose]);
@@ -244,6 +249,7 @@ export function VideoPlayerModal({
   if (!mounted || !video) return null;
 
   const { url, isNativeVideo } = getEmbedIframeSrc(video);
+  const playerMaxWidth = 'min(100%, max(280px, calc((100svh - 260px) * 16 / 9)))';
 
   return createPortal(
     <div className="fixed inset-0 z-[999999] flex flex-col items-center justify-center overflow-hidden bg-black/95 backdrop-blur-2xl">
@@ -261,12 +267,12 @@ export function VideoPlayerModal({
         <span className="text-xs font-bold tracking-wider uppercase">Fechar</span>
       </button>
 
-      <div className="relative z-[999999] flex h-full w-full flex-col overflow-x-hidden overflow-y-auto px-3 pt-16 pb-8 sm:px-4 sm:pt-20 sm:pb-12 md:px-8 md:pt-16 lg:px-12">
-        <div className="mx-auto my-auto flex w-full max-w-7xl shrink-0 flex-col items-center justify-start">
-          {/* Player 16:9 */}
+      <div className="relative z-[999999] flex h-full w-full flex-col overflow-x-hidden overflow-y-auto overscroll-contain px-3 pt-14 pb-5 sm:px-6 sm:pt-12 sm:pb-6 md:px-10 md:py-8">
+        <div className="mx-auto my-auto flex w-full max-w-6xl shrink-0 flex-col items-center justify-center">
+          {/* Player 16:9 — dimensionado para caber com título e compartilhamento sem gerar segundo scroll */}
           <div
-            className="relative isolate mb-5 sm:mb-6 aspect-video w-full shrink-0 overflow-hidden rounded-xl bg-black shadow-[0_0_120px_rgba(0,0,0,0.8)] ring-1 ring-white/10 md:mb-8"
-            style={{ maxWidth: 'min(100%, max(280px, calc((100svh - 220px) * 16 / 9)))' }}
+            className="relative isolate mb-3 sm:mb-4 aspect-video w-full shrink-0 overflow-hidden rounded-xl bg-black shadow-[0_0_120px_rgba(0,0,0,0.8)] ring-1 ring-white/10 md:mb-5"
+            style={{ maxWidth: playerMaxWidth }}
           >
             {!url ? (
               <div className="flex h-full w-full items-center justify-center text-gray-400">
@@ -298,18 +304,18 @@ export function VideoPlayerModal({
           {/* Metadados e Compartilhamento */}
           <div
             className="w-full shrink-0 text-left"
-            style={{ maxWidth: 'min(100%, max(280px, calc((100svh - 220px) * 16 / 9)))' }}
+            style={{ maxWidth: playerMaxWidth }}
           >
-            <h3 className="text-lg sm:text-2xl leading-tight font-extrabold tracking-tight text-white md:text-3xl lg:text-4xl break-words">
+            <h3 className="text-lg sm:text-xl leading-tight font-extrabold tracking-tight text-white md:text-2xl lg:text-3xl break-words">
               {video.title}
             </h3>
             {video.description && (
-              <p className="mt-2.5 sm:mt-3 text-sm sm:text-base leading-relaxed font-normal text-slate-300 md:mt-4 md:text-lg break-words">
+              <p className="mt-1.5 sm:mt-2 text-xs sm:text-sm leading-relaxed font-normal text-slate-300 md:text-base line-clamp-3 break-words">
                 {video.description}
               </p>
             )}
 
-            <div className="mt-6 flex flex-wrap items-center gap-3 md:mt-8">
+            <div className="mt-3 sm:mt-4 flex flex-wrap items-center gap-3 md:mt-5">
               <button
                 type="button"
                 onClick={() =>
@@ -381,25 +387,16 @@ export function AllVideosModal({
   onSelectVideo: (video: VideoEmbedItem) => void;
   videoHrefs?: Record<string, string>;
 }) {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useIsMounted();
   const [searchQuery, setSearchQuery] = useState('');
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  useBodyScrollLock(isOpen);
 
-  useEffect(() => {
-    if (!isOpen) {
-      setSearchQuery('');
-      return;
-    }
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = prevOverflow;
-    };
-  }, [isOpen]);
+  const handleClose = useCallback(() => {
+    setSearchQuery('');
+    onClose();
+  }, [onClose]);
 
   if (!mounted || !isOpen) return null;
 
@@ -429,7 +426,7 @@ export function AllVideosModal({
 
   return createPortal(
     <div className="fixed inset-0 z-[999998] flex items-center justify-center bg-black/60 p-2 sm:p-4 backdrop-blur-sm md:p-8">
-      <div className="absolute inset-0" onClick={onClose} />
+      <div className="absolute inset-0" onClick={handleClose} />
 
       <div className="relative flex h-full max-h-[90vh] w-full max-w-7xl flex-col overflow-hidden rounded-2xl sm:rounded-3xl bg-gray-50 shadow-2xl ring-1 ring-black/5">
         {/* Header & Search */}
@@ -455,7 +452,7 @@ export function AllVideosModal({
 
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleClose}
               className="group flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-gray-100 text-gray-500 transition-all hover:bg-red-50 hover:text-red-600"
               aria-label="Fechar"
             >

@@ -480,47 +480,51 @@ export function DocumentReader({
         )}
       >
         {/* Setas laterais flutuantes (viram botão de próximo/anterior documento nas extremidades) */}
-        <button
-          type="button"
-          onClick={handlePrev}
-          disabled={isAtFirstPage && !canSwitchPrevDoc}
-          aria-label={canSwitchPrevDoc ? prevDocumentLabel : 'Voltar página lateral'}
-          title={canSwitchPrevDoc ? prevDocumentLabel : 'Voltar página lateral'}
-          className={cn(
-            'absolute left-2 sm:left-4 top-1/2 z-30 flex -translate-y-1/2 items-center justify-center rounded-full shadow-xl backdrop-blur-md transition-all hover:scale-105 active:scale-95 disabled:pointer-events-none disabled:opacity-0 cursor-pointer',
-            canSwitchPrevDoc
-              ? 'h-10 sm:h-11 px-3 sm:px-3.5 gap-1 border border-gray-300 bg-white/95 text-gray-800 hover:bg-[#E5171E] hover:text-white hover:border-[#E5171E]'
-              : 'h-11 w-11 sm:h-13 sm:w-13 border border-gray-200/90 bg-white/95 text-gray-800 hover:bg-white hover:text-[#E5171E] hover:border-red-200'
-          )}
-        >
-          <ChevronLeft size={canSwitchPrevDoc ? 18 : 24} strokeWidth={2.5} />
-          {canSwitchPrevDoc && (
-            <span className="hidden sm:inline text-xs font-bold tracking-wide whitespace-nowrap">
-              {prevDocumentLabel}
-            </span>
-          )}
-        </button>
+        {(pdfDocument || Boolean(activePage)) && (
+          <>
+            <button
+              type="button"
+              onClick={handlePrev}
+              disabled={isAtFirstPage && !canSwitchPrevDoc}
+              aria-label={canSwitchPrevDoc ? prevDocumentLabel : 'Voltar página lateral'}
+              title={canSwitchPrevDoc ? prevDocumentLabel : 'Voltar página lateral'}
+              className={cn(
+                'absolute left-2 sm:left-4 top-1/2 z-30 flex -translate-y-1/2 items-center justify-center rounded-full shadow-xl backdrop-blur-md transition-all hover:scale-105 active:scale-95 disabled:pointer-events-none disabled:opacity-0 cursor-pointer',
+                canSwitchPrevDoc
+                  ? 'h-10 sm:h-11 px-3 sm:px-3.5 gap-1 border border-gray-300 bg-white/95 text-gray-800 hover:bg-[#E5171E] hover:text-white hover:border-[#E5171E]'
+                  : 'h-11 w-11 sm:h-13 sm:w-13 border border-gray-200/90 bg-white/95 text-gray-800 hover:bg-white hover:text-[#E5171E] hover:border-red-200'
+              )}
+            >
+              <ChevronLeft size={canSwitchPrevDoc ? 18 : 24} strokeWidth={2.5} />
+              {canSwitchPrevDoc && (
+                <span className="hidden sm:inline text-xs font-bold tracking-wide whitespace-nowrap">
+                  {prevDocumentLabel}
+                </span>
+              )}
+            </button>
 
-        <button
-          type="button"
-          onClick={handleNext}
-          disabled={isAtLastPage && !canSwitchNextDoc}
-          aria-label={canSwitchNextDoc ? nextDocumentLabel : 'Avançar página lateral'}
-          title={canSwitchNextDoc ? nextDocumentLabel : 'Avançar página lateral'}
-          className={cn(
-            'absolute right-2 sm:right-4 top-1/2 z-30 flex -translate-y-1/2 items-center justify-center rounded-full shadow-xl backdrop-blur-md transition-all hover:scale-105 active:scale-95 disabled:pointer-events-none disabled:opacity-0 cursor-pointer',
-            canSwitchNextDoc
-              ? 'h-10 sm:h-11 px-3.5 sm:px-4 gap-1.5 border border-[#E5171E] bg-[#E5171E] text-white hover:bg-[#c81017]'
-              : 'h-11 w-11 sm:h-13 sm:w-13 border border-gray-200/90 bg-white/95 text-gray-800 hover:bg-white hover:text-[#E5171E] hover:border-red-200'
-          )}
-        >
-          {canSwitchNextDoc && (
-            <span className="hidden sm:inline text-xs font-bold tracking-wide whitespace-nowrap">
-              {nextDocumentLabel}
-            </span>
-          )}
-          <ChevronRight size={canSwitchNextDoc ? 18 : 24} strokeWidth={2.5} />
-        </button>
+            <button
+              type="button"
+              onClick={handleNext}
+              disabled={isAtLastPage && !canSwitchNextDoc}
+              aria-label={canSwitchNextDoc ? nextDocumentLabel : 'Avançar página lateral'}
+              title={canSwitchNextDoc ? nextDocumentLabel : 'Avançar página lateral'}
+              className={cn(
+                'absolute right-2 sm:right-4 top-1/2 z-30 flex -translate-y-1/2 items-center justify-center rounded-full shadow-xl backdrop-blur-md transition-all hover:scale-105 active:scale-95 disabled:pointer-events-none disabled:opacity-0 cursor-pointer',
+                canSwitchNextDoc
+                  ? 'h-10 sm:h-11 px-3.5 sm:px-4 gap-1.5 border border-[#E5171E] bg-[#E5171E] text-white hover:bg-[#c81017]'
+                  : 'h-11 w-11 sm:h-13 sm:w-13 border border-gray-200/90 bg-white/95 text-gray-800 hover:bg-white hover:text-[#E5171E] hover:border-red-200'
+              )}
+            >
+              {canSwitchNextDoc && (
+                <span className="hidden sm:inline text-xs font-bold tracking-wide whitespace-nowrap">
+                  {nextDocumentLabel}
+                </span>
+              )}
+              <ChevronRight size={canSwitchNextDoc ? 18 : 24} strokeWidth={2.5} />
+            </button>
+          </>
+        )}
         <div className="flex min-h-full min-w-full">
           {/* Exibição sincronizada sub-pixel: Canvas + TextLayer nativo */}
           {pdfDocument ? (
@@ -572,14 +576,22 @@ export function DocumentReader({
               </div>
             </div>
           ) : (
-            /* Caso sem páginas renderizadas ainda e sem documento PDF carregado: folha A4 em tamanho final instantânea */
-            <div className="my-auto mx-auto shrink-0 py-2">
+            /* Caso sem páginas renderizadas ainda e sem documento PDF carregado: folha A4 ajustada ao viewport */
+            <div className="my-auto mx-auto w-full max-w-[620px] min-w-0 py-2">
               <div
-                className="relative flex flex-col items-center justify-center gap-4 rounded-xs border border-line bg-white shadow-2xl p-8 text-center w-[620px] max-w-full aspect-[1/1.414]"
+                className="relative mx-auto flex w-full flex-col items-center justify-center gap-3 sm:gap-4 rounded-xs border border-line bg-white shadow-2xl p-6 sm:p-8 text-center aspect-[1/1.414]"
+                style={
+                  viewerDims.width > 0 && viewerDims.height > 0
+                    ? {
+                        maxWidth: `${Math.min(620, viewerDims.width)}px`,
+                        maxHeight: `${viewerDims.height}px`,
+                      }
+                    : undefined
+                }
               >
-                <Loader2 size={42} className="animate-spin text-action" />
-                <p className="text-base font-semibold text-ink">Carregando documento...</p>
-                <p className="text-sm text-ink-muted">Formatando página em alta definição vetorial</p>
+                <Loader2 size={42} className="animate-spin text-action shrink-0" />
+                <p className="text-sm sm:text-base font-semibold text-ink">Carregando documento...</p>
+                <p className="text-xs sm:text-sm text-ink-muted">Formatando página em alta definição vetorial</p>
               </div>
             </div>
           )}

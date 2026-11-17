@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { VideoCategoryClient } from '../video-player-modal';
+import { VideoCategoryClient, VideoPlayerModal } from '../video-player-modal';
 
 const pushMock = vi.fn();
 let currentSearchParams = new URLSearchParams();
@@ -119,6 +119,31 @@ describe('VideoCategoryClient — Isolamento de Modais entre Seções', () => {
 
     const links = screen.getAllByRole('link');
     expect(links.some((a) => a.getAttribute('href') === '/item/filme-historico-1')).toBe(true);
+  });
+
+  it('trava scroll em html e body ao abrir VideoPlayerModal e libera ao desmontar (sem scroll duplo)', () => {
+    const onClose = vi.fn();
+    const { unmount } = render(
+      <VideoPlayerModal
+        video={{
+          id: 'vid-1',
+          title: 'Campanha Teste',
+          thumbnailUrl: '/api/media/legacy/thumbs/a.webp',
+          videoSource: 'EXTERNAL_EMBED',
+          embedId: 'xyz',
+          embedPlatform: 'OTHER',
+        }}
+        onClose={onClose}
+      />,
+    );
+
+    expect(document.documentElement.style.overflow).toBe('hidden');
+    expect(document.body.style.overflow).toBe('hidden');
+
+    unmount();
+
+    expect(document.documentElement.style.overflow).toBe('');
+    expect(document.body.style.overflow).toBe('');
   });
 });
 

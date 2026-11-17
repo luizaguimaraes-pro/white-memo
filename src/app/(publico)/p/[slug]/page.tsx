@@ -314,11 +314,11 @@ export default async function PersonPage({ params, searchParams }: PersonPagePro
                 <div className="mx-auto md:mx-0 mt-8 mb-6 h-1 w-12 rounded-full bg-ink-muted/20"></div>
                 {/<[a-z][\s\S]*>/i.test(person.biography) ? (
                   <div
-                    className="prose-memo text-base sm:text-lg max-w-none leading-relaxed text-ink-1 break-words [overflow-wrap:anywhere] [&_a]:[overflow-wrap:anywhere] [&_img]:max-w-full [&_table]:block [&_table]:overflow-x-auto [&_p]:mb-4 [&_h2]:text-xl sm:[&_h2]:text-2xl [&_h2]:font-bold [&_h2]:mt-6 [&_h2]:mb-3 [&_h3]:text-lg sm:[&_h3]:text-xl [&_h3]:font-semibold [&_h3]:mt-5 [&_h3]:mb-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:mb-4 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:mb-4 [&_blockquote]:border-l-4 [&_blockquote]:border-action/40 [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:my-4"
+                    className="prose-memo w-full text-left text-base sm:text-lg max-w-none leading-relaxed text-ink-1 break-words [overflow-wrap:anywhere] [&_a]:[overflow-wrap:anywhere] [&_img]:max-w-full [&_table]:block [&_table]:overflow-x-auto [&_p]:mb-4 [&_h2]:text-xl sm:[&_h2]:text-2xl [&_h2]:font-bold [&_h2]:mt-6 [&_h2]:mb-3 [&_h3]:text-lg sm:[&_h3]:text-xl [&_h3]:font-semibold [&_h3]:mt-5 [&_h3]:mb-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:mb-4 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:mb-4 [&_blockquote]:border-l-4 [&_blockquote]:border-action/40 [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:my-4"
                     dangerouslySetInnerHTML={{ __html: person.biography }}
                   />
                 ) : (
-                  <div className="prose-memo text-base sm:text-lg max-w-none leading-relaxed text-ink-1 break-words [overflow-wrap:anywhere] whitespace-pre-wrap">
+                  <div className="prose-memo w-full text-left text-base sm:text-lg max-w-none leading-relaxed text-ink-1 break-words [overflow-wrap:anywhere] whitespace-pre-wrap">
                     {person.biography}
                   </div>
                 )}

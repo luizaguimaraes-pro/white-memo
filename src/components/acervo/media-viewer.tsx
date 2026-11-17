@@ -1077,13 +1077,15 @@ export function MediaViewer({
 
           {/* Legenda no rodapé do Lightbox */}
           {(activeFile.caption || activeFile.credit) && (
-            <div className="absolute bottom-4 inset-x-0 text-center text-white/90 text-sm bg-black/50 py-2 px-4 backdrop-blur-xs">
-              {activeFile.caption && <p>{activeFile.caption}</p>}
-              {activeFile.credit && (
-                <p className="text-xs text-white/60 mt-0.5">
-                  Foto / Arquivo: {activeFile.credit}
-                </p>
-              )}
+            <div className="absolute bottom-4 inset-x-0 text-white/90 text-sm bg-black/50 py-2 px-4 backdrop-blur-xs">
+              <div className="mx-auto w-fit max-w-3xl text-left">
+                {activeFile.caption && <p>{activeFile.caption}</p>}
+                {activeFile.credit && (
+                  <p className="text-xs text-white/60 mt-0.5">
+                    Foto / Arquivo: {activeFile.credit}
+                  </p>
+                )}
+              </div>
             </div>
           )}
         </div>

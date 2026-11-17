@@ -11,7 +11,7 @@ export const RichText: SectionComponent<'rich-text'> = ({ section }) => (
         </h2>
       )}
       <div
-        className="prose-memo prose prose-sm sm:prose-base max-w-none prose-p:my-2 [overflow-wrap:anywhere] [&_a]:[overflow-wrap:anywhere] [&_img]:max-w-full [&_pre]:overflow-x-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto"
+        className={`prose-memo prose prose-sm sm:prose-base max-w-none prose-p:my-2 [overflow-wrap:anywhere] [&_a]:[overflow-wrap:anywhere] [&_img]:max-w-full [&_pre]:overflow-x-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto ${section.align === 'center' ? 'mx-auto max-w-3xl text-left' : 'text-left'}`}
         dangerouslySetInnerHTML={{ __html: section.body || '' }}
       />
     </div>

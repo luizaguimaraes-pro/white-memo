@@ -117,7 +117,7 @@ export function SectionHeader({
         )}
         {description && (
           <div
-            className={`mt-2.5 sm:mt-3 w-full max-w-3xl text-sm sm:text-base md:text-lg leading-relaxed text-gray-600 prose prose-sm sm:prose-base max-w-none prose-p:my-1 break-words [overflow-wrap:anywhere] [&_a]:[overflow-wrap:anywhere] [&_img]:max-w-full [&_pre]:overflow-x-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto ${styles.text}`}
+            className={`mt-2.5 sm:mt-3 w-full max-w-3xl text-sm sm:text-base md:text-lg leading-relaxed text-gray-600 prose prose-sm sm:prose-base max-w-none prose-p:my-1 break-words [overflow-wrap:anywhere] [&_a]:[overflow-wrap:anywhere] [&_img]:max-w-full [&_pre]:overflow-x-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto ${align === 'center' ? 'mx-auto text-left' : styles.text}`}
             dangerouslySetInnerHTML={{ __html: description }}
           />
         )}

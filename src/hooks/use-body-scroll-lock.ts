@@ -8,17 +8,19 @@ const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffec
 interface ScrollLockState {
   count: number;
   originalOverflow: string;
+  originalHtmlOverflow: string;
   originalPaddingRight: string;
 }
 
 const SCROLL_LOCK_STATE: ScrollLockState = {
   count: 0,
   originalOverflow: '',
+  originalHtmlOverflow: '',
   originalPaddingRight: '',
 };
 
 /**
- * Trava ou destrava o scroll do elemento body da página.
+ * Trava ou destrava o scroll da viewport (html + body).
  * Suporta múltiplos modais aninhados via contagem de referências
  * e previne salto de layout (layout shift) compensando a largura da barra de rolagem.
  */
@@ -35,8 +37,12 @@ export function lockBodyScroll(): void {
     const scrollbarWidth = (window.innerWidth || 0) - (documentElement?.clientWidth || 0);
 
     SCROLL_LOCK_STATE.originalOverflow = body.style.overflow;
+    SCROLL_LOCK_STATE.originalHtmlOverflow = documentElement ? documentElement.style.overflow : '';
     SCROLL_LOCK_STATE.originalPaddingRight = body.style.paddingRight;
 
+    if (documentElement) {
+      documentElement.style.overflow = 'hidden';
+    }
     body.style.overflow = 'hidden';
     if (scrollbarWidth > 0) {
       body.style.paddingRight = `${scrollbarWidth}px`;
@@ -46,7 +52,7 @@ export function lockBodyScroll(): void {
 }
 
 /**
- * Libera o scroll do elemento body da página quando todos os modais forem fechados.
+ * Libera o scroll da viewport (html + body) quando todos os modais forem fechados.
  */
 export function unlockBodyScroll(): void {
   if (typeof window === 'undefined' || typeof document === 'undefined' || !document.body) return;
@@ -54,7 +60,11 @@ export function unlockBodyScroll(): void {
   SCROLL_LOCK_STATE.count = Math.max(0, SCROLL_LOCK_STATE.count - 1);
 
   if (SCROLL_LOCK_STATE.count === 0) {
+    const documentElement = document.documentElement;
     const body = document.body;
+    if (documentElement) {
+      documentElement.style.overflow = SCROLL_LOCK_STATE.originalHtmlOverflow;
+    }
     body.style.overflow = SCROLL_LOCK_STATE.originalOverflow;
     body.style.paddingRight = SCROLL_LOCK_STATE.originalPaddingRight;
     body.removeAttribute('data-scroll-locked');
