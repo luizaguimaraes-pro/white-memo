@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { HiChevronDown, HiBars3, HiXMark } from "react-icons/hi2";
@@ -164,16 +164,41 @@ function handleAnchorClick(e: React.MouseEvent<HTMLElement>, rawUrl?: string) {
     }
 }
 
+function resolveNavActiveStates(navItems: NavItem[], pathname: string): boolean[] {
+    let isRootActiveTaken = false;
+    return navItems.map((item) => {
+        const isActive = isItemOrChildrenActive(item, pathname, isRootActiveTaken);
+        if (isActive && normalizeHref(item.href) === "/" && !item.children?.length) {
+            isRootActiveTaken = true;
+        }
+        return isActive;
+    });
+}
+
 export function GlobalNavbar({
     navItems,
     variant = "clean",
+    mobileLogo,
 }: {
     navItems: NavItem[];
     variant?: "clean" | "band";
+    mobileLogo?: ReactNode;
 }) {
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const rawPathname = usePathname();
     const pathname = rawPathname ?? "/";
+    const activeStates = resolveNavActiveStates(navItems, pathname);
+
+    useEffect(() => {
+        if (!isMobileMenuOpen) return;
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key === "Escape") {
+                setIsMobileMenuOpen(false);
+            }
+        };
+        window.addEventListener("keydown", onKeyDown);
+        return () => window.removeEventListener("keydown", onKeyDown);
+    }, [isMobileMenuOpen]);
 
     return (
         <>
@@ -182,40 +207,35 @@ export function GlobalNavbar({
                 <ul
                     className={`flex flex-wrap items-center ${variant === "clean" ? "justify-start gap-1" : "justify-center"}`}
                 >
-                    {(() => {
-                        let isRootActiveTaken = false;
-                        return navItems.map((item, index) => {
-                            const isActive = isItemOrChildrenActive(item, pathname, isRootActiveTaken);
-                            if (isActive && normalizeHref(item.href) === "/" && !item.children?.length) {
-                                isRootActiveTaken = true;
-                            }
-                            return (
-                                <DesktopNavItem
-                                    key={item.href + item.label + index}
-                                    item={item}
-                                    variant={variant}
-                                    isActive={isActive}
-                                    pathname={pathname}
-                                />
-                            );
-                        });
-                    })()}
+                    {navItems.map((item, index) => (
+                        <DesktopNavItem
+                            key={item.href + item.label + index}
+                            item={item}
+                            variant={variant}
+                            isActive={activeStates[index] ?? false}
+                            pathname={pathname}
+                        />
+                    ))}
                 </ul>
             </nav>
 
-            {/* Mobile Menu Trigger & Logo */}
-            <div className="flex w-full items-center justify-between py-2.5 lg:hidden">
-                <Link href="/" aria-label="Centro de Memória — início" className="flex items-center">
-                    <img
-                        src="/centro-de-memoria-logo.png"
-                        alt="Centro de Memória"
-                        className="h-8 sm:h-9 w-auto object-contain"
-                    />
-                </Link>
+            {/* Mobile Menu Trigger & Optional Single Logo Slot */}
+            <div
+                className={`flex w-full items-center gap-3 py-2.5 lg:hidden ${
+                    mobileLogo ? "justify-between" : "justify-end"
+                }`}
+            >
+                {mobileLogo && (
+                    <div className="flex min-w-0 flex-1 items-center overflow-hidden">
+                        {mobileLogo}
+                    </div>
+                )}
                 <button
-                    onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                    type="button"
+                    onClick={() => setIsMobileMenuOpen((prev) => !prev)}
                     className="rounded-md border border-line bg-surface p-2 text-ink shadow-2xs transition-colors hover:bg-surface-2-hover hover:text-action focus:outline-none cursor-pointer shrink-0"
                     aria-label="Abrir Menu Principal"
+                    aria-expanded={isMobileMenuOpen}
                 >
                     {isMobileMenuOpen ? <HiXMark className="h-5 w-5" /> : <HiBars3 className="h-5 w-5" />}
                 </button>
@@ -226,24 +246,15 @@ export function GlobalNavbar({
                 <div className="absolute top-full left-0 right-0 z-50 flex max-h-[75vh] w-full flex-col overflow-y-auto border-t border-line-subtle bg-raised shadow-overlay lg:hidden">
                     {navItems.length > 0 ? (
                         <div className="flex flex-col">
-                            {(() => {
-                                let isRootActiveTaken = false;
-                                return navItems.map((item, index) => {
-                                    const isActive = isItemOrChildrenActive(item, pathname, isRootActiveTaken);
-                                    if (isActive && normalizeHref(item.href) === "/" && !item.children?.length) {
-                                        isRootActiveTaken = true;
-                                    }
-                                    return (
-                                        <MobileNavItem
-                                            key={item.href + item.label + index}
-                                            item={item}
-                                            isActive={isActive}
-                                            pathname={pathname}
-                                            onNavigate={() => setIsMobileMenuOpen(false)}
-                                        />
-                                    );
-                                });
-                            })()}
+                            {navItems.map((item, index) => (
+                                <MobileNavItem
+                                    key={item.href + item.label + index}
+                                    item={item}
+                                    isActive={activeStates[index] ?? false}
+                                    pathname={pathname}
+                                    onNavigate={() => setIsMobileMenuOpen(false)}
+                                />
+                            ))}
                         </div>
                     ) : (
                         <div className="px-6 py-4 text-xs text-ink-3 italic">

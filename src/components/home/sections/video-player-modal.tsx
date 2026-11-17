@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import { createPortal } from 'react-dom';
+import Link from 'next/link';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import {
   LuPlay as Play,
@@ -74,12 +75,22 @@ export function HomeVideoCard({
   onClick,
   showCta = true,
   showFullTitle = false,
+  videoHref,
 }: {
   item: VideoEmbedItem;
   onClick: () => void;
   showCta?: boolean;
   showFullTitle?: boolean;
+  videoHref?: string;
 }) {
+  const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+      e.preventDefault();
+      e.stopPropagation();
+      onClick();
+    }
+  };
+
   return (
     <article
       onClick={onClick}
@@ -117,24 +128,39 @@ export function HomeVideoCard({
       </div>
 
       {/* Card Body Container */}
-      <div className="relative flex flex-1 flex-col bg-white p-4 sm:p-5 transition-colors duration-300 group-hover:bg-red-50/20">
+      <div className="relative flex flex-1 min-w-0 flex-col bg-white p-4 sm:p-5 transition-colors duration-300 group-hover:bg-red-50/20">
         <h3
           title={item.title}
-          className={`mb-1.5 ${showFullTitle ? '' : 'line-clamp-2 group-hover:line-clamp-none'} text-base font-bold leading-snug text-gray-900 transition-colors group-hover:text-[#E20F19] break-words`}
+          className={`mb-1.5 ${showFullTitle ? '' : 'line-clamp-2 group-hover:line-clamp-none'} text-base font-bold leading-snug text-gray-900 transition-colors group-hover:text-[#E20F19] break-words [overflow-wrap:anywhere]`}
         >
-          {item.title}
+          {videoHref ? (
+            <Link href={videoHref} onClick={handleLinkClick} className="relative z-20">
+              {item.title}
+            </Link>
+          ) : (
+            item.title
+          )}
         </h3>
         {item.description && (
-          <p className="mb-3 line-clamp-2 flex-1 text-xs sm:text-sm leading-relaxed text-gray-500">
+          <p className="mb-3 line-clamp-2 flex-1 text-xs sm:text-sm leading-relaxed text-gray-500 break-words [overflow-wrap:anywhere]">
             {item.description}
           </p>
         )}
 
         {showCta && (
-          <div className="mt-auto flex items-center justify-between border-t border-gray-100 pt-3">
+          <div className="mt-auto flex items-center justify-between gap-2 border-t border-gray-100 pt-3">
             <span className="flex items-center gap-1.5 text-xs font-semibold text-[#E20F19] transition-transform group-hover:translate-x-1">
               Assistir Vídeo <Play className="ml-0.5 h-3 w-3 fill-current" />
             </span>
+            {videoHref && (
+              <Link
+                href={videoHref}
+                onClick={(e) => e.stopPropagation()}
+                className="relative z-20 text-[11px] font-medium text-gray-400 hover:text-[#E20F19] hover:underline"
+              >
+                Ver ficha
+              </Link>
+            )}
           </div>
         )}
       </div>
@@ -227,7 +253,7 @@ export function VideoPlayerModal({
       <button
         onClick={onClose}
         type="button"
-        className="group absolute top-6 right-6 z-[1000000] flex cursor-pointer items-center gap-2 rounded-full border border-white/20 bg-neutral-900/80 px-4 py-2.5 text-white shadow-2xl backdrop-blur-md transition-all duration-200 hover:scale-105 hover:border-red-500 hover:bg-red-600 active:scale-95 md:top-8 md:right-8"
+        className="group absolute top-3 right-3 sm:top-6 sm:right-6 z-[1000000] flex cursor-pointer items-center gap-2 rounded-full border border-white/20 bg-neutral-900/80 px-3 py-2 sm:px-4 sm:py-2.5 text-white shadow-2xl backdrop-blur-md transition-all duration-200 hover:scale-105 hover:border-red-500 hover:bg-red-600 active:scale-95 md:top-8 md:right-8"
         aria-label="Fechar Vídeo"
         title="Fechar Vídeo (Esc)"
       >
@@ -235,12 +261,12 @@ export function VideoPlayerModal({
         <span className="text-xs font-bold tracking-wider uppercase">Fechar</span>
       </button>
 
-      <div className="relative z-[999999] flex h-full w-full flex-col overflow-x-hidden overflow-y-auto px-4 pt-20 pb-12 md:px-8 md:pt-16 lg:px-12">
+      <div className="relative z-[999999] flex h-full w-full flex-col overflow-x-hidden overflow-y-auto px-3 pt-16 pb-8 sm:px-4 sm:pt-20 sm:pb-12 md:px-8 md:pt-16 lg:px-12">
         <div className="mx-auto my-auto flex w-full max-w-7xl shrink-0 flex-col items-center justify-start">
           {/* Player 16:9 */}
           <div
-            className="relative isolate mb-6 aspect-video w-full shrink-0 overflow-hidden rounded-xl bg-black shadow-[0_0_120px_rgba(0,0,0,0.8)] ring-1 ring-white/10 md:mb-8"
-            style={{ maxWidth: 'min(100%, calc((100svh - 280px) * 16 / 9))' }}
+            className="relative isolate mb-5 sm:mb-6 aspect-video w-full shrink-0 overflow-hidden rounded-xl bg-black shadow-[0_0_120px_rgba(0,0,0,0.8)] ring-1 ring-white/10 md:mb-8"
+            style={{ maxWidth: 'min(100%, max(280px, calc((100svh - 220px) * 16 / 9)))' }}
           >
             {!url ? (
               <div className="flex h-full w-full items-center justify-center text-gray-400">
@@ -272,13 +298,13 @@ export function VideoPlayerModal({
           {/* Metadados e Compartilhamento */}
           <div
             className="w-full shrink-0 text-left"
-            style={{ maxWidth: 'min(100%, calc((100svh - 280px) * 16 / 9))' }}
+            style={{ maxWidth: 'min(100%, max(280px, calc((100svh - 220px) * 16 / 9)))' }}
           >
-            <h3 className="text-2xl leading-tight font-extrabold tracking-tight text-white md:text-3xl lg:text-4xl">
+            <h3 className="text-lg sm:text-2xl leading-tight font-extrabold tracking-tight text-white md:text-3xl lg:text-4xl break-words">
               {video.title}
             </h3>
             {video.description && (
-              <p className="mt-3 text-base leading-relaxed font-normal text-slate-300 md:mt-4 md:text-lg">
+              <p className="mt-2.5 sm:mt-3 text-sm sm:text-base leading-relaxed font-normal text-slate-300 md:mt-4 md:text-lg break-words">
                 {video.description}
               </p>
             )}
@@ -400,18 +426,18 @@ export function AllVideosModal({
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-[999998] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm md:p-8">
+    <div className="fixed inset-0 z-[999998] flex items-center justify-center bg-black/60 p-2 sm:p-4 backdrop-blur-sm md:p-8">
       <div className="absolute inset-0" onClick={onClose} />
 
-      <div className="relative flex h-full max-h-[90vh] w-full max-w-7xl flex-col overflow-hidden rounded-3xl bg-gray-50 shadow-2xl ring-1 ring-black/5">
+      <div className="relative flex h-full max-h-[90vh] w-full max-w-7xl flex-col overflow-hidden rounded-2xl sm:rounded-3xl bg-gray-50 shadow-2xl ring-1 ring-black/5">
         {/* Header & Search */}
-        <div className="flex shrink-0 items-center justify-between border-b border-gray-100 bg-white px-6 py-5 shadow-sm md:px-8">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-gray-100 bg-white px-4 py-3.5 sm:px-6 sm:py-5 shadow-sm md:px-8">
           <h3 className="hidden text-xl font-extrabold tracking-tight text-gray-900 md:block md:text-2xl">
             {title || 'Mais vídeos'}
           </h3>
 
-          <div className="flex w-full items-center justify-between gap-4 md:w-auto md:justify-end">
-            <div className="relative flex-1 md:flex-initial">
+          <div className="flex w-full min-w-0 items-center justify-between gap-3 sm:gap-4 md:w-auto md:justify-end">
+            <div className="relative min-w-0 flex-1 md:flex-initial">
               <input
                 type="text"
                 placeholder="Pesquisar vídeos..."
@@ -508,7 +534,13 @@ export function AllVideosModal({
 // (Recebem apenas `section`, nunca `ctx`, evitando serializar funções de `repo`)
 // ============================================================================
 
-export function VideoCategoryClient({ section }: { section: SectionOf<'video-category'> }) {
+export function VideoCategoryClient({
+  section,
+  videoHrefs,
+}: {
+  section: SectionOf<'video-category'>;
+  videoHrefs?: Record<string, string>;
+}) {
   const categories = section.categories || [];
   const [activeVideo, setActiveVideo] = useState<VideoEmbedItem | null>(null);
 
@@ -569,24 +601,24 @@ export function VideoCategoryClient({ section }: { section: SectionOf<'video-cat
         />
       </Suspense>
 
-      <div className="container-memo relative z-10">
+      <div className="container-memo relative z-10 min-w-0">
         {section.title && (
-          <div className="mb-4 md:mb-6">
-            <h3 className="text-3xl font-extrabold tracking-tight text-gray-900 uppercase md:text-4xl">
+          <div className="mb-4 md:mb-6 min-w-0">
+            <h3 className="text-xl sm:text-3xl font-extrabold tracking-tight text-gray-900 uppercase md:text-4xl break-words [overflow-wrap:anywhere]">
               {section.title}
             </h3>
-            <div className="mt-3 h-1 w-20 rounded-full bg-[#E20F19]" />
+            <div className="mt-2.5 sm:mt-3 h-1 w-16 sm:w-20 rounded-full bg-[#E20F19]" />
           </div>
         )}
 
-        <div className="space-y-8 md:space-y-10">
+        <div className="space-y-8 md:space-y-10 min-w-0">
           {categories.map((category, index) => (
-            <div key={category.id || index} className="w-full">
+            <div key={category.id || index} className="w-full min-w-0">
               {category.categoryTitle?.trim() &&
               category.categoryTitle.trim().toLowerCase() !==
                 (section.title || '').trim().toLowerCase() ? (
-                <div className="mb-4 md:mb-5">
-                  <h4 className="border-l-4 border-[#E20F19] pl-4 text-2xl font-bold tracking-tight text-gray-800 uppercase md:text-3xl">
+                <div className="mb-4 md:mb-5 min-w-0">
+                  <h4 className="border-l-4 border-[#E20F19] pl-3 sm:pl-4 text-lg sm:text-2xl font-bold tracking-tight text-gray-800 uppercase md:text-3xl break-words [overflow-wrap:anywhere]">
                     {category.categoryTitle}
                   </h4>
                 </div>
@@ -599,6 +631,7 @@ export function VideoCategoryClient({ section }: { section: SectionOf<'video-cat
                 widgetTitle={section.title}
                 sectionSlug={sectionSlug}
                 index={index}
+                videoHrefs={videoHrefs}
               />
             </div>
           ))}
@@ -647,6 +680,7 @@ function CategoryCarouselRow({
   widgetTitle = '',
   sectionSlug = '',
   index = 0,
+  videoHrefs,
 }: {
   category: VideoCategoryGroupItem;
   onOpenVideo: (item: VideoEmbedItem) => void;
@@ -654,6 +688,7 @@ function CategoryCarouselRow({
   widgetTitle?: string;
   sectionSlug?: string;
   index?: number;
+  videoHrefs?: Record<string, string>;
 }) {
   const items = category.items || [];
   const hasMore = items.length > maxVisibleVideos;
@@ -729,7 +764,11 @@ function CategoryCarouselRow({
       <Carousel label={category.categoryTitle || widgetTitle || 'Vídeos'} perView={4}>
         {items.map((item) => (
           <Slide key={item.id} perView={4}>
-            <HomeVideoCard item={item} onClick={() => onOpenVideo(item)} />
+            <HomeVideoCard
+              item={item}
+              videoHref={videoHrefs?.[item.id]}
+              onClick={() => onOpenVideo(item)}
+            />
           </Slide>
         ))}
       </Carousel>
@@ -739,7 +778,7 @@ function CategoryCarouselRow({
           <button
             type="button"
             onClick={handleOpenModal}
-            className="group relative inline-flex cursor-pointer items-center justify-center overflow-hidden rounded-full bg-white px-8 py-3.5 text-sm font-bold text-[#E20F19] shadow-[0_4px_14px_rgba(0,0,0,0.05)] ring-1 ring-gray-200 transition-all duration-300 hover:bg-[#E20F19] hover:text-white hover:shadow-[0_8px_25px_rgba(226,15,25,0.25)] hover:ring-[#E20F19]"
+            className="group relative inline-flex cursor-pointer items-center justify-center overflow-hidden rounded-full bg-white px-6 py-2.5 sm:px-8 sm:py-3.5 text-xs sm:text-sm font-bold text-[#E20F19] shadow-[0_4px_14px_rgba(0,0,0,0.05)] ring-1 ring-gray-200 transition-all duration-300 hover:bg-[#E20F19] hover:text-white hover:shadow-[0_8px_25px_rgba(226,15,25,0.25)] hover:ring-[#E20F19]"
           >
             <span className="relative z-10 flex items-center gap-2">
               Ver mais vídeos
@@ -783,7 +822,13 @@ function CategoryModalUrlSync({
   return null;
 }
 
-export function VideoCarouselClient({ section }: { section: SectionOf<'video-carousel'> }) {
+export function VideoCarouselClient({
+  section,
+  videoHrefs,
+}: {
+  section: SectionOf<'video-carousel'>;
+  videoHrefs?: Record<string, string>;
+}) {
   const items = section.items || [];
   const maxVisibleVideos = section.maxVisibleVideos || 8;
   const hasMore = items.length > maxVisibleVideos;
@@ -887,18 +932,22 @@ export function VideoCarouselClient({ section }: { section: SectionOf<'video-car
         />
       </Suspense>
 
-      <div className="container-memo relative z-10">
-        <div className="mb-4 md:mb-6">
-          <h3 className="text-3xl font-extrabold tracking-tight text-gray-900 uppercase md:text-4xl">
+      <div className="container-memo relative z-10 min-w-0">
+        <div className="mb-4 md:mb-6 min-w-0">
+          <h3 className="text-xl sm:text-3xl font-extrabold tracking-tight text-gray-900 uppercase md:text-4xl break-words [overflow-wrap:anywhere]">
             {section.title || 'Carrossel de Vídeos'}
           </h3>
-          <div className="mt-3 h-1 w-20 rounded-full bg-[#E20F19]" />
+          <div className="mt-2.5 sm:mt-3 h-1 w-16 sm:w-20 rounded-full bg-[#E20F19]" />
         </div>
 
         <Carousel label={section.title || 'Carrossel de Vídeos'} perView={perView}>
           {items.map((item) => (
             <Slide key={item.id} perView={perView}>
-              <HomeVideoCard item={item} onClick={() => handleOpenVideo(item)} />
+              <HomeVideoCard
+                item={item}
+                videoHref={videoHrefs?.[item.id]}
+                onClick={() => handleOpenVideo(item)}
+              />
             </Slide>
           ))}
         </Carousel>
@@ -908,7 +957,7 @@ export function VideoCarouselClient({ section }: { section: SectionOf<'video-car
             <button
               type="button"
               onClick={handleOpenModal}
-              className="group relative inline-flex cursor-pointer items-center justify-center overflow-hidden rounded-full bg-white px-8 py-3.5 text-sm font-bold text-[#E20F19] shadow-[0_4px_14px_rgba(0,0,0,0.05)] ring-1 ring-gray-200 transition-all duration-300 hover:bg-[#E20F19] hover:text-white hover:shadow-[0_8px_25px_rgba(226,15,25,0.25)] hover:ring-[#E20F19]"
+              className="group relative inline-flex cursor-pointer items-center justify-center overflow-hidden rounded-full bg-white px-6 py-2.5 sm:px-8 sm:py-3.5 text-xs sm:text-sm font-bold text-[#E20F19] shadow-[0_4px_14px_rgba(0,0,0,0.05)] ring-1 ring-gray-200 transition-all duration-300 hover:bg-[#E20F19] hover:text-white hover:shadow-[0_8px_25px_rgba(226,15,25,0.25)] hover:ring-[#E20F19]"
             >
               <span className="relative z-10 flex items-center gap-2">
                 Ver mais vídeos

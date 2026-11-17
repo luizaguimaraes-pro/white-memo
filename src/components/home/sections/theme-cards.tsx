@@ -300,7 +300,7 @@ export function ThemeCardItem({ card }: { card: ThemeCard }) {
           >
             {/* Coluna textual */}
             <div className="flex-1 min-w-0 flex flex-col gap-1.5 sm:gap-2.5">
-              <h3 className="font-display text-base sm:text-xl md:text-2xl font-bold tracking-tight text-[color:var(--surface-ink)] leading-snug break-normal sm:break-words whitespace-pre-line">
+              <h3 className="font-display text-base sm:text-xl md:text-2xl font-bold tracking-tight text-[color:var(--surface-ink)] leading-snug break-words [overflow-wrap:anywhere] whitespace-pre-line">
                 {card.title.includes('<br') ? (
                   <span dangerouslySetInnerHTML={{ __html: card.title }} />
                 ) : (
@@ -309,7 +309,7 @@ export function ThemeCardItem({ card }: { card: ThemeCard }) {
               </h3>
 
               {card.description && (
-                <p className="text-xs sm:text-sm leading-relaxed text-[color:var(--surface-ink-muted)] break-words">
+                <p className="text-xs sm:text-sm leading-relaxed text-[color:var(--surface-ink-muted)] break-words [overflow-wrap:anywhere]">
                   {card.description}
                 </p>
               )}

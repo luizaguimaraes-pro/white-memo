@@ -1,4 +1,4 @@
-import { redirect } from 'next/navigation';
+import { permanentRedirect } from 'next/navigation';
 import { getPortalCustomConfig } from '@/lib/brand/portal-config';
 
 type Props = {
@@ -12,9 +12,9 @@ export default async function GallerySlugRedirect({ params }: Props) {
 
   for (const [targetSlug, cfg] of Object.entries(galleryGroups)) {
     if (slug === targetSlug || cfg.aliases?.includes(slug)) {
-      redirect(`/g/${targetSlug}`);
+      permanentRedirect(`/g/${targetSlug}`);
     }
   }
 
-  redirect('/gallery');
+  permanentRedirect('/gallery');
 }

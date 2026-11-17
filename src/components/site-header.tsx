@@ -45,25 +45,26 @@ export async function SiteHeader() {
       <div className="relative z-20 border-b border-[#b30009] bg-[#E5171E] text-white">
         <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-y-2 gap-x-4 px-4 py-2.5 sm:px-6 md:py-3 lg:px-8">
           {/* Logotipo Institucional */}
-          <Link href="/" className="group flex shrink-0 items-center" aria-label={`${brandName} — início`}>
+          <Link href="/" className="group flex min-w-0 shrink-0 items-center" aria-label={`${brandName} — início`}>
             <Image
               src={logoUrl}
               alt={brandName}
               width={220}
               height={55}
               priority
-              className="h-9 sm:h-11 md:h-12 w-auto opacity-95 brightness-0 invert transition-opacity group-hover:opacity-100 object-contain"
+              className="h-8 sm:h-11 md:h-12 w-auto max-w-[165px] sm:max-w-none opacity-95 brightness-0 invert transition-opacity group-hover:opacity-100 object-contain"
             />
           </Link>
 
           {/* Campo de Pesquisa em formato pílula */}
-          <div className="order-last w-full sm:order-none sm:w-auto flex-1 max-w-md mx-auto sm:mx-4">
+          <div className="order-last basis-full sm:order-none sm:basis-auto sm:flex-1 sm:max-w-md sm:mx-4">
             <form action="/busca" method="GET" className="relative flex items-center w-full">
               <HiMagnifyingGlass className="absolute left-3.5 h-4 w-4 text-gray-500 pointer-events-none" />
               <input
                 type="search"
                 name="q"
                 placeholder="Pesquisar..."
+                aria-label="Pesquisar no acervo"
                 className="w-full h-9 pl-10 pr-4 rounded-full bg-white text-gray-800 text-sm placeholder:text-gray-500 shadow-inner focus:outline-none focus:ring-2 focus:ring-white/40"
               />
             </form>
@@ -131,7 +132,21 @@ export async function SiteHeader() {
 
             <div className="w-full border-t border-b border-[#eaeaea] bg-[#f8f9fa]">
               <div className="mx-auto flex w-full max-w-7xl items-center justify-center px-4">
-                <GlobalNavbar navItems={navItems} variant="band" />
+                <GlobalNavbar
+                  navItems={navItems}
+                  variant="band"
+                  mobileLogo={
+                    <Link href="/" aria-label={`${centerLogoAlt} — início`} className="flex min-w-0 items-center">
+                      <Image
+                        src={centerLogoUrl}
+                        alt={centerLogoAlt}
+                        width={220}
+                        height={50}
+                        className="h-8 sm:h-9 w-auto max-w-[200px] sm:max-w-[240px] object-contain"
+                      />
+                    </Link>
+                  }
+                />
               </div>
             </div>
           </div>

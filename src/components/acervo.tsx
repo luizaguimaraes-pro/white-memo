@@ -99,7 +99,7 @@ export function CollectionCard({
   return (
     <article
       style={MOTION}
-      className="group relative flex h-full group-hover:h-auto min-h-full cursor-pointer flex-col overflow-hidden rounded-xl sm:rounded-2xl border border-gray-200/80 bg-white shadow-xs transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-xl hover:border-red-200 hover:z-30"
+      className="group relative flex h-full w-full min-w-0 group-hover:h-auto min-h-full cursor-pointer flex-col overflow-hidden rounded-xl sm:rounded-2xl border border-gray-200/80 bg-white shadow-xs transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-xl hover:border-red-200 hover:z-30"
     >
       <Link
         href={collectionHref}
@@ -118,19 +118,19 @@ export function CollectionCard({
         )}
       </div>
 
-      <div className="flex flex-1 flex-col p-5 sm:p-6 lg:p-7">
-        <div className="mb-3 flex items-center gap-2">
+      <div className="flex flex-1 min-w-0 flex-col p-4 sm:p-5 lg:p-6">
+        <div className="mb-2.5 flex items-center gap-2">
           <div className="rounded-lg bg-red-50 p-1.5 text-[#E5171E]">
             <HiOutlineBookOpen className="size-4 shrink-0" />
           </div>
-          <span className="text-[11px] sm:text-xs font-bold tracking-widest text-gray-400 uppercase">
+          <span className="text-[11px] sm:text-xs font-bold tracking-widest text-gray-400 uppercase truncate">
             {badgeLabel}
           </span>
         </div>
 
         <h3
           title={title}
-          className="mb-3 line-clamp-2 group-hover:line-clamp-none text-lg sm:text-[1.25rem] font-bold leading-tight text-gray-900 transition-colors group-hover:text-[#E5171E] break-words"
+          className="mb-2 sm:mb-3 line-clamp-2 group-hover:line-clamp-none text-base sm:text-lg lg:text-[1.125rem] font-bold leading-snug text-gray-900 transition-colors group-hover:text-[#E5171E] break-words [overflow-wrap:anywhere]"
         >
           <Link href={collectionHref} className="relative z-20">
             {title}
@@ -138,12 +138,12 @@ export function CollectionCard({
         </h3>
 
         {cleanDescription && (
-          <p className="mb-5 flex-1 line-clamp-3 text-sm leading-relaxed text-gray-500 break-words">
+          <p className="mb-4 flex-1 line-clamp-3 text-xs sm:text-sm leading-relaxed text-gray-500 break-words [overflow-wrap:anywhere]">
             {cleanDescription}
           </p>
         )}
 
-        <div className="mt-auto flex items-center justify-end border-t border-gray-100 pt-4 sm:pt-5">
+        <div className="mt-auto flex items-center justify-end border-t border-gray-100 pt-3 sm:pt-4">
           <span className="flex items-center gap-1.5 text-xs font-bold tracking-wider uppercase text-[#E5171E] transition-all duration-300 group-hover:translate-x-1">
             Explorar Coleção <span aria-hidden className="text-sm leading-none">›</span>
           </span>
@@ -179,7 +179,7 @@ export function GroupCard({
   return (
     <article
       style={MOTION}
-      className="group relative flex h-full group-hover:h-auto min-h-full cursor-pointer flex-col overflow-hidden rounded-xl sm:rounded-2xl border border-gray-200/80 bg-white shadow-xs transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-xl hover:border-red-200 hover:z-30"
+      className="group relative flex h-full w-full min-w-0 group-hover:h-auto min-h-full cursor-pointer flex-col overflow-hidden rounded-xl sm:rounded-2xl border border-gray-200/80 bg-white shadow-xs transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-xl hover:border-red-200 hover:z-30"
     >
       <Link
         href={groupHref}
@@ -199,19 +199,19 @@ export function GroupCard({
         )}
       </div>
 
-      <div className="flex flex-1 flex-col p-5 sm:p-6 lg:p-7">
-        <div className="mb-3 flex items-center gap-2">
+      <div className="flex flex-1 min-w-0 flex-col p-4 sm:p-5 lg:p-6">
+        <div className="mb-2.5 flex items-center gap-2">
           <div className="rounded-lg bg-red-50 p-1.5 text-[#E5171E]">
             <HiOutlineFolder className="size-4 shrink-0" />
           </div>
-          <span className="text-[11px] sm:text-xs font-bold tracking-widest text-gray-400 uppercase">
+          <span className="text-[11px] sm:text-xs font-bold tracking-widest text-gray-400 uppercase truncate">
             {badgeLabel}
           </span>
         </div>
 
         <h3
           title={title}
-          className="mb-3 line-clamp-2 group-hover:line-clamp-none text-lg sm:text-[1.25rem] font-bold leading-tight text-gray-900 transition-colors group-hover:text-[#E5171E] break-words"
+          className="mb-2 sm:mb-3 line-clamp-2 group-hover:line-clamp-none text-base sm:text-lg lg:text-[1.125rem] font-bold leading-snug text-gray-900 transition-colors group-hover:text-[#E5171E] break-words [overflow-wrap:anywhere]"
         >
           <Link href={groupHref} className="relative z-20">
             {title}
@@ -219,12 +219,12 @@ export function GroupCard({
         </h3>
 
         {cleanDescription && (
-          <p className="mb-5 flex-1 line-clamp-3 text-sm leading-relaxed text-gray-500 break-words">
+          <p className="mb-4 flex-1 line-clamp-3 text-xs sm:text-sm leading-relaxed text-gray-500 break-words [overflow-wrap:anywhere]">
             {cleanDescription}
           </p>
         )}
 
-        <div className="mt-auto flex items-center justify-end border-t border-gray-100 pt-4 sm:pt-5">
+        <div className="mt-auto flex items-center justify-end border-t border-gray-100 pt-3 sm:pt-4">
           <span className="flex items-center gap-1.5 text-xs font-bold tracking-wider uppercase text-[#E5171E] transition-all duration-300 group-hover:translate-x-1">
             Explorar Agrupamento <span aria-hidden className="text-sm leading-none">›</span>
           </span>
@@ -381,7 +381,7 @@ export function ItemCard({
   return (
     <article
       style={MOTION}
-      className="group relative flex h-full group-hover:h-auto min-h-full cursor-pointer flex-col overflow-hidden rounded-xl sm:rounded-2xl border border-gray-200/80 bg-white shadow-xs transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-xl hover:border-red-200 hover:z-30"
+      className="group relative flex h-full w-full min-w-0 group-hover:h-auto min-h-full cursor-pointer flex-col overflow-hidden rounded-xl sm:rounded-2xl border border-gray-200/80 bg-white shadow-xs transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-xl hover:border-red-200 hover:z-30"
     >
       <Link
         href={itemHref}
@@ -407,14 +407,14 @@ export function ItemCard({
         )}
       </div>
 
-      <div className={`relative flex flex-1 flex-col ${compact ? 'p-4' : 'p-5 sm:p-6 lg:p-7'}`}>
+      <div className={`relative flex flex-1 min-w-0 flex-col ${compact ? 'p-4' : 'p-4 sm:p-5 lg:p-6'}`}>
         {dateLabel && (
-          <div className="pointer-events-none absolute -top-5 right-6 z-30 rounded-lg border border-gray-100 bg-white px-3 py-1 text-xs font-bold text-[#E7000B] shadow-md">
+          <div className="pointer-events-none absolute -top-4 right-3 sm:right-5 z-30 rounded-lg border border-gray-100 bg-white px-2.5 sm:px-3 py-1 text-[11px] sm:text-xs font-bold text-[#E7000B] shadow-md">
             {dateLabel}
           </div>
         )}
 
-        <div className="flex flex-wrap items-center gap-2 mb-3">
+        <div className="flex flex-wrap items-center gap-2 mb-2.5">
           <MediaBadge type={type} label={compositeBadgeLabel} files={files} />
           {collectionTitle && (
             <span className="text-[11px] font-medium text-gray-400 truncate max-w-[130px]">
@@ -426,8 +426,8 @@ export function ItemCard({
         <h3
           title={title}
           className={`${
-            compact ? 'text-sm font-bold' : 'text-lg sm:text-[1.25rem] font-bold'
-          } mb-3 leading-tight text-gray-900 transition-colors group-hover:text-[#E5171E] break-words line-clamp-2 group-hover:line-clamp-none`}
+            compact ? 'text-sm font-bold' : 'text-base sm:text-lg lg:text-[1.125rem] font-bold'
+          } mb-2 sm:mb-3 leading-snug text-gray-900 transition-colors group-hover:text-[#E5171E] break-words [overflow-wrap:anywhere] line-clamp-2 group-hover:line-clamp-none`}
         >
           <Link href={itemHref} className="relative z-20">
             {title}
@@ -436,9 +436,9 @@ export function ItemCard({
 
         {cleanDescription && (
           <p
-            className={`mb-5 flex-1 ${
-              compact ? 'line-clamp-2 text-xs' : 'line-clamp-3 text-sm'
-            } text-gray-500 leading-relaxed break-words`}
+            className={`mb-4 flex-1 ${
+              compact ? 'line-clamp-2 text-xs' : 'line-clamp-3 text-xs sm:text-sm'
+            } text-gray-500 leading-relaxed break-words [overflow-wrap:anywhere]`}
           >
             {cleanDescription}
           </p>

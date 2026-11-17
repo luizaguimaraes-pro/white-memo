@@ -1,11 +1,14 @@
 import { notFound, permanentRedirect } from 'next/navigation';
 import { prisma } from '@/lib/db';
 import { getPortalCustomConfig } from '@/lib/brand/portal-config';
+import { buildCleanRedirectQuery } from '@/lib/seo/url';
 
 interface PageProps {
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
+
+const ALLOWED_COLLECTION_REDIRECT_PARAMS = new Set(['pagina', 'tipo', 'ordem']);
 
 export default async function LegacyCollectionRedirectPage({ params, searchParams }: PageProps) {
   const [{ id }, sp, portalConfig] = await Promise.all([
@@ -30,13 +33,6 @@ export default async function LegacyCollectionRedirectPage({ params, searchParam
     notFound();
   }
 
-  const query = new URLSearchParams();
-  for (const [key, val] of Object.entries(sp)) {
-    if (typeof val === 'string') query.set(key, val);
-    else if (Array.isArray(val)) val.forEach((v) => query.append(key, v));
-  }
-  const qs = query.toString();
-
+  const qs = buildCleanRedirectQuery(sp, ALLOWED_COLLECTION_REDIRECT_PARAMS);
   permanentRedirect(`/c/${targetSlug}${qs ? `?${qs}` : ''}`);
 }
-

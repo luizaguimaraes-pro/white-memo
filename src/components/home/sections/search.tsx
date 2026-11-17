@@ -10,19 +10,17 @@ export const Search: SectionComponent<"search"> = ({ section, ctx }) => {
     const isCenter = section.align !== "left";
 
     return (
-        <Band section={section} className={`${ctx.first ? "pt-8" : "pt-2"} pb-12`}>
+        <Band section={section} className={`${ctx.first ? "pt-6 sm:pt-8" : "pt-2"} pb-8 sm:pb-12`}>
             <div className={isCenter ? "mx-auto max-w-2xl lg:max-w-3xl" : "max-w-3xl"}>
-                <div className=" backdrop-blur-md transition-all hover:border-focus">
-                    <Suspense fallback={null}>
-                        <SearchBar
-                            size="lg"
-                            placeholder={
-                                section.placeholder ?? "Pesquise por títulos, datas, locais…"
-                            }
-                            autoFocus={ctx.first}
-                        />
-                    </Suspense>
-                </div>
+                <Suspense fallback={null}>
+                    <SearchBar
+                        size="lg"
+                        placeholder={
+                            section.placeholder ?? "Pesquise por títulos, datas, locais…"
+                        }
+                        autoFocus={ctx.first}
+                    />
+                </Suspense>
             </div>
         </Band>
     );

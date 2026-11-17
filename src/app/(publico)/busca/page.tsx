@@ -9,8 +9,34 @@ import { formatItemDate } from '@/lib/acervo';
 import { getTenantConfig } from '@/lib/brand/tenant';
 import { cn } from '@/lib/utils';
 import { HiOutlineSquares2X2, HiOutlineListBullet } from 'react-icons/hi2';
+import {
+  DEFAULT_INDEXABLE_ROBOTS,
+  NOINDEX_FOLLOW_ROBOTS,
+  resolvePublicBaseUrl,
+} from '@/lib/seo/url';
 
-export const metadata: Metadata = { title: 'Busca no acervo' };
+export async function generateMetadata({ searchParams }: SearchPageProps): Promise<Metadata> {
+  const [config, params] = await Promise.all([getTenantConfig(), searchParams]);
+  const baseUrl = await resolvePublicBaseUrl(config.institution.url);
+  const canonicalUrl = `${baseUrl}/busca`;
+  const hasSearchOrFilters = Boolean(
+    params.q?.trim() ||
+      params.tipo?.trim() ||
+      (params.ordem && params.ordem !== 'relevancia') ||
+      (params.pagina && params.pagina !== '1') ||
+      params.visualizacao,
+  );
+
+  return {
+    title: params.q?.trim() ? `Busca: ${params.q.trim()}` : 'Busca no acervo',
+    description:
+      'Pesquisa integrada em títulos, metadados e no texto original de documentos e livros digitalizados.',
+    alternates: {
+      canonical: canonicalUrl,
+    },
+    robots: hasSearchOrFilters ? NOINDEX_FOLLOW_ROBOTS : DEFAULT_INDEXABLE_ROBOTS,
+  };
+}
 
 const TYPES: readonly { readonly value: MediaType; readonly label: string }[] = [
   { value: MediaType.DOCUMENTO, label: 'Documentos' },
@@ -79,11 +105,11 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   const hasPageMatchesInResults = results.some((r) => r.pageMatches && r.pageMatches.length > 0);
 
   return (
-    <div className="container-memo py-12">
+    <div className="container-memo py-8 sm:py-12">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-ink">Busca no acervo</h1>
-          <p className="mt-1 text-sm text-ink-muted">
+        <div className="min-w-0">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink break-words [overflow-wrap:anywhere]">Busca no acervo</h1>
+          <p className="mt-1 text-sm text-ink-muted break-words">
             Pesquisa integrada em títulos, metadados e no texto original de documentos e livros digitalizados.
           </p>
         </div>
@@ -104,9 +130,9 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
         </Suspense>
       </div>
 
-      <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-line-subtle pb-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-bold tracking-widest text-ink-muted uppercase">Tipo</span>
+      <div className="mt-6 sm:mt-8 flex flex-col gap-3 sm:gap-4 border-b border-line-subtle pb-4 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-6 lg:gap-y-3">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
+          <span className="text-xs font-bold tracking-widest text-ink-muted uppercase mr-1">Tipo</span>
           <FilterChip href={buildHref({ tipo: null, pagina: '1' })} active={!type}>
             Todos
           </FilterChip>
@@ -122,8 +148,8 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-bold tracking-widest text-ink-muted uppercase">Ordem</span>
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
+          <span className="text-xs font-bold tracking-widest text-ink-muted uppercase mr-1">Ordem</span>
           {SORTS.map((entry) => (
             <FilterChip
               key={entry.value}
@@ -136,9 +162,9 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
         </div>
       </div>
 
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="text-base font-semibold text-ink">
+      <div className="mt-6 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3 sm:gap-4">
+        <div className="min-w-0">
+          <p className="text-base font-semibold text-ink break-words [overflow-wrap:anywhere]">
             {total === 0
               ? 'Nenhum resultado'
               : `${total} ${total === 1 ? 'item encontrado' : 'itens encontrados'}${query ? ` para “${query}”` : ''}`}
@@ -151,7 +177,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
         </div>
 
         {total > 0 && (
-          <div className="flex items-center gap-1 rounded-xl bg-surface-2/80 p-1 border border-line-subtle shadow-2xs">
+          <div className="flex flex-wrap items-center gap-1 self-start sm:self-auto max-w-full rounded-xl bg-surface-2/80 p-1 border border-line-subtle shadow-2xs">
             <Link
               href={buildHref({ visualizacao: 'grade' })}
               className={cn(
@@ -208,7 +234,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
             ))}
           </div>
         ) : (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {results.map((item) => (
               <ItemCard
                 key={item.id}

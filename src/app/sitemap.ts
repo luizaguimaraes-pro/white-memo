@@ -1,31 +1,34 @@
 import type { MetadataRoute } from 'next';
 import { prisma } from '@/lib/db';
 import { getTenantConfig } from '@/lib/brand/tenant';
+import { getPortalCustomConfig } from '@/lib/brand/portal-config';
 import { PublishStatus } from '@/generated/prisma';
 import { logger } from '@/lib/logger';
 import { isImageMedia, toEmbedUrl, getYoutubeThumbnail, isExternalVideoUrl } from '@/lib/acervo';
+import { resolvePublicBaseUrl, toAbsoluteUrl } from '@/lib/seo/url';
+
+export const dynamic = 'force-dynamic';
 
 /**
  * Geração dinâmica de `sitemap.xml` para indexação em motores de busca (Google Search Console).
  *
- * Mapeia rotas públicas estáticas essenciais e todas as entidades públicas ativas no banco de dados.
- * Inclui extensões oficiais do Google para indexação de Imagens (`images`) e Vídeos (`videos`),
- * permitindo que mídias e documentos anexados ao acervo sejam indexados no Google Imagens e Google Vídeos.
+ * Emite exclusivamente URLs canônicas definitivas (sem rotas de redirecionamento como `/p`),
+ * utiliza o domínio público HTTPS resolvido dinamicamente e formata `<video:publication_date>`
+ * no padrão ISO-8601 exigido pelo Google Vídeos.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const config = await getTenantConfig();
-  const { institution } = config;
+  const [config, portalConfig] = await Promise.all([
+    getTenantConfig(),
+    getPortalCustomConfig(),
+  ]);
 
-  const rawInstitutionUrl = institution.url?.replace(/\/$/, '');
-  const fallbackUrl = (process.env.APP_URL || process.env.NEXT_PUBLIC_SITE_URL)?.replace(/\/$/, '') || 'http://localhost:3000';
-  const baseUrl = rawInstitutionUrl && rawInstitutionUrl.startsWith('http') ? rawInstitutionUrl : fallbackUrl;
-
+  const baseUrl = await resolvePublicBaseUrl(config.institution.url);
   const now = new Date();
+  const statesRouteBase = portalConfig.states?.routeBase || '/estados';
 
-  // Rotas estáticas principais
   const staticRoutes: MetadataRoute.Sitemap = [
     {
-      url: `${baseUrl}`,
+      url: baseUrl,
       lastModified: now,
       changeFrequency: 'daily',
       priority: 1.0,
@@ -37,7 +40,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.9,
     },
     {
-      url: `${baseUrl}/p`,
+      url: `${baseUrl}/personalidades`,
+      lastModified: now,
+      changeFrequency: 'weekly',
+      priority: 0.85,
+    },
+    {
+      url: `${baseUrl}/gallery`,
+      lastModified: now,
+      changeFrequency: 'weekly',
+      priority: 0.8,
+    },
+    {
+      url: `${baseUrl}/linha-do-tempo`,
       lastModified: now,
       changeFrequency: 'weekly',
       priority: 0.8,
@@ -92,7 +107,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           },
         },
         orderBy: { updatedAt: 'desc' },
-        take: 3000,
+        take: 10000,
       }),
       prisma.page.findMany({
         where: { status: PublishStatus.PUBLICADO },
@@ -101,81 +116,106 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }),
     ]);
 
-    const pageRoutes: MetadataRoute.Sitemap = pages.map((page) => ({
-      url: `${baseUrl}/${encodeURIComponent(page.slug)}`,
-      lastModified: page.updatedAt,
-      changeFrequency: 'weekly',
-      priority: 0.7,
-    }));
+    const seenUrls = new Set(staticRoutes.map((r) => r.url));
+    const pushUnique = (entry: MetadataRoute.Sitemap[number], list: MetadataRoute.Sitemap) => {
+      if (!seenUrls.has(entry.url)) {
+        seenUrls.add(entry.url);
+        list.push(entry);
+      }
+    };
 
-    const groupRoutes: MetadataRoute.Sitemap = groups.map((g) => ({
-      url: `${baseUrl}/g/${encodeURIComponent(g.slug)}`,
-      lastModified: g.updatedAt,
-      changeFrequency: 'weekly',
-      priority: 0.8,
-    }));
+    const pageRoutes: MetadataRoute.Sitemap = [];
+    for (const page of pages) {
+      pushUnique(
+        {
+          url: `${baseUrl}/${encodeURIComponent(page.slug)}`,
+          lastModified: page.updatedAt,
+          changeFrequency: 'weekly',
+          priority: 0.7,
+        },
+        pageRoutes,
+      );
+    }
 
-    const collectionRoutes: MetadataRoute.Sitemap = collections.map((c) => {
+    const statesGroupSlug = portalConfig.states?.groupSlug;
+    const groupRoutes: MetadataRoute.Sitemap = [];
+    for (const g of groups) {
+      const targetPath =
+        statesGroupSlug && g.slug === statesGroupSlug
+          ? statesRouteBase
+          : `/g/${encodeURIComponent(g.slug)}`;
+      pushUnique(
+        {
+          url: `${baseUrl}${targetPath}`,
+          lastModified: g.updatedAt,
+          changeFrequency: 'weekly',
+          priority: 0.8,
+        },
+        groupRoutes,
+      );
+    }
+
+    const collectionRoutes: MetadataRoute.Sitemap = [];
+    for (const c of collections) {
       const images: string[] = [];
       if (c.coverUrl) {
-        const coverAbs = c.coverUrl.startsWith('http')
-          ? c.coverUrl
-          : `${baseUrl}${c.coverUrl.startsWith('/') ? '' : '/'}${c.coverUrl}`;
-        images.push(coverAbs);
+        images.push(toAbsoluteUrl(c.coverUrl, baseUrl));
       }
 
-      return {
-        url: `${baseUrl}/c/${encodeURIComponent(c.slug)}`,
-        lastModified: c.updatedAt,
-        changeFrequency: 'weekly',
-        priority: 0.8,
-        images: images.length > 0 ? images : undefined,
-      };
-    });
+      pushUnique(
+        {
+          url: `${baseUrl}/c/${encodeURIComponent(c.slug)}`,
+          lastModified: c.updatedAt,
+          changeFrequency: 'weekly',
+          priority: 0.8,
+          images: images.length > 0 ? images : undefined,
+        },
+        collectionRoutes,
+      );
+    }
 
-    const personRoutes: MetadataRoute.Sitemap = people.map((p) => {
+    const personRoutes: MetadataRoute.Sitemap = [];
+    for (const p of people) {
       const images: string[] = [];
       if (p.coverUrl) {
-        const coverAbs = p.coverUrl.startsWith('http')
-          ? p.coverUrl
-          : `${baseUrl}${p.coverUrl.startsWith('/') ? '' : '/'}${p.coverUrl}`;
-        images.push(coverAbs);
+        images.push(toAbsoluteUrl(p.coverUrl, baseUrl));
       }
       if (p.albumImages && Array.isArray(p.albumImages)) {
         for (const img of p.albumImages) {
-          const imgAbs = img.url.startsWith('http')
-            ? img.url
-            : `${baseUrl}${img.url.startsWith('/') ? '' : '/'}${img.url}`;
+          const imgAbs = toAbsoluteUrl(img.url, baseUrl);
           if (!images.includes(imgAbs)) {
             images.push(imgAbs);
           }
         }
       }
 
-      return {
-        url: `${baseUrl}/p/${encodeURIComponent(p.slug)}`,
-        lastModified: p.updatedAt,
-        changeFrequency: 'weekly',
-        priority: 0.7,
-        images: images.length > 0 ? images : undefined,
-      };
-    });
+      pushUnique(
+        {
+          url: `${baseUrl}/p/${encodeURIComponent(p.slug)}`,
+          lastModified: p.updatedAt,
+          changeFrequency: 'weekly',
+          priority: 0.7,
+          images: images.length > 0 ? images : undefined,
+        },
+        personRoutes,
+      );
+    }
 
-    const itemRoutes: MetadataRoute.Sitemap = items.map((item) => {
+    const itemRoutes: MetadataRoute.Sitemap = [];
+    for (const item of items) {
       const itemFiles = item.files || [];
       const itemImages: string[] = [];
 
       for (const file of itemFiles) {
         if (isImageMedia(file.mimeType, file.fileName || file.url) || file.thumbnailUrl) {
           const raw = file.thumbnailUrl || file.url;
-          const abs = raw.startsWith('http') ? raw : `${baseUrl}${raw.startsWith('/') ? '' : '/'}${raw}`;
+          const abs = toAbsoluteUrl(raw, baseUrl);
           if (!itemImages.includes(abs)) {
             itemImages.push(abs);
           }
         }
       }
 
-      // Extensão Google Video para sitemap
       const isVideo =
         item.type === 'VIDEO' ||
         Boolean(item.embedUrl) ||
@@ -184,17 +224,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       let videoEntry: NonNullable<MetadataRoute.Sitemap[number]['videos']>[number] | undefined;
 
       if (isVideo) {
-        const videoFile = itemFiles.find((f) => f.mimeType?.startsWith('video/') || isExternalVideoUrl(f.url));
+        const videoFile = itemFiles.find(
+          (f) => f.mimeType?.startsWith('video/') || isExternalVideoUrl(f.url),
+        );
         const rawVideoUrl = item.embedUrl || videoFile?.url || null;
         const embed = toEmbedUrl(rawVideoUrl);
         const ytThumb = getYoutubeThumbnail(rawVideoUrl);
         const thumb = ytThumb || itemImages[0] || `${baseUrl}/favicon.png`;
         const videoContentUrl =
-          !embed && videoFile?.url
-            ? videoFile.url.startsWith('http')
-              ? videoFile.url
-              : `${baseUrl}${videoFile.url.startsWith('/') ? '' : '/'}${videoFile.url}`
-            : undefined;
+          !embed && videoFile?.url ? toAbsoluteUrl(videoFile.url, baseUrl) : undefined;
+        const pubDate = (item.publishedAt || item.createdAt || item.updatedAt).toISOString();
 
         videoEntry = {
           title: item.title || 'Vídeo do acervo',
@@ -202,19 +241,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           thumbnail_loc: thumb,
           player_loc: embed || undefined,
           content_loc: videoContentUrl,
-          publication_date: item.publishedAt || item.createdAt || item.updatedAt,
+          publication_date: pubDate,
         };
       }
 
-      return {
-        url: `${baseUrl}/item/${encodeURIComponent(item.slug)}`,
-        lastModified: item.updatedAt,
-        changeFrequency: 'monthly',
-        priority: 0.6,
-        images: itemImages.length > 0 ? itemImages : undefined,
-        videos: videoEntry ? [videoEntry] : undefined,
-      };
-    });
+      pushUnique(
+        {
+          url: `${baseUrl}/item/${encodeURIComponent(item.slug)}`,
+          lastModified: item.updatedAt,
+          changeFrequency: 'monthly',
+          priority: isVideo ? 0.75 : 0.6,
+          images: itemImages.length > 0 ? itemImages : undefined,
+          videos: videoEntry ? [videoEntry] : undefined,
+        },
+        itemRoutes,
+      );
+    }
 
     return [
       ...staticRoutes,

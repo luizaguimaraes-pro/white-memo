@@ -100,7 +100,7 @@ export function BulkDownloadButton(props: BulkDownloadButtonProps) {
         onClick={handleOpen}
         className={
           props.className ||
-          'inline-flex items-center gap-2 rounded-pill border border-line bg-raised px-4 py-2 text-xs sm:text-sm font-semibold text-ink shadow-2xs transition-all hover:border-action hover:bg-action hover:text-on-action'
+          'inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-pill border border-line bg-raised px-3.5 sm:px-4 text-xs sm:text-sm font-semibold text-ink shadow-2xs whitespace-nowrap transition-all hover:border-action hover:bg-action hover:text-on-action cursor-pointer'
         }
       >
         <DownloadIcon size={16} />

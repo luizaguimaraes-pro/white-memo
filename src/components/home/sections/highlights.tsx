@@ -95,7 +95,7 @@ function Tile({ card, coverOnly }: { card: HighlightCard; coverOnly?: boolean })
   }
 
   return (
-    <article className="group relative flex h-full group-hover:h-auto min-h-full transform cursor-pointer flex-col overflow-hidden rounded-xl sm:rounded-2xl border border-gray-200/80 bg-white shadow-xs transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-xl hover:border-red-200 hover:z-30">
+    <article className="group relative flex h-full w-full min-w-0 group-hover:h-auto min-h-full transform cursor-pointer flex-col overflow-hidden rounded-xl sm:rounded-2xl border border-gray-200/80 bg-white shadow-xs transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-xl hover:border-red-200 hover:z-30">
       <Link
         href={card.href}
         target={card.external ? '_blank' : undefined}
@@ -125,11 +125,11 @@ function Tile({ card, coverOnly }: { card: HighlightCard; coverOnly?: boolean })
         <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-black/50 via-transparent to-transparent opacity-40 transition-opacity duration-300 group-hover:opacity-20" />
       </div>
 
-      <div className="relative flex flex-1 flex-col bg-white p-5 sm:p-6 lg:p-7">
-        <div className="flex-1">
+      <div className="relative flex flex-1 min-w-0 flex-col bg-white p-4 sm:p-5 lg:p-6">
+        <div className="flex-1 min-w-0">
           <h3
             title={card.title}
-            className="mb-3 line-clamp-2 group-hover:line-clamp-none text-lg sm:text-[1.25rem] font-bold leading-tight text-gray-900 transition-colors group-hover:text-[#E20F19] break-words"
+            className="mb-2 sm:mb-3 line-clamp-2 group-hover:line-clamp-none text-base sm:text-lg lg:text-[1.125rem] font-bold leading-snug text-gray-900 transition-colors group-hover:text-[#E20F19] break-words [overflow-wrap:anywhere]"
           >
             <Link
               href={card.href}
@@ -141,12 +141,12 @@ function Tile({ card, coverOnly }: { card: HighlightCard; coverOnly?: boolean })
             </Link>
           </h3>
           {card.description && stripHtml(card.description) && (
-            <p className="mb-5 line-clamp-3 text-sm leading-relaxed text-gray-500 break-words">
+            <p className="mb-4 line-clamp-3 text-xs sm:text-sm leading-relaxed text-gray-500 break-words [overflow-wrap:anywhere]">
               {stripHtml(card.description)}
             </p>
           )}
         </div>
-        <div className="mt-auto flex items-center justify-between border-t border-gray-100 pt-4 sm:pt-5">
+        <div className="mt-auto flex items-center justify-between border-t border-gray-100 pt-3 sm:pt-4">
           <span className="flex items-center gap-1.5 text-xs font-bold tracking-wider uppercase text-[#E20F19] transition-all duration-300 group-hover:translate-x-1">
             Acessar →
           </span>

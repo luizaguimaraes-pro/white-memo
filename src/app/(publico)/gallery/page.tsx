@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import { HiArrowRight } from 'react-icons/hi2';
 import { getTenantConfig } from '@/lib/brand/tenant';
 import { getPortalCustomConfig, type GalleryCardConfig } from '@/lib/brand/portal-config';
+import { DEFAULT_INDEXABLE_ROBOTS, resolvePublicBaseUrl } from '@/lib/seo/url';
 
 const NOISE_BG =
   "url(\"data:image/svg+xml,%3Csvg width='600' height='600' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E\")";
@@ -13,6 +14,9 @@ export async function generateMetadata(): Promise<Metadata> {
     getTenantConfig(),
     getPortalCustomConfig(),
   ]);
+  const baseUrl = await resolvePublicBaseUrl(tenantConfig.institution.url);
+  const canonicalUrl = `${baseUrl}/gallery`;
+
   return {
     title:
       portalConfig.gallery?.pageTitle ||
@@ -20,6 +24,8 @@ export async function generateMetadata(): Promise<Metadata> {
     description:
       portalConfig.gallery?.pageDescription ||
       'Acervo cronológico dedicado à memória das lideranças institucionais.',
+    alternates: { canonical: canonicalUrl },
+    robots: DEFAULT_INDEXABLE_ROBOTS,
   };
 }
 
@@ -85,14 +91,14 @@ export default async function GallerySelectionPage() {
           />
         </div>
 
-        <div className="relative z-10 mx-auto max-w-6xl px-6 py-16 md:py-24 lg:py-28">
-          <h1 className="font-serif text-4xl font-bold leading-tight tracking-tight text-[#2B2320] sm:text-5xl md:text-6xl lg:text-7xl">
+        <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6 py-12 sm:py-16 md:py-24 lg:py-28">
+          <h1 className="font-serif text-3xl font-bold leading-tight tracking-tight text-[#2B2320] sm:text-5xl md:text-6xl lg:text-7xl break-words [overflow-wrap:anywhere]">
             {heroTitle}
           </h1>
 
           <div className="mt-4 h-1 w-16 md:mt-6 md:w-20 rounded-full bg-[#A11E1E]" />
 
-          <div className="mt-8 max-w-2xl space-y-4 text-base leading-relaxed text-[#2B2320]/80 md:text-lg">
+          <div className="mt-6 sm:mt-8 max-w-2xl space-y-4 text-sm sm:text-base leading-relaxed text-[#2B2320]/80 md:text-lg break-words">
             {heroParagraphs.map((paragraph, idx) => (
               <p key={idx}>{paragraph}</p>
             ))}
@@ -101,8 +107,8 @@ export default async function GallerySelectionPage() {
       </section>
 
       {/* ── Cards Grid ───────────────────────────────── */}
-      <section className="mx-auto w-full max-w-6xl px-6 py-12 md:py-16">
-        <div className="grid gap-6 md:grid-cols-2 md:gap-8">
+      <section className="mx-auto w-full max-w-6xl px-4 sm:px-6 py-10 sm:py-12 md:py-16">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-8">
           {cards.map((card) => {
             const isPrimary = card.theme === 'primary';
             return (
@@ -132,12 +138,12 @@ export default async function GallerySelectionPage() {
                   aria-hidden="true"
                   width={220}
                   height={220}
-                  className={`pointer-events-none absolute right-6 top-1/2 h-36 w-36 -translate-y-1/2 object-contain transition-transform duration-700 group-hover:scale-110 md:right-8 md:h-44 md:w-44 ${
-                    isPrimary ? 'brightness-0 invert opacity-50' : 'opacity-80'
+                  className={`pointer-events-none absolute right-4 sm:right-6 top-1/2 h-28 w-28 sm:h-36 sm:w-36 -translate-y-1/2 object-contain transition-transform duration-700 group-hover:scale-110 md:right-8 md:h-44 md:w-44 ${
+                    isPrimary ? 'brightness-0 invert opacity-25 sm:opacity-50' : 'opacity-25 sm:opacity-80'
                   }`}
                 />
 
-                <div className="relative z-10 max-w-[65%]">
+                <div className="relative z-10 max-w-full sm:max-w-[65%] min-w-0">
                   <span
                     className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-widest backdrop-blur-sm ${
                       isPrimary
@@ -154,7 +160,7 @@ export default async function GallerySelectionPage() {
                   </span>
 
                   <h2
-                    className={`mt-6 font-serif text-3xl font-bold leading-tight md:text-4xl ${
+                    className={`mt-5 sm:mt-6 font-serif text-2xl sm:text-3xl font-bold leading-tight md:text-4xl break-words [overflow-wrap:anywhere] ${
                       isPrimary ? 'text-white' : 'text-[#2B2320]'
                     }`}
                   >

@@ -17,6 +17,7 @@ import { authOptions } from '@/lib/auth';
 import { ContributionForm } from '@/components/public/contribution-form';
 import { ItemStructuredData } from '@/components/seo';
 import { isBookReadableAsset } from '@/lib/constants';
+import { DEFAULT_INDEXABLE_ROBOTS, resolvePublicBaseUrl, toAbsoluteUrl } from '@/lib/seo/url';
 
 interface ItemPageProps {
   readonly params: Promise<{ readonly slug: string }>;
@@ -38,14 +39,11 @@ export async function generateMetadata({ params }: ItemPageProps): Promise<Metad
   if (!item) return {};
 
   const config = await getTenantConfig();
-  const rawInstitutionUrl = config.institution.url?.replace(/\/$/, '');
-  const fallbackUrl =
-    (process.env.APP_URL || process.env.NEXT_PUBLIC_SITE_URL)?.replace(/\/$/, '') || 'http://localhost:3000';
-  const baseUrl = rawInstitutionUrl && rawInstitutionUrl.startsWith('http') ? rawInstitutionUrl : fallbackUrl;
+  const baseUrl = await resolvePublicBaseUrl(config.institution.url);
   const canonicalUrl = `${baseUrl}/item/${encodeURIComponent(item.slug)}`;
 
   const firstFile = item.files[0];
-  const isFirstImage = firstFile && isImageMedia(firstFile.mimeType, firstFile.fileName || firstFile.url);
+  const isFirstImage = firstFile && isImageMedia(firstFile.mimeType, firstFile.fileName || fileNameFallback(firstFile));
   const coverUrl = firstFile?.thumbnailUrl || (isFirstImage ? firstFile?.url : undefined);
 
   // Mapeia todas as imagens anexadas para rich snippets e OpenGraph
@@ -53,16 +51,14 @@ export async function generateMetadata({ params }: ItemPageProps): Promise<Metad
   for (const file of item.files) {
     if (isImageMedia(file.mimeType, file.fileName || file.url) || file.thumbnailUrl) {
       const imgUrl = file.thumbnailUrl || file.url;
-      const fullUrl = imgUrl.startsWith('http') ? imgUrl : `${baseUrl}${imgUrl.startsWith('/') ? '' : '/'}${imgUrl}`;
       ogImages.push({
-        url: fullUrl,
+        url: toAbsoluteUrl(imgUrl, baseUrl),
         alt: file.caption || item.title,
       });
     }
   }
   if (ogImages.length === 0 && coverUrl) {
-    const fullCover = coverUrl.startsWith('http') ? coverUrl : `${baseUrl}${coverUrl.startsWith('/') ? '' : '/'}${coverUrl}`;
-    ogImages.push({ url: fullCover, alt: item.title });
+    ogImages.push({ url: toAbsoluteUrl(coverUrl, baseUrl), alt: item.title });
   }
 
   // Detecta se há vídeo anexado ou incorporado
@@ -80,17 +76,7 @@ export async function generateMetadata({ params }: ItemPageProps): Promise<Metad
     alternates: {
       canonical: canonicalUrl,
     },
-    robots: {
-      index: true,
-      follow: true,
-      googleBot: {
-        index: true,
-        follow: true,
-        'max-image-preview': 'large',
-        'max-video-preview': -1,
-        'max-snippet': -1,
-      },
-    },
+    robots: DEFAULT_INDEXABLE_ROBOTS,
     openGraph: {
       title: item.title,
       description: item.description ?? undefined,
@@ -176,6 +162,7 @@ export default async function ItemPage({ params, searchParams }: ItemPageProps) 
     select: { id: true, name: true, slug: true },
   });
 
+  const baseUrl = await resolvePublicBaseUrl(config.institution.url);
   const session = await getServerSession(authOptions);
 
   return (
@@ -197,7 +184,7 @@ export default async function ItemPage({ params, searchParams }: ItemPageProps) 
               {dateLabel && <span className="text-xs sm:text-sm font-semibold text-ink-muted">{dateLabel}</span>}
             </div>
 
-            <h1 className="mt-3 text-2xl sm:text-3xl lg:text-4xl leading-tight font-extrabold tracking-tight text-gray-900 break-words">
+            <h1 className="mt-3 text-xl sm:text-3xl lg:text-4xl leading-tight font-extrabold tracking-tight text-gray-900 break-words [overflow-wrap:anywhere]">
               {item.title}
             </h1>
           </div>
@@ -226,9 +213,9 @@ export default async function ItemPage({ params, searchParams }: ItemPageProps) 
           ) : null
         }
         detailsSlot={
-          <div className="w-full max-w-4xl">
+          <div className="w-full min-w-0 max-w-4xl">
             {item.description && (
-              <p className="prose-memo mb-6 break-words whitespace-pre-wrap text-sm sm:text-base leading-relaxed text-gray-700">
+              <p className="prose-memo mb-6 break-words [overflow-wrap:anywhere] whitespace-pre-wrap text-sm sm:text-base leading-relaxed text-gray-700">
                 {item.description}
               </p>
             )}
@@ -323,7 +310,7 @@ export default async function ItemPage({ params, searchParams }: ItemPageProps) 
         }
       />
 
-      <ItemStructuredData item={item} config={config} />
+      <ItemStructuredData item={item} config={config} baseUrl={baseUrl} />
 
       {related.length > 0 && (
         <section id="relacionado" className="mt-section scroll-mt-24">
@@ -362,11 +349,15 @@ export default async function ItemPage({ params, searchParams }: ItemPageProps) 
   );
 }
 
+function fileNameFallback(file: { fileName?: string | null; url: string }): string {
+  return file.fileName || file.url;
+}
+
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] gap-4 py-row">
+    <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,9rem)_minmax(0,1fr)] gap-1 sm:gap-4 py-row">
       <dt className="text-sm font-semibold text-ink-2 shrink-0">{label}</dt>
-      <dd className="min-w-0 text-sm text-ink break-words">{children}</dd>
+      <dd className="min-w-0 text-sm text-ink break-words [overflow-wrap:anywhere]">{children}</dd>
     </div>
   );
 }

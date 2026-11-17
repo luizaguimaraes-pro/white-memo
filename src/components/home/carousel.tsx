@@ -19,14 +19,6 @@ export interface SlideProps {
   readonly className?: string;
 }
 
-const PER_VIEW_CLASSES: Record<number, string> = {
-  2: 'flex-[0_0_100%] sm:flex-[0_0_50%]',
-  3: 'flex-[0_0_100%] sm:flex-[0_0_50%] lg:flex-[0_0_33.333%]',
-  4: 'flex-[0_0_100%] sm:flex-[0_0_50%] lg:flex-[0_0_33.333%] xl:flex-[0_0_25%]',
-  5: 'flex-[0_0_100%] sm:flex-[0_0_50%] md:flex-[0_0_33.333%] lg:flex-[0_0_25%] xl:flex-[0_0_20%]',
-  6: 'flex-[0_0_100%] sm:flex-[0_0_50%] md:flex-[0_0_33.333%] lg:flex-[0_0_25%] xl:flex-[0_0_16.666%]',
-};
-
 const SWIPE_THRESHOLD_PX = 45;
 
 const CAROUSEL_SLIDE_CSS = `
@@ -165,15 +157,15 @@ export function Carousel({
 
   if (total <= 1) {
     return (
-      <div className="relative">
-        <div className="flex gap-gutter">{children}</div>
+      <div className="relative w-full min-w-0">
+        <div className="flex flex-col gap-4 -ml-4 sm:-ml-5">{children}</div>
       </div>
     );
   }
 
   return (
     <div
-      className="group/carousel relative py-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-action/40 rounded-xl"
+      className="group/carousel relative w-full max-w-full min-w-0 py-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-action/40 rounded-xl"
       role="region"
       aria-roledescription="carrossel"
       aria-label={label}
@@ -206,19 +198,19 @@ export function Carousel({
       <button
         type="button"
         onClick={scrollPrev}
-        className="absolute top-1/2 -left-4 md:-left-6 lg:-left-8 z-20 flex h-11 w-11 md:h-13 md:w-13 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[#E5171E] shadow-[0_4px_14px_rgba(0,0,0,0.12)] transition-all duration-300 hover:text-red-700 hover:shadow-[0_6px_20px_rgba(0,0,0,0.18)] hover:scale-105 active:scale-95 cursor-pointer disabled:opacity-0 disabled:pointer-events-none"
+        className="absolute top-1/2 left-1 sm:-left-3 md:-left-5 lg:-left-7 z-20 flex size-9 sm:size-11 md:size-12 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[#E5171E] shadow-[0_4px_14px_rgba(0,0,0,0.12)] transition-all duration-300 hover:text-red-700 hover:shadow-[0_6px_20px_rgba(0,0,0,0.18)] hover:scale-105 active:scale-95 cursor-pointer disabled:opacity-0 disabled:pointer-events-none"
         aria-label="Item anterior"
       >
-        <ChevronLeft className="size-6" />
+        <ChevronLeft className="size-5 sm:size-6" />
       </button>
 
       <button
         type="button"
         onClick={scrollNext}
-        className="absolute top-1/2 -right-4 md:-right-6 lg:-right-8 z-20 flex h-11 w-11 md:h-13 md:w-13 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[#E5171E] shadow-[0_4px_14px_rgba(0,0,0,0.12)] transition-all duration-300 hover:text-red-700 hover:shadow-[0_6px_20px_rgba(0,0,0,0.18)] hover:scale-105 active:scale-95 cursor-pointer disabled:opacity-0 disabled:pointer-events-none"
+        className="absolute top-1/2 right-1 sm:-right-3 md:-right-5 lg:-right-7 z-20 flex size-9 sm:size-11 md:size-12 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[#E5171E] shadow-[0_4px_14px_rgba(0,0,0,0.12)] transition-all duration-300 hover:text-red-700 hover:shadow-[0_6px_20px_rgba(0,0,0,0.18)] hover:scale-105 active:scale-95 cursor-pointer disabled:opacity-0 disabled:pointer-events-none"
         aria-label="Próximo item"
       >
-        <ChevronRight className="size-6" />
+        <ChevronRight className="size-5 sm:size-6" />
       </button>
     </div>
   );
@@ -243,7 +235,7 @@ export function Slide({ children, perView = 4, className = '' }: SlideProps): Re
 
   return (
     <div className={`min-w-0 shrink-0 pl-4 sm:pl-5 ${widthClasses} ${className}`}>
-      <div className="w-full h-full flex flex-col">{children}</div>
+      <div className="w-full min-w-0 h-full flex flex-col">{children}</div>
     </div>
   );
 }

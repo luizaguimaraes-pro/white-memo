@@ -154,7 +154,10 @@ describe('GRID_COLUMNS', () => {
   });
 
   it('toda variante começa no ponto de corte sm, para telefone ficar em coluna única', () => {
-    for (const classe of Object.values(GRID_COLUMNS)) expect(classe).toContain('sm:grid-cols-');
+    for (const classe of Object.values(GRID_COLUMNS)) {
+      expect(classe).toContain('grid-cols-1');
+      expect(classe).toContain('sm:grid-cols-');
+    }
   });
 });
 

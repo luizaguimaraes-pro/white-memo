@@ -254,5 +254,21 @@ describe('GlobalNavbar — navegação principal e dropdowns', () => {
       '/linha-do-tempo',
     );
   });
+
+  it('não duplica logotipo fixo no mobile quando mobileLogo é omitido e renderiza apenas o slot fornecido', () => {
+    const { container, rerender } = render(<GlobalNavbar navItems={SAMPLE_NAV_ITEMS} variant="band" />);
+    expect(container.querySelectorAll('img')).toHaveLength(0);
+
+    rerender(
+      <GlobalNavbar
+        navItems={SAMPLE_NAV_ITEMS}
+        variant="band"
+        // eslint-disable-next-line @next/next/no-img-element
+        mobileLogo={<img src="/logo-custom.png" alt="Logo Customizada" />}
+      />,
+    );
+    const images = screen.getAllByAltText('Logo Customizada');
+    expect(images).toHaveLength(1);
+  });
 });
 

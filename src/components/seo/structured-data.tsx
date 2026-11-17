@@ -8,12 +8,20 @@ import type { MemoriaConfig } from '@/lib/brand/contract';
  * e diretórios internacionais de arquivos, bibliotecas e museus (GLAM / Dublin Core / OAI-PMH).
  * Totalmente agnóstico e derivado dinamicamente das configurações do tenant (White Label).
  */
-export function StructuredData({ config }: { config: MemoriaConfig }) {
+export function StructuredData({
+  config,
+  baseUrl: explicitBaseUrl,
+}: {
+  config: MemoriaConfig;
+  baseUrl?: string;
+}) {
   const { institution, brand, contact } = config;
 
-  const baseUrl = institution.url?.startsWith('http')
-    ? institution.url.replace(/\/$/, '')
-    : '';
+  const baseUrl = explicitBaseUrl
+    ? explicitBaseUrl.replace(/\/$/, '')
+    : institution.url?.startsWith('http')
+      ? institution.url.replace(/\/$/, '')
+      : '';
 
   const logoUrl = brand.logo?.header?.src
     ? brand.logo.header.src.startsWith('http')

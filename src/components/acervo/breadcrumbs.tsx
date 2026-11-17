@@ -88,12 +88,12 @@ export function Breadcrumbs({
   const jsonLd = generateBreadcrumbJsonLd(trail, baseUrl);
 
   return (
-    <nav aria-label="Trilha de navegação" className={cn('mb-6 w-full', className)}>
+    <nav aria-label="Trilha de navegação" className={cn('mb-6 w-full min-w-0 max-w-full', className)}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <ol className="inline-flex max-w-full flex-wrap items-center gap-1 sm:gap-1.5 rounded-2xl bg-surface/90 border border-line-subtle px-3 py-1.5 text-xs sm:text-sm text-ink-muted shadow-2xs backdrop-blur-xs">
+      <ol className="flex w-full sm:inline-flex sm:w-auto max-w-full flex-wrap items-center gap-x-1 gap-y-1 sm:gap-1.5 rounded-2xl bg-surface/90 border border-line-subtle px-2.5 py-1.5 sm:px-3 text-xs sm:text-sm text-ink-muted shadow-2xs backdrop-blur-xs">
         {trail.map((crumb, index) => {
           const last = index === trail.length - 1;
           const isCollectionSegment =
@@ -105,17 +105,17 @@ export function Breadcrumbs({
           return (
             <li
               key={`${crumb.label}-${index}`}
-              className="flex items-center gap-1 sm:gap-1.5 min-w-0"
+              className="inline-flex items-center gap-1 sm:gap-1.5 min-w-0 max-w-full"
             >
               {crumb.href && !last ? (
-                <div className="flex items-center gap-1 min-w-0">
+                <div className="flex items-center gap-1 min-w-0 max-w-full">
                   <Link
                     href={crumb.href}
-                    className="inline-flex items-center gap-1.5 rounded-lg px-2 py-0.5 font-medium text-ink-muted hover:text-ink hover:bg-surface-2 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action min-w-0"
+                    className="inline-flex items-center gap-1.5 rounded-lg px-1.5 sm:px-2 py-0.5 font-medium text-ink-muted hover:text-ink hover:bg-surface-2 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action min-w-0 max-w-full"
                     title={crumb.label}
                   >
                     {renderKindIcon(crumb, index)}
-                    <span className="truncate max-w-[120px] sm:max-w-[180px] md:max-w-[240px]">
+                    <span className="truncate max-w-[190px] sm:max-w-[220px] md:max-w-[260px]">
                       {crumb.label}
                     </span>
                   </Link>
@@ -126,7 +126,7 @@ export function Breadcrumbs({
                       <PopoverTrigger asChild>
                         <button
                           type="button"
-                          className="inline-flex items-center gap-1 rounded-full bg-action/10 px-2 py-0.5 text-[11px] font-bold text-action hover:bg-action/20 border border-action/20 transition-colors cursor-pointer"
+                          className="inline-flex shrink-0 items-center gap-1 rounded-full bg-action/10 px-2 py-0.5 text-[11px] font-bold text-action hover:bg-action/20 border border-action/20 transition-colors cursor-pointer"
                           title={`Este item também está catalogado em outras ${alternateCollections.length} coleção(ões). Clique para alternar.`}
                           aria-label={`Ver mais ${alternateCollections.length} coleções deste item`}
                         >
@@ -137,7 +137,7 @@ export function Breadcrumbs({
                       <PopoverContent
                         align="start"
                         sideOffset={6}
-                        className="w-80 rounded-2xl border border-line bg-raised p-3 shadow-xl text-ink"
+                        className="w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-line bg-raised p-3 shadow-xl text-ink"
                       >
                         <div className="flex items-center justify-between border-b border-line-subtle pb-2 mb-2">
                           <span className="text-xs font-bold text-ink flex items-center gap-1.5">
@@ -178,16 +178,25 @@ export function Breadcrumbs({
               ) : (
                 <span
                   className={cn(
-                    'inline-flex items-center gap-1.5 rounded-lg px-2 py-0.5 min-w-0',
+                    'inline-flex items-start sm:items-center gap-1.5 rounded-lg px-2 py-0.5 min-w-0 max-w-full',
                     last
-                      ? 'font-semibold text-ink bg-surface-2/60 max-w-[160px] sm:max-w-xs md:max-w-sm lg:max-w-md truncate'
+                      ? 'font-semibold text-ink bg-surface-2/60 sm:max-w-md md:max-w-lg lg:max-w-2xl'
                       : 'text-ink-muted'
                   )}
                   aria-current={last ? 'page' : undefined}
                   title={crumb.label}
                 >
-                  {renderKindIcon(crumb, index)}
-                  <span className="truncate">{crumb.label}</span>
+                  <span className="mt-0.5 sm:mt-0 shrink-0 inline-flex">
+                    {renderKindIcon(crumb, index)}
+                  </span>
+                  <span
+                    className={cn(
+                      'min-w-0 break-words [overflow-wrap:anywhere]',
+                      last ? 'line-clamp-2 sm:line-clamp-1' : 'truncate'
+                    )}
+                  >
+                    {crumb.label}
+                  </span>
                 </span>
               )}
 

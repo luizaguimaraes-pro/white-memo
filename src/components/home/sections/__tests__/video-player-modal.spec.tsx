@@ -95,5 +95,30 @@ describe('VideoCategoryClient — Isolamento de Modais entre Seções', () => {
     expect(screen.getByPlaceholderText('Pesquisar vídeos...')).toBeDefined();
     expect(screen.getAllByPlaceholderText('Pesquisar vídeos...')).toHaveLength(1);
   });
+
+  it('renderiza links rastreáveis /item/<slug> nos cards de vídeo da Home preservando abertura em modal', () => {
+    render(
+      <VideoCategoryClient
+        videoHrefs={{ 'Filmes-1': '/item/filme-historico-1' }}
+        section={{
+          type: 'video-category',
+          title: 'Filmes',
+          slug: 'filmes',
+          maxVisibleVideos: 8,
+          categories: [
+            {
+              id: 'cat-filmes',
+              categoryTitle: '',
+              slug: 'filmes',
+              items: makeVideos('Filmes', 2),
+            },
+          ],
+        }}
+      />,
+    );
+
+    const links = screen.getAllByRole('link');
+    expect(links.some((a) => a.getAttribute('href') === '/item/filme-historico-1')).toBe(true);
+  });
 });
 

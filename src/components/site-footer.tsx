@@ -76,26 +76,26 @@ export async function SiteFooter() {
       <div className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
           {columns.map((col) => (
-            <div key={col.title} className="space-y-4">
-              <h2 className="text-[1.05rem] font-bold tracking-wider text-white uppercase">
+            <div key={col.title} className="min-w-0 space-y-4">
+              <h2 className="text-[1.05rem] font-bold tracking-wider text-white uppercase break-words [overflow-wrap:anywhere]">
                 {col.title}
               </h2>
               <ul className="space-y-2.5 text-sm">
                 {col.links.map((link) => (
-                  <li key={link.label + link.href}>
+                  <li key={link.label + link.href} className="min-w-0">
                     {link.external ? (
                       <a
                         href={link.href}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-white/90 transition-opacity hover:text-white hover:underline"
+                        className="text-white/90 transition-opacity hover:text-white hover:underline break-words [overflow-wrap:anywhere]"
                       >
                         {link.label}
                       </a>
                     ) : (
                       <Link
                         href={link.href}
-                        className="text-white/90 transition-opacity hover:text-white hover:underline"
+                        className="text-white/90 transition-opacity hover:text-white hover:underline break-words [overflow-wrap:anywhere]"
                       >
                         {link.label}
                       </Link>

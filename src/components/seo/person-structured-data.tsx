@@ -23,6 +23,7 @@ export interface PersonStructuredDataProps {
     }>;
   };
   readonly config: MemoriaConfig;
+  readonly baseUrl?: string;
 }
 
 /**
@@ -31,13 +32,15 @@ export interface PersonStructuredDataProps {
  * Emite ProfilePage e entidade Person completa, além de mapear as fotografias
  * do álbum da personalidade como ImageObjects associados para o Google Imagens.
  */
-export function PersonStructuredData({ person, config }: PersonStructuredDataProps) {
+export function PersonStructuredData({ person, config, baseUrl: explicitBaseUrl }: PersonStructuredDataProps) {
   const { institution } = config;
 
   const rawInstitutionUrl = institution.url?.replace(/\/$/, '');
   const fallbackUrl =
     (process.env.APP_URL || process.env.NEXT_PUBLIC_SITE_URL)?.replace(/\/$/, '') || 'http://localhost:3000';
-  const baseUrl = rawInstitutionUrl && rawInstitutionUrl.startsWith('http') ? rawInstitutionUrl : fallbackUrl;
+  const baseUrl =
+    explicitBaseUrl?.replace(/\/$/, '') ||
+    (rawInstitutionUrl && rawInstitutionUrl.startsWith('http') ? rawInstitutionUrl : fallbackUrl);
   const canonicalUrl = `${baseUrl}/p/${encodeURIComponent(person.slug)}`;
 
   const cleanBio = person.biography

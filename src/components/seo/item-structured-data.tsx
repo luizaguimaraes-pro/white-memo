@@ -52,6 +52,7 @@ export interface ItemStructuredDataProps {
     }>;
   };
   readonly config: MemoriaConfig;
+  readonly baseUrl?: string;
 }
 
 /**
@@ -61,13 +62,15 @@ export interface ItemStructuredDataProps {
  * mesmo que sejam apresentadas ao usuário em modais, lightboxes ou leitores interativos.
  * Habilita rich snippets no Google Search Console, Google Imagens e Google Vídeos.
  */
-export function ItemStructuredData({ item, config }: ItemStructuredDataProps) {
+export function ItemStructuredData({ item, config, baseUrl: explicitBaseUrl }: ItemStructuredDataProps) {
   const { institution } = config;
 
   const rawInstitutionUrl = institution.url?.replace(/\/$/, '');
   const fallbackUrl =
     (process.env.APP_URL || process.env.NEXT_PUBLIC_SITE_URL)?.replace(/\/$/, '') || 'http://localhost:3000';
-  const baseUrl = rawInstitutionUrl && rawInstitutionUrl.startsWith('http') ? rawInstitutionUrl : fallbackUrl;
+  const baseUrl =
+    explicitBaseUrl?.replace(/\/$/, '') ||
+    (rawInstitutionUrl && rawInstitutionUrl.startsWith('http') ? rawInstitutionUrl : fallbackUrl);
   const canonicalUrl = `${baseUrl}/item/${encodeURIComponent(item.slug)}`;
 
   const location = formatLocation(item.locationState ?? null, item.locationCity ?? null);

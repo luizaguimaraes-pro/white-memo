@@ -3,12 +3,20 @@ import { HiSparkles, HiDocumentCheck, HiArchiveBox } from 'react-icons/hi2';
 import { getTenantConfig } from '@/lib/brand/tenant';
 import { getCurrentUser } from '@/lib/auth';
 import { GeneralContributionForm } from '@/components/public/general-contribution-form';
+import { DEFAULT_INDEXABLE_ROBOTS, resolvePublicBaseUrl } from '@/lib/seo/url';
 
 export async function generateMetadata(): Promise<Metadata> {
   const config = await getTenantConfig();
+  const baseUrl = await resolvePublicBaseUrl(config.institution.url);
+  const canonicalUrl = `${baseUrl}/contribuir`;
+
   return {
     title: `Contribuir com o Acervo | ${config.institution.name}`,
     description: `Envie seus relatos, memórias e propostas de doação de documentos para o acervo histórico do ${config.institution.name}.`,
+    alternates: {
+      canonical: canonicalUrl,
+    },
+    robots: DEFAULT_INDEXABLE_ROBOTS,
   };
 }
 
@@ -19,14 +27,14 @@ export default async function ContribuirPage() {
   const user = await getCurrentUser();
 
   return (
-    <main id="contribuir" className="container-memo py-10 md:py-16 scroll-mt-24">
+    <main id="contribuir" className="container-memo py-8 sm:py-10 md:py-16 scroll-mt-24">
       {/* Cabeçalho */}
-      <div className="max-w-3xl mb-10 md:mb-12">
+      <div className="max-w-3xl mb-8 sm:mb-10 md:mb-12 min-w-0">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-action/10 px-3 py-1 text-xs font-bold text-action mb-3">
           <HiSparkles className="size-3.5" aria-hidden="true" />
           Memória Coletiva
         </span>
-        <h1 className="text-3xl md:text-5xl font-extrabold text-ink tracking-tight">
+        <h1 className="text-2xl sm:text-3xl md:text-5xl font-extrabold text-ink tracking-tight break-words [overflow-wrap:anywhere]">
           Contribuir com o Acervo
         </h1>
         <p className="mt-4 text-base md:text-lg text-ink-2 leading-relaxed">

@@ -321,7 +321,7 @@ export function BulkDownloadModal(props: BulkDownloadModalProps) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="bulk-download-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-2 sm:p-4 backdrop-blur-xs"
       onClick={() => {
         if (!isDownloading) onClose();
       }}
@@ -331,9 +331,9 @@ export function BulkDownloadModal(props: BulkDownloadModalProps) {
         onClick={(e) => e.stopPropagation()}
       >
         {/* Cabeçalho */}
-        <div className="flex items-center justify-between border-b border-line-subtle bg-raised px-6 py-4">
-          <div className="min-w-0 pr-4">
-            <h2 id="bulk-download-modal-title" className="text-lg sm:text-xl font-bold text-ink">
+        <div className="flex items-center justify-between gap-2 border-b border-line-subtle bg-raised px-4 py-3 sm:px-6 sm:py-4">
+          <div className="min-w-0 pr-2 sm:pr-4">
+            <h2 id="bulk-download-modal-title" className="text-base sm:text-xl font-bold text-ink truncate">
               {mode === 'group' ? 'Download do Agrupamento' : 'Download da Coleção'}
             </h2>
             <p className="truncate text-xs sm:text-sm text-ink-muted mt-0.5">
@@ -353,8 +353,8 @@ export function BulkDownloadModal(props: BulkDownloadModalProps) {
         </div>
 
         {/* Barra de Filtros e Seleção */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line-subtle bg-sunken/40 px-6 py-3">
-          <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2.5 sm:gap-3 border-b border-line-subtle bg-sunken/40 px-4 py-3 sm:px-6">
+          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
             {FILTER_OPTIONS.map((opt) => {
               const active = filterType === opt.value;
               return (
@@ -379,7 +379,7 @@ export function BulkDownloadModal(props: BulkDownloadModalProps) {
             type="button"
             disabled={isDownloading || visibleIds.length === 0}
             onClick={toggleSelectAllVisible}
-            className="inline-flex items-center gap-1.5 rounded-pill border border-line bg-raised px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-surface-2-hover disabled:opacity-50"
+            className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-pill border border-line bg-raised px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-surface-2-hover disabled:opacity-50 shrink-0"
           >
             {allVisibleSelected ? (
               <CheckSquareIcon size={15} className="text-action" />
@@ -391,7 +391,7 @@ export function BulkDownloadModal(props: BulkDownloadModalProps) {
         </div>
 
         {/* Corpo com grade de seleção */}
-        <div className="flex-1 overflow-y-auto p-6">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6">
           {errorMessage && (
             <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
               {errorMessage}
@@ -538,7 +538,7 @@ export function BulkDownloadModal(props: BulkDownloadModalProps) {
         </div>
 
         {/* Rodapé com barra de progresso e botão de ação */}
-        <div className="border-t border-line-subtle bg-raised px-6 py-4">
+        <div className="border-t border-line-subtle bg-raised px-4 py-3 sm:px-6 sm:py-4">
           {isDownloading ? (
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs font-semibold text-ink">
@@ -553,7 +553,7 @@ export function BulkDownloadModal(props: BulkDownloadModalProps) {
               </div>
             </div>
           ) : (
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3">
               <div className="text-xs sm:text-sm text-ink-muted">
                 <strong className="font-bold text-ink">{selectedCount}</strong>{' '}
                 {mode === 'group'
@@ -567,11 +567,11 @@ export function BulkDownloadModal(props: BulkDownloadModalProps) {
                 {plannedDownloads.length === 1 ? 'arquivo' : 'arquivos'})
               </div>
 
-              <div className="flex items-center gap-2.5">
+              <div className="flex w-full sm:w-auto flex-wrap items-center justify-end gap-2 sm:gap-2.5">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="rounded-pill border border-line bg-page px-4 py-2 text-xs sm:text-sm font-semibold text-ink transition-colors hover:bg-surface-2-hover"
+                  className="flex-1 sm:flex-initial rounded-pill border border-line bg-page px-4 py-2 text-xs sm:text-sm font-semibold text-ink text-center transition-colors hover:bg-surface-2-hover whitespace-nowrap"
                 >
                   Cancelar
                 </button>
@@ -579,7 +579,7 @@ export function BulkDownloadModal(props: BulkDownloadModalProps) {
                   type="button"
                   disabled={plannedDownloads.length === 0}
                   onClick={handleDownloadZip}
-                  className="inline-flex items-center gap-2 rounded-pill bg-action px-5 py-2 text-xs sm:text-sm font-semibold text-on-action shadow-sm transition-colors hover:bg-action-hover disabled:opacity-50"
+                  className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-2 rounded-pill bg-action px-4 sm:px-5 py-2 text-xs sm:text-sm font-semibold text-on-action shadow-sm transition-colors hover:bg-action-hover disabled:opacity-50 whitespace-nowrap"
                 >
                   <DownloadIcon size={16} />
                   Baixar Selecionados (.zip)

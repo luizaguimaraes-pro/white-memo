@@ -103,6 +103,7 @@
   html {
     font-size: var(--t-font-base-size, 16px);
     scroll-behavior: smooth;
+    overflow-x: clip;
   }
 
   body {
@@ -111,6 +112,7 @@
     font-family: var(--t-font-body);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    overflow-x: clip;
   }
 
   h1,
@@ -217,7 +219,7 @@
     margin-inline: auto;
     width: 100%;
     max-width: 100%;
-    padding-inline: 1.25rem;
+    padding-inline: 1rem;
   }
 
   @media (min-width: 640px) {

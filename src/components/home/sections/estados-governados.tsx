@@ -42,10 +42,10 @@ export async function EstadosGovernados({
   const description = section.description || group?.description;
 
   return (
-    <section id={section.id || 'estados-governados'} className="w-full bg-[#F8F9FA] py-12">
-      <div className="container mx-auto px-6 max-w-7xl">
+    <section id={section.id || 'estados-governados'} className="w-full min-w-0 overflow-x-clip bg-[#F8F9FA] py-10 sm:py-12">
+      <div className="container mx-auto px-4 sm:px-6 max-w-7xl">
         {/* Header / Intro */}
-        <div className="mx-auto mb-10 flex max-w-4xl flex-col items-center text-center">
+        <div className="mx-auto mb-8 sm:mb-10 flex max-w-4xl flex-col items-center text-center min-w-0">
           {section.showBadge && (
             <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-red-100 bg-red-50 px-3.5 py-1 text-xs font-bold tracking-widest text-red-600 uppercase shadow-2xs">
               <div className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#E7000B]"></div>
@@ -53,13 +53,13 @@ export async function EstadosGovernados({
             </span>
           )}
 
-          <h2 className="mb-6 font-serif text-4xl leading-tight font-bold tracking-tight text-gray-900 md:text-6xl">
+          <h2 className="mb-4 sm:mb-6 font-serif text-2xl sm:text-4xl leading-tight font-bold tracking-tight text-gray-900 md:text-6xl break-words [overflow-wrap:anywhere]">
             {title}
           </h2>
 
           {description && (
             <div
-              className="w-full text-left text-lg leading-relaxed font-light text-gray-600 md:text-xl [&_p]:text-inherit [&_p]:font-inherit [&>p]:mb-4"
+              className="w-full min-w-0 text-left text-base sm:text-lg leading-relaxed font-light text-gray-600 md:text-xl [&_p]:text-inherit [&_p]:font-inherit [&>p]:mb-4 break-words [overflow-wrap:anywhere]"
               dangerouslySetInnerHTML={{ __html: description }}
             />
           )}

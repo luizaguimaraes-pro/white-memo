@@ -12,6 +12,9 @@ import { getTenantVocabulary, getTenantConfig } from '@/lib/brand/tenant';
 import { Breadcrumbs } from '@/components/acervo';
 import { resolvePageBreadcrumbs } from '@/lib/acervo/breadcrumbs';
 import { LuFilePenLine as FileEdit } from 'react-icons/lu';
+import { DEFAULT_INDEXABLE_ROBOTS, resolvePublicBaseUrl, toAbsoluteUrl } from '@/lib/seo/url';
+import { resolveHomeVideoIndexing } from '@/lib/seo/home-videos';
+import { HomeVideosStructuredData } from '@/components/seo';
 
 export const revalidate = 60;
 
@@ -38,19 +41,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   }
 
   const config = await getTenantConfig();
-  const rawInstitutionUrl = config.institution.url?.replace(/\/$/, '');
-  const fallbackUrl =
-    (process.env.APP_URL || process.env.NEXT_PUBLIC_SITE_URL)?.replace(/\/$/, '') || 'http://localhost:3000';
-  const baseUrl = rawInstitutionUrl && rawInstitutionUrl.startsWith('http') ? rawInstitutionUrl : fallbackUrl;
+  const baseUrl = await resolvePublicBaseUrl(config.institution.url);
   const canonicalUrl = `${baseUrl}/${encodeURIComponent(page.slug)}`;
 
   const titlePrefix = isPublished ? '' : '[Rascunho] ';
   const pageTitle = `${titlePrefix}${page.title}`;
-  const coverAbsolute = page.coverUrl
-    ? page.coverUrl.startsWith('http')
-      ? page.coverUrl
-      : `${baseUrl}${page.coverUrl.startsWith('/') ? '' : '/'}${page.coverUrl}`
-    : undefined;
+  const coverAbsolute = page.coverUrl ? toAbsoluteUrl(page.coverUrl, baseUrl) : undefined;
 
   return {
     title: pageTitle,
@@ -59,17 +55,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       canonical: canonicalUrl,
     },
     robots: isPublished
-      ? {
-          index: true,
-          follow: true,
-          googleBot: {
-            index: true,
-            follow: true,
-            'max-image-preview': 'large',
-            'max-video-preview': -1,
-            'max-snippet': -1,
-          },
-        }
+      ? DEFAULT_INDEXABLE_ROBOTS
       : {
           index: false,
           follow: false,
@@ -188,8 +174,21 @@ export default async function PublicCustomPage({ params, searchParams }: PagePro
     });
   }
 
+  const config = await getTenantConfig();
+  const baseUrl = await resolvePublicBaseUrl(config.institution.url);
+  const { videos: indexedVideos } = isPublished
+    ? await resolveHomeVideoIndexing(sections, baseUrl)
+    : { videos: [] };
+
   return (
     <>
+      {indexedVideos.length > 0 && (
+        <HomeVideosStructuredData
+          videos={indexedVideos}
+          baseUrl={baseUrl}
+          institutionName={config.institution.name}
+        />
+      )}
       {!isPublished && (
         <aside
           role="status"

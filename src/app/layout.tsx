@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from 'next';
-import { headers, cookies } from 'next/headers';
+import { cookies } from 'next/headers';
 import { getTenantConfig, getTenantTheme, getTenantSkin } from '@/lib/brand/tenant';
 import { Providers } from '@/components/providers';
 import { AccessibilityWidget } from '@/components/accessibility/AccessibilityWidget';
 import { RouteChangeFocusManager } from '@/components/accessibility/RouteChangeFocusManager';
 import { StructuredData } from '@/components/seo/structured-data';
+import { resolvePublicBaseUrl, toAbsoluteUrl } from '@/lib/seo/url';
 import './globals.css';
 
 /**
@@ -14,32 +15,11 @@ export async function generateMetadata(): Promise<Metadata> {
   const config = await getTenantConfig();
   const { institution, brand, contact } = config;
 
-  let siteUrl: URL | undefined;
-  if (institution.url?.startsWith('http://') || institution.url?.startsWith('https://')) {
-    try {
-      siteUrl = new URL(institution.url);
-    } catch (_) {}
-  }
-
-  if (!siteUrl) {
-    try {
-      const headerList = await headers();
-      const host = headerList.get('x-forwarded-host') || headerList.get('host');
-      const proto = headerList.get('x-forwarded-proto') || 'https';
-      if (host) {
-        siteUrl = new URL(`${proto}://${host}`);
-      }
-    } catch (_) {}
-  }
-
-  if (!siteUrl) {
-    siteUrl = new URL(process.env.APP_URL || process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000');
-  }
+  const resolvedBaseUrl = await resolvePublicBaseUrl(institution.url);
+  const siteUrl = new URL(resolvedBaseUrl);
 
   const ogImage = brand.logo?.header?.src || brand.logo?.mark?.src || '/favicon.png';
-  const ogImageUrl = ogImage.startsWith('http')
-    ? ogImage
-    : `${siteUrl.origin}${ogImage.startsWith('/') ? '' : '/'}${ogImage}`;
+  const ogImageUrl = toAbsoluteUrl(ogImage, siteUrl.origin);
 
   const description =
     institution.description ||
@@ -184,6 +164,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const theme = await getTenantTheme();
   const skin = await getTenantSkin();
   const { institution, typography } = config;
+  const baseUrl = await resolvePublicBaseUrl(institution.url);
   const appearance = config.appearance ?? 'light';
 
   // Anti-FOUC: lê preferências de acessibilidade no SSR diretamente do cookie,
@@ -243,7 +224,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         )}
 
         {/* Metadados Estruturados Schema.org JSON-LD para indexadores e buscadores de IA */}
-        <StructuredData config={config} />
+        <StructuredData config={config} baseUrl={baseUrl} />
       </head>
       <body className="flex min-h-screen flex-col" suppressHydrationWarning>
 

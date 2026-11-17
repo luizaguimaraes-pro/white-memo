@@ -9,6 +9,7 @@ import { MediaViewer } from '@/components/acervo/media-viewer';
 import { parseMediaFraming } from '@/lib/media/framing';
 import { HiOutlinePhoto, HiArrowDownTray, HiArrowLeft } from 'react-icons/hi2';
 import { getTenantConfig } from '@/lib/brand/tenant';
+import { DEFAULT_INDEXABLE_ROBOTS, resolvePublicBaseUrl, toAbsoluteUrl } from '@/lib/seo/url';
 
 interface AlbumImagePageProps {
   readonly params: Promise<{ readonly slug: string; readonly imageId: string }>;
@@ -28,10 +29,7 @@ export async function generateMetadata({ params }: AlbumImagePageProps): Promise
   if (!currentImage) return {};
 
   const config = await getTenantConfig();
-  const rawInstitutionUrl = config.institution.url?.replace(/\/$/, '');
-  const fallbackUrl =
-    (process.env.APP_URL || process.env.NEXT_PUBLIC_SITE_URL)?.replace(/\/$/, '') || 'http://localhost:3000';
-  const baseUrl = rawInstitutionUrl && rawInstitutionUrl.startsWith('http') ? rawInstitutionUrl : fallbackUrl;
+  const baseUrl = await resolvePublicBaseUrl(config.institution.url);
   const canonicalUrl = `${baseUrl}/p/${encodeURIComponent(person.slug)}/album/${encodeURIComponent(currentImage.id)}`;
 
   const isCustomCover = !currentImage.caption || currentImage.caption === '$$custom_cover$$' || currentImage.caption.includes('custom_cover');
@@ -41,9 +39,7 @@ export async function generateMetadata({ params }: AlbumImagePageProps): Promise
     : `Fotografia | Álbum de ${person.name}`;
   const description = cleanCaption || `Fotografia do acervo e álbum pessoal de ${person.name}`;
 
-  const imageAbsolute = currentImage.url.startsWith('http')
-    ? currentImage.url
-    : `${baseUrl}${currentImage.url.startsWith('/') ? '' : '/'}${currentImage.url}`;
+  const imageAbsolute = toAbsoluteUrl(currentImage.url, baseUrl);
 
   return {
     title,
@@ -51,17 +47,7 @@ export async function generateMetadata({ params }: AlbumImagePageProps): Promise
     alternates: {
       canonical: canonicalUrl,
     },
-    robots: {
-      index: true,
-      follow: true,
-      googleBot: {
-        index: true,
-        follow: true,
-        'max-image-preview': 'large',
-        'max-video-preview': -1,
-        'max-snippet': -1,
-      },
-    },
+    robots: DEFAULT_INDEXABLE_ROBOTS,
     openGraph: {
       title,
       description,
@@ -127,14 +113,9 @@ export default async function AlbumImagePage({ params }: AlbumImagePageProps) {
 
   const itemTitle = `Fotografia de ${person.name}`;
 
-  const rawInstitutionUrl = config.institution.url?.replace(/\/$/, '');
-  const fallbackUrl =
-    (process.env.APP_URL || process.env.NEXT_PUBLIC_SITE_URL)?.replace(/\/$/, '') || 'http://localhost:3000';
-  const baseUrl = rawInstitutionUrl && rawInstitutionUrl.startsWith('http') ? rawInstitutionUrl : fallbackUrl;
+  const baseUrl = await resolvePublicBaseUrl(config.institution.url);
   const canonicalUrl = `${baseUrl}/p/${encodeURIComponent(person.slug)}/album/${encodeURIComponent(currentImage.id)}`;
-  const imageAbsolute = currentImage.url.startsWith('http')
-    ? currentImage.url
-    : `${baseUrl}${currentImage.url.startsWith('/') ? '' : '/'}${currentImage.url}`;
+  const imageAbsolute = toAbsoluteUrl(currentImage.url, baseUrl);
 
   const jsonLd = {
     '@context': 'https://schema.org',

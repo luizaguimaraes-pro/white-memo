@@ -124,4 +124,23 @@ describe('Breadcrumbs Component', () => {
     const currentPage = screen.getByText('Programação Oficial');
     expect(currentPage.closest('[aria-current="page"]')).not.toBeNull();
   });
+
+  it('usa container responsivo sem teto estreito de 160px no segmento atual para evitar truncamento prematuro no mobile', () => {
+    render(
+      <Breadcrumbs
+        trail={[
+          { label: 'Início', href: '/', kind: 'home' },
+          { label: 'Congressos', href: '/g/congressos', kind: 'group' },
+          { label: 'Congressos Nacionais', kind: 'group' },
+        ]}
+      />
+    );
+
+    const nav = screen.getByRole('navigation', { name: 'Trilha de navegação' });
+    expect(nav.className).toContain('min-w-0');
+    const current = screen.getByText('Congressos Nacionais').closest('[aria-current="page"]');
+    expect(current).not.toBeNull();
+    expect(current?.className).not.toContain('max-w-[160px]');
+    expect(current?.className).toContain('min-w-0');
+  });
 });

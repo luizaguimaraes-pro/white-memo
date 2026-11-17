@@ -92,7 +92,7 @@ export function CollectionSearchInput({
   }
 
   return (
-    <form onSubmit={handleSubmit} role="search" className={cn('relative w-full max-w-md', className)}>
+    <form onSubmit={handleSubmit} role="search" className={cn('relative w-full min-w-0 max-w-full sm:max-w-md', className)}>
       {isPending ? (
         <LuLoaderCircle
           size={18}

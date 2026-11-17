@@ -214,8 +214,8 @@ export function DownloadManager({ files: rawFiles, itemTitle }: DownloadManagerP
   };
 
   return (
-    <div className="mt-5 flex flex-col gap-3 rounded-card border border-line-subtle bg-raised/50 p-3 sm:p-4 text-ink shadow-2xs">
-      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-line-subtle/80 pb-3">
+    <div className="mt-5 flex flex-col gap-3 rounded-card border border-line-subtle bg-raised/50 p-3 sm:p-4 text-ink shadow-2xs min-w-0">
+      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2.5 border-b border-line-subtle/80 pb-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <h3 className="text-xs font-bold uppercase tracking-wider text-ink-muted">Arquivos do item</h3>
@@ -230,7 +230,7 @@ export function DownloadManager({ files: rawFiles, itemTitle }: DownloadManagerP
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex w-full sm:w-auto flex-wrap items-center gap-1.5">
           {/* Toggle de visualização Grade / Lista */}
           <div className="flex items-center rounded-pill border border-line bg-page p-0.5">
             <button
@@ -295,10 +295,10 @@ export function DownloadManager({ files: rawFiles, itemTitle }: DownloadManagerP
       </div>
 
       {/* Área com scroll interno apenas quando houver mais de uma linha de itens (> 5) */}
-      <div className={files.length > 5 ? 'max-h-[460px] overflow-y-auto scrollbar-thin pr-1.5' : ''}>
+      <div className={files.length > 5 ? 'max-h-[460px] overflow-y-auto scrollbar-thin pr-1 sm:pr-1.5' : ''}>
         {viewMode === 'grid' ? (
           /* Modo Grade */
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
             {files.map((file, index) => {
               const isSelected = selectedIds.has(file.id);
               return (
@@ -358,13 +358,13 @@ export function DownloadManager({ files: rawFiles, itemTitle }: DownloadManagerP
                 <div
                   key={file.id}
                   onClick={() => toggleSelectOne(file.id)}
-                  className={`group flex items-center justify-between gap-3 sm:gap-4 rounded-xl border p-2.5 sm:p-3 cursor-pointer transition-all ${
+                  className={`group flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-4 rounded-xl border p-2.5 sm:p-3 cursor-pointer transition-all ${
                     isSelected
                       ? 'border-action bg-action/5 shadow-xs'
                       : 'border-line-subtle bg-page hover:border-line hover:shadow-xs'
                   }`}
                 >
-                  <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
+                  <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1">
                     {/* Checkbox */}
                     <div
                       className={`flex size-5 shrink-0 items-center justify-center rounded-sm transition-colors ${

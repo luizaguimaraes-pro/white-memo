@@ -12,6 +12,7 @@ import { formatItemDate, getItemCoverUrl } from '@/lib/acervo';
 import { stripHtml } from '@/lib/utils/strings';
 import { getTenantConfig } from '@/lib/brand/tenant';
 import { getPortalCustomConfig } from '@/lib/brand/portal-config';
+import { DEFAULT_INDEXABLE_ROBOTS, resolvePublicBaseUrl, toAbsoluteUrl } from '@/lib/seo/url';
 import {
   LuUser as User,
   LuCalendar as Calendar,
@@ -34,6 +35,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     }),
   ]);
 
+  const baseUrl = await resolvePublicBaseUrl(tenantConfig.institution.url);
+  const routeBase = portalConfig.states?.routeBase || '/estados';
+  const canonicalUrl = `${baseUrl}${routeBase}/${encodeURIComponent(slug)}`;
   const siteLabel = tenantConfig.institution.shortName || tenantConfig.institution.name;
   const heading = portalConfig.states?.heading || 'Gestões Estaduais';
 
@@ -47,20 +51,25 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       : rawDesc
     : `Conheça os governadores de ${collection.title}.`;
 
+  const coverAbsolute = collection.coverUrl ? toAbsoluteUrl(collection.coverUrl, baseUrl) : undefined;
+
   return {
     title,
     description,
+    alternates: { canonical: canonicalUrl },
+    robots: DEFAULT_INDEXABLE_ROBOTS,
     openGraph: {
       title,
       description,
+      url: canonicalUrl,
       type: 'website',
-      images: collection.coverUrl ? [collection.coverUrl] : [],
+      images: coverAbsolute ? [coverAbsolute] : [],
     },
     twitter: {
       card: 'summary_large_image',
       title,
       description,
-      images: collection.coverUrl ? [collection.coverUrl] : [],
+      images: coverAbsolute ? [coverAbsolute] : [],
     },
   };
 }
@@ -191,9 +200,9 @@ export default async function EstadoPage({ params }: PageProps) {
     <div className="flex min-h-screen flex-col bg-[#F8F9FA] font-sans selection:bg-[#E7000B]/20">
       {/* Hero Section */}
       <section className="relative overflow-hidden border-b border-gray-100 bg-white">
-        <div className="relative z-10 container mx-auto px-6 pt-10 pb-14 max-w-7xl">
+        <div className="relative z-10 container mx-auto px-4 sm:px-6 pt-8 sm:pt-10 pb-10 sm:pb-14 max-w-7xl">
           <div className="mb-6 flex flex-col items-start text-left">
-            <div className="mb-4">
+            <div className="mb-4 w-full">
               <Breadcrumbs trail={breadcrumbTrail} />
             </div>
 
@@ -205,7 +214,7 @@ export default async function EstadoPage({ params }: PageProps) {
 
           <div className="mx-auto flex max-w-5xl flex-col items-center gap-6 md:flex-row md:items-start md:gap-10">
             {collection.coverUrl && (
-              <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-2xl bg-gray-50 p-2 shadow-lg ring-1 ring-gray-100 md:h-36 md:w-36">
+              <div className="relative h-24 w-24 sm:h-28 sm:w-28 shrink-0 overflow-hidden rounded-2xl bg-gray-50 p-2 shadow-lg ring-1 ring-gray-100 md:h-36 md:w-36">
                 <Image
                   src={collection.coverUrl}
                   alt={`Bandeira de ${collection.title}`}
@@ -217,12 +226,12 @@ export default async function EstadoPage({ params }: PageProps) {
               </div>
             )}
 
-            <div className="flex flex-col text-center md:text-left">
-              <h1 className="mb-4 font-serif text-5xl leading-tight font-bold tracking-tight text-gray-900 md:text-7xl">
+            <div className="flex min-w-0 flex-col text-center md:text-left">
+              <h1 className="mb-3 sm:mb-4 font-serif text-3xl leading-tight font-bold tracking-tight text-gray-900 sm:text-5xl md:text-7xl break-words [overflow-wrap:anywhere]">
                 {collection.title}
               </h1>
               {governorsWithRoles.length > 0 && (
-                <p className="text-lg font-light text-gray-500">
+                <p className="text-base sm:text-lg font-light text-gray-500">
                   {governorsWithRoles.length}{' '}
                   {governorsWithRoles.length === 1 ? 'governador' : 'governadores'}
                   {governorSuffix ? ` ${governorSuffix}` : ''}
@@ -234,10 +243,10 @@ export default async function EstadoPage({ params }: PageProps) {
       </section>
 
       {/* Main Content */}
-      <main className="relative z-20 container mx-auto px-6 py-10 max-w-7xl">
+      <main className="relative z-20 container mx-auto px-4 sm:px-6 py-8 sm:py-10 max-w-7xl">
         <div className="flex flex-col gap-10 lg:flex-row lg:gap-14">
           {/* LEFT: Governor Cards */}
-          <div className="flex-1">
+          <div className="flex-1 min-w-0">
             <div className="mb-8 flex items-center gap-4">
               <div className="h-1 flex-1 overflow-hidden rounded-full bg-gray-100">
                 <div className="h-full w-[100px] bg-[#E7000B]"></div>
@@ -253,10 +262,10 @@ export default async function EstadoPage({ params }: PageProps) {
                 <Link
                   key={person.id}
                   href={`/p/${person.slug}?from=${routeBase.replace(/^\//, '')}_${slug}`}
-                  className="group animate-in fade-in slide-in-from-bottom-8 fill-mode-backwards flex w-full max-w-2xl flex-row overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-[#E7000B]/15"
+                  className="group animate-in fade-in slide-in-from-bottom-8 fill-mode-backwards flex w-full max-w-2xl flex-col sm:flex-row overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-[#E7000B]/15"
                   style={{ animationDelay: `${index * 100}ms` }}
                 >
-                  <div className="relative aspect-[3/4] w-36 shrink-0 bg-gray-200 sm:w-44">
+                  <div className="relative aspect-[4/3] sm:aspect-[3/4] w-full shrink-0 bg-gray-200 sm:w-44">
                     {person.coverUrl ? (
                       <div className="relative h-full w-full">
                         <Image

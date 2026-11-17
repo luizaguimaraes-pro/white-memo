@@ -28,8 +28,8 @@ export function SectionHeading({
   const effectiveBadge = isBadgeVisible ? (badge?.trim() || undefined) : undefined;
 
   return (
-    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-      <div>
+    <div className="mb-6 sm:mb-8 flex flex-col sm:flex-row sm:flex-wrap sm:items-end justify-between gap-3 sm:gap-4">
+      <div className="min-w-0">
         {effectiveBadge ? (
           <div className="mb-3">
             <SectionBadge
@@ -43,13 +43,13 @@ export function SectionHeading({
           <span aria-hidden className="mb-3 block h-1 w-10 rounded-pill bg-action" />
         )}
         {title && (
-          <h2 className="text-2xl font-bold tracking-tight break-words whitespace-pre-line">
+          <h2 className="text-xl sm:text-2xl font-bold tracking-tight break-words [overflow-wrap:anywhere] whitespace-pre-line">
             {title.includes('<br') ? <span dangerouslySetInnerHTML={{ __html: title }} /> : title}
           </h2>
         )}
         {description && (
           <div
-            className="mt-2 max-w-2xl text-ink-muted prose prose-sm max-w-none prose-p:my-1"
+            className="mt-2 max-w-2xl text-sm sm:text-base text-ink-muted prose prose-sm max-w-none prose-p:my-1 break-words [overflow-wrap:anywhere] [&_a]:[overflow-wrap:anywhere] [&_img]:max-w-full [&_pre]:overflow-x-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto"
             dangerouslySetInnerHTML={{ __html: description }}
           />
         )}

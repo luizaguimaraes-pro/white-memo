@@ -33,8 +33,8 @@ export function SearchableCollectionGrid({
 
   return (
     <div>
-      <div className="mb-8 border-b border-line-subtle pb-6 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
-        <div className="relative w-full sm:w-64 md:w-72 shrink-0">
+      <div className="mb-8 border-b border-line-subtle pb-6 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3 sm:gap-4">
+        <div className="relative w-full sm:w-72 min-w-0 max-w-full">
           <HiMagnifyingGlass
             size={18}
             aria-hidden="true"

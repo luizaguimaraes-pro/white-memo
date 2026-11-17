@@ -18,6 +18,12 @@ import {
 } from './collection-filter-dropdowns';
 import { CollectionStructuredData } from '@/components/seo';
 import { stripHtml } from '@/lib/utils/strings';
+import {
+  DEFAULT_INDEXABLE_ROBOTS,
+  NOINDEX_FOLLOW_ROBOTS,
+  resolvePublicBaseUrl,
+  toAbsoluteUrl,
+} from '@/lib/seo/url';
 
 const TYPES: readonly { readonly value: MediaType; readonly label: string }[] = [
   { value: MediaType.IMAGEM, label: 'Imagens' },
@@ -52,24 +58,20 @@ function initials(name: string): string {
   return (first + last).toUpperCase();
 }
 
-export async function generateMetadata({ params }: CollectionPageProps): Promise<Metadata> {
-  const { slug } = await params;
+export async function generateMetadata({ params, searchParams }: CollectionPageProps): Promise<Metadata> {
+  const [{ slug }, sParams] = await Promise.all([params, searchParams]);
   const result = await getCollectionWithPaginatedItems(slug, { perPage: 1 });
   if (!result) return {};
-  
+
   const config = await getTenantConfig();
-  const rawInstitutionUrl = config.institution.url?.replace(/\/$/, '');
-  const fallbackUrl =
-    (process.env.APP_URL || process.env.NEXT_PUBLIC_SITE_URL)?.replace(/\/$/, '') || 'http://localhost:3000';
-  const baseUrl = rawInstitutionUrl && rawInstitutionUrl.startsWith('http') ? rawInstitutionUrl : fallbackUrl;
+  const baseUrl = await resolvePublicBaseUrl(config.institution.url);
   const canonicalUrl = `${baseUrl}/c/${encodeURIComponent(result.collection.slug)}`;
+  const hasFilterParams = Boolean(
+    sParams.q?.trim() || sParams.tipo?.trim() || (sParams.ordem && sParams.ordem !== 'padrao'),
+  );
 
   const coverUrl = result.collection.coverUrl;
-  const coverAbsolute = coverUrl
-    ? coverUrl.startsWith('http')
-      ? coverUrl
-      : `${baseUrl}${coverUrl.startsWith('/') ? '' : '/'}${coverUrl}`
-    : undefined;
+  const coverAbsolute = coverUrl ? toAbsoluteUrl(coverUrl, baseUrl) : undefined;
 
   const cleanDesc = stripHtml(result.collection.description);
 
@@ -79,17 +81,7 @@ export async function generateMetadata({ params }: CollectionPageProps): Promise
     alternates: {
       canonical: canonicalUrl,
     },
-    robots: {
-      index: true,
-      follow: true,
-      googleBot: {
-        index: true,
-        follow: true,
-        'max-image-preview': 'large',
-        'max-video-preview': -1,
-        'max-snippet': -1,
-      },
-    },
+    robots: hasFilterParams ? NOINDEX_FOLLOW_ROBOTS : DEFAULT_INDEXABLE_ROBOTS,
     openGraph: {
       title: result.collection.title,
       description: cleanDesc || undefined,
@@ -240,8 +232,10 @@ export default async function CollectionPage({ params, searchParams }: Collectio
       ? collection.groupLinks?.find((gl) => gl.group.slug === sParams.g)?.group
       : undefined) ?? collection.group;
 
+  const baseUrl = await resolvePublicBaseUrl(config.institution.url);
+
   return (
-    <div className="container-memo max-w-7xl py-12">
+    <div className="container-memo max-w-7xl py-8 sm:py-12">
       <Breadcrumbs
         trail={[
           { label: 'Início', href: '/', kind: 'home' },
@@ -268,14 +262,17 @@ export default async function CollectionPage({ params, searchParams }: Collectio
           coverUrl: getItemCoverUrl(item),
         }))}
         config={config}
+        baseUrl={baseUrl}
       />
 
-      <header className="mb-12 max-w-4xl mx-auto flex flex-col items-center text-center">
+      <header className="mb-8 sm:mb-12 max-w-4xl mx-auto flex flex-col items-center text-center min-w-0">
         {collection.eyebrow && <Eyebrow>{collection.eyebrow}</Eyebrow>}
-        <h1 className="mt-3 mb-6 text-3xl sm:text-5xl font-bold tracking-tight text-center text-balance">{collection.title}</h1>
+        <h1 className="mt-3 mb-4 sm:mb-6 text-2xl sm:text-4xl md:text-5xl font-bold tracking-tight text-center text-balance break-words [overflow-wrap:anywhere]">
+          {collection.title}
+        </h1>
         {collection.description && stripHtml(collection.description) && (
-          <div className="w-full text-left">
-            <p className="w-full text-left text-base sm:text-lg leading-relaxed text-ink-muted whitespace-pre-line">
+          <div className="w-full min-w-0 text-left">
+            <p className="w-full text-left text-sm sm:text-base md:text-lg leading-relaxed text-ink-muted whitespace-pre-line break-words [overflow-wrap:anywhere]">
               {stripHtml(collection.description)}
             </p>
           </div>
@@ -332,11 +329,11 @@ export default async function CollectionPage({ params, searchParams }: Collectio
 
       {/* Barra de Busca e Filtros da Coleção */}
       <section aria-label="Filtros e busca da coleção" className="mb-8 border-b border-line-subtle pb-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+        <div className="flex flex-col lg:flex-row lg:flex-wrap lg:items-center lg:justify-between gap-3 sm:gap-4">
           {/* Lado esquerdo: Busca + Dropdowns de Tipo e Ordem */}
-          <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 w-full lg:w-auto lg:flex-1 min-w-0">
             <Suspense fallback={null}>
-              <CollectionSearchInput defaultValue={query} className="w-full sm:w-64 md:w-72 shrink-0" />
+              <CollectionSearchInput defaultValue={query} className="w-full sm:w-72 md:w-80" />
             </Suspense>
 
             <CollectionFilterDropdowns
@@ -351,7 +348,7 @@ export default async function CollectionPage({ params, searchParams }: Collectio
           </div>
 
           {/* Lado direito: Download em Massa (.zip) + Contador de Itens */}
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <div className="flex w-full lg:w-auto flex-wrap items-center justify-between lg:justify-end gap-3">
             <BulkDownloadButton
               mode="collection"
               title={collection.title}
@@ -415,7 +412,7 @@ export default async function CollectionPage({ params, searchParams }: Collectio
           })}
         </div>
       ) : (
-        <div className="grid gap-4 sm:gap-5 lg:gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
           {items.map(({ item }) => {
             const coverUrl = getItemCoverUrl(item);
 

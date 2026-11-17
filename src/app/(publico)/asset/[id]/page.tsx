@@ -1,11 +1,14 @@
 import { notFound, permanentRedirect } from 'next/navigation';
 import { prisma } from '@/lib/db';
 import { getPortalCustomConfig } from '@/lib/brand/portal-config';
+import { buildCleanRedirectQuery } from '@/lib/seo/url';
 
 interface PageProps {
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
+
+const ALLOWED_ITEM_REDIRECT_PARAMS = new Set(['fileId', 'pagina']);
 
 export default async function LegacyAssetRedirectPage({ params, searchParams }: PageProps) {
   const [{ id }, sp, portalConfig] = await Promise.all([
@@ -30,13 +33,6 @@ export default async function LegacyAssetRedirectPage({ params, searchParams }: 
     notFound();
   }
 
-  const query = new URLSearchParams();
-  for (const [key, val] of Object.entries(sp)) {
-    if (typeof val === 'string') query.set(key, val);
-    else if (Array.isArray(val)) val.forEach((v) => query.append(key, v));
-  }
-  const qs = query.toString();
-
+  const qs = buildCleanRedirectQuery(sp, ALLOWED_ITEM_REDIRECT_PARAMS);
   permanentRedirect(`/item/${targetSlug}${qs ? `?${qs}` : ''}`);
 }
-

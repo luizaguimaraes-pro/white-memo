@@ -49,7 +49,7 @@ export const Banner: SectionComponent<'banner'> = ({ section }) => {
   return (
     <section
       id={section.id}
-      className={`w-full overflow-hidden ${isBoxed ? 'my-6 container-memo' : 'mb-6'} ${section.id ? 'scroll-mt-24' : ''}`}
+      className={`w-full overflow-hidden ${isBoxed ? 'my-4 sm:my-6 container-memo' : 'mb-4 sm:mb-6'} ${section.id ? 'scroll-mt-24' : ''}`}
     >
       {inner}
     </section>

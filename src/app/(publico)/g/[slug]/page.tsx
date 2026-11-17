@@ -17,6 +17,15 @@ import { stripHtml } from '@/lib/utils/strings';
 import { prisma } from '@/lib/db';
 import { PublishStatus } from '@/generated/prisma';
 import { getPortalCustomConfig, type GalleryGroupConfig } from '@/lib/brand/portal-config';
+import { getTenantConfig } from '@/lib/brand/tenant';
+import {
+  DEFAULT_INDEXABLE_ROBOTS,
+  NOINDEX_FOLLOW_ROBOTS,
+  resolvePublicBaseUrl,
+  toAbsoluteUrl,
+} from '@/lib/seo/url';
+import { resolveHomeVideoIndexing } from '@/lib/seo/home-videos';
+import { HomeVideosStructuredData } from '@/components/seo';
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -37,25 +46,68 @@ function findGalleryGroup(
   return null;
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug } = await params;
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const [{ slug }, sParams, config, portalConfig] = await Promise.all([
+    params,
+    searchParams,
+    getTenantConfig(),
+    getPortalCustomConfig(),
+  ]);
+  const baseUrl = await resolvePublicBaseUrl(config.institution.url);
+  const hasSearchQuery = Boolean(sParams.q?.trim());
+
   if (slug === 'personalidades') {
-    return { title: 'Personalidades' };
+    return {
+      title: 'Personalidades',
+      alternates: { canonical: `${baseUrl}/personalidades` },
+      robots: DEFAULT_INDEXABLE_ROBOTS,
+    };
   }
 
-  const portalConfig = await getPortalCustomConfig();
   const galleryMatch = findGalleryGroup(slug, portalConfig.gallery?.groups);
   if (galleryMatch) {
+    const canonicalUrl = `${baseUrl}/g/${encodeURIComponent(galleryMatch.canonicalSlug)}`;
     return {
       title: galleryMatch.config.title,
       description: galleryMatch.config.description,
+      alternates: { canonical: canonicalUrl },
+      robots: DEFAULT_INDEXABLE_ROBOTS,
+      openGraph: {
+        title: galleryMatch.config.title,
+        description: galleryMatch.config.description,
+        url: canonicalUrl,
+        type: 'website',
+        siteName: config.institution.name,
+      },
     };
   }
 
   const group = await getGroupWithCollections(slug);
   if (!group) return {};
   const cleanDesc = stripHtml(group.description);
-  return { title: group.name, description: cleanDesc || undefined };
+  const canonicalUrl = `${baseUrl}/g/${encodeURIComponent(group.slug)}`;
+  const coverAbsolute = group.coverUrl ? toAbsoluteUrl(group.coverUrl, baseUrl) : undefined;
+
+  return {
+    title: group.name,
+    description: cleanDesc || undefined,
+    alternates: { canonical: canonicalUrl },
+    robots: hasSearchQuery ? NOINDEX_FOLLOW_ROBOTS : DEFAULT_INDEXABLE_ROBOTS,
+    openGraph: {
+      title: group.name,
+      description: cleanDesc || undefined,
+      url: canonicalUrl,
+      images: coverAbsolute ? [{ url: coverAbsolute, alt: group.name }] : undefined,
+      type: 'website',
+      siteName: config.institution.name,
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: group.name,
+      description: cleanDesc || undefined,
+      images: coverAbsolute ? [coverAbsolute] : undefined,
+    },
+  };
 }
 
 export default async function GroupPage({ params, searchParams }: Props) {
@@ -198,10 +250,10 @@ export default async function GroupPage({ params, searchParams }: Props) {
     ];
 
     return (
-      <div className="container-memo max-w-7xl py-12">
+      <div className="container-memo max-w-7xl py-8 sm:py-12">
         <Breadcrumbs trail={breadcrumbTrail} />
 
-        <header className="mb-12 max-w-4xl mx-auto flex flex-col items-center text-center">
+        <header className="mb-8 sm:mb-12 max-w-4xl mx-auto flex flex-col items-center text-center min-w-0">
           <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-gray-800 shadow-sm">
             <span
               className="size-2 rounded-full animate-pulse"
@@ -209,14 +261,14 @@ export default async function GroupPage({ params, searchParams }: Props) {
             />
             Galeria Histórica Oficial
           </div>
-          <h1 className="mt-2 text-3xl sm:text-5xl font-bold tracking-tight text-center text-balance font-serif">
+          <h1 className="mt-2 text-2xl sm:text-4xl md:text-5xl font-bold tracking-tight text-center text-balance font-serif break-words [overflow-wrap:anywhere]">
             {galleryCfg.headingLines[0]}
             <br />
             {galleryCfg.headingLines[1]}
           </h1>
         </header>
 
-        <div className="grid gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
           {orderedPersons.map((person) => (
             <PersonCard
               key={person.id}
@@ -335,8 +387,18 @@ export default async function GroupPage({ params, searchParams }: Props) {
     : []) as unknown as PageSection[];
 
   if (customSections.length > 0) {
+    const tenantConfig = await getTenantConfig();
+    const baseUrl = await resolvePublicBaseUrl(tenantConfig.institution.url);
+    const { videos: indexedVideos } = await resolveHomeVideoIndexing(customSections, baseUrl);
     return (
       <div className="flex min-h-screen flex-col">
+        {indexedVideos.length > 0 && (
+          <HomeVideosStructuredData
+            videos={indexedVideos}
+            baseUrl={baseUrl}
+            institutionName={tenantConfig.institution.name}
+          />
+        )}
         {!customPage?.hideSiteChrome && (
           <div className="container-memo max-w-7xl pt-8 pb-2">
             <Breadcrumbs trail={breadcrumbTrail} className="mb-0" />
@@ -355,17 +417,17 @@ export default async function GroupPage({ params, searchParams }: Props) {
   );
 
   return (
-    <div className="container-memo max-w-7xl py-12">
+    <div className="container-memo max-w-7xl py-8 sm:py-12">
       <Breadcrumbs trail={breadcrumbTrail} />
 
-      <header className="mb-12 max-w-4xl mx-auto flex flex-col items-center text-center">
+      <header className="mb-8 sm:mb-12 max-w-4xl mx-auto flex flex-col items-center text-center min-w-0">
         {group.eyebrow && <Eyebrow>{group.eyebrow}</Eyebrow>}
-        <h1 className="mt-3 mb-6 text-3xl sm:text-5xl font-bold tracking-tight text-center text-balance">
+        <h1 className="mt-3 mb-4 sm:mb-6 text-2xl sm:text-4xl md:text-5xl font-bold tracking-tight text-center text-balance break-words [overflow-wrap:anywhere]">
           {group.name}
         </h1>
         {group.description && stripHtml(group.description) && (
-          <div className="w-full text-left">
-            <p className="w-full text-left text-base sm:text-lg leading-relaxed text-ink-muted whitespace-pre-line">
+          <div className="w-full min-w-0 text-left">
+            <p className="w-full text-left text-sm sm:text-base md:text-lg leading-relaxed text-ink-muted whitespace-pre-line break-words [overflow-wrap:anywhere]">
               {stripHtml(group.description)}
             </p>
           </div>
@@ -374,7 +436,7 @@ export default async function GroupPage({ params, searchParams }: Props) {
           <div key={cta.href} className="mt-6 flex w-full items-center justify-center">
             <Link
               href={cta.href}
-              className="flex w-fit items-center gap-2 rounded-full bg-[#E7000B] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-red-900/20 transition-all hover:-translate-y-0.5 hover:bg-[#c80009] hover:shadow-red-900/40"
+              className="flex w-fit items-center gap-2 rounded-full bg-[#E7000B] px-5 py-2.5 sm:px-6 sm:py-3 text-xs sm:text-sm font-bold text-white shadow-lg shadow-red-900/20 transition-all hover:-translate-y-0.5 hover:bg-[#c80009] hover:shadow-red-900/40"
             >
               <PlayCircle size={18} strokeWidth={2.5} />
               {cta.label}
@@ -385,25 +447,25 @@ export default async function GroupPage({ params, searchParams }: Props) {
 
       {/* Barra de Busca do Agrupamento */}
       <section aria-label="Busca no agrupamento" className="mb-8 border-b border-line-subtle pb-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
-          <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3 sm:gap-4">
+          <div className="w-full sm:w-auto sm:flex-1 sm:max-w-sm min-w-0">
             <Suspense fallback={null}>
               <CollectionSearchInput
                 defaultValue={query}
                 placeholder="Buscar neste agrupamento…"
-                className="w-full sm:w-64 md:w-72 shrink-0"
+                className="w-full"
               />
             </Suspense>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <div className="flex w-full sm:w-auto flex-wrap items-center justify-between sm:justify-end gap-2.5 sm:gap-3">
             <BulkDownloadButton
               mode="group"
               title={group.name}
               groupSlug={group.slug}
               collections={downloadableCollections}
             />
-            <span className="text-xs font-medium text-ink-muted shrink-0">
+            <span className="text-xs font-medium text-ink-muted whitespace-nowrap">
               {total === 0
                 ? 'Nenhum registro encontrado'
                 : `${total} ${total === 1 ? 'registro disponível' : 'registros disponíveis'}`}
@@ -423,7 +485,7 @@ export default async function GroupPage({ params, searchParams }: Props) {
         />
       ) : (
         <>
-          <div className="grid gap-5 sm:gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {allCards.map((card) => {
               if (card.kind === 'group') {
                 const child = card.data;

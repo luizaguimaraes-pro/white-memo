@@ -10,23 +10,33 @@ import { parseMediaFraming } from '@/lib/media/framing';
 import { HiOutlinePhoto, HiArrowTopRightOnSquare, HiOutlineMagnifyingGlass } from 'react-icons/hi2';
 import { AlbumSearchInput } from './album-search';
 import { PersonStructuredData } from '@/components/seo';
+import {
+  DEFAULT_INDEXABLE_ROBOTS,
+  NOINDEX_FOLLOW_ROBOTS,
+  resolvePublicBaseUrl,
+  toAbsoluteUrl,
+} from '@/lib/seo/url';
 
 interface PersonPageProps {
   readonly params: Promise<{ readonly slug: string }>;
   readonly searchParams?: Promise<{ readonly [key: string]: string | string[] | undefined }>;
 }
 
-export async function generateMetadata({ params }: PersonPageProps): Promise<Metadata> {
-  const { slug } = await params;
+export async function generateMetadata({ params, searchParams }: PersonPageProps): Promise<Metadata> {
+  const [{ slug }, resolvedSp] = await Promise.all([
+    params,
+    searchParams ?? Promise.resolve({} as { readonly [key: string]: string | string[] | undefined }),
+  ]);
   const person = await getPerson(slug, { itemsPerPage: 0 });
   if (!person) return {};
 
   const config = await getTenantConfig();
-  const rawInstitutionUrl = config.institution.url?.replace(/\/$/, '');
-  const fallbackUrl =
-    (process.env.APP_URL || process.env.NEXT_PUBLIC_SITE_URL)?.replace(/\/$/, '') || 'http://localhost:3000';
-  const baseUrl = rawInstitutionUrl && rawInstitutionUrl.startsWith('http') ? rawInstitutionUrl : fallbackUrl;
+  const baseUrl = await resolvePublicBaseUrl(config.institution.url);
   const canonicalUrl = `${baseUrl}/p/${encodeURIComponent(person.slug)}`;
+  const hasAlbumSearch = Boolean(
+    (typeof resolvedSp.buscaAlbum === 'string' && resolvedSp.buscaAlbum.trim()) ||
+      (typeof resolvedSp.q === 'string' && resolvedSp.q.trim()),
+  );
 
   const cleanBio = person.biography
     ? person.biography.replace(/<[^>]*>/g, '').trim()
@@ -34,11 +44,7 @@ export async function generateMetadata({ params }: PersonPageProps): Promise<Met
   const description = cleanBio?.slice(0, 160) ?? person.role ?? undefined;
 
   const coverUrl = person.coverUrl;
-  const coverAbsolute = coverUrl
-    ? coverUrl.startsWith('http')
-      ? coverUrl
-      : `${baseUrl}${coverUrl.startsWith('/') ? '' : '/'}${coverUrl}`
-    : undefined;
+  const coverAbsolute = coverUrl ? toAbsoluteUrl(coverUrl, baseUrl) : undefined;
 
   return {
     title: person.name,
@@ -46,17 +52,7 @@ export async function generateMetadata({ params }: PersonPageProps): Promise<Met
     alternates: {
       canonical: canonicalUrl,
     },
-    robots: {
-      index: true,
-      follow: true,
-      googleBot: {
-        index: true,
-        follow: true,
-        'max-image-preview': 'large',
-        'max-video-preview': -1,
-        'max-snippet': -1,
-      },
-    },
+    robots: hasAlbumSearch ? NOINDEX_FOLLOW_ROBOTS : DEFAULT_INDEXABLE_ROBOTS,
     openGraph: {
       title: `${person.name} — ${person.role || 'Personalidade do Acervo'}`,
       description,
@@ -209,26 +205,28 @@ export default async function PersonPage({ params, searchParams }: PersonPagePro
     return `/p/${person.slug}${qs ? `?${qs}` : ''}#itens`;
   };
 
+  const baseUrl = await resolvePublicBaseUrl(config.institution.url);
+
   return (
-    <div className="container-memo py-12">
+    <div className="container-memo py-8 sm:py-12">
       <Breadcrumbs
         trail={[
           { label: 'Início', href: '/', kind: 'home' },
-          { label: vocabulary.person.many, href: '/p', kind: 'person' },
+          { label: vocabulary.person.many, href: '/personalidades', kind: 'person' },
           { label: person.name, kind: 'person' },
         ]}
       />
 
-      <PersonStructuredData person={person} config={config} />
+      <PersonStructuredData person={person} config={config} baseUrl={baseUrl} />
 
-      <header className="mb-16 relative overflow-hidden rounded-3xl bg-surface-elevated border border-line-subtle shadow-sm">
+      <header className="mb-10 sm:mb-16 relative overflow-hidden rounded-2xl sm:rounded-3xl bg-surface-elevated border border-line-subtle shadow-sm">
         {/* Decorative background element */}
         <div className="pointer-events-none absolute top-0 right-0 h-64 w-64 rounded-bl-[100px] bg-gradient-to-bl from-surface-muted to-transparent opacity-50"></div>
         
-        <div className="relative z-10 flex flex-col items-center gap-8 p-8 md:flex-row md:items-start md:gap-12 md:p-12 lg:p-16">
+        <div className="relative z-10 flex flex-col items-center gap-6 sm:gap-8 p-5 sm:p-8 md:flex-row md:items-start md:gap-12 md:p-12 lg:p-16">
           {person.coverUrl && (
             <div className="relative shrink-0">
-              <div className="relative z-10 size-48 rounded-full bg-surface-elevated p-2 shadow-xl md:size-64 border border-line-subtle">
+              <div className="relative z-10 size-36 sm:size-48 rounded-full bg-surface-elevated p-2 shadow-xl md:size-64 border border-line-subtle">
                 <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 border-surface-elevated bg-surface-muted">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
@@ -242,8 +240,8 @@ export default async function PersonPage({ params, searchParams }: PersonPagePro
             </div>
           )}
 
-          <div className="mt-2 w-full flex-1 text-center md:mt-4 md:text-left">
-            <h1 className="text-4xl font-black tracking-tight text-ink-1 md:text-5xl lg:text-6xl break-words">{person.name}</h1>
+          <div className="mt-2 w-full min-w-0 flex-1 text-center md:mt-4 md:text-left">
+            <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-ink-1 md:text-5xl lg:text-6xl break-words [overflow-wrap:anywhere]">{person.name}</h1>
             
             <div className="mt-6 flex flex-col gap-4 items-center md:items-start">
               {person.roles && person.roles.length > 0 ? (
@@ -253,7 +251,7 @@ export default async function PersonPage({ params, searchParams }: PersonPagePro
                     return (
                       <div
                         key={r.id}
-                        className="inline-flex items-center gap-2 rounded-lg border border-line-subtle bg-surface-elevated/80 backdrop-blur-xs px-3.5 py-1.5 shadow-xs transition-all"
+                        className="inline-flex max-w-full flex-wrap items-center gap-1.5 sm:gap-2 rounded-lg border border-line-subtle bg-surface-elevated/80 backdrop-blur-xs px-3 sm:px-3.5 py-1.5 shadow-xs transition-all"
                         style={
                           hasColor
                             ? {
@@ -316,11 +314,11 @@ export default async function PersonPage({ params, searchParams }: PersonPagePro
                 <div className="mx-auto md:mx-0 mt-8 mb-6 h-1 w-12 rounded-full bg-ink-muted/20"></div>
                 {/<[a-z][\s\S]*>/i.test(person.biography) ? (
                   <div
-                    className="prose-memo text-lg max-w-none leading-relaxed text-ink-1 break-words [&_p]:mb-4 [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:mt-6 [&_h2]:mb-3 [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:mt-5 [&_h3]:mb-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:mb-4 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:mb-4 [&_blockquote]:border-l-4 [&_blockquote]:border-action/40 [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:my-4"
+                    className="prose-memo text-base sm:text-lg max-w-none leading-relaxed text-ink-1 break-words [overflow-wrap:anywhere] [&_a]:[overflow-wrap:anywhere] [&_img]:max-w-full [&_table]:block [&_table]:overflow-x-auto [&_p]:mb-4 [&_h2]:text-xl sm:[&_h2]:text-2xl [&_h2]:font-bold [&_h2]:mt-6 [&_h2]:mb-3 [&_h3]:text-lg sm:[&_h3]:text-xl [&_h3]:font-semibold [&_h3]:mt-5 [&_h3]:mb-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:mb-4 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:mb-4 [&_blockquote]:border-l-4 [&_blockquote]:border-action/40 [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:my-4"
                     dangerouslySetInnerHTML={{ __html: person.biography }}
                   />
                 ) : (
-                  <div className="prose-memo text-lg max-w-none leading-relaxed text-ink-1 break-words whitespace-pre-wrap">
+                  <div className="prose-memo text-base sm:text-lg max-w-none leading-relaxed text-ink-1 break-words [overflow-wrap:anywhere] whitespace-pre-wrap">
                     {person.biography}
                   </div>
                 )}

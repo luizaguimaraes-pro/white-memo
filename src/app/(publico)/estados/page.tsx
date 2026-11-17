@@ -10,6 +10,7 @@ import { acervoRepository } from '@/lib/home/repository';
 import type { PageSection } from '@/lib/brand/contract';
 import { getTenantConfig } from '@/lib/brand/tenant';
 import { getPortalCustomConfig } from '@/lib/brand/portal-config';
+import { DEFAULT_INDEXABLE_ROBOTS, resolvePublicBaseUrl } from '@/lib/seo/url';
 import {
   LuMapPin as MapPin,
   LuChevronRight as ChevronRight,
@@ -21,6 +22,9 @@ export async function generateMetadata(): Promise<Metadata> {
     getTenantConfig(),
     getPortalCustomConfig(),
   ]);
+  const baseUrl = await resolvePublicBaseUrl(tenantConfig.institution.url);
+  const routeBase = portalConfig.states?.routeBase || '/estados';
+
   return {
     title:
       portalConfig.states?.pageTitle ||
@@ -28,6 +32,8 @@ export async function generateMetadata(): Promise<Metadata> {
     description:
       portalConfig.states?.pageDescription ||
       'Conheça os estados e a história de cada gestão estadual.',
+    alternates: { canonical: `${baseUrl}${routeBase}` },
+    robots: DEFAULT_INDEXABLE_ROBOTS,
   };
 }
 
@@ -100,9 +106,9 @@ export default async function EstadosPage() {
     <div className="flex min-h-screen flex-col bg-[#F8F9FA] font-sans selection:bg-[#E7000B]/20">
       {/* Hero Section */}
       <section className="relative overflow-hidden border-b border-gray-100 bg-white">
-        <div className="relative z-10 container mx-auto px-6 pt-10 pb-14 max-w-7xl">
+        <div className="relative z-10 container mx-auto px-4 sm:px-6 pt-8 sm:pt-10 pb-10 sm:pb-14 max-w-7xl">
           <div className="mb-6 flex flex-col items-start text-left">
-            <div className="mb-4">
+            <div className="mb-4 w-full">
               <Breadcrumbs trail={breadcrumbTrail} />
             </div>
 
@@ -112,18 +118,18 @@ export default async function EstadosPage() {
             </span>
           </div>
 
-          <div className="mx-auto flex max-w-4xl flex-col items-center text-center">
-            <h1 className="mb-6 font-serif text-5xl leading-tight font-bold tracking-tight text-gray-900 md:text-7xl">
+          <div className="mx-auto flex max-w-4xl flex-col items-center text-center min-w-0">
+            <h1 className="mb-4 sm:mb-6 font-serif text-3xl leading-tight font-bold tracking-tight text-gray-900 sm:text-5xl md:text-7xl break-words [overflow-wrap:anywhere]">
               {heading}
             </h1>
 
             {group.description ? (
               <div
-                className="w-full text-left text-xl leading-relaxed font-light text-gray-600 md:text-2xl [&_p]:text-inherit [&_p]:font-inherit [&>p]:mb-4"
+                className="w-full min-w-0 text-left text-base sm:text-xl leading-relaxed font-light text-gray-600 md:text-2xl [&_p]:text-inherit [&_p]:font-inherit [&>p]:mb-4 break-words [overflow-wrap:anywhere]"
                 dangerouslySetInnerHTML={{ __html: group.description }}
               />
             ) : (
-              <p className="w-full text-left text-xl leading-relaxed font-light text-gray-600 md:text-2xl">
+              <p className="w-full text-left text-base sm:text-xl leading-relaxed font-light text-gray-600 md:text-2xl break-words">
                 {defaultIntro}
               </p>
             )}
@@ -132,7 +138,7 @@ export default async function EstadosPage() {
       </section>
 
       {/* States Grid */}
-      <main className="relative z-20 container mx-auto px-6 py-10 max-w-7xl">
+      <main className="relative z-20 container mx-auto px-4 sm:px-6 py-8 sm:py-10 max-w-7xl">
         <div className="mb-10 flex items-center gap-4">
           <div className="h-1 flex-1 overflow-hidden rounded-full bg-gray-100">
             <div className="h-full w-[100px] bg-[#E7000B]"></div>

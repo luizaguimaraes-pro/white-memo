@@ -66,7 +66,7 @@ export function AlbumSearchInput({
   }
 
   return (
-    <form onSubmit={handleSubmit} role="search" className="relative w-full max-w-md">
+    <form onSubmit={handleSubmit} role="search" className="relative w-full min-w-0 max-w-full sm:max-w-md">
       <HiMagnifyingGlass
         size={18}
         aria-hidden="true"

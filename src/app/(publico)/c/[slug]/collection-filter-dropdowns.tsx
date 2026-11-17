@@ -69,14 +69,14 @@ export function CollectionFilterDropdowns({
   const [sortOpen, setSortOpen] = React.useState(false);
 
   return (
-    <div className={cn('flex flex-wrap items-center gap-2', className)}>
+    <div className={cn('flex flex-wrap items-center gap-2 w-full sm:w-auto min-w-0 max-w-full', className)}>
       {/* Dropdown 1: Tipo de Mídia */}
       <Popover open={typeOpen} onOpenChange={setTypeOpen}>
         <PopoverTrigger asChild>
           <button
             type="button"
             className={cn(
-              'h-10 inline-flex items-center gap-2 rounded-pill border px-3.5 sm:px-4 text-xs sm:text-sm font-medium transition-all duration-150 cursor-pointer select-none shadow-2xs shrink-0',
+              'h-10 inline-flex max-w-full min-w-0 items-center justify-between sm:justify-start gap-2 rounded-pill border px-3 sm:px-4 text-xs sm:text-sm font-medium transition-all duration-150 cursor-pointer select-none shadow-2xs',
               isTypeFiltered
                 ? 'bg-action/10 border-action/40 text-action hover:bg-action/15'
                 : 'bg-raised border-line text-ink hover:bg-surface-2 hover:border-line-strong'
@@ -88,9 +88,9 @@ export function CollectionFilterDropdowns({
               size={14}
               className={cn('shrink-0', isTypeFiltered ? 'text-action' : 'text-ink-muted')}
             />
-            <span className="flex items-center gap-1">
-              <span className="text-ink-muted font-normal">Tipo:</span>
-              <span className={cn('max-w-[130px] sm:max-w-[160px] truncate', isTypeFiltered ? 'font-bold text-action' : 'font-semibold text-ink')}>
+            <span className="flex items-center gap-1 min-w-0">
+              <span className="text-ink-muted font-normal shrink-0">Tipo:</span>
+              <span className={cn('max-w-[140px] sm:max-w-[160px] truncate', isTypeFiltered ? 'font-bold text-action' : 'font-semibold text-ink')}>
                 {typeLabel}
               </span>
             </span>
@@ -107,7 +107,7 @@ export function CollectionFilterDropdowns({
         <PopoverContent
           align="start"
           sideOffset={6}
-          className="w-56 rounded-2xl border border-line bg-raised p-1.5 shadow-xl text-ink"
+          className="w-[min(14rem,calc(100vw-2rem))] rounded-2xl border border-line bg-raised p-1.5 shadow-xl text-ink"
         >
           <div className="border-b border-line-subtle px-3 py-1.5 text-[11px] font-bold text-ink-muted uppercase tracking-wider">
             Tipo de Mídia
@@ -149,7 +149,7 @@ export function CollectionFilterDropdowns({
           <button
             type="button"
             className={cn(
-              'h-10 inline-flex items-center gap-2 rounded-pill border px-3.5 sm:px-4 text-xs sm:text-sm font-medium transition-all duration-150 cursor-pointer select-none shadow-2xs shrink-0',
+              'h-10 inline-flex max-w-full min-w-0 items-center justify-between sm:justify-start gap-2 rounded-pill border px-3 sm:px-4 text-xs sm:text-sm font-medium transition-all duration-150 cursor-pointer select-none shadow-2xs',
               isSortFiltered
                 ? 'bg-action/10 border-action/40 text-action hover:bg-action/15'
                 : 'bg-raised border-line text-ink hover:bg-surface-2 hover:border-line-strong'
@@ -161,9 +161,9 @@ export function CollectionFilterDropdowns({
               size={14}
               className={cn('shrink-0', isSortFiltered ? 'text-action' : 'text-ink-muted')}
             />
-            <span className="flex items-center gap-1">
-              <span className="text-ink-muted font-normal">Ordem:</span>
-              <span className={cn('max-w-[130px] sm:max-w-[160px] truncate', isSortFiltered ? 'font-bold text-action' : 'font-semibold text-ink')}>
+            <span className="flex items-center gap-1 min-w-0">
+              <span className="text-ink-muted font-normal shrink-0">Ordem:</span>
+              <span className={cn('max-w-[140px] sm:max-w-[160px] truncate', isSortFiltered ? 'font-bold text-action' : 'font-semibold text-ink')}>
                 {sortLabel}
               </span>
             </span>
@@ -180,7 +180,7 @@ export function CollectionFilterDropdowns({
         <PopoverContent
           align="start"
           sideOffset={6}
-          className="w-52 rounded-2xl border border-line bg-raised p-1.5 shadow-xl text-ink"
+          className="w-[min(13.5rem,calc(100vw-2rem))] rounded-2xl border border-line bg-raised p-1.5 shadow-xl text-ink"
         >
           <div className="border-b border-line-subtle px-3 py-1.5 text-[11px] font-bold text-ink-muted uppercase tracking-wider">
             Ordenar Itens
