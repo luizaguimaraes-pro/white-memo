@@ -349,7 +349,10 @@ export function MediaViewer({
   // Apenas arquivos PDF reais devem carregar na visualização PDF embutida
   const activePdfUrl = isPdf ? cleanUrl : undefined;
 
-  const isBookEligible = isBookType || propViewMode === MediaViewMode.BOOK;
+  // Preserva a disponibilidade do Modo Livro caso o item tenha sido aberto originalmente como livro,
+  // evitando que alternar para Modo Padrão remova o botão de retorno ao Modo Livro.
+  const [wasOpenedAsBook] = useState(() => propViewMode === MediaViewMode.BOOK);
+  const isBookEligible = isBookType || wasOpenedAsBook || propViewMode === MediaViewMode.BOOK;
 
   const [internalViewMode, setInternalViewMode] = useState<MediaViewMode>(() => {
     if (!allowBookMode) return MediaViewMode.STANDARD;

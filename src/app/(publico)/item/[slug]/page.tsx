@@ -185,6 +185,7 @@ export default async function ItemPage({ params, searchParams }: ItemPageProps) 
 
   const baseUrl = await resolvePublicBaseUrl(config.institution.url);
   const session = await getServerSession(authOptions);
+  const isBookReadable = isBookReadableAsset({ ...item, files: allFiles });
 
   return (
     <div className="container-memo py-3 sm:py-6 lg:py-8">
@@ -196,8 +197,8 @@ export default async function ItemPage({ params, searchParams }: ItemPageProps) 
 
       <ItemDetailLayout
         mediaType={item.type}
-        isDocument={isBookReadableAsset(item) || item.type === MediaType.LIVRO || item.type === MediaType.DOCUMENTO}
-        defaultMode={isBookReadableAsset(item) ? MediaViewMode.BOOK : MediaViewMode.STANDARD}
+        isDocument={isBookReadable || item.type === MediaType.LIVRO || item.type === MediaType.DOCUMENTO}
+        defaultMode={isBookReadable ? MediaViewMode.BOOK : MediaViewMode.STANDARD}
         headerSlot={
           <div className="w-full">
             <div className="flex flex-wrap items-center gap-2.5">
@@ -218,7 +219,8 @@ export default async function ItemPage({ params, searchParams }: ItemPageProps) 
               itemTitle={item.title}
               rights={item.rights}
               mediaType={item.type}
-              viewMode={isBookReadableAsset(item) ? MediaViewMode.BOOK : MediaViewMode.STANDARD}
+              viewMode={isBookReadable ? MediaViewMode.BOOK : MediaViewMode.STANDARD}
+              allowBookMode={isBookReadable}
               initialFileId={fileId}
               initialPage={initialPage}
             />
