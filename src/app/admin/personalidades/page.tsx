@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { HiPlus, HiUser, HiPencilSquare } from 'react-icons/hi2';
 import { prisma } from '@/lib/db';
+import { CAN_EDIT, requireRole } from '@/lib/auth';
 import { deletePerson } from '@/app/admin/actions';
 import { DeleteForm, StatusBadge } from '@/components/admin/ui';
 import { getTenantVocabulary } from '@/lib/brand/tenant';
@@ -20,6 +21,7 @@ type Props = { searchParams: Promise<{ q?: string }> };
 const LIMIT = 100;
 
 export default async function PersonalidadesPage({ searchParams }: Props) {
+  await requireRole(CAN_EDIT, '/admin/personalidades');
   const vocabulary = await getTenantVocabulary();
   const { q } = await searchParams;
   const term = q?.trim() ?? '';

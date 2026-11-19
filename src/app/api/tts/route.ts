@@ -58,7 +58,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Idioma não suportado." }, { status: 400 });
   }
 
-  const truncated = text.slice(0, MAX_TEXT_LENGTH);
+  const truncated = text.trim().slice(0, MAX_TEXT_LENGTH);
 
   const ttsUrl = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(truncated)}&tl=${lang}&client=tw-ob`;
 

@@ -40,16 +40,15 @@ export async function register(_state: RegisterState, formData: FormData): Promi
     }
 
     const clientIp = await getSafeClientIp();
-    if (clientIp) {
-        const limit = checkRateLimit(`register:ip:${clientIp}`, {
-            maxRequests: 5,
-            windowSeconds: 900,
-        });
-        if (!limit.success) {
-            return {
-                error: "Muitas tentativas de cadastro. Aguarde alguns minutos e tente novamente.",
-            };
-        }
+    const rateIpKey = clientIp ? `register:ip:${clientIp}` : "register:ip:unknown";
+    const ipLimit = checkRateLimit(rateIpKey, {
+        maxRequests: 5,
+        windowSeconds: 900,
+    });
+    if (!ipLimit.success) {
+        return {
+            error: "Muitas tentativas de cadastro. Aguarde alguns minutos e tente novamente.",
+        };
     }
 
     const raw = {
@@ -67,6 +66,16 @@ export async function register(_state: RegisterState, formData: FormData): Promi
     }
 
     const { nome, email, senha } = parsed.data;
+
+    const emailLimit = checkRateLimit(`register:email:${email}`, {
+        maxRequests: 5,
+        windowSeconds: 900,
+    });
+    if (!emailLimit.success) {
+        return {
+            error: "Muitas tentativas de cadastro. Aguarde alguns minutos e tente novamente.",
+        };
+    }
 
     try {
         // Verifica duplicidade — mensagem genérica para não expor quais e-mails existem
@@ -87,7 +96,7 @@ export async function register(_state: RegisterState, formData: FormData): Promi
             },
         });
 
-        await createSession(user.id);
+        await createSession(user.id, Role.CONSULTA);
         await audit({
             userId: user.id,
             action: AuditAction.REGISTER,

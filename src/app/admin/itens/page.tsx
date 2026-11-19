@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/db';
+import { CAN_EDIT, requireRole } from '@/lib/auth';
 import { PublishStatus, MediaType, type Prisma } from '@/generated/prisma';
 import { getTenantVocabulary } from '@/lib/brand/tenant';
 import { itemsOfArchive } from '@/lib/brand/vocabulary';
@@ -15,6 +16,7 @@ interface PageProps {
 }
 
 export default async function ItemsPage({ searchParams }: PageProps): Promise<React.JSX.Element> {
+  await requireRole(CAN_EDIT, '/admin/itens');
   const vocabulary = await getTenantVocabulary();
   const rawParams = await searchParams;
 

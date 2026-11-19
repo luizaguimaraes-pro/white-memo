@@ -85,7 +85,7 @@ describe('LoginForm (React Hook Form + Zod)', () => {
     });
     vi.stubGlobal('fetch', fetchMock);
 
-    render(<LoginForm />);
+    render(<LoginForm csrfToken="nonce-123.sig-456" />);
 
     await user.type(screen.getByLabelText('E-mail institucional'), 'admin@memo.local');
     await user.type(screen.getByLabelText('Senha de acesso'), 'memo-admin');
@@ -94,6 +94,15 @@ describe('LoginForm (React Hook Form + Zod)', () => {
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledTimes(1);
     });
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/auth/login',
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          'Content-Type': 'application/json',
+          'x-csrf-token': 'nonce-123.sig-456',
+        }),
+      }),
+    );
 
     await waitFor(() => {
       const serverAlert = screen.getByRole('alert');

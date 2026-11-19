@@ -1,33 +1,13 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions, getCurrentUser } from "@/lib/auth";
 import db from "@/lib/db";
 import { Role } from "@/generated/prisma";
 import { normalizeRole } from "@/lib/constants";
 import { verifySameOriginRequest } from "@/lib/security/request-guards";
-
-const SAFE_USER_SELECT = {
-  id: true,
-  name: true,
-  email: true,
-  role: true,
-  active: true,
-  createdAt: true,
-  updatedAt: true,
-} as const;
-
-async function checkAdmin() {
-  const currentUser = await getCurrentUser();
-  if (currentUser?.role === Role.ADMIN) return currentUser;
-  const session = await getServerSession(authOptions);
-  const sessionUser = session?.user as { id?: string; role?: string } | undefined;
-  if (sessionUser?.role === Role.ADMIN) return sessionUser;
-  return null;
-}
+import { requireApiAdmin, SAFE_USER_SELECT } from "@/lib/security/admin-api-guard";
 
 export async function GET() {
-  const admin = await checkAdmin();
+  const admin = await requireApiAdmin();
   if (!admin) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
   }
@@ -36,7 +16,7 @@ export async function GET() {
     orderBy: { createdAt: "desc" },
     select: SAFE_USER_SELECT,
   });
-  return NextResponse.json(users);
+  return NextResponse.json(users, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(req: Request) {
@@ -44,7 +24,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Origem da requisição não permitida." }, { status: 403 });
   }
 
-  const admin = await checkAdmin();
+  const admin = await requireApiAdmin();
   if (!admin) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
   }

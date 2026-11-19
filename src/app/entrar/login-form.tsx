@@ -1,9 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
 import Link from "next/link";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
 import {
     HiOutlineEnvelope,
     HiOutlineLockClosed,
@@ -13,71 +10,46 @@ import {
     HiArrowPath,
     HiOutlineShieldCheck,
 } from "react-icons/hi2";
-import { loginSchema, type LoginInput } from "@/lib/schemas";
-import { sanitizeRedirectUrl } from "@/lib/utils/navigation";
+import { CSRF_FORM_FIELD } from "@/lib/security/csrf-constants";
+import { useLoginViewModel } from "./use-login-view-model";
+
+export interface LoginFormProps {
+    readonly next?: string;
+    readonly defaultEmail?: string;
+    readonly defaultError?: string | null;
+    readonly csrfToken?: string;
+}
 
 export function LoginForm({
     next,
     defaultEmail,
     defaultError,
-}: {
-    next?: string;
-    defaultEmail?: string;
-    defaultError?: string | null;
-}) {
-    const safeInitialNext = sanitizeRedirectUrl(next, "/admin");
-    const [serverError, setServerError] = useState<string | null>(defaultError ?? null);
-    const [showPassword, setShowPassword] = useState(false);
-    const [isPending, startTransition] = useTransition();
-
+    csrfToken,
+}: LoginFormProps): React.JSX.Element {
     const {
         register,
-        handleSubmit,
-        formState: { errors, isSubmitting },
-    } = useForm<LoginInput>({
-        resolver: zodResolver(loginSchema),
-        defaultValues: {
-            email: defaultEmail ?? "",
-            senha: "",
-            proximo: safeInitialNext,
-        },
+        errors,
+        serverError,
+        showPassword,
+        isLoading,
+        toggleShowPassword,
+        submitForm,
+    } = useLoginViewModel({
+        next,
+        defaultEmail,
+        defaultError,
+        csrfToken,
     });
-
-    const onSubmit = (data: LoginInput) => {
-        setServerError(null);
-        startTransition(async () => {
-            try {
-                const res = await fetch("/api/auth/login", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        email: data.email,
-                        senha: data.senha,
-                        proximo: sanitizeRedirectUrl(data.proximo ?? safeInitialNext, "/admin"),
-                    }),
-                });
-                const result = await res.json();
-                if (!res.ok || result.error) {
-                    setServerError(result.error || "E-mail ou senha incorretos.");
-                } else if (result.redirect) {
-                    window.location.href = sanitizeRedirectUrl(result.redirect, "/admin");
-                }
-            } catch {
-                setServerError("Falha na comunicação com o servidor.");
-            }
-        });
-    };
-
-    const isLoading = isPending || isSubmitting;
 
     return (
         <form
             action="/api/auth/login"
-            onSubmit={handleSubmit(onSubmit)}
+            onSubmit={submitForm}
             method="POST"
             className="mt-4 flex flex-col gap-4.5"
         >
             <input type="hidden" {...register("proximo")} />
+            {csrfToken && <input type="hidden" name={CSRF_FORM_FIELD} value={csrfToken} />}
 
             {/* Campo E-mail */}
             <div className="group flex flex-col gap-1.5">
@@ -171,7 +143,7 @@ export function LoginForm({
                     <div className="pr-2 flex items-center">
                         <button
                             type="button"
-                            onClick={() => setShowPassword((prev) => !prev)}
+                            onClick={toggleShowPassword}
                             disabled={isLoading}
                             className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted transition-colors hover:text-ink hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action disabled:opacity-50 cursor-pointer"
                             aria-label={showPassword ? "Ocultar senha" : "Exibir senha"}

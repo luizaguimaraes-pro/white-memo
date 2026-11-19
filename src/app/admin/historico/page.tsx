@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/db';
+import { CAN_EDIT, requireRole } from '@/lib/auth';
 import { Role } from '@/generated/prisma';
 import { AuditAction } from '@/lib/constants';
 import { getTenantConfig } from '@/lib/brand/tenant';
@@ -7,6 +8,7 @@ import { AuditLogViewer, type SerializedAuditEntry } from './audit-log-viewer';
 export const metadata = { title: 'Histórico de Alterações' };
 
 export default async function HistoryPage() {
+  await requireRole(CAN_EDIT, '/admin/historico');
   const [config, entries] = await Promise.all([
     getTenantConfig(),
     prisma.auditLog.findMany({

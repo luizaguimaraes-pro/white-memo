@@ -1,4 +1,5 @@
 import { prisma as db } from "@/lib/db";
+import { CAN_EDIT, requireRole } from "@/lib/auth";
 import { ContributionsClient } from "./client";
 import { ContributionStatus, type Prisma } from "@/generated/prisma";
 
@@ -9,6 +10,7 @@ export const metadata = {
 export default async function ContributionsPage(props: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
+  await requireRole(CAN_EDIT, "/admin/contribuicoes");
   const searchParams = await props.searchParams;
   const page = Math.max(1, Number(searchParams.page) || 1);
   const perPage = Math.max(5, Math.min(50, Number(searchParams.perPage) || 8));

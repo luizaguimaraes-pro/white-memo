@@ -1,23 +1,15 @@
 import { NextResponse } from 'next/server';
 import { getAllowedPublicHosts, sanitizePublicHostHeader } from '@/lib/seo/url';
-import { sanitizeAndValidateIp } from '@/lib/security/request-ip';
+import { extractClientIp as extractValidatedClientIp } from '@/lib/security/request-ip';
 
 const LOCAL_HOST_RE = /^(localhost|127\.0\.0\.1)(:\d{1,5})?$/i;
 
 /**
- * Extrai e valida o endereço IP do cliente a partir dos cabeçalhos de proxy (DRY com `request-ip.ts`).
+ * Extrai e valida o endereço IP do cliente delegando à fonte única de verdade (`request-ip.ts`).
+ * Retorna `'unknown'` quando nenhum cabeçalho de IP confiável está presente.
  */
 export function extractClientIp(headerReader: { get(name: string): string | null }): string {
-  const xff = headerReader.get('x-forwarded-for');
-  if (xff) {
-    for (const part of xff.split(',')) {
-      const valid = sanitizeAndValidateIp(part);
-      if (valid) return valid;
-    }
-  }
-  const realIp = sanitizeAndValidateIp(headerReader.get('x-real-ip'));
-  if (realIp) return realIp;
-  return 'unknown';
+  return extractValidatedClientIp(headerReader) ?? 'unknown';
 }
 
 function isTrustedOriginUrl(
@@ -56,7 +48,9 @@ function isTrustedOriginUrl(
 
   // Fallback para ambientes de teste sem ALLOWED_ORIGINS: exige correspondência estrita com Host válido
   if (allowedHosts.size === 0 && requestHost) {
-    const safeReqHost = sanitizePublicHostHeader(requestHost, allowedHosts);
+    const safeReqHost = sanitizePublicHostHeader(requestHost, allowedHosts, {
+      requireAllowlist: false,
+    });
     return Boolean(safeReqHost && safeReqHost === originHost);
   }
 
@@ -67,10 +61,12 @@ function isTrustedOriginUrl(
  * Proteção anti-CSRF para endpoints mutáveis:
  * - Bloqueia `Sec-Fetch-Site: cross-site`
  * - Valida `Origin` (inclusive `Origin: null`) ou `Referer` contra `ALLOWED_ORIGINS` / host local confiável.
+ * - Quando `requireOrigin` é `true`, rejeita requisições sem `Origin` e sem `Referer`.
  */
 export function verifySameOriginRequest(
   headerReader: { get(name: string): string | null },
   institutionUrl?: string | null,
+  options?: { readonly requireOrigin?: boolean },
 ): boolean {
   const secFetchSite = headerReader.get('sec-fetch-site')?.trim().toLowerCase();
   if (secFetchSite === 'cross-site') {
@@ -87,7 +83,7 @@ export function verifySameOriginRequest(
     return isTrustedOriginUrl(referer, headerReader, institutionUrl);
   }
 
-  return true;
+  return !options?.requireOrigin;
 }
 
 /**

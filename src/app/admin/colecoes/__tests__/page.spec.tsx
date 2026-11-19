@@ -3,8 +3,14 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import CollectionsPage, { generateMetadata } from '../page';
 import { PublishStatus, CollectionKind } from '@/generated/prisma';
 import { prisma } from '@/lib/db';
+import { requireRole, CAN_EDIT } from '@/lib/auth';
 import { getTenantVocabulary } from '@/lib/brand/tenant';
 import { DEFAULT_VOCABULARY } from '@/lib/brand/vocabulary';
+
+vi.mock('@/lib/auth', () => ({
+  requireRole: vi.fn(),
+  CAN_EDIT: ['ADMIN', 'CURADOR', 'COLABORADOR'],
+}));
 
 vi.mock('@/lib/db', () => ({
   prisma: {
@@ -46,6 +52,7 @@ vi.mock('../client', () => ({
 describe('CollectionsPage (Server Component)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(requireRole).mockResolvedValue({ id: 'u-admin', role: 'ADMIN' } as never);
     vi.mocked(getTenantVocabulary).mockResolvedValue(DEFAULT_VOCABULARY);
     vi.mocked(prisma.collection.findMany).mockResolvedValue([] as never);
     vi.mocked(prisma.collection.count).mockResolvedValue(0);
@@ -78,6 +85,7 @@ describe('CollectionsPage (Server Component)', () => {
       }),
     });
 
+    expect(requireRole).toHaveBeenCalledWith(CAN_EDIT, '/admin/colecoes');
     expect(prisma.collection.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
@@ -98,6 +106,7 @@ describe('CollectionsPage (Server Component)', () => {
       searchParams: Promise.resolve({}),
     });
 
+    expect(requireRole).toHaveBeenCalledWith(CAN_EDIT, '/admin/colecoes');
     expect(prisma.collection.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {},

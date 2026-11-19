@@ -64,7 +64,23 @@ describe('SEO URL Core (url.ts)', () => {
     expect(resolveTrustedRequestOrigin(fakeHeaders)).toBe('https://memo.prolab.inf.br');
   });
 
-  it('prioriza domínio público real da requisição quando institution.url é um IP:porta', async () => {
+  it('falha fechado para X-Forwarded-Host quando allowlist está vazia (bloqueia Host Header Injection)', async () => {
+    headersMock.mockResolvedValue(
+      new Headers({
+        'x-forwarded-host': 'evil.attacker.tld',
+        'x-forwarded-proto': 'https',
+      }),
+    );
+
+    expect(sanitizePublicHostHeader('evil.attacker.tld', new Set())).toBeNull();
+    const resolved = await resolvePublicBaseUrl('http://84.247.172.245:3010');
+    expect(resolved).toBe('http://localhost:3000');
+    expect(resolved).not.toContain('evil.attacker.tld');
+    expect(resolved).not.toContain('84.247.172.245');
+  });
+
+  it('prioriza domínio público real da requisição quando permitido pela allowlist e institution.url é um IP:porta', async () => {
+    process.env.ALLOWED_ORIGINS = 'memo.prolab.inf.br';
     headersMock.mockResolvedValue(
       new Headers({
         'x-forwarded-host': 'memo.prolab.inf.br',

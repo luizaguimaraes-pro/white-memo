@@ -1,18 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateWithBruteForceProtection, createSession, audit, AuditAction, AuditEntity } from "@/lib/auth";
 import { Role } from "@/generated/prisma";
+import { loginSchema } from "@/lib/schemas";
 import { sanitizeRedirectUrl } from "@/lib/utils";
 import { resolveTrustedRequestOrigin } from "@/lib/seo/url";
-import { checkRateLimit } from "@/lib/security/rate-limiter";
 import {
   buildRateLimitResponse,
   extractClientIp,
   verifySameOriginRequest,
 } from "@/lib/security/request-guards";
+import {
+  CSRF_COOKIE_NAME,
+  CSRF_FORM_FIELD,
+  CSRF_HEADER_NAME,
+  verifyCsrfTokens,
+} from "@/lib/security/csrf";
+import {
+  checkLoginAccountRateLimit,
+  checkLoginIpRateLimit,
+} from "@/lib/security/login-rate-limit";
 
-const LOGIN_RATE_WINDOW_SECONDS = 900;
-const LOGIN_MAX_PER_IP = 20;
-const LOGIN_MAX_PER_ACCOUNT = 8;
+const NO_STORE_HEADERS = { "Cache-Control": "no-store" } as const;
 
 function getPublicRedirectUrl(destination: string, request: NextRequest): URL {
   const safePath = sanitizeRedirectUrl(destination, "/entrar");
@@ -20,18 +28,15 @@ function getPublicRedirectUrl(destination: string, request: NextRequest): URL {
 }
 
 export async function POST(request: NextRequest) {
-  if (!verifySameOriginRequest(request.headers)) {
+  if (!verifySameOriginRequest(request.headers, undefined, { requireOrigin: true })) {
     return NextResponse.json(
       { error: "Origem da requisição não permitida." },
-      { status: 403 },
+      { status: 403, headers: NO_STORE_HEADERS },
     );
   }
 
   const clientIp = extractClientIp(request.headers);
-  const ipLimit = checkRateLimit(`login:ip:${clientIp}`, {
-    maxRequests: LOGIN_MAX_PER_IP,
-    windowSeconds: LOGIN_RATE_WINDOW_SECONDS,
-  });
+  const ipLimit = checkLoginIpRateLimit(clientIp);
   if (!ipLimit.success) {
     return buildRateLimitResponse(
       ipLimit.resetMs,
@@ -42,6 +47,7 @@ export async function POST(request: NextRequest) {
   let email = "";
   let senha = "";
   let proximo = "/admin";
+  let bodyCsrfToken = "";
 
   const contentType = request.headers.get("content-type") || "";
   const wantsJson =
@@ -50,12 +56,13 @@ export async function POST(request: NextRequest) {
 
   if (contentType.includes("application/json")) {
     try {
-      const body = await request.json();
+      const body = (await request.json()) as Record<string, unknown>;
       email = typeof body?.email === "string" ? body.email : "";
       senha = typeof body?.senha === "string" ? body.senha : "";
       proximo = typeof body?.proximo === "string" ? body.proximo : "/admin";
+      bodyCsrfToken = typeof body?.[CSRF_FORM_FIELD] === "string" ? String(body[CSRF_FORM_FIELD]) : "";
     } catch {
-      return NextResponse.json({ error: "JSON inválido." }, { status: 400 });
+      return NextResponse.json({ error: "JSON inválido." }, { status: 400, headers: NO_STORE_HEADERS });
     }
   } else {
     try {
@@ -63,23 +70,39 @@ export async function POST(request: NextRequest) {
       email = String(formData.get("email") ?? "");
       senha = String(formData.get("senha") ?? "");
       proximo = String(formData.get("proximo") ?? "/admin");
+      bodyCsrfToken = String(formData.get(CSRF_FORM_FIELD) ?? "");
     } catch {
-      return NextResponse.json({ error: "Formato de dados inválido." }, { status: 400 });
+      return NextResponse.json({ error: "Formato de dados inválido." }, { status: 400, headers: NO_STORE_HEADERS });
     }
   }
 
-  const normalizedEmail = email.trim().toLowerCase();
-  if (!normalizedEmail || !senha) {
+  // Validação anti-CSRF via Signed Double-Submit Cookie (obrigatória para proteger fluxos form e JSON)
+  const cookieCsrf = request.cookies.get(CSRF_COOKIE_NAME)?.value;
+  const submittedCsrf = request.headers.get(CSRF_HEADER_NAME) || bodyCsrfToken;
+  if (!verifyCsrfTokens(cookieCsrf, submittedCsrf)) {
+    return NextResponse.json(
+      { error: "Token de segurança (CSRF) ausente ou inválido. Recarregue a página e tente novamente." },
+      { status: 403, headers: NO_STORE_HEADERS },
+    );
+  }
+
+  const parsed = loginSchema.safeParse({ email, senha, proximo });
+  if (!parsed.success) {
+    const message = parsed.error.issues[0]?.message ?? "Informe e-mail e senha.";
     if (wantsJson) {
-      return NextResponse.json({ error: "Informe e-mail e senha." }, { status: 400 });
+      return NextResponse.json({ error: message }, { status: 400, headers: NO_STORE_HEADERS });
     }
-    return NextResponse.redirect(getPublicRedirectUrl("/entrar?error=Informe+e-mail+e+senha.", request), 303);
+    return NextResponse.redirect(
+      getPublicRedirectUrl(`/entrar?error=${encodeURIComponent(message)}`, request),
+      303,
+    );
   }
 
-  const acctLimit = checkRateLimit(`login:acct:${clientIp}:${normalizedEmail}`, {
-    maxRequests: LOGIN_MAX_PER_ACCOUNT,
-    windowSeconds: LOGIN_RATE_WINDOW_SECONDS,
-  });
+  const normalizedEmail = parsed.data.email;
+  const validatedPassword = parsed.data.senha;
+  const validatedNext = parsed.data.proximo;
+
+  const acctLimit = checkLoginAccountRateLimit(clientIp, normalizedEmail);
   if (!acctLimit.success) {
     return buildRateLimitResponse(
       acctLimit.resetMs,
@@ -88,11 +111,18 @@ export async function POST(request: NextRequest) {
   }
 
   const auditIp = clientIp === "unknown" ? undefined : clientIp;
-  const authResult = await authenticateWithBruteForceProtection(normalizedEmail, senha, auditIp);
+  const authResult = await authenticateWithBruteForceProtection(
+    normalizedEmail,
+    validatedPassword,
+    auditIp,
+  );
 
   if (!authResult.success) {
     if (wantsJson) {
-      return NextResponse.json({ error: authResult.error }, { status: 401 });
+      return NextResponse.json(
+        { error: authResult.error },
+        { status: 401, headers: NO_STORE_HEADERS },
+      );
     }
     const errParam = encodeURIComponent(authResult.error || "E-mail ou senha incorretos.");
     // Não ecoa e-mail/credenciais na URL para evitar exposição em histórico/logs de proxy
@@ -101,7 +131,7 @@ export async function POST(request: NextRequest) {
 
   const user = authResult.user;
 
-  await createSession(user.id);
+  await createSession(user.id, user.role);
 
   await audit({
     userId: user.id,
@@ -112,11 +142,14 @@ export async function POST(request: NextRequest) {
   });
 
   const defaultDestination = user.role === Role.CONSULTA ? "/" : "/admin";
-  const destination = proximo && proximo !== "/admin" ? proximo : defaultDestination;
+  const destination = validatedNext && validatedNext !== "/admin" ? validatedNext : defaultDestination;
   const safeDest = sanitizeRedirectUrl(destination, defaultDestination);
 
   if (wantsJson) {
-    return NextResponse.json({ success: true, redirect: safeDest });
+    return NextResponse.json(
+      { success: true, redirect: safeDest },
+      { headers: NO_STORE_HEADERS },
+    );
   }
 
   return NextResponse.redirect(getPublicRedirectUrl(safeDest, request), 303);

@@ -1,31 +1,11 @@
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions, getCurrentUser } from "@/lib/auth";
 import db from "@/lib/db";
-import { Role } from "@/generated/prisma";
 import { normalizeRole } from "@/lib/constants";
+import { audit, AuditAction, AuditEntity } from "@/lib/auth";
 import { verifySameOriginRequest } from "@/lib/security/request-guards";
+import { requireApiAdmin, SAFE_USER_SELECT } from "@/lib/security/admin-api-guard";
 
 type RouteContext = { params: Promise<{ id: string }> };
-
-const SAFE_USER_SELECT = {
-  id: true,
-  name: true,
-  email: true,
-  role: true,
-  active: true,
-  createdAt: true,
-  updatedAt: true,
-} as const;
-
-async function checkAdmin() {
-  const currentUser = await getCurrentUser();
-  if (currentUser?.role === Role.ADMIN) return currentUser;
-  const session = await getServerSession(authOptions);
-  const sessionUser = session?.user as { id?: string; role?: string } | undefined;
-  if (sessionUser?.role === Role.ADMIN) return sessionUser;
-  return null;
-}
 
 // ── PATCH /api/users/[id] — Update user (name, email, role) ─────────────────
 export async function PATCH(req: Request, context: RouteContext) {
@@ -33,7 +13,7 @@ export async function PATCH(req: Request, context: RouteContext) {
     return NextResponse.json({ error: "Origem da requisição não permitida." }, { status: 403 });
   }
 
-  const admin = await checkAdmin();
+  const admin = await requireApiAdmin();
   if (!admin) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
   }
@@ -41,12 +21,17 @@ export async function PATCH(req: Request, context: RouteContext) {
   const { id } = await context.params;
 
   try {
-    const body = await req.json();
-    const { name, email, role } = body;
+    const body = (await req.json()) as Record<string, unknown>;
+    const rawName = typeof body.name === "string" ? body.name.trim() : undefined;
+    const rawEmail =
+      typeof body.email === "string" && body.email.trim()
+        ? body.email.trim().toLowerCase()
+        : undefined;
+    const role = body.role;
 
     let targetRole = undefined;
-    if (role) {
-      const normalized = normalizeRole(role);
+    if (role !== undefined && role !== null && role !== "") {
+      const normalized = normalizeRole(String(role));
       if (!normalized) {
         return NextResponse.json({ error: "Papel inválido" }, { status: 400 });
       }
@@ -54,9 +39,9 @@ export async function PATCH(req: Request, context: RouteContext) {
     }
 
     // If email is being changed, check uniqueness
-    if (email) {
+    if (rawEmail) {
       const existing = await db.user.findFirst({
-        where: { email, NOT: { id } },
+        where: { email: rawEmail, NOT: { id } },
       });
       if (existing) {
         return NextResponse.json(
@@ -69,14 +54,22 @@ export async function PATCH(req: Request, context: RouteContext) {
     const updated = await db.user.update({
       where: { id },
       data: {
-        ...(name && { name }),
-        ...(email && { email }),
-        ...(targetRole && { role: targetRole }),
+        ...(rawName ? { name: rawName } : {}),
+        ...(rawEmail ? { email: rawEmail } : {}),
+        ...(targetRole ? { role: targetRole } : {}),
       },
       select: SAFE_USER_SELECT,
     });
 
-    return NextResponse.json(updated);
+    await audit({
+      userId: admin.id ?? null,
+      action: AuditAction.USUARIO_ATUALIZADO,
+      entity: AuditEntity.User,
+      entityId: id,
+      after: { name: updated.name, email: updated.email, role: updated.role },
+    }).catch(() => {});
+
+    return NextResponse.json(updated, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json(
       { error: "Erro ao atualizar usuário" },
@@ -91,7 +84,7 @@ export async function DELETE(req: Request, context: RouteContext) {
     return NextResponse.json({ error: "Origem da requisição não permitida." }, { status: 403 });
   }
 
-  const admin = await checkAdmin();
+  const admin = await requireApiAdmin();
   if (!admin) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
   }
@@ -99,7 +92,7 @@ export async function DELETE(req: Request, context: RouteContext) {
   const { id } = await context.params;
 
   // Prevent self-deletion
-  if ("id" in admin && admin.id === id) {
+  if (admin.id === id) {
     return NextResponse.json(
       { error: "Você não pode remover sua própria conta" },
       { status: 400 },
@@ -108,7 +101,15 @@ export async function DELETE(req: Request, context: RouteContext) {
 
   try {
     await db.user.delete({ where: { id } });
-    return NextResponse.json({ success: true });
+
+    await audit({
+      userId: admin.id ?? null,
+      action: AuditAction.USUARIO_EXCLUIDO,
+      entity: AuditEntity.User,
+      entityId: id,
+    }).catch(() => {});
+
+    return NextResponse.json({ success: true }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json(
       { error: "Erro ao remover usuário" },

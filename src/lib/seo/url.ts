@@ -46,16 +46,26 @@ export function getAllowedPublicHosts(institutionUrl?: string | null): Set<strin
 /**
  * Valida cabeçalho `Host` / `X-Forwarded-Host` contra sintaxe estrita e allowlist pública.
  * Bloqueia Host Header Injection (`http://evil.tld/x`, CRLF, `@`, barras ou domínios estranhos).
+ *
+ * Quando `requireAllowlist` é `true` (padrão para `X-Forwarded-Host` e para produção),
+ * falha fechado (fail-closed) caso a allowlist esteja vazia.
  */
 export function sanitizePublicHostHeader(
   rawHeader: string | null | undefined,
   allowedHosts: ReadonlySet<string>,
+  options?: { readonly requireAllowlist?: boolean },
 ): string | null {
   if (!rawHeader) return null;
   const candidate = rawHeader.split(',')[0]?.trim().toLowerCase() ?? '';
   if (!candidate || !SAFE_HOST_RE.test(candidate) || PRIVATE_OR_IP_HOST_RE.test(candidate)) {
     return null;
   }
+
+  const requireAllowlist = options?.requireAllowlist ?? true;
+  if (requireAllowlist && allowedHosts.size === 0) {
+    return null;
+  }
+
   const hostname = candidate.split(':')[0];
   if (allowedHosts.size > 0 && !allowedHosts.has(candidate) && !allowedHosts.has(hostname)) {
     return null;
@@ -101,16 +111,23 @@ function getFallbackAllowedBaseUrl(allowedHosts: ReadonlySet<string>): string | 
 
 /**
  * Resolve a origem pública confiável a partir de um leitor de headers (NextRequest ou Headers).
- * Nunca confia em `x-forwarded-host` ou `host` fora da allowlist pública quando configurada.
+ * - `x-forwarded-host` NUNCA é aceito sem allowlist explícita (fail-closed contra Host Header Injection).
+ * - `host` exige allowlist em produção ou quando configurada.
  */
 export function resolveTrustedPublicOrigin(
   headerReader: { get(name: string): string | null },
   institutionUrl?: string | null,
 ): string | null {
   const allowedHosts = getAllowedPublicHosts(institutionUrl);
+  const isProduction = process.env.NODE_ENV === 'production';
+
   const candidate =
-    sanitizePublicHostHeader(headerReader.get('x-forwarded-host'), allowedHosts) ||
-    sanitizePublicHostHeader(headerReader.get('host'), allowedHosts);
+    sanitizePublicHostHeader(headerReader.get('x-forwarded-host'), allowedHosts, {
+      requireAllowlist: true,
+    }) ||
+    sanitizePublicHostHeader(headerReader.get('host'), allowedHosts, {
+      requireAllowlist: isProduction,
+    });
 
   if (candidate) {
     const rawProto = headerReader.get('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase();
@@ -184,11 +201,12 @@ export async function resolvePublicBaseUrl(institutionUrl?: string | null): Prom
     return allowedFallback;
   }
 
-  if (institutionUrl && (institutionUrl.startsWith('http://') || institutionUrl.startsWith('https://'))) {
+  // Nunca vaza IP público/interno (ex.: http://84.247.172.245:3010) em robots.txt, sitemap.xml ou canonicals.
+  if (institutionUrl && isPublicHttpUrl(institutionUrl)) {
     return normalizeBaseUrl(institutionUrl);
   }
 
-  if (envUrl && (envUrl.startsWith('http://') || envUrl.startsWith('https://'))) {
+  if (envUrl && isPublicHttpUrl(envUrl)) {
     return normalizeBaseUrl(envUrl);
   }
 

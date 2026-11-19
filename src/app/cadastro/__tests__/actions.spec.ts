@@ -24,6 +24,7 @@ const nav = vi.hoisted(() => ({
 vi.mock('next/navigation', () => nav);
 
 import { register } from '@/app/cadastro/actions';
+import { resetRateLimit } from '@/lib/security/rate-limiter';
 
 function formulario(campos: Record<string, string>) {
   const form = new FormData();
@@ -34,8 +35,8 @@ function formulario(campos: Record<string, string>) {
 const VALIDO = {
   nome: 'Pesquisadora',
   email: 'pesquisadora@universidade.br',
-  senha: 'senha-boa',
-  confirmar: 'senha-boa',
+  senha: 'SenhaForte!2026',
+  confirmar: 'SenhaForte!2026',
 };
 
 function ligado(publicRegistration = true) {
@@ -44,6 +45,7 @@ function ligado(publicRegistration = true) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  resetRateLimit();
   ligado();
   db.prisma.user.findUnique.mockResolvedValue(null);
   db.prisma.user.create.mockResolvedValue({ id: 'u1' });
@@ -69,7 +71,7 @@ describe('register — validação', () => {
   it.each([
     [{ ...VALIDO, nome: 'A' }, /pelo menos 2 caracteres/],
     [{ ...VALIDO, email: 'não-é-email' }, /e-mail válido/],
-    [{ ...VALIDO, senha: '123', confirmar: '123' }, /pelo menos 6 caracteres/],
+    [{ ...VALIDO, senha: '123', confirmar: '123' }, /mínimo 8 caracteres/],
     [{ ...VALIDO, confirmar: 'outra-coisa' }, /não coincidem/],
   ])('recusa dados inválidos com mensagem específica', async (campos, esperado) => {
     const estado = await register({}, formulario(campos));
@@ -95,7 +97,7 @@ describe('register — criação', () => {
       role: 'CONSULTA',
       active: true,
     });
-    expect(auth.createSession).toHaveBeenCalledWith('u1');
+    expect(auth.createSession).toHaveBeenCalledWith('u1', 'CONSULTA');
     expect(nav.redirect).toHaveBeenCalledWith('/');
   });
 
