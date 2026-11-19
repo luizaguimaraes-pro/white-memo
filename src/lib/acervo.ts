@@ -572,6 +572,43 @@ export function isImageMedia(mimeType?: string | null, fileNameOrUrl?: string | 
   return false;
 }
 
+const TECHNICAL_ASSET_FILENAME_RE =
+  /^(asset-\d+|img_\d+|dsc_?\d+|[0-9a-f]{8}-[0-9a-f]{4}-)/i;
+
+/**
+ * Identifica nomes técnicos gerados automaticamente pelo storage/upload
+ * (ex.: `asset-1773769320993-441154385.jpg`) que não devem ser expostos na UI pública.
+ */
+export function isTechnicalFileName(fileName?: string | null): boolean {
+  if (!fileName) return true;
+  const trimmed = fileName.trim();
+  if (!trimmed) return true;
+  return TECHNICAL_ASSET_FILENAME_RE.test(trimmed);
+}
+
+/**
+ * Resolve o rótulo público legível de um arquivo de item sem expor nomes técnicos (`asset-...`).
+ */
+export function resolvePublicFileLabel(
+  file: {
+    readonly caption?: string | null;
+    readonly originalName?: string | null;
+    readonly fileName?: string | null;
+  },
+  index: number,
+): string {
+  const caption = file.caption?.trim();
+  if (caption) return caption;
+
+  const original = file.originalName?.trim();
+  if (original && !isTechnicalFileName(original)) return original;
+
+  const fileName = file.fileName?.trim();
+  if (fileName && !isTechnicalFileName(fileName)) return fileName;
+
+  return `Arquivo ${index + 1}`;
+}
+
 /**
  * Rótulos curtos em caixa alta para identificação do tipo de mídia em badges compactos.
  */

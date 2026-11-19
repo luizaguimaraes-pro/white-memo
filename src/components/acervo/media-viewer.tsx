@@ -16,6 +16,7 @@ import {
 } from 'react-icons/lu';
 import {
   isImageMedia,
+  isTechnicalFileName,
   resolveMediaType,
   getMediaThumbBadge,
   toEmbedUrl,
@@ -31,6 +32,7 @@ import { VideoPlayer } from '@/components/ui/video-player';
 import { resolveDisplayImageUrl } from '@/lib/storage/media-variants';
 import { MediaType } from '@/generated/prisma';
 import { MediaViewMode } from '@/components/book-reader/types';
+import { useImageStageViewModel } from './use-image-stage-view-model';
 
 export interface MediaFileItem {
   readonly id: string;
@@ -59,11 +61,12 @@ interface CarouselThumbnailProps {
   readonly index: number;
   readonly isSelected: boolean;
   readonly onClick: () => void;
+  readonly onPrefetch?: () => void;
   readonly docNumber?: number;
 }
 
 const CarouselThumbnail = React.forwardRef<HTMLButtonElement, CarouselThumbnailProps>(
-  function CarouselThumbnail({ file, index, isSelected, onClick, docNumber }, ref): React.JSX.Element {
+  function CarouselThumbnail({ file, index, isSelected, onClick, onPrefetch, docNumber }, ref): React.JSX.Element {
     const [imgError, setImgError] = useState(false);
 
     const thumbMediaType = resolveMediaType(file.mimeType, file.fileName || file.url);
@@ -94,6 +97,8 @@ const CarouselThumbnail = React.forwardRef<HTMLButtonElement, CarouselThumbnailP
         ref={ref}
         type="button"
         onClick={onClick}
+        onPointerEnter={onPrefetch}
+        onFocus={onPrefetch}
         aria-label={`Ver arquivo ${index + 1}${file.caption ? `: ${file.caption}` : ''}`}
         aria-current={isSelected ? 'true' : undefined}
         className={`group relative size-16 sm:size-20 md:size-22 shrink-0 overflow-hidden rounded-xl border transition-all duration-200 select-none ${
@@ -346,6 +351,21 @@ export function MediaViewer({
 
   const isImage = !isVideo && !isAudio && isImageMedia(activeFile?.mimeType, activeFile?.fileName || activeFile?.url);
 
+  const imageStage = useImageStageViewModel({
+    files,
+    currentIndex,
+    isActiveImage: isImage,
+  });
+
+  const handleStageImgRef = useCallback(
+    (el: HTMLImageElement | null) => {
+      if (el && el.complete && el.naturalWidth > 0) {
+        imageStage.handleMainLoad();
+      }
+    },
+    [imageStage],
+  );
+
   // Apenas arquivos PDF reais devem carregar na visualização PDF embutida
   const activePdfUrl = isPdf ? cleanUrl : undefined;
 
@@ -453,7 +473,7 @@ export function MediaViewer({
   const activeFileTitle = useMemo(() => {
     if (activeFile?.caption) return activeFile.caption;
     if (hasMultiple) {
-      if (activeFile?.fileName && !activeFile.fileName.startsWith('asset-')) {
+      if (activeFile?.fileName && !isTechnicalFileName(activeFile.fileName)) {
         return activeFile.fileName;
       }
       return `${itemTitle} (${currentIndex + 1}/${files.length})`;
@@ -585,6 +605,7 @@ export function MediaViewer({
               <button
                 type="button"
                 onClick={prev}
+                onPointerEnter={() => imageStage.preloadIndex(prevIdx)}
                 aria-label="Mídia anterior"
                 title="Ir para a mídia/documento anterior"
                 className="inline-flex h-8 sm:h-8.5 items-center gap-1 rounded-pill border border-line bg-raised px-2.5 sm:px-3 text-xs font-semibold text-ink shadow-2xs transition-all hover:border-action hover:bg-action hover:text-on-action cursor-pointer"
@@ -596,6 +617,7 @@ export function MediaViewer({
               <button
                 type="button"
                 onClick={next}
+                onPointerEnter={() => imageStage.preloadIndex(nextIdx)}
                 aria-label="Próxima mídia"
                 title="Ir para a próxima mídia/documento"
                 className="inline-flex h-8 sm:h-8.5 items-center gap-1 rounded-pill border border-line bg-raised px-2.5 sm:px-3 text-xs font-semibold text-ink shadow-2xs transition-all hover:border-action hover:bg-action hover:text-on-action cursor-pointer"
@@ -786,15 +808,29 @@ export function MediaViewer({
           <div className="relative flex min-h-[350px] w-full items-center justify-center bg-black/5">
             {isImage ? (
               <>
+                {imageStage.showProgressivePreview && imageStage.previewSrc && (
+                  <img
+                    key={`preview-${activeFile.id || imageStage.previewSrc}`}
+                    src={imageStage.previewSrc}
+                    alt=""
+                    aria-hidden="true"
+                    className="max-h-[600px] w-full object-contain"
+                  />
+                )}
                 <img
-                  src={resolveDisplayImageUrl(activeFile.url, activeFile.thumbnailUrl)}
-                  onError={(e) => {
-                    if (e.currentTarget.getAttribute('src') !== activeFile.url) {
-                      e.currentTarget.src = activeFile.url;
-                    }
-                  }}
+                  key={activeFile.id || imageStage.displaySrc}
+                  ref={handleStageImgRef}
+                  src={imageStage.displaySrc}
+                  decoding="async"
+                  fetchPriority="high"
+                  onLoad={imageStage.handleMainLoad}
+                  onError={imageStage.handleMainError}
                   alt={activeFile.caption ? '' : itemTitle}
-                  className="max-h-[600px] w-full object-contain"
+                  className={
+                    imageStage.showProgressivePreview
+                      ? 'pointer-events-none absolute inset-0 z-[1] h-full w-full max-h-[600px] object-contain opacity-0'
+                      : 'relative z-[1] max-h-[600px] w-full object-contain opacity-100'
+                  }
                 />
                 {hasMultiple && (
                   <span className="absolute top-3 left-3 z-10 rounded-pill bg-black/60 px-2.5 py-1 text-2xs font-bold text-white shadow-xs backdrop-blur-xs">
@@ -839,6 +875,7 @@ export function MediaViewer({
                 <button
                   type="button"
                   onClick={prev}
+                  onPointerEnter={() => imageStage.preloadIndex(prevIdx)}
                   aria-label="Imagem anterior"
                   className="absolute left-3 top-1/2 z-10 flex size-11 -translate-y-1/2 items-center justify-center rounded-pill bg-raised/90 text-ink shadow-md backdrop-blur-sm transition-all hover:scale-110 hover:bg-action hover:text-on-action"
                 >
@@ -848,6 +885,7 @@ export function MediaViewer({
                 <button
                   type="button"
                   onClick={next}
+                  onPointerEnter={() => imageStage.preloadIndex(nextIdx)}
                   aria-label="Próxima imagem"
                   className="absolute right-3 top-1/2 z-10 flex size-11 -translate-y-1/2 items-center justify-center rounded-pill bg-raised/90 text-ink shadow-md backdrop-blur-sm transition-all hover:scale-110 hover:bg-action hover:text-on-action"
                 >
@@ -959,6 +997,7 @@ export function MediaViewer({
                       ? mediaBreakdown.docNumberByIndex.get(idx)
                       : undefined
                   }
+                  onPrefetch={() => imageStage.preloadIndex(idx)}
                   onClick={() => {
                     const clickedFile = files[idx];
                     const clickedIsImage = clickedFile
@@ -1037,15 +1076,29 @@ export function MediaViewer({
             className="relative flex max-h-full max-w-full items-center justify-center"
             onClick={(e) => e.stopPropagation()}
           >
+            {imageStage.showProgressivePreview && imageStage.previewSrc && (
+              <img
+                key={`lightbox-preview-${activeFile.id || imageStage.previewSrc}`}
+                src={imageStage.previewSrc}
+                alt=""
+                aria-hidden="true"
+                className="max-h-[90vh] max-w-[90vw] object-contain rounded-sm"
+              />
+            )}
             <img
-              src={resolveDisplayImageUrl(activeFile.url, activeFile.thumbnailUrl)}
-              onError={(e) => {
-                if (e.currentTarget.getAttribute('src') !== activeFile.url) {
-                  e.currentTarget.src = activeFile.url;
-                }
-              }}
+              key={`lightbox-${activeFile.id || imageStage.displaySrc}`}
+              ref={handleStageImgRef}
+              src={imageStage.displaySrc}
+              decoding="async"
+              fetchPriority="high"
+              onLoad={imageStage.handleMainLoad}
+              onError={imageStage.handleMainError}
               alt={activeFile.caption ? '' : itemTitle}
-              className="max-h-[90vh] max-w-[90vw] object-contain rounded-sm"
+              className={
+                imageStage.showProgressivePreview
+                  ? 'pointer-events-none absolute inset-0 z-[1] h-full w-full max-h-[90vh] max-w-[90vw] object-contain rounded-sm opacity-0'
+                  : 'relative z-[1] max-h-[90vh] max-w-[90vw] object-contain rounded-sm opacity-100'
+              }
             />
           </div>
 

@@ -10,7 +10,7 @@ import {
   HiListBullet as ListIcon,
 } from 'react-icons/hi2';
 import { MediaPlaceholder } from '@/components/admin/media-placeholder';
-import { resolveMediaType, getMediaThumbBadge } from '@/lib/acervo';
+import { resolveMediaType, getMediaThumbBadge, resolvePublicFileLabel } from '@/lib/acervo';
 import { MediaType } from '@/generated/prisma';
 import { createZipBlob, sanitizeZipSegment, type ZipEntryInput } from '@/lib/media/zip-builder';
 
@@ -338,12 +338,14 @@ export function DownloadManager({ files: rawFiles, itemTitle }: DownloadManagerP
                   <DownloadFileThumbnail file={file} index={index} />
 
                   <div className="mt-2 px-0.5">
-                    <p className="truncate text-xs font-semibold text-ink" title={file.caption || `Arquivo ${index + 1}`}>
-                      {file.caption || `Arquivo ${index + 1}`}
-                    </p>
-                    <p className="truncate text-[10px] sm:text-[11px] text-ink-muted font-mono mt-0.5" title={file.fileName}>
-                      {file.fileName}
-                    </p>
+                    {(() => {
+                      const displayLabel = resolvePublicFileLabel(file, index);
+                      return (
+                        <p className="truncate text-xs font-semibold text-ink" title={displayLabel}>
+                          {displayLabel}
+                        </p>
+                      );
+                    })()}
                   </div>
                 </div>
               );
@@ -383,12 +385,17 @@ export function DownloadManager({ files: rawFiles, itemTitle }: DownloadManagerP
 
                     {/* Textos Informativos */}
                     <div className="min-w-0">
-                      <p className="truncate text-xs sm:text-sm font-semibold text-ink break-words" title={file.caption || `Arquivo ${index + 1}`}>
-                        {file.caption || `Arquivo ${index + 1}`}
-                      </p>
-                      <p className="truncate text-[11px] sm:text-xs text-ink-muted font-mono mt-0.5" title={file.fileName}>
-                        {file.fileName}
-                      </p>
+                      {(() => {
+                        const displayLabel = resolvePublicFileLabel(file, index);
+                        return (
+                          <p
+                            className="truncate text-xs sm:text-sm font-semibold text-ink break-words"
+                            title={displayLabel}
+                          >
+                            {displayLabel}
+                          </p>
+                        );
+                      })()}
                     </div>
                   </div>
 
