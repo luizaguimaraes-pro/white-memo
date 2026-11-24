@@ -149,6 +149,7 @@ export function CollectionsClient({
   const [isSearching, startSearchTransition] = useTransition();
   const isTypingRef = useRef(false);
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const savedParam = searchParams?.get('salvo');
 
   useEffect(() => {
     if (!isTypingRef.current) {
@@ -247,6 +248,16 @@ export function CollectionsClient({
 
   return (
     <div className="container-memo py-10 space-y-8">
+      {savedParam && (
+        <div
+          role="status"
+          className="flex items-center gap-2.5 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 text-sm font-semibold text-emerald-700 shadow-2xs animate-in fade-in duration-200"
+        >
+          <span className="inline-block size-2 rounded-full bg-emerald-500" />
+          <span>{vocabulary.collection.one} salva com sucesso!</span>
+        </div>
+      )}
+
       {/* 1. Header com Título, Subtítulo, Reordenar e Novo */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -342,7 +353,7 @@ export function CollectionsClient({
         {/* Linha Superior: Busca Textual + Alternador de Visualização + Botão Limpar */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           {/* Campo de Busca */}
-          <div className="relative flex-1 min-w-[240px] max-w-lg">
+          <div className="relative w-full sm:w-auto sm:flex-1 sm:min-w-[240px] max-w-lg">
             {isSearching ? (
               <LuLoaderCircle className="absolute left-3 top-1/2 -translate-y-1/2 size-4 animate-spin text-action pointer-events-none" />
             ) : (
@@ -440,7 +451,7 @@ export function CollectionsClient({
             value={currentStatus || 'ALL'}
             onValueChange={(val) => updateFilters({ status: val === 'ALL' ? null : val })}
           >
-            <SelectTrigger className="w-[160px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
+            <SelectTrigger className="w-full sm:w-[160px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
               <SelectValue placeholder="Todos os Status" />
             </SelectTrigger>
             <SelectContent>
@@ -458,7 +469,7 @@ export function CollectionsClient({
               value={currentGroupId || 'ALL'}
               onValueChange={(val) => updateFilters({ groupId: val === 'ALL' ? null : val })}
             >
-              <SelectTrigger className="w-[185px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
+              <SelectTrigger className="w-full sm:w-[185px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
                 <SelectValue placeholder={`Todos os ${vocabulary.group.many.toLowerCase()}`} />
               </SelectTrigger>
               <SelectContent>
@@ -479,7 +490,7 @@ export function CollectionsClient({
             value={currentFeatured || 'ALL'}
             onValueChange={(val) => updateFilters({ featured: val === 'ALL' ? null : val })}
           >
-            <SelectTrigger className="w-[155px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
+            <SelectTrigger className="w-full sm:w-[155px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
               <SelectValue placeholder="Destaque" />
             </SelectTrigger>
             <SelectContent>
@@ -494,7 +505,7 @@ export function CollectionsClient({
             value={currentKind || 'ALL'}
             onValueChange={(val) => updateFilters({ kind: val === 'ALL' ? null : val })}
           >
-            <SelectTrigger className="w-[160px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
+            <SelectTrigger className="w-full sm:w-[160px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
               <SelectValue placeholder="Natureza" />
             </SelectTrigger>
             <SelectContent>
@@ -509,7 +520,7 @@ export function CollectionsClient({
             value={currentSort || 'posicao'}
             onValueChange={(val) => updateFilters({ sort: val === 'posicao' ? null : val })}
           >
-            <SelectTrigger className="w-[175px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
+            <SelectTrigger className="w-full sm:w-[175px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
               <SelectValue placeholder="Ordenar por" />
             </SelectTrigger>
             <SelectContent>
@@ -532,7 +543,7 @@ export function CollectionsClient({
               })
             }
           >
-            <SelectTrigger className="w-[140px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
+            <SelectTrigger className="w-full sm:w-[140px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
               <SelectValue placeholder="Por página" />
             </SelectTrigger>
             <SelectContent>
@@ -616,7 +627,10 @@ export function CollectionsClient({
                     )}
 
                     <h3 className="line-clamp-2 text-sm sm:text-base font-bold text-ink leading-snug group-hover:text-action transition-colors">
-                      <Link href={`/admin/colecoes/${collection.id}`} className="focus:outline-none">
+                      <Link
+                        href={`/admin/colecoes/${collection.id}`}
+                        className="focus:outline-none before:absolute before:inset-0"
+                      >
                         {collection.title}
                       </Link>
                     </h3>
@@ -630,7 +644,7 @@ export function CollectionsClient({
                 </div>
 
                 {/* Rodapé com Quantidade de Itens e Ações */}
-                <div className="flex items-center justify-between border-t border-line-subtle p-3.5 pt-3 text-xs text-ink-muted bg-surface/50">
+                <div className="relative z-10 flex items-center justify-between border-t border-line-subtle p-3.5 pt-3 text-xs text-ink-muted bg-surface/50">
                   <span className="text-2xs font-semibold text-ink">
                     {itemsCount}{' '}
                     {(itemsCount === 1 ? vocabulary.item.one : vocabulary.item.many).toLowerCase()}

@@ -4,6 +4,7 @@ import { getCurrentUser, CAN_EDIT } from '@/lib/auth';
 import { logout } from '@/app/entrar/actions';
 import { HiArrowRightOnRectangle, HiMagnifyingGlass, HiUser } from 'react-icons/hi2';
 import { GlobalNavbar } from '@/components/global-navbar';
+import { HomeLogoLink } from '@/components/home-logo-link';
 import { SiteHeaderSecondaryNav } from '@/components/site-header-secondary-nav';
 import { getTenantConfig } from '@/lib/brand/tenant';
 import { getPortalCustomConfig } from '@/lib/brand/portal-config';
@@ -45,7 +46,7 @@ export async function SiteHeader() {
       <div className="relative z-20 border-b border-[#b30009] bg-[#E5171E] text-white">
         <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-y-2 gap-x-4 px-4 py-2.5 sm:px-6 md:py-3 lg:px-8">
           {/* Logotipo Institucional */}
-          <Link href="/" className="group flex min-w-0 shrink-0 items-center" aria-label={`${brandName} — início`}>
+          <HomeLogoLink className="group flex min-w-0 shrink-0 items-center" ariaLabel={`${brandName} — início`}>
             <Image
               src={logoUrl}
               alt={brandName}
@@ -54,7 +55,7 @@ export async function SiteHeader() {
               priority
               className="h-8 sm:h-11 md:h-12 w-auto max-w-[165px] sm:max-w-none opacity-95 brightness-0 invert transition-opacity group-hover:opacity-100 object-contain"
             />
-          </Link>
+          </HomeLogoLink>
 
           {/* Campo de Pesquisa em formato pílula */}
           <div className="order-last basis-full sm:order-none sm:basis-auto sm:flex-1 sm:max-w-md sm:mx-4">
@@ -118,7 +119,7 @@ export async function SiteHeader() {
         <SiteHeaderSecondaryNav>
           <div className="relative z-10 flex w-full flex-col bg-white">
             <div className="hidden lg:flex w-full items-center justify-center py-4 bg-white">
-              <Link href="/" aria-label={`${centerLogoAlt} — início`} className="transition-transform hover:scale-[1.01]">
+              <HomeLogoLink ariaLabel={`${centerLogoAlt} — início`} className="transition-transform hover:scale-[1.01]">
                 <Image
                   src={centerLogoUrl}
                   alt={centerLogoAlt}
@@ -127,7 +128,7 @@ export async function SiteHeader() {
                   priority
                   className="h-[75px] w-auto object-contain"
                 />
-              </Link>
+              </HomeLogoLink>
             </div>
 
             <div className="w-full border-t border-b border-[#eaeaea] bg-[#f8f9fa]">
@@ -136,7 +137,7 @@ export async function SiteHeader() {
                   navItems={navItems}
                   variant="band"
                   mobileLogo={
-                    <Link href="/" aria-label={`${centerLogoAlt} — início`} className="flex min-w-0 items-center">
+                    <HomeLogoLink ariaLabel={`${centerLogoAlt} — início`} className="flex min-w-0 items-center">
                       <Image
                         src={centerLogoUrl}
                         alt={centerLogoAlt}
@@ -144,7 +145,7 @@ export async function SiteHeader() {
                         height={50}
                         className="h-8 sm:h-9 w-auto max-w-[200px] sm:max-w-[240px] object-contain"
                       />
-                    </Link>
+                    </HomeLogoLink>
                   }
                 />
               </div>

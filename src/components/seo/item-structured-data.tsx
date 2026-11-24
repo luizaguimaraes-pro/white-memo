@@ -1,6 +1,6 @@
 import type { MemoriaConfig } from '@/lib/brand/contract';
 import { MediaType } from '@/generated/prisma';
-import { formatLocation, toEmbedUrl, getYoutubeThumbnail, isImageMedia, isExternalVideoUrl } from '@/lib/acervo';
+import { formatLocation, toEmbedUrl, getYoutubeThumbnail, isImageMedia, isExternalVideoUrl, isDirectVideoUrl } from '@/lib/acervo';
 
 export interface ItemStructuredDataProps {
   readonly item: {
@@ -197,9 +197,13 @@ export function ItemStructuredData({ item, config, baseUrl: explicitBaseUrl }: I
     }
   }
 
-  // Suporte a vídeo incorporado principal (ex: YouTube/Vimeo direto no item)
+  // Suporte a vídeo incorporado principal (ex: YouTube/Vimeo ou upload nativo no item)
   if (item.embedUrl && !associatedMedia.some((m) => m['@type'] === 'VideoObject')) {
     const embed = toEmbedUrl(item.embedUrl);
+    const isDirect = !embed && (item.type === MediaType.VIDEO || isDirectVideoUrl(item.embedUrl));
+    const absoluteVideoUrl = item.embedUrl.startsWith('http')
+      ? item.embedUrl
+      : `${baseUrl}${item.embedUrl.startsWith('/') ? '' : '/'}${item.embedUrl}`;
     const ytThumb = getYoutubeThumbnail(item.embedUrl);
     associatedMedia.unshift({
       '@type': 'VideoObject',
@@ -208,7 +212,7 @@ export function ItemStructuredData({ item, config, baseUrl: explicitBaseUrl }: I
       description: item.description || item.title,
       thumbnailUrl: ytThumb || thumbAbsoluteFallback(item.files, baseUrl) || `${baseUrl}/favicon.png`,
       uploadDate: publishedIso,
-      embedUrl: embed || item.embedUrl,
+      ...(embed ? { embedUrl: embed } : isDirect ? { contentUrl: absoluteVideoUrl } : { embedUrl: absoluteVideoUrl }),
     });
   }
 

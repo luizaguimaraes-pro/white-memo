@@ -295,9 +295,11 @@ export default async function PersonPage({ params, searchParams }: PersonPagePro
                   })}
                 </div>
               ) : person.role ? (
-                <div className="flex items-center gap-3">
-                  <div className="flex flex-col text-left">
-                    <span className="text-lg font-bold uppercase tracking-widest text-ink-1">{person.role}</span>
+                <div className="flex items-center justify-center md:justify-start gap-3">
+                  <div className="flex flex-col text-center md:text-left">
+                    <span className="text-base sm:text-lg font-bold uppercase tracking-widest text-ink-1 break-words [overflow-wrap:anywhere]">
+                      {person.role}
+                    </span>
                   </div>
                 </div>
               ) : null}
@@ -314,7 +316,7 @@ export default async function PersonPage({ params, searchParams }: PersonPagePro
                 <div className="mx-auto md:mx-0 mt-8 mb-6 h-1 w-12 rounded-full bg-ink-muted/20"></div>
                 {/<[a-z][\s\S]*>/i.test(person.biography) ? (
                   <div
-                    className="prose-memo w-full text-left text-base sm:text-lg max-w-none leading-relaxed text-ink-1 break-words [overflow-wrap:anywhere] [&_a]:[overflow-wrap:anywhere] [&_img]:max-w-full [&_table]:block [&_table]:overflow-x-auto [&_p]:mb-4 [&_h2]:text-xl sm:[&_h2]:text-2xl [&_h2]:font-bold [&_h2]:mt-6 [&_h2]:mb-3 [&_h3]:text-lg sm:[&_h3]:text-xl [&_h3]:font-semibold [&_h3]:mt-5 [&_h3]:mb-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:mb-4 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:mb-4 [&_blockquote]:border-l-4 [&_blockquote]:border-action/40 [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:my-4"
+                    className="prose-memo w-full text-left [&_p]:!text-left [&_h2]:!text-left [&_h3]:!text-left text-base sm:text-lg !max-w-none leading-relaxed text-ink-1 break-words [overflow-wrap:anywhere] [&_a]:[overflow-wrap:anywhere] [&_img]:max-w-full [&_table]:block [&_table]:overflow-x-auto [&_p]:mb-4 [&_h2]:text-xl sm:[&_h2]:text-2xl [&_h2]:font-bold [&_h2]:mt-6 [&_h2]:mb-3 [&_h3]:text-lg sm:[&_h3]:text-xl [&_h3]:font-semibold [&_h3]:mt-5 [&_h3]:mb-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:mb-4 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:mb-4 [&_blockquote]:border-l-4 [&_blockquote]:border-action/40 [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:my-4"
                     dangerouslySetInnerHTML={{ __html: person.biography }}
                   />
                 ) : (
@@ -367,7 +369,7 @@ export default async function PersonPage({ params, searchParams }: PersonPagePro
           </div>
 
           {filteredAlbumImages.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-line p-12 text-center bg-surface-muted/20">
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-line p-6 sm:p-12 text-center bg-surface-muted/20">
               <div className="flex size-14 items-center justify-center rounded-full bg-surface-elevated text-ink-muted shadow-sm mb-4">
                 <HiOutlineMagnifyingGlass className="size-7" />
               </div>
@@ -411,13 +413,13 @@ export default async function PersonPage({ params, searchParams }: PersonPagePro
                         Fotografia
                       </span>
 
-                      <span className="absolute bottom-3 right-3 z-10 inline-flex size-7 items-center justify-center rounded-full bg-black/60 text-white opacity-0 transition-all duration-300 group-hover:opacity-100 group-hover:scale-100 scale-75 backdrop-blur-md">
+                      <span className="absolute bottom-3 right-3 z-10 inline-flex size-7 items-center justify-center rounded-full bg-black/60 text-white opacity-100 sm:opacity-0 transition-all duration-300 sm:group-hover:opacity-100 sm:group-hover:scale-100 sm:scale-75 backdrop-blur-md">
                         <HiArrowTopRightOnSquare className="size-3.5" />
                       </span>
                     </div>
 
                     {/* Corpo do Card: Legenda bem destacada */}
-                    <div className="flex flex-1 flex-col justify-between p-5 bg-white">
+                    <div className="flex flex-1 flex-col justify-between p-4 sm:p-5 bg-white">
                       <div className="flex-1">
                         {captionText ? (
                           <p className="text-sm font-semibold leading-snug text-gray-900 line-clamp-2 transition-colors group-hover:text-action">

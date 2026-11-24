@@ -9,7 +9,7 @@ import { VideoCategoryClient } from './video-player-modal';
  * vídeos da página inicial sejam rastreados e indexados por buscadores,
  * preservando a abertura instantânea em modal no cliente.
  */
-export const VideoCategory: SectionComponent<'video-category'> = async ({ section }) => {
-  const { hrefMap } = await resolveHomeVideoIndexing([section]);
+export const VideoCategory: SectionComponent<'video-category'> = async ({ section, ctx }) => {
+  const hrefMap = ctx.videoHrefs ?? (await resolveHomeVideoIndexing([section])).hrefMap;
   return <VideoCategoryClient section={section} videoHrefs={hrefMap} />;
 };

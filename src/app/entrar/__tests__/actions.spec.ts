@@ -20,6 +20,7 @@ const nav = vi.hoisted(() => ({
 vi.mock('next/navigation', () => nav);
 
 import { login, logout } from '@/app/entrar/actions';
+import { resetRateLimit } from '@/lib/security/rate-limiter';
 
 function formulario(campos: Record<string, string>) {
   const form = new FormData();
@@ -35,6 +36,7 @@ function destino(): string {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  resetRateLimit();
   auth.verifyCredentials.mockResolvedValue(null);
   auth.authenticateWithBruteForceProtection.mockResolvedValue({
     success: false,
@@ -78,7 +80,7 @@ describe('login — credenciais', () => {
       user: { id: 'u1', role: 'CURADOR' },
     });
     await expect(login({}, formulario({ email: 'a@b.org', senha: 'certa' }))).rejects.toThrow('NEXT_REDIRECT');
-    expect(auth.createSession).toHaveBeenCalledWith('u1');
+    expect(auth.createSession).toHaveBeenCalledWith('u1', 'CURADOR');
     expect(cache.revalidatePath).toHaveBeenCalledWith('/', 'layout');
     expect(auth.audit).toHaveBeenCalledWith({
       userId: 'u1',

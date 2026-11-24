@@ -8,8 +8,11 @@ import { Role } from "@/generated/prisma";
 import { AuditAction, AuditEntity } from "@/lib/constants";
 import { loginSchema } from "@/lib/schemas";
 import { sanitizeRedirectUrl } from "@/lib/utils";
-import { checkRateLimit } from "@/lib/security/rate-limiter";
 import { extractClientIp } from "@/lib/security/request-guards";
+import {
+    checkLoginAccountRateLimit,
+    checkLoginIpRateLimit,
+} from "@/lib/security/login-rate-limit";
 
 export interface LoginState {
     error?: string;
@@ -47,11 +50,16 @@ export async function login(_state: LoginState, formData: FormData): Promise<Log
     const { email, senha, proximo } = parsed.data;
     const normalizedEmail = email.trim().toLowerCase();
     const clientIp = await getClientIp();
+    const rateIp = clientIp ?? "unknown";
 
-    const rateKey = clientIp ? `sa:login:ip:${clientIp}` : `sa:login:acct:${normalizedEmail}`;
-    const limit = checkRateLimit(rateKey, { maxRequests: 20, windowSeconds: 900 });
-    if (!limit.success) {
+    const ipLimit = checkLoginIpRateLimit(rateIp);
+    if (!ipLimit.success) {
         return { error: "Muitas tentativas de login. Aguarde alguns minutos e tente novamente." };
+    }
+
+    const acctLimit = checkLoginAccountRateLimit(rateIp, normalizedEmail);
+    if (!acctLimit.success) {
+        return { error: "Muitas tentativas para esta conta. Aguarde alguns minutos e tente novamente." };
     }
 
     const authResult = await authenticateWithBruteForceProtection(normalizedEmail, senha, clientIp);
@@ -61,7 +69,7 @@ export async function login(_state: LoginState, formData: FormData): Promise<Log
 
     const user = authResult.user;
 
-    await createSession(user.id);
+    await createSession(user.id, user.role);
     await audit({
         userId: user.id,
         action: AuditAction.LOGIN,

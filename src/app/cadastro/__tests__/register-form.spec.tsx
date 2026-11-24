@@ -30,8 +30,8 @@ describe('RegisterForm (React Hook Form + Zod)', () => {
 
     fireEvent.change(nomeInput, { target: { value: 'João Silva' } });
     fireEvent.change(emailInput, { target: { value: 'joao@exemplo.com' } });
-    fireEvent.change(senhaInput, { target: { value: '123456' } });
-    fireEvent.change(confirmarInput, { target: { value: '654321' } });
+    fireEvent.change(senhaInput, { target: { value: 'SenhaForte!2026' } });
+    fireEvent.change(confirmarInput, { target: { value: 'OutraSenha!2026' } });
 
     const submitBtn = screen.getByRole('button', { name: /Criar conta/i });
     fireEvent.click(submitBtn);

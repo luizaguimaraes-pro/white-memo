@@ -55,14 +55,14 @@ export const Columns: SectionComponent<'columns'> = ({ section }) => {
   return (
     <Band section={section}>
       {(section.title || section.subtitle) && (
-        <div className={`mb-8 ${isHeaderCenter ? 'mx-auto max-w-3xl text-center' : 'max-w-3xl text-left'}`}>
+        <div className={`mb-6 sm:mb-8 min-w-0 ${isHeaderCenter ? 'mx-auto max-w-3xl text-center' : 'max-w-3xl text-left'}`}>
           {section.title && (
-            <h2 className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-ink">
+            <h2 className="text-xl sm:text-2xl md:text-3xl font-display font-bold tracking-tight text-ink break-words [overflow-wrap:anywhere]">
               {section.title}
             </h2>
           )}
           {section.subtitle && (
-            <p className="mt-2 text-base sm:text-lg text-ink-muted leading-relaxed">
+            <p className="mt-2 text-left text-sm sm:text-base md:text-lg text-ink-muted leading-relaxed break-words [overflow-wrap:anywhere]">
               {section.subtitle}
             </p>
           )}
@@ -78,16 +78,16 @@ export const Columns: SectionComponent<'columns'> = ({ section }) => {
           return (
             <div
               key={index}
-              className={`flex flex-col justify-between ${spanClass} ${
+              className={`flex min-w-0 flex-col justify-between ${spanClass} ${
                 cardStyle === 'card'
-                  ? 'rounded-card border border-line-subtle bg-raised p-6 sm:p-8 shadow-2xs'
+                  ? 'rounded-card border border-line-subtle bg-raised p-4 sm:p-6 md:p-8 shadow-2xs'
                   : ''
               }`}
             >
-              <div>
+              <div className="min-w-0">
                 {hasImage && (
                   <div
-                    className={`mb-5 overflow-hidden rounded-xl border border-line-subtle bg-sunken ${getAspectClass(
+                    className={`mb-4 sm:mb-5 overflow-hidden rounded-xl border border-line-subtle bg-sunken ${getAspectClass(
                       slot.imageAspect,
                     )}`}
                   >
@@ -102,14 +102,14 @@ export const Columns: SectionComponent<'columns'> = ({ section }) => {
                 )}
 
                 {slot.title && (
-                  <h3 className="mb-3 text-xl font-bold tracking-tight text-ink">
+                  <h3 className="mb-3 text-lg sm:text-xl font-bold tracking-tight text-ink break-words [overflow-wrap:anywhere]">
                     {slot.title}
                   </h3>
                 )}
 
                 {slot.body && (
                   <div
-                    className="prose-memo prose prose-sm sm:prose-base max-w-none text-ink-2 prose-p:my-2"
+                    className="prose-memo prose prose-sm sm:prose-base max-w-none text-ink-2 prose-p:my-2 break-words [overflow-wrap:anywhere] [&_a]:[overflow-wrap:anywhere] [&_img]:max-w-full [&_pre]:overflow-x-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto"
                     dangerouslySetInnerHTML={{ __html: slot.body }}
                   />
                 )}

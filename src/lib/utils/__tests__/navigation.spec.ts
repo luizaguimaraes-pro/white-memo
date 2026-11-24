@@ -27,4 +27,11 @@ describe('sanitizeRedirectUrl', () => {
     expect(sanitizeRedirectUrl('/\\phishing.example.com', '/admin')).toBe('/admin');
     expect(sanitizeRedirectUrl('\\\\phishing.example.com', '/admin')).toBe('/admin');
   });
+
+  it('rejeita bypass de Open Redirect com caracteres de controle (tab, CR, LF, NUL)', () => {
+    expect(sanitizeRedirectUrl('/\t/evil.example.com', '/admin')).toBe('/admin');
+    expect(sanitizeRedirectUrl('/\n/evil.example.com', '/admin')).toBe('/admin');
+    expect(sanitizeRedirectUrl('/\r/evil.example.com', '/admin')).toBe('/admin');
+    expect(sanitizeRedirectUrl('/\0/evil.example.com', '/admin')).toBe('/admin');
+  });
 });

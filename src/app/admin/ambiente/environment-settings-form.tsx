@@ -734,9 +734,9 @@ export function EnvironmentSettingsFormSkeleton(): React.JSX.Element {
             <div className="flex size-10 items-center justify-center rounded-xl bg-surface-2 text-ink-muted animate-pulse">
               <HiOutlineGlobeAlt className="size-5" />
             </div>
-            <div className="space-y-1.5">
-              <div className="h-4 w-60 rounded bg-surface-2 animate-pulse" />
-              <div className="h-3 w-96 rounded bg-surface-2/60 animate-pulse" />
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <div className="h-4 w-60 max-w-full rounded bg-surface-2 animate-pulse" />
+              <div className="h-3 w-96 max-w-full rounded bg-surface-2/60 animate-pulse" />
             </div>
           </div>
 
@@ -771,19 +771,19 @@ export function EnvironmentSettingsFormSkeleton(): React.JSX.Element {
         </div>
 
         {/* Card 2: Armazenamento de Arquivos e Mídia Skeleton */}
-        <div className="rounded-xl border border-line bg-raised p-6 shadow-xs space-y-6">
+        <div className="rounded-xl border border-line bg-raised p-4 sm:p-6 shadow-xs space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-line-subtle pb-4">
-            <div className="flex items-center gap-3">
-              <div className="flex size-10 items-center justify-center rounded-xl bg-surface-2 text-ink-muted animate-pulse">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-surface-2 text-ink-muted animate-pulse">
                 <HiOutlineCircleStack className="size-5" />
               </div>
-              <div className="space-y-1.5">
-                <div className="h-4 w-72 rounded bg-surface-2 animate-pulse" />
-                <div className="h-3 w-96 rounded bg-surface-2/60 animate-pulse" />
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="h-4 w-72 max-w-full rounded bg-surface-2 animate-pulse" />
+                <div className="h-3 w-96 max-w-full rounded bg-surface-2/60 animate-pulse" />
               </div>
             </div>
 
-            <div className="h-9 w-48 rounded-lg bg-surface-2 animate-pulse" />
+            <div className="h-9 w-48 max-w-full rounded-lg bg-surface-2 animate-pulse" />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -827,14 +827,14 @@ export function EnvironmentSettingsFormSkeleton(): React.JSX.Element {
         </div>
 
         {/* Card 3: Identidade da Instância e Governança Criptográfica Skeleton */}
-        <div className="rounded-xl border border-line bg-raised p-6 shadow-xs space-y-4">
-          <div className="flex items-center gap-3 border-b border-line-subtle pb-4">
-            <div className="flex size-10 items-center justify-center rounded-xl bg-surface-2 text-ink-muted animate-pulse">
+        <div className="rounded-xl border border-line bg-raised p-4 sm:p-6 shadow-xs space-y-4">
+          <div className="flex items-center gap-3 border-b border-line-subtle pb-4 min-w-0">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-surface-2 text-ink-muted animate-pulse">
               <HiOutlineShieldCheck className="size-5" />
             </div>
-            <div className="space-y-1.5">
-              <div className="h-4 w-80 rounded bg-surface-2 animate-pulse" />
-              <div className="h-3 w-96 rounded bg-surface-2/60 animate-pulse" />
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <div className="h-4 w-80 max-w-full rounded bg-surface-2 animate-pulse" />
+              <div className="h-3 w-96 max-w-full rounded bg-surface-2/60 animate-pulse" />
             </div>
           </div>
 

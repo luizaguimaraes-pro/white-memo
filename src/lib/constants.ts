@@ -144,6 +144,18 @@ export function isBookReadableAsset(item: {
   readonly files?: readonly { readonly mimeType?: string | null; readonly fileName?: string | null; readonly url?: string | null }[] | null;
 }): boolean {
   if (item.type === 'LIVRO') return true;
+  if (item.type !== 'DOCUMENTO') return false;
+
+  const files = item.files ?? [];
+  if (files.length > 0) {
+    const hasPdf = files.some(
+      (f) =>
+        Boolean(f.mimeType?.toLowerCase().includes('pdf')) ||
+        Boolean(f.fileName?.toLowerCase().endsWith('.pdf')) ||
+        Boolean(f.url?.toLowerCase().split(/[?#]/)[0].endsWith('.pdf')),
+    );
+    if (!hasPdf) return false;
+  }
 
   const titleLower = (item.title ?? '').toLowerCase();
   if (

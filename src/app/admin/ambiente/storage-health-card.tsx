@@ -655,17 +655,17 @@ export function StorageHealthCardSkeleton(): React.JSX.Element {
       <div className="h-1 w-full bg-surface-2 animate-pulse" />
       <div className="p-4 sm:p-6 lg:p-7 space-y-6">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between border-b border-border/80 pb-5">
-          <div className="flex items-start gap-3.5">
+          <div className="flex items-start gap-3.5 min-w-0">
             <div className="h-10 w-10 sm:h-11 sm:w-11 shrink-0 rounded-xl bg-surface-2 animate-pulse" />
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-2">
-                <div className="h-5 w-64 rounded bg-surface-2 animate-pulse" />
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="h-5 w-64 max-w-full rounded bg-surface-2 animate-pulse" />
                 <div className="h-5 w-28 rounded-full bg-surface-2 animate-pulse" />
               </div>
-              <div className="h-3 w-80 rounded bg-surface-2/60 animate-pulse" />
+              <div className="h-3 w-80 max-w-full rounded bg-surface-2/60 animate-pulse" />
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <div className="h-8 w-24 rounded-lg bg-surface-2 animate-pulse" />
             <div className="h-8 w-28 rounded-lg bg-surface-2 animate-pulse" />
             <div className="h-8 w-20 rounded-lg bg-surface-2 animate-pulse" />

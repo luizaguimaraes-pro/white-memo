@@ -389,7 +389,11 @@ export default async function GroupPage({ params, searchParams }: Props) {
   if (customSections.length > 0) {
     const tenantConfig = await getTenantConfig();
     const baseUrl = await resolvePublicBaseUrl(tenantConfig.institution.url);
-    const { videos: indexedVideos } = await resolveHomeVideoIndexing(customSections, baseUrl);
+    const { hrefMap: videoHrefs, videos: indexedVideos } = await resolveHomeVideoIndexing(
+      customSections,
+      baseUrl,
+      `/g/${encodeURIComponent(slug)}`,
+    );
     return (
       <div className="flex min-h-screen flex-col">
         {indexedVideos.length > 0 && (
@@ -400,11 +404,11 @@ export default async function GroupPage({ params, searchParams }: Props) {
           />
         )}
         {!customPage?.hideSiteChrome && (
-          <div className="container-memo max-w-7xl pt-8 pb-2">
+          <div className="container-memo max-w-7xl pt-6 sm:pt-8 pb-2">
             <Breadcrumbs trail={breadcrumbTrail} className="mb-0" />
           </div>
         )}
-        <PageSections sections={customSections} repo={acervoRepository} />
+        <PageSections sections={customSections} repo={acervoRepository} videoHrefs={videoHrefs} />
       </div>
     );
   }

@@ -41,7 +41,7 @@ export const CollectionRows: SectionComponent<'collection-rows'> = async ({ sect
         />
       )}
 
-      <div className="flex flex-col gap-14">
+      <div className="flex flex-col gap-10 sm:gap-14">
         {rows.map((row) => (
           <Row key={row.id} row={row} />
         ))}
@@ -64,8 +64,8 @@ export const CollectionRows: SectionComponent<'collection-rows'> = async ({ sect
 function Row({ row }: { row: CollectionRow }) {
   return (
     <div>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <h3 className="border-l-4 border-action pl-4 font-display text-xl font-bold tracking-tight uppercase md:text-2xl">
+      <div className="mb-5 sm:mb-6 flex flex-wrap items-end justify-between gap-3 min-w-0">
+        <h3 className="min-w-0 border-l-4 border-action pl-3 sm:pl-4 font-display text-lg sm:text-xl font-bold tracking-tight uppercase md:text-2xl break-words [overflow-wrap:anywhere]">
           <Link href={`/c/${row.slug}`} className="hover:text-link">
             {row.title}
           </Link>

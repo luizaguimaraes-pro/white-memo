@@ -1,8 +1,18 @@
 import { MediaType, PublishStatus } from '@/generated/prisma';
 import { prisma } from '@/lib/db';
-import { getYoutubeThumbnail, toEmbedUrl } from '@/lib/acervo';
-import type { PageSection, VideoEmbedItem } from '@/lib/brand/contract';
-import { resolveVideoEmbedUrl } from '@/lib/page-sections/sync-video-items';
+import {
+  getVideoLookupKeys,
+  getYoutubeThumbnail,
+  isDirectVideoUrl,
+  isImageMedia,
+  toEmbedUrl,
+} from '@/lib/acervo';
+import type { PageSection } from '@/lib/brand/contract';
+import {
+  buildSectionVideoSlug,
+  extractSectionVideoEntries,
+  resolveVideoEmbedUrl,
+} from '@/lib/page-sections/sync-video-items';
 import { toAbsoluteUrl } from './url';
 
 export interface HomeIndexedVideo {
@@ -12,44 +22,29 @@ export interface HomeIndexedVideo {
   readonly title: string;
   readonly description?: string;
   readonly thumbnailUrl: string;
-  readonly embedUrl: string;
+  readonly embedUrl?: string;
+  readonly contentUrl?: string;
   readonly uploadDate: string;
 }
 
-function extractHomeVideoItems(sections: ReadonlyArray<PageSection>): VideoEmbedItem[] {
-  const items: VideoEmbedItem[] = [];
-  for (const section of sections) {
-    if (!section || typeof section !== 'object') continue;
-    if (section.type === 'video-carousel' && Array.isArray(section.items)) {
-      for (const item of section.items) {
-        if (item?.title?.trim()) items.push(item);
-      }
-    } else if (section.type === 'video-category' && Array.isArray(section.categories)) {
-      for (const cat of section.categories) {
-        if (!Array.isArray(cat.items)) continue;
-        for (const item of cat.items) {
-          if (item?.title?.trim()) items.push(item);
-        }
-      }
-    }
-  }
-  return items;
-}
+const FALLBACK_UPLOAD_ISO = '2026-01-01T00:00:00.000Z';
 
 /**
  * Resolve os vídeos exibidos nas seções `video-category` e `video-carousel` da Home
- * contra os itens publicados no banco (`type = VIDEO`), retornando mapa de links
- * rastreáveis (`/item/<slug>`) e metadados estruturados para `VideoObject` JSON-LD.
+ * e páginas personalizáveis contra os itens publicados no banco (`type = VIDEO`),
+ * retornando mapa de links rastreáveis (`/item/<slug>`) e metadados estruturados
+ * completos (`embedUrl` ou `contentUrl` absolutos) para `VideoObject` JSON-LD e Sitemap.
  */
 export async function resolveHomeVideoIndexing(
   sections: ReadonlyArray<PageSection>,
   baseUrl?: string,
+  pagePath = '/',
 ): Promise<{
   hrefMap: Record<string, string>;
   videos: HomeIndexedVideo[];
 }> {
-  const rawVideos = extractHomeVideoItems(sections);
-  if (rawVideos.length === 0) {
+  const rawEntries = extractSectionVideoEntries(sections);
+  if (rawEntries.length === 0) {
     return { hrefMap: {}, videos: [] };
   }
 
@@ -61,6 +56,12 @@ export async function resolveHomeVideoIndexing(
     publishedAt: Date | null;
     createdAt: Date;
     updatedAt: Date;
+    files?: Array<{
+      url: string;
+      thumbnailUrl: string | null;
+      mimeType: string | null;
+      fileName: string | null;
+    }>;
   }> = [];
 
   try {
@@ -77,61 +78,117 @@ export async function resolveHomeVideoIndexing(
         publishedAt: true,
         createdAt: true,
         updatedAt: true,
+        files: {
+          select: {
+            url: true,
+            thumbnailUrl: true,
+            mimeType: true,
+            fileName: true,
+          },
+          orderBy: { position: 'asc' },
+        },
       },
     });
   } catch {
-    return { hrefMap: {}, videos: [] };
+    // Mesmo se o banco estiver indisponível, preserva indexação estruturada dos vídeos embarcados
+    dbVideos = [];
   }
 
-  const byEmbed = new Map<string, (typeof dbVideos)[number]>();
+  const byKey = new Map<string, (typeof dbVideos)[number]>();
+  const bySlug = new Map<string, (typeof dbVideos)[number]>();
   const byTitle = new Map<string, (typeof dbVideos)[number]>();
+
   for (const row of dbVideos) {
-    if (row.embedUrl) {
-      byEmbed.set(row.embedUrl.trim(), row);
-    }
+    bySlug.set(row.slug, row);
     byTitle.set(row.title.trim().toLowerCase(), row);
+    for (const key of getVideoLookupKeys(row.embedUrl)) {
+      if (!byKey.has(key)) byKey.set(key, row);
+    }
+    for (const file of row.files ?? []) {
+      for (const key of getVideoLookupKeys(file.url)) {
+        if (!byKey.has(key)) byKey.set(key, row);
+      }
+    }
   }
 
   const hrefMap: Record<string, string> = {};
   const videos: HomeIndexedVideo[] = [];
-  const seenSlugs = new Set<string>();
+  const seenKeys = new Set<string>();
 
-  for (const vItem of rawVideos) {
+  for (let i = 0; i < rawEntries.length; i++) {
+    const vItem = rawEntries[i].item;
     const resolvedEmbed = resolveVideoEmbedUrl(vItem);
-    const match =
-      (resolvedEmbed ? byEmbed.get(resolvedEmbed) : undefined) ??
+    const lookupKeys = getVideoLookupKeys(resolvedEmbed);
+    const deterministicSlug = buildSectionVideoSlug(vItem.title, vItem.id, i);
+
+    let match: (typeof dbVideos)[number] | undefined;
+    for (const key of lookupKeys) {
+      match = byKey.get(key);
+      if (match) break;
+    }
+    match =
+      match ??
+      bySlug.get(deterministicSlug) ??
       byTitle.get(vItem.title.trim().toLowerCase());
 
-    if (!match) continue;
+    const cleanPagePath = pagePath.startsWith('/') ? pagePath : `/${pagePath}`;
+    const href = match
+      ? `/item/${match.slug}`
+      : `${cleanPagePath}${cleanPagePath.includes('?') ? '&' : '?'}video=${encodeURIComponent(vItem.id)}`;
 
-    const href = `/item/${match.slug}`;
-    hrefMap[vItem.id] = href;
+    if (match) {
+      hrefMap[vItem.id] = href;
+    }
 
-    if (!baseUrl || seenSlugs.has(match.slug)) continue;
-    seenSlugs.add(match.slug);
+    if (!baseUrl) continue;
+
+    const dedupeKey = match ? `slug:${match.slug}` : `item:${vItem.id}`;
+    if (seenKeys.has(dedupeKey)) continue;
+    seenKeys.add(dedupeKey);
+
+    const dbThumbFile = match?.files?.find(
+      (f) => f.thumbnailUrl || isImageMedia(f.mimeType, f.fileName || f.url),
+    );
+    const dbThumb = dbThumbFile?.thumbnailUrl || (dbThumbFile ? dbThumbFile.url : undefined);
 
     const rawThumb =
       vItem.thumbnailUrl?.trim() ||
       getYoutubeThumbnail(resolvedEmbed) ||
+      dbThumb?.trim() ||
       '/favicon.png';
 
-    const embedForSchema =
-      toEmbedUrl(resolvedEmbed) || resolvedEmbed || toAbsoluteUrl(href, baseUrl);
+    const embedCandidate = toEmbedUrl(resolvedEmbed);
+    const isNativeOrDirect =
+      vItem.videoSource === 'NATIVE_UPLOAD' ||
+      (!embedCandidate && isDirectVideoUrl(resolvedEmbed));
 
-    const uploadDate = (
-      match.publishedAt ||
-      match.createdAt ||
-      match.updatedAt
-    ).toISOString();
+    let embedUrl: string | undefined;
+    let contentUrl: string | undefined;
+
+    if (embedCandidate) {
+      embedUrl = toAbsoluteUrl(embedCandidate, baseUrl);
+    } else if (isNativeOrDirect && resolvedEmbed) {
+      contentUrl = toAbsoluteUrl(resolvedEmbed, baseUrl);
+    } else if (resolvedEmbed) {
+      embedUrl = toAbsoluteUrl(resolvedEmbed, baseUrl);
+    } else {
+      embedUrl = toAbsoluteUrl(href, baseUrl);
+    }
+
+    const uploadDate =
+      match && (match.publishedAt || match.createdAt || match.updatedAt)
+        ? (match.publishedAt || match.createdAt || match.updatedAt).toISOString()
+        : FALLBACK_UPLOAD_ISO;
 
     videos.push({
       id: vItem.id,
-      slug: match.slug,
+      slug: match?.slug || vItem.id,
       href,
       title: vItem.title.trim(),
-      description: (vItem.description || match.description || undefined)?.trim(),
+      description: (vItem.description || match?.description || undefined)?.trim(),
       thumbnailUrl: toAbsoluteUrl(rawThumb, baseUrl),
-      embedUrl: embedForSchema,
+      embedUrl,
+      contentUrl,
       uploadDate,
     });
   }

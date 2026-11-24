@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { HiArrowLeft, HiUserPlus, HiShieldCheck } from "react-icons/hi2";
 import { getTenantConfig } from "@/lib/brand/tenant";
 import { getCurrentUser } from "@/lib/auth";
 import { sanitizeRedirectUrl } from "@/lib/utils";
+import { CSRF_COOKIE_NAME, CSRF_HEADER_NAME } from "@/lib/security/csrf-constants";
 import { Logo } from "@/components/logo";
 import { LoginForm } from "./login-form";
 
@@ -28,6 +30,14 @@ export default async function LoginPage({ searchParams }: Props) {
 
     if (await getCurrentUser()) {
         redirect(safeNext ?? "/admin");
+    }
+
+    let csrfToken: string | undefined;
+    try {
+        const cookieToken = (await cookies()).get(CSRF_COOKIE_NAME)?.value;
+        csrfToken = cookieToken ?? (await headers()).get(CSRF_HEADER_NAME) ?? undefined;
+    } catch {
+        // Contextos de teste sem request cookie/header store
     }
 
     return (
@@ -92,7 +102,7 @@ export default async function LoginPage({ searchParams }: Props) {
                         </p>
                     </div>
 
-                    <LoginForm next={safeNext} defaultError={error} />
+                    <LoginForm next={safeNext} defaultError={error} csrfToken={csrfToken} />
                 </div>
 
                 {/* Links de Apoio & Navegação Externa */}

@@ -19,9 +19,10 @@ const envSchema = z.object({
     z.string().regex(/^[0-9a-fA-F]{64}$/, 'AUDIT_GENESIS_HASH deve ser um hash SHA-256 de 64 caracteres.')
   ),
 
-  // URLs Canônicas
+  // URLs Canônicas & Allowlist de Origens
   APP_URL: optionalEnv(z.url('A APP_URL deve ser uma URL válida.')),
   NEXT_PUBLIC_SITE_URL: optionalEnv(z.url('A NEXT_PUBLIC_SITE_URL deve ser uma URL válida.')),
+  ALLOWED_ORIGINS: optionalEnv(z.string()),
 
   // Armazenamento S3 / MinIO
   S3_ENDPOINT: z.url().default('http://localhost:9000'),

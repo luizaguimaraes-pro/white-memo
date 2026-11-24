@@ -128,7 +128,7 @@ export const Hero: SectionComponent<'hero'> = async ({ section }) => {
       {/* 2. Título Principal */}
       {titleText && (
         <h1
-          className={`font-display font-black tracking-tight text-balance text-[color:var(--surface-ink)] ${
+          className={`font-display font-black tracking-tight text-balance break-words [overflow-wrap:anywhere] text-[color:var(--surface-ink)] ${
             isFullscreen
               ? 'text-2xl sm:text-5xl md:text-7xl lg:max-w-4xl'
               : isCompact
@@ -143,9 +143,9 @@ export const Hero: SectionComponent<'hero'> = async ({ section }) => {
       {/* 3. Subtítulo / Apresentação */}
       {subtitleText && (
         <div
-          className={`mt-3 sm:mt-5 text-sm sm:text-base md:text-lg leading-relaxed text-[color:var(--surface-ink-muted)] ${
+          className={`mt-3 sm:mt-5 w-full !max-w-5xl text-left [&_p]:!text-left text-[0.9375rem] sm:text-base md:text-lg leading-relaxed text-[color:var(--surface-ink-muted)] break-words [overflow-wrap:anywhere] [&_a]:[overflow-wrap:anywhere] [&_img]:max-w-full ${
             surface.onDark ? 'prose-invert' : ''
-          } ${isFullscreen ? 'max-w-3xl md:text-xl' : 'max-w-2xl'} prose prose-sm sm:prose-base max-w-none prose-p:my-1`}
+          } ${isFullscreen ? 'md:text-xl' : ''} prose prose-sm sm:prose-base prose-p:my-1`}
           dangerouslySetInnerHTML={{ __html: subtitleText }}
         />
       )}
@@ -368,7 +368,7 @@ export const Hero: SectionComponent<'hero'> = async ({ section }) => {
         {/* 6. Estatísticas / Métricas em Destaque (Opcional) */}
         {section.stats && section.stats.length > 0 && (
           <div
-            className={`mt-12 pt-8 border-t flex flex-wrap gap-8 sm:gap-12 border-[color:var(--surface-line)] ${
+            className={`mt-8 sm:mt-12 pt-6 sm:pt-8 border-t flex flex-wrap gap-6 sm:gap-12 border-[color:var(--surface-line)] ${
               alignCenter ? 'justify-center' : 'justify-start'
             }`}
           >

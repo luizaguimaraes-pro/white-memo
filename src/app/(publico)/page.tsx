@@ -54,7 +54,7 @@ export default async function HomePage() {
   ]);
   const sections = dynamicSections ?? config.home;
   const baseUrl = await resolvePublicBaseUrl(config.institution.url);
-  const { videos } = await resolveHomeVideoIndexing(sections, baseUrl);
+  const { hrefMap, videos } = await resolveHomeVideoIndexing(sections, baseUrl, '/');
 
   return (
     <>
@@ -63,7 +63,7 @@ export default async function HomePage() {
         baseUrl={baseUrl}
         institutionName={config.institution.name}
       />
-      <HomeSections sections={sections} repo={acervoRepository} />
+      <HomeSections sections={sections} repo={acervoRepository} videoHrefs={hrefMap} />
     </>
   );
 }

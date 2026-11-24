@@ -119,6 +119,7 @@ function GroupFormFields({
           typeof (err as { digest: string }).digest === 'string' &&
           (err as { digest: string }).digest.startsWith('NEXT_REDIRECT')
         ) {
+          toast.success(isNew ? 'Agrupamento criado com sucesso!' : 'Agrupamento atualizado com sucesso!');
           throw err;
         }
         const msg = err instanceof Error ? err.message : 'Ocorreu um erro ao salvar o grupo.';
@@ -266,7 +267,11 @@ function GroupFormFields({
             >
               Cancelar
             </Link>
-            <SubmitButton loading={isPending || isSubmitting}>
+            <SubmitButton
+              loading={isPending || isSubmitting}
+              loadingTitle={group.id ? 'Atualizando agrupamento...' : 'Criando agrupamento...'}
+              loadingSubtitle="Salvando informações e capa do agrupamento"
+            >
               {group.id ? 'Salvar alterações' : 'Criar grupo'}
             </SubmitButton>
           </div>

@@ -8,7 +8,7 @@ import { VideoCarouselClient } from './video-player-modal';
  * Resolve os links canônicos `/item/<slug>` no servidor para permitir que os
  * vídeos do carrossel sejam rastreados e indexados por buscadores.
  */
-export const VideoCarousel: SectionComponent<'video-carousel'> = async ({ section }) => {
-  const { hrefMap } = await resolveHomeVideoIndexing([section]);
+export const VideoCarousel: SectionComponent<'video-carousel'> = async ({ section, ctx }) => {
+  const hrefMap = ctx.videoHrefs ?? (await resolveHomeVideoIndexing([section])).hrefMap;
   return <VideoCarouselClient section={section} videoHrefs={hrefMap} />;
 };

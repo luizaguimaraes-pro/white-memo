@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { getTenantConfig } from '@/lib/brand/tenant';
 import { prisma } from '@/lib/db';
-import { getCurrentUser, ROLE_LABEL } from '@/lib/auth';
+import { CAN_EDIT, requireRole, ROLE_LABEL } from '@/lib/auth';
 import {
   HiArchiveBox,
   HiBookOpen,
@@ -30,9 +30,9 @@ const TYPE_LABEL: Record<MediaType, string> = {
 type Props = { searchParams: Promise<{ erro?: string }> };
 
 export default async function AdminDashboard({ searchParams }: Props) {
+  const user = await requireRole(CAN_EDIT, '/admin');
   const config = await getTenantConfig();
   const { erro } = await searchParams;
-  const user = await getCurrentUser();
 
   const now = new Date();
   const monthNames = ['Jan.', 'Fev.', 'Mar.', 'Abr.', 'Mai.', 'Jun.', 'Jul.', 'Ago.', 'Set.', 'Out.', 'Nov.', 'Dez.'];

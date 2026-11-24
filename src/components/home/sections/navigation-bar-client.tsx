@@ -1,8 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import Link from "next/link";
 import { GlobalNavbar } from "@/components/global-navbar";
+import { HomeLogoLink } from "@/components/home-logo-link";
 import type { NavItem } from "@/lib/brand/contract";
 import { useNavigationBarViewModel } from "./use-navigation-bar-view-model";
 
@@ -34,7 +34,7 @@ export function NavigationBarClient({
     const { headerHeight } = useNavigationBarViewModel(isSticky);
 
     const mobileLogoNode = showLogo ? (
-        <Link href="/" aria-label="Início" className="flex min-w-0 items-center">
+        <HomeLogoLink ariaLabel="Início" className="flex min-w-0 items-center">
             {customLogoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -45,7 +45,7 @@ export function NavigationBarClient({
             ) : (
                 compactLogo ?? logo
             )}
-        </Link>
+        </HomeLogoLink>
     ) : undefined;
 
     return (
@@ -56,9 +56,8 @@ export function NavigationBarClient({
                     id={id}
                     className="hidden lg:flex w-full items-center justify-center bg-white py-4"
                 >
-                    <Link
-                        href="/"
-                        aria-label="Início"
+                    <HomeLogoLink
+                        ariaLabel="Início"
                         className="flex items-center justify-center transition-transform hover:scale-[1.01]"
                     >
                         {customLogoUrl ? (
@@ -71,7 +70,7 @@ export function NavigationBarClient({
                         ) : (
                             logo
                         )}
-                    </Link>
+                    </HomeLogoLink>
                 </div>
             )}
 

@@ -119,7 +119,7 @@ export async function updateEnvFile(
   let fileExisted = false;
 
   try {
-    originalContent = await fs.readFile(targetPath, 'utf-8');
+    originalContent = await fs.readFile(/*turbopackIgnore: true*/ targetPath, 'utf-8');
     fileExisted = true;
   } catch (err: unknown) {
     const error = err as { code?: string };
@@ -133,7 +133,7 @@ export async function updateEnvFile(
   if (fileExisted) {
     try {
       const backupPath = `${targetPath}.bak`;
-      await fs.writeFile(backupPath, originalContent, 'utf-8');
+      await fs.writeFile(/*turbopackIgnore: true*/ backupPath, originalContent, 'utf-8');
       backupCreated = true;
     } catch (backupErr) {
       logger.warn({ error: backupErr, context: 'updateEnvFile:backup' }, 'Não foi possível gerar backup .env.bak (permissão de escrita restrita).');
@@ -177,7 +177,7 @@ export async function updateEnvFile(
 
   let diskWritten = false;
   try {
-    await fs.writeFile(targetPath, finalContent, 'utf-8');
+    await fs.writeFile(/*turbopackIgnore: true*/ targetPath, finalContent, 'utf-8');
     diskWritten = true;
   } catch (writeErr) {
     logger.error(

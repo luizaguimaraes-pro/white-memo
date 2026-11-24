@@ -59,24 +59,24 @@ export async function EstadosGovernados({
 
           {description && (
             <div
-              className="w-full min-w-0 text-left text-base sm:text-lg leading-relaxed font-light text-gray-600 md:text-xl [&_p]:text-inherit [&_p]:font-inherit [&>p]:mb-4 break-words [overflow-wrap:anywhere]"
+              className="w-full min-w-0 text-left [&_p]:!text-left text-base sm:text-lg leading-relaxed font-light text-gray-600 md:text-xl [&_p]:text-inherit [&_p]:font-inherit [&>p]:mb-4 break-words [overflow-wrap:anywhere]"
               dangerouslySetInnerHTML={{ __html: description }}
             />
           )}
         </div>
 
         {/* Separator */}
-        <div className="mb-10 flex items-center gap-4">
+        <div className="mb-8 sm:mb-10 flex items-center gap-3 sm:gap-4 min-w-0">
           <div className="h-1 flex-1 overflow-hidden rounded-full bg-gray-100">
-            <div className="h-full w-[100px] bg-[#E7000B]"></div>
+            <div className="h-full w-16 sm:w-[100px] bg-[#E7000B]"></div>
           </div>
-          <span className="text-sm font-bold tracking-widest whitespace-nowrap text-gray-400 uppercase">
+          <span className="text-xs sm:text-sm font-bold tracking-widest whitespace-nowrap text-gray-400 uppercase">
             {collections.length} Estados
           </span>
         </div>
 
         {/* Grid of States */}
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 md:gap-8 xl:gap-10">
+        <div className="grid grid-cols-1 gap-4 sm:gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 md:gap-8 xl:gap-10">
           {collections.map((collection, index) => {
             const governorCount = collection.people.length;
 
@@ -84,10 +84,10 @@ export async function EstadosGovernados({
               <Link
                 key={collection.id}
                 href={`${routeBase}/${collection.slug}`}
-                className="group animate-in fade-in slide-in-from-bottom-8 fill-mode-backwards flex flex-col items-center overflow-hidden rounded-2xl border border-gray-100 bg-white p-8 shadow-sm transition-all duration-500 hover:-translate-y-2 hover:border-red-200 hover:shadow-2xl"
+                className="group animate-in fade-in slide-in-from-bottom-8 fill-mode-backwards flex min-w-0 flex-col items-center overflow-hidden rounded-2xl border border-gray-100 bg-white p-5 sm:p-6 md:p-8 shadow-sm transition-all duration-500 hover:-translate-y-2 hover:border-red-200 hover:shadow-2xl"
                 style={{ animationDelay: `${index * 50}ms` }}
               >
-                <div className="relative mb-6 flex h-32 w-32 items-center justify-center overflow-hidden rounded-xl bg-gray-50 p-3 transition-transform duration-700 ease-out group-hover:scale-110 sm:h-40 sm:w-40 md:h-48 md:w-48">
+                <div className="relative mb-4 sm:mb-6 flex h-32 w-32 items-center justify-center overflow-hidden rounded-xl bg-gray-50 p-3 transition-transform duration-700 ease-out group-hover:scale-110 sm:h-40 sm:w-40 md:h-48 md:w-48">
                   {collection.coverUrl ? (
                     <Image
                       src={collection.coverUrl}
@@ -101,7 +101,7 @@ export async function EstadosGovernados({
                   )}
                 </div>
 
-                <h3 className="mb-1 text-center text-sm font-bold text-gray-900 transition-colors group-hover:text-[#E7000B] sm:text-base">
+                <h3 className="mb-1 text-center text-sm font-bold text-gray-900 transition-colors group-hover:text-[#E7000B] sm:text-base break-words [overflow-wrap:anywhere]">
                   {collection.title}
                 </h3>
 
@@ -115,7 +115,7 @@ export async function EstadosGovernados({
                   </div>
                 )}
 
-                <div className="mt-4 flex items-center gap-1 text-xs font-semibold text-[#E7000B] opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+                <div className="mt-4 flex items-center gap-1 text-xs font-semibold text-[#E7000B] opacity-100 sm:opacity-0 transition-opacity duration-300 sm:group-hover:opacity-100">
                   <span>Explorar</span>
                   <ChevronRight size={14} />
                 </div>

@@ -58,12 +58,12 @@ describe('loginSchema', () => {
 });
 
 describe('registerSchema', () => {
-  it('valida cadastro com sucesso', () => {
+  it('valida cadastro com sucesso quando a senha atende à política forte', () => {
     const result = registerSchema.safeParse({
       nome: 'Ana Silva',
       email: 'ana@exemplo.com',
-      senha: 'senha123456',
-      confirmar: 'senha123456',
+      senha: 'SenhaForte!2026',
+      confirmar: 'SenhaForte!2026',
     });
     expect(result.success).toBe(true);
   });
@@ -72,8 +72,8 @@ describe('registerSchema', () => {
     const result = registerSchema.safeParse({
       nome: 'Ana Silva',
       email: 'ana@exemplo.com',
-      senha: 'senha123456',
-      confirmar: 'outrasenha',
+      senha: 'SenhaForte!2026',
+      confirmar: 'OutraSenha!2026',
     });
     expect(result.success).toBe(false);
     if (!result.success) {
@@ -94,12 +94,12 @@ describe('registerSchema', () => {
     }
   });
 
-  it('rejeita nome curto e senha curta', () => {
+  it('rejeita nome curto e senha fraca ou curta', () => {
     const resNome = registerSchema.safeParse({
       nome: 'A',
       email: 'a@b.com',
-      senha: '123456',
-      confirmar: '123456',
+      senha: 'SenhaForte!2026',
+      confirmar: 'SenhaForte!2026',
     });
     expect(resNome.success).toBe(false);
     if (!resNome.success) {
@@ -114,7 +114,7 @@ describe('registerSchema', () => {
     });
     expect(resSenha.success).toBe(false);
     if (!resSenha.success) {
-      expect(resSenha.error.issues[0]?.message).toBe('A senha deve ter pelo menos 6 caracteres.');
+      expect(resSenha.error.issues[0]?.message).toBe('A senha deve conter no mínimo 8 caracteres.');
     }
   });
 });

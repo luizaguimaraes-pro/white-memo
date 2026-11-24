@@ -334,7 +334,7 @@ export function ContributionsClient({
         {/* Barra de Filtros e Busca */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           {/* Busca por Texto */}
-          <div className="relative flex-1 min-w-[180px] max-w-md">
+          <div className="relative w-full sm:w-auto sm:flex-1 sm:min-w-[180px] max-w-md">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-ink-muted pointer-events-none" />
             <input
               type="text"
@@ -369,7 +369,7 @@ export function ContributionsClient({
               value={currentStatus || "ALL"}
               onValueChange={(val) => updateFilters("status", val === "ALL" ? "" : val)}
             >
-              <SelectTrigger className="w-[145px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20 text-xs">
+              <SelectTrigger className="w-full sm:w-[145px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20 text-xs">
                 <SelectValue placeholder="Todos os Status" />
               </SelectTrigger>
               <SelectContent>
@@ -385,7 +385,7 @@ export function ContributionsClient({
               value={currentSort || "desc"}
               onValueChange={(val) => updateFilters("sort", val)}
             >
-              <SelectTrigger className="w-[135px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20 text-xs">
+              <SelectTrigger className="w-full sm:w-[135px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20 text-xs">
                 <SelectValue placeholder="Ordenar por" />
               </SelectTrigger>
               <SelectContent>
@@ -398,7 +398,7 @@ export function ContributionsClient({
               value={String(perPage)}
               onValueChange={(val) => updateFilters("perPage", val)}
             >
-              <SelectTrigger className="w-[125px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20 text-xs">
+              <SelectTrigger className="w-full sm:w-[125px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20 text-xs">
                 <SelectValue placeholder="Por página" />
               </SelectTrigger>
               <SelectContent>
@@ -685,9 +685,9 @@ export function ContributionsClient({
             })}
           </div>
         ) : (
-          /* Visualização em Tabela: 100% ajustada à tela sem scroll horizontal e sem overflow-x */
-          <div className="w-full overflow-hidden rounded-card border border-line-subtle bg-raised shadow-xs">
-            <table className="w-full table-fixed text-left border-collapse">
+          /* Visualização em Tabela: responsiva com scroll horizontal suave em telas estreitas */
+          <div className="w-full overflow-x-auto rounded-card border border-line-subtle bg-raised shadow-xs">
+            <table className="w-full min-w-[680px] table-fixed text-left border-collapse">
               <thead>
                 <tr className="border-b border-line-subtle bg-surface-2/60 text-[11px] font-bold uppercase tracking-wider text-ink-muted">
                   <th className="px-3.5 py-3 w-[35%] min-w-0">Relato / Conteúdo</th>

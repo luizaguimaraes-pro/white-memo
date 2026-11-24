@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
+import type { Prisma } from '@/generated/prisma';
 import { prisma } from '@/lib/db';
 import { getCurrentUser, can, CAN_EDIT } from '@/lib/auth';
+import { verifySameOriginRequest } from '@/lib/security/request-guards';
 
 /** Tempo de expiração automática da trava de edição: 2 minutos sem heartbeat. */
 export const LOCK_EXPIRATION_MS = 2 * 60 * 1000;
@@ -43,6 +45,10 @@ function parseStoredLock(value: unknown): StoredPageLock | null {
 
 export async function POST(request: Request) {
   try {
+    if (!verifySameOriginRequest(request.headers)) {
+      return NextResponse.json({ error: 'Origem da requisição não permitida.' }, { status: 403 });
+    }
+
     const user = await getCurrentUser();
     if (!user) {
       return NextResponse.json({ error: 'Não autenticado.' }, { status: 401 });
@@ -84,10 +90,17 @@ export async function POST(request: Request) {
         lockedAt: now.toISOString(),
       };
 
+      const lockPayload: Prisma.InputJsonObject = {
+        userId: nextLock.userId,
+        userEmail: nextLock.userEmail,
+        userName: nextLock.userName,
+        lockedAt: nextLock.lockedAt,
+      };
+
       await prisma.systemSetting.upsert({
         where: { key },
-        update: { value: nextLock as unknown as object },
-        create: { key, value: nextLock as unknown as object },
+        update: { value: lockPayload },
+        create: { key, value: lockPayload },
       });
 
       return NextResponse.json({
@@ -110,6 +123,10 @@ export async function POST(request: Request) {
 
 export async function DELETE(request: Request) {
   try {
+    if (!verifySameOriginRequest(request.headers)) {
+      return NextResponse.json({ error: 'Origem da requisição não permitida.' }, { status: 403 });
+    }
+
     const user = await getCurrentUser();
     if (!user) {
       return NextResponse.json({ error: 'Não autenticado.' }, { status: 401 });

@@ -193,34 +193,36 @@ export default async function AlbumImagePage({ params }: AlbumImagePageProps) {
             </h1>
 
             {/* Cartão de Vínculo com a Personalidade */}
-            <div className="mt-6 flex items-center gap-3.5 rounded-2xl border border-line-subtle bg-surface-elevated p-3.5 shadow-sm">
-              {person.coverUrl && (
-                <div className="size-12 shrink-0 overflow-hidden rounded-full border border-line-subtle bg-surface-muted">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={person.coverUrl} alt="" className="size-full object-cover" />
-                </div>
-              )}
-              <div className="min-w-0 flex-1">
-                <span className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
-                  Personalidade
-                </span>
-                <Link
-                  href={`/p/${person.slug}`}
-                  className="block truncate font-bold text-ink-1 hover:text-link transition-colors"
-                >
-                  {person.name}
-                </Link>
-                {person.roles && person.roles.length > 0 ? (
-                  <span className="block truncate text-xs text-ink-2">
-                    {person.roles.map((r) => (r.period ? `${r.title} (${r.period})` : r.title)).join(' • ')}
+            <div className="mt-6 flex flex-col sm:flex-row sm:items-center gap-3.5 rounded-2xl border border-line-subtle bg-surface-elevated p-3.5 shadow-sm">
+              <div className="flex min-w-0 flex-1 items-center gap-3.5">
+                {person.coverUrl && (
+                  <div className="size-12 shrink-0 overflow-hidden rounded-full border border-line-subtle bg-surface-muted">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={person.coverUrl} alt="" className="size-full object-cover" />
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
+                    Personalidade
                   </span>
-                ) : person.role ? (
-                  <span className="block truncate text-xs text-ink-2">{person.role}</span>
-                ) : null}
+                  <Link
+                    href={`/p/${person.slug}`}
+                    className="block truncate font-bold text-ink-1 hover:text-link transition-colors"
+                  >
+                    {person.name}
+                  </Link>
+                  {person.roles && person.roles.length > 0 ? (
+                    <span className="block truncate text-xs text-ink-2">
+                      {person.roles.map((r) => (r.period ? `${r.title} (${r.period})` : r.title)).join(' • ')}
+                    </span>
+                  ) : person.role ? (
+                    <span className="block truncate text-xs text-ink-2">{person.role}</span>
+                  ) : null}
+                </div>
               </div>
               <Link
                 href={`/p/${person.slug}`}
-                className="shrink-0 rounded-full border border-line-subtle px-3 py-1.5 text-xs font-semibold text-ink-2 hover:bg-surface-muted transition-colors"
+                className="inline-flex w-full sm:w-auto shrink-0 items-center justify-center rounded-full border border-line-subtle px-3 py-1.5 text-xs font-semibold text-ink-2 hover:bg-surface-muted transition-colors"
               >
                 Ver biografia →
               </Link>
@@ -364,9 +366,9 @@ export default async function AlbumImagePage({ params }: AlbumImagePageProps) {
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] gap-4 py-row">
+    <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,9rem)_minmax(0,1fr)] gap-1 sm:gap-4 py-row">
       <dt className="text-sm font-semibold text-ink-2 shrink-0">{label}</dt>
-      <dd className="min-w-0 text-sm text-ink break-words">{children}</dd>
+      <dd className="min-w-0 text-sm text-ink break-words [overflow-wrap:anywhere]">{children}</dd>
     </div>
   );
 }

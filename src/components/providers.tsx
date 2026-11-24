@@ -2,6 +2,7 @@
 
 import { Toaster } from "sonner";
 import { AccessibilityProvider } from "@/contexts/accessibility-context";
+import { NavigationLoadingOverlay } from "@/components/navigation-loading-overlay";
 
 /**
  * Providers
@@ -10,6 +11,7 @@ import { AccessibilityProvider } from "@/contexts/accessibility-context";
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <AccessibilityProvider>
+      <NavigationLoadingOverlay />
       {children}
       <Toaster position="top-right" richColors closeButton />
     </AccessibilityProvider>

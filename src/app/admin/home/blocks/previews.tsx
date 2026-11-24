@@ -72,7 +72,7 @@ export function PreviewHeading({
         )}
         {description && (
           <div
-            className="prose prose-sm mt-3 max-w-3xl text-ink-muted prose-p:my-1 text-center"
+            className="prose prose-sm mt-3 mx-auto w-full !max-w-5xl text-ink-muted prose-p:my-1 text-left [&_p]:!text-left"
             dangerouslySetInnerHTML={{ __html: description }}
           />
         )}

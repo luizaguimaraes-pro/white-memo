@@ -11,7 +11,7 @@ import { DownloadManager } from '@/components/acervo/download-manager';
 import { MediaViewer } from '@/components/acervo/media-viewer';
 import { ItemDetailLayout } from '@/components/acervo/item-detail-layout';
 import { MediaViewMode } from '@/components/book-reader/types';
-import { formatItemDate, formatLocation, toEmbedUrl, isImageMedia, getYoutubeThumbnail, detectVideoMimeType, isExternalVideoUrl, getItemCoverUrl } from '@/lib/acervo';
+import { formatItemDate, formatLocation, toEmbedUrl, isImageMedia, getYoutubeThumbnail, detectVideoMimeType, isExternalVideoUrl, isDirectVideoUrl, getItemCoverUrl } from '@/lib/acervo';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { ContributionForm } from '@/components/public/contribution-form';
@@ -63,7 +63,15 @@ export async function generateMetadata({ params }: ItemPageProps): Promise<Metad
 
   // Detecta se há vídeo anexado ou incorporado
   const videoFile = item.files.find((f) => f.mimeType?.startsWith('video/') || isExternalVideoUrl(f.url));
-  const videoUrl = item.embedUrl || videoFile?.url;
+  const rawVideoUrl = item.embedUrl || videoFile?.url;
+  const videoAbsoluteUrl = rawVideoUrl ? toAbsoluteUrl(rawVideoUrl, baseUrl) : undefined;
+
+  if (ogImages.length === 0 && item.embedUrl) {
+    const ytThumb = getYoutubeThumbnail(item.embedUrl);
+    if (ytThumb) {
+      ogImages.push({ url: ytThumb, alt: item.title });
+    }
+  }
 
   const creatorNames = (item.peopleText ?? item.people?.map((p) => p.person.name).join(', ') ?? '')
     .split(',')
@@ -82,7 +90,7 @@ export async function generateMetadata({ params }: ItemPageProps): Promise<Metad
       description: item.description ?? undefined,
       url: canonicalUrl,
       images: ogImages.length > 0 ? ogImages.slice(0, 4) : undefined,
-      videos: videoUrl ? [{ url: videoUrl }] : undefined,
+      videos: videoAbsoluteUrl ? [{ url: videoAbsoluteUrl }] : undefined,
       type: item.type === MediaType.VIDEO ? 'video.other' : 'article',
       siteName: config.institution.name,
       locale: config.institution.locale ? config.institution.locale.replace('-', '_') : 'pt_BR',
@@ -121,6 +129,10 @@ export default async function ItemPage({ params, searchParams }: ItemPageProps) 
   const dateLabel = formatItemDate(item.datePrecision, item.dateStart, item.dateEnd);
   const location = formatLocation(item.locationState, item.locationCity);
   const embed = toEmbedUrl(item.embedUrl);
+  const hasNativeEmbedVideo =
+    Boolean(item.embedUrl) &&
+    !embed &&
+    (item.type === MediaType.VIDEO || isDirectVideoUrl(item.embedUrl));
 
   const allFiles = item.files.filter(
     (f) =>
@@ -128,15 +140,24 @@ export default async function ItemPage({ params, searchParams }: ItemPageProps) 
       f.fileName !== '$$custom_cover$$' &&
       f.originalName !== '$$custom_cover$$',
   );
-  if (embed && !allFiles.some((f) => f.url === item.embedUrl || toEmbedUrl(f.url) === embed)) {
+  if (
+    (embed || hasNativeEmbedVideo) &&
+    !allFiles.some((f) => f.url === item.embedUrl || (embed && toEmbedUrl(f.url) === embed))
+  ) {
+    const siblingThumb = allFiles.find((f) => f.thumbnailUrl || isImageMedia(f.mimeType, f.fileName || f.url));
+    const fallbackThumb =
+      getYoutubeThumbnail(item.embedUrl) ||
+      siblingThumb?.thumbnailUrl ||
+      (siblingThumb ? siblingThumb.url : null);
+
     allFiles.unshift({
       id: 'legacy-embed',
       itemId: item.id,
       url: item.embedUrl!,
-      thumbnailUrl: getYoutubeThumbnail(item.embedUrl),
+      thumbnailUrl: fallbackThumb,
       fileName: 'video-principal',
-      originalName: 'Vídeo Externo',
-      mimeType: detectVideoMimeType(item.embedUrl),
+      originalName: hasNativeEmbedVideo ? 'Vídeo Principal' : 'Vídeo Externo',
+      mimeType: hasNativeEmbedVideo ? 'video/mp4' : detectVideoMimeType(item.embedUrl),
       sizeBytes: null,
       checksum: null,
       position: -1,
@@ -164,6 +185,7 @@ export default async function ItemPage({ params, searchParams }: ItemPageProps) 
 
   const baseUrl = await resolvePublicBaseUrl(config.institution.url);
   const session = await getServerSession(authOptions);
+  const isBookReadable = isBookReadableAsset({ ...item, files: allFiles });
 
   return (
     <div className="container-memo py-3 sm:py-6 lg:py-8">
@@ -175,8 +197,8 @@ export default async function ItemPage({ params, searchParams }: ItemPageProps) 
 
       <ItemDetailLayout
         mediaType={item.type}
-        isDocument={isBookReadableAsset(item) || item.type === MediaType.LIVRO || item.type === MediaType.DOCUMENTO}
-        defaultMode={isBookReadableAsset(item) ? MediaViewMode.BOOK : MediaViewMode.STANDARD}
+        isDocument={isBookReadable || item.type === MediaType.LIVRO || item.type === MediaType.DOCUMENTO}
+        defaultMode={isBookReadable ? MediaViewMode.BOOK : MediaViewMode.STANDARD}
         headerSlot={
           <div className="w-full">
             <div className="flex flex-wrap items-center gap-2.5">
@@ -197,7 +219,8 @@ export default async function ItemPage({ params, searchParams }: ItemPageProps) 
               itemTitle={item.title}
               rights={item.rights}
               mediaType={item.type}
-              viewMode={isBookReadableAsset(item) ? MediaViewMode.BOOK : MediaViewMode.STANDARD}
+              viewMode={isBookReadable ? MediaViewMode.BOOK : MediaViewMode.STANDARD}
+              allowBookMode={isBookReadable}
               initialFileId={fileId}
               initialPage={initialPage}
             />

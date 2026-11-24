@@ -480,6 +480,21 @@ describe('Hero', () => {
     expect(container.querySelector('.container-memo')!.className).not.toContain('text-center');
   });
 
+  it('mantém as linhas do subtítulo alinhadas à esquerda mesmo quando o Hero está centralizado', async () => {
+    const { container } = await renderAsync(
+      Hero({
+        section: secao({
+          align: 'center',
+          title: 'TV Institucional',
+          subtitle: '<p>A TV Institucional foi criada em 2013 para ampliar a atuação da instituição.</p>',
+        }),
+        ctx,
+      }),
+    );
+    const subtitleEl = screen.getByText(/A TV Institucional/).closest('div.prose');
+    expect(subtitleEl).toHaveClass('text-left');
+  });
+
   it('renderiza badge customizado quando informado', async () => {
     await renderAsync(Hero({ section: secao({ badge: 'Centenário 1926-2026' }), ctx }));
     expect(screen.getByText('Centenário 1926-2026')).toBeInTheDocument();
@@ -1748,6 +1763,34 @@ describe('NavigationBar — barra de navegação customizada', () => {
 
     const customImgs = container.querySelectorAll('img[src="/api/media/home/logos/minha-logo.webp"]');
     expect(customImgs.length).toBe(0);
+  });
+});
+
+describe('ThemeCards — responsividade mobile', () => {
+  it('mantém flex-col no celular quando mobileLayout="stack" mesmo com illustrationPosition="left"', () => {
+    const { container } = render(
+      <ThemeCards
+        section={{
+          type: 'theme-cards',
+          cards: [
+            {
+              title: 'Memória Regional',
+              imageLayout: 'side',
+              mobileLayout: 'stack',
+              illustrationPosition: 'left',
+              illustration: { src: '/api/media/mapa.png', alt: 'Mapa' },
+              button: { label: 'Explorar', href: '/g/regional' },
+            },
+          ],
+        }}
+      />,
+    );
+
+    const card = container.querySelector('[data-testid="theme-card"]');
+    const flexLayout = card?.querySelector('.sm\\:flex-row-reverse');
+    expect(flexLayout).toBeTruthy();
+    expect(flexLayout?.className).toContain('flex-col');
+    expect(flexLayout?.className).not.toMatch(/(?<![:\w-])flex-row-reverse/);
   });
 });
 

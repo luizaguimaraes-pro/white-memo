@@ -85,7 +85,7 @@ export function can(user: Pick<User, "role"> | null, allowed: readonly Role[]): 
     return Boolean(user && allowed.includes(user.role));
 }
 
-export async function createSession(userId: string) {
+export async function createSession(userId: string, role?: Role) {
     const maxAge = getSessionTtlSeconds();
 
     let userAgent = "";
@@ -96,7 +96,12 @@ export async function createSession(userId: string) {
     }
     const uaFingerprint = computeClientFingerprint(userAgent);
 
-    const token = await new SignJWT({ sub: userId, uaf: uaFingerprint })
+    const claims: Record<string, string> = { sub: userId, uaf: uaFingerprint };
+    if (role) {
+        claims.role = role;
+    }
+
+    const token = await new SignJWT(claims)
         .setProtectedHeader({ alg: "HS256" })
         .setIssuedAt()
         .setExpirationTime(`${maxAge}s`)
@@ -121,7 +126,7 @@ export async function getCurrentUser(): Promise<User | null> {
     if (!token) return null;
 
     try {
-        const { payload } = await jwtVerify(token, secret());
+        const { payload } = await jwtVerify(token, secret(), { algorithms: ["HS256"] });
         if (!payload.sub) return null;
 
         const bindEnabled = process.env.AUTH_SESSION_BIND_USER_AGENT !== "false";
@@ -214,8 +219,11 @@ export async function authenticateWithBruteForceProtection(
     if (!matches) {
         const newAttempts = (user.failedLoginAttempts ?? 0) + 1;
         const maxAttempts = getMaxFailedAttempts();
-        const lockoutMinutes = getLockoutDurationMinutes();
+        const baseLockoutMinutes = getLockoutDurationMinutes();
         const shouldLock = newAttempts >= maxAttempts;
+        // Backoff exponencial por reincidência (15m → 30m → 60m → ... teto 24h)
+        const strikeTier = shouldLock ? Math.floor((newAttempts - maxAttempts) / maxAttempts) : 0;
+        const lockoutMinutes = Math.min(1440, baseLockoutMinutes * Math.pow(2, Math.min(strikeTier, 6)));
         const lockExpiry = shouldLock ? new Date(Date.now() + lockoutMinutes * 60 * 1000) : null;
 
         await prisma.user

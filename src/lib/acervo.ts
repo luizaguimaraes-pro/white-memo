@@ -479,6 +479,48 @@ export function isExternalVideoUrl(raw: string | null | undefined): boolean {
 }
 
 /**
+ * Verifica se uma URL aponta diretamente para um arquivo ou stream de vídeo nativo
+ * (ex.: `.mp4`, `.webm`, `.m3u8`), diferenciando uploads diretos de players em iframe.
+ */
+export function isDirectVideoUrl(raw: string | null | undefined): boolean {
+  if (!raw) return false;
+  const trimmed = raw.trim();
+  if (!trimmed) return false;
+  const clean = trimmed.split(/[?#]/)[0]?.toLowerCase() ?? '';
+  if (/\.(mp4|webm|ogg|ogv|mov|m4v|m3u8|avi|mkv)$/i.test(clean)) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Gera chaves normalizadas de correspondência para URLs/IDs de vídeo (YouTube, Vimeo,
+ * IPTVMax, embeds e arquivos diretos), evitando falhas de vínculo entre formatos diferentes.
+ */
+export function getVideoLookupKeys(raw: string | null | undefined): string[] {
+  if (!raw) return [];
+  let candidate = raw.trim();
+  if (!candidate) return [];
+
+  if (candidate.includes('<iframe') && candidate.includes('src=')) {
+    const match = candidate.match(/src=["'](.*?)["']/);
+    if (match?.[1]) candidate = match[1].trim();
+  }
+
+  const keys = new Set<string>([candidate]);
+  const embed = toEmbedUrl(candidate);
+  if (embed) keys.add(embed);
+
+  const ytId = getYoutubeVideoId(candidate) ?? (embed ? getYoutubeVideoId(embed) : null);
+  if (ytId) keys.add(`yt:${ytId}`);
+
+  const vimeoId = getVimeoVideoId(candidate) ?? (embed ? getVimeoVideoId(embed) : null);
+  if (vimeoId) keys.add(`vimeo:${vimeoId}`);
+
+  return Array.from(keys);
+}
+
+/**
  * Detecta o mimeType apropriado para uma URL de vídeo externo.
  */
 export function detectVideoMimeType(raw: string | null | undefined): string {
@@ -528,6 +570,43 @@ export function isImageMedia(mimeType?: string | null, fileNameOrUrl?: string | 
     return true;
   }
   return false;
+}
+
+const TECHNICAL_ASSET_FILENAME_RE =
+  /^(asset-\d+|img_\d+|dsc_?\d+|[0-9a-f]{8}-[0-9a-f]{4}-)/i;
+
+/**
+ * Identifica nomes técnicos gerados automaticamente pelo storage/upload
+ * (ex.: `asset-1773769320993-441154385.jpg`) que não devem ser expostos na UI pública.
+ */
+export function isTechnicalFileName(fileName?: string | null): boolean {
+  if (!fileName) return true;
+  const trimmed = fileName.trim();
+  if (!trimmed) return true;
+  return TECHNICAL_ASSET_FILENAME_RE.test(trimmed);
+}
+
+/**
+ * Resolve o rótulo público legível de um arquivo de item sem expor nomes técnicos (`asset-...`).
+ */
+export function resolvePublicFileLabel(
+  file: {
+    readonly caption?: string | null;
+    readonly originalName?: string | null;
+    readonly fileName?: string | null;
+  },
+  index: number,
+): string {
+  const caption = file.caption?.trim();
+  if (caption) return caption;
+
+  const original = file.originalName?.trim();
+  if (original && !isTechnicalFileName(original)) return original;
+
+  const fileName = file.fileName?.trim();
+  if (fileName && !isTechnicalFileName(fileName)) return fileName;
+
+  return `Arquivo ${index + 1}`;
 }
 
 /**

@@ -440,7 +440,7 @@ export function ItemsClient({
             value={currentType || 'ALL'}
             onValueChange={(val) => updateFilters({ type: val === 'ALL' ? null : val })}
           >
-            <SelectTrigger className="w-[155px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
+            <SelectTrigger className="w-full sm:w-[155px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
               <SelectValue placeholder="Todos os Tipos" />
             </SelectTrigger>
             <SelectContent>
@@ -463,7 +463,7 @@ export function ItemsClient({
                 updateFilters({ collectionId: val === 'ALL' ? null : val })
               }
             >
-              <SelectTrigger className="w-[185px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
+              <SelectTrigger className="w-full sm:w-[185px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
                 <SelectValue placeholder={`Todas as ${vocabulary.collection.many.toLowerCase()}`} />
               </SelectTrigger>
               <SelectContent>
@@ -485,7 +485,7 @@ export function ItemsClient({
               value={currentGroupId || 'ALL'}
               onValueChange={(val) => updateFilters({ groupId: val === 'ALL' ? null : val })}
             >
-              <SelectTrigger className="w-[170px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
+              <SelectTrigger className="w-full sm:w-[170px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
                 <SelectValue placeholder={`Todos os ${vocabulary.group.many.toLowerCase()}`} />
               </SelectTrigger>
               <SelectContent>
@@ -506,7 +506,7 @@ export function ItemsClient({
             value={currentSort || 'recentes'}
             onValueChange={(val) => updateFilters({ sort: val === 'recentes' ? null : val })}
           >
-            <SelectTrigger className="w-[160px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
+            <SelectTrigger className="w-full sm:w-[160px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
               <SelectValue placeholder="Ordenar por" />
             </SelectTrigger>
             <SelectContent>
@@ -527,7 +527,7 @@ export function ItemsClient({
               })
             }
           >
-            <SelectTrigger className="w-[140px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
+            <SelectTrigger className="w-full sm:w-[140px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
               <SelectValue placeholder="Por página" />
             </SelectTrigger>
             <SelectContent>
@@ -542,7 +542,7 @@ export function ItemsClient({
 
       {/* 4. Listagem ou Grade de Itens */}
       {initialItems.length === 0 ? (
-        <div className="overflow-hidden rounded-card border border-dashed border-line bg-raised p-16 text-center flex flex-col items-center shadow-xs">
+        <div className="overflow-hidden rounded-card border border-dashed border-line bg-raised p-6 sm:p-16 text-center flex flex-col items-center shadow-xs">
           <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-surface-2 text-ink-muted mb-3">
             <LuLayers size={24} />
           </div>
@@ -626,7 +626,10 @@ export function ItemsClient({
                     </div>
 
                     <h3 className="line-clamp-2 text-sm sm:text-base font-bold text-ink leading-snug group-hover:text-action transition-colors">
-                      <Link href={`/admin/itens/${item.id}`} className="focus:outline-none">
+                      <Link
+                        href={`/admin/itens/${item.id}`}
+                        className="focus:outline-none before:absolute before:inset-0"
+                      >
                         {item.title}
                       </Link>
                     </h3>
@@ -640,7 +643,7 @@ export function ItemsClient({
                 </div>
 
                 {/* Rodapé com Data e Ações */}
-                <div className="flex items-center justify-between border-t border-line-subtle p-3.5 pt-3 text-xs text-ink-muted bg-surface/50">
+                <div className="relative z-10 flex items-center justify-between border-t border-line-subtle p-3.5 pt-3 text-xs text-ink-muted bg-surface/50">
                   <span className="inline-flex items-center gap-1 text-2xs font-medium">
                     <LuCalendar size={12} className="opacity-70" />
                     {new Date(item.createdAt || item.updatedAt).toLocaleDateString('pt-BR')}

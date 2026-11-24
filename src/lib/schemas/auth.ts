@@ -31,10 +31,7 @@ export const registerSchema = z
       .toLowerCase()
       .min(1, 'Campo obrigatório.')
       .pipe(z.email('Informe um e-mail válido.')),
-    senha: z
-      .string()
-      .min(1, 'Campo obrigatório.')
-      .min(6, 'A senha deve ter pelo menos 6 caracteres.'),
+    senha: strongPasswordSchema,
     confirmar: z.string().min(1, 'Campo obrigatório.'),
   })
   .refine((data) => data.senha === data.confirmar, {

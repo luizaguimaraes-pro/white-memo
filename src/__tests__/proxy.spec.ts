@@ -62,6 +62,39 @@ describe('Next.js Security Proxy (src/proxy.ts)', () => {
     expect(authedRes.status).toBe(200);
   });
 
+  it('bloqueia usuário CONSULTA já na borda em /admin (307) e /api/admin/* (403) e emite cookie anti-CSRF em GET /entrar', async () => {
+    const consultaToken = await new SignJWT({ sub: 'user_consulta', role: 'CONSULTA' })
+      .setProtectedHeader({ alg: 'HS256' })
+      .setIssuedAt()
+      .setExpirationTime('1h')
+      .sign(new TextEncoder().encode(SECRET));
+
+    const adminPageRes = await proxy(
+      new NextRequest('https://memo.prolab.inf.br/admin/itens', {
+        headers: {
+          host: 'memo.prolab.inf.br',
+          cookie: `memo_session=${consultaToken}`,
+        },
+      }),
+    );
+    expect(adminPageRes.status).toBe(307);
+    expect(adminPageRes.headers.get('location')).toBe('https://memo.prolab.inf.br/?erro=permissao');
+
+    const adminApiRes = await proxy(
+      new NextRequest('https://memo.prolab.inf.br/api/admin/queue', {
+        headers: {
+          host: 'memo.prolab.inf.br',
+          cookie: `memo_session=${consultaToken}`,
+        },
+      }),
+    );
+    expect(adminApiRes.status).toBe(403);
+
+    const loginPageRes = await proxy(new NextRequest('https://memo.prolab.inf.br/entrar'));
+    expect(loginPageRes.status).toBe(200);
+    expect(loginPageRes.cookies.get('memo_csrf')?.value).toContain('.');
+  });
+
   it('retorna 405 em POST avulso sem Next-Action para /cadastro e 403 se cross-origin', async () => {
     const crossOrigin = await proxy(
       new NextRequest('https://memo.prolab.inf.br/cadastro', {

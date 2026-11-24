@@ -21,6 +21,19 @@ export interface SlideProps {
 
 const SWIPE_THRESHOLD_PX = 45;
 
+const HIDE_ARROWS_BREAKPOINTS: Record<2 | 3 | 4 | 5 | 6, ReadonlyArray<readonly [number, string]>> = {
+  2: [[2, 'sm:hidden']],
+  3: [[2, 'sm:hidden'], [3, 'lg:hidden']],
+  4: [[2, 'sm:hidden'], [3, 'lg:hidden'], [4, 'xl:hidden']],
+  5: [[2, 'sm:hidden'], [3, 'md:hidden'], [4, 'lg:hidden'], [5, 'xl:hidden']],
+  6: [[2, 'sm:hidden'], [3, 'md:hidden'], [4, 'lg:hidden'], [6, 'xl:hidden']],
+};
+
+function getArrowVisibilityClass(total: number, perView: 2 | 3 | 4 | 5 | 6): string {
+  const match = HIDE_ARROWS_BREAKPOINTS[perView].find(([maxItems]) => total <= maxItems);
+  return match ? match[1] : '';
+}
+
 const CAROUSEL_SLIDE_CSS = `
 .embla__container > .embla-slide-4 { flex: 0 0 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
 @media (min-width: 640px) { .embla__container > .embla-slide-4 { flex: 0 0 50%; max-width: 50%; } }
@@ -77,7 +90,8 @@ export function Carousel({
     total > 1 ? [Autoplay({ delay: autoPlayDelay, stopOnInteraction: true })] : [],
   );
 
-  const [, setCanScroll] = useState(false);
+  const [canScroll, setCanScroll] = useState(true);
+  const arrowResponsiveClass = getArrowVisibilityClass(total, perView);
 
   const scrollPrev = useCallback(() => {
     if (emblaApi) emblaApi.scrollPrev();
@@ -89,7 +103,10 @@ export function Carousel({
 
   const onSelect = useCallback(() => {
     if (!emblaApi) return;
-    setCanScroll(emblaApi.scrollSnapList().length > 1);
+    const rootWidth = emblaApi.rootNode()?.clientWidth ?? 0;
+    if (rootWidth > 0) {
+      setCanScroll(emblaApi.scrollSnapList().length > 1);
+    }
   }, [emblaApi]);
 
   useEffect(() => {
@@ -178,7 +195,7 @@ export function Carousel({
       <style dangerouslySetInnerHTML={{ __html: CAROUSEL_SLIDE_CSS }} />
       {/* Embla Viewport */}
       <div
-        className="cursor-grab overflow-hidden px-1 active:cursor-grabbing"
+        className={`overflow-hidden px-1 ${canScroll ? 'cursor-grab active:cursor-grabbing' : ''}`}
         ref={emblaRef}
       >
         <div className="embla__container -ml-4 sm:-ml-5 flex pt-3 pb-16 -mb-13">
@@ -194,11 +211,13 @@ export function Carousel({
         </div>
       </div>
 
-      {/* Botões de Navegação flutuantes estilo V1 (círculo branco com chevron vermelho e sombra suave) */}
+      {/* Botões de Navegação flutuantes (ocultos automaticamente quando todos os itens já cabem na tela) */}
       <button
         type="button"
         onClick={scrollPrev}
-        className="absolute top-1/2 left-1 sm:-left-3 md:-left-5 lg:-left-7 z-20 flex size-9 sm:size-11 md:size-12 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[#E5171E] shadow-[0_4px_14px_rgba(0,0,0,0.12)] transition-all duration-300 hover:text-red-700 hover:shadow-[0_6px_20px_rgba(0,0,0,0.18)] hover:scale-105 active:scale-95 cursor-pointer disabled:opacity-0 disabled:pointer-events-none"
+        className={`absolute top-1/2 left-1 sm:-left-3 md:-left-5 lg:-left-7 z-20 ${
+          canScroll ? 'flex' : 'hidden'
+        } ${arrowResponsiveClass} size-9 sm:size-11 md:size-12 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[#E5171E] shadow-[0_4px_14px_rgba(0,0,0,0.12)] transition-all duration-300 hover:text-red-700 hover:shadow-[0_6px_20px_rgba(0,0,0,0.18)] hover:scale-105 active:scale-95 cursor-pointer disabled:opacity-0 disabled:pointer-events-none`}
         aria-label="Item anterior"
       >
         <ChevronLeft className="size-5 sm:size-6" />
@@ -207,7 +226,9 @@ export function Carousel({
       <button
         type="button"
         onClick={scrollNext}
-        className="absolute top-1/2 right-1 sm:-right-3 md:-right-5 lg:-right-7 z-20 flex size-9 sm:size-11 md:size-12 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[#E5171E] shadow-[0_4px_14px_rgba(0,0,0,0.12)] transition-all duration-300 hover:text-red-700 hover:shadow-[0_6px_20px_rgba(0,0,0,0.18)] hover:scale-105 active:scale-95 cursor-pointer disabled:opacity-0 disabled:pointer-events-none"
+        className={`absolute top-1/2 right-1 sm:-right-3 md:-right-5 lg:-right-7 z-20 ${
+          canScroll ? 'flex' : 'hidden'
+        } ${arrowResponsiveClass} size-9 sm:size-11 md:size-12 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[#E5171E] shadow-[0_4px_14px_rgba(0,0,0,0.12)] transition-all duration-300 hover:text-red-700 hover:shadow-[0_6px_20px_rgba(0,0,0,0.18)] hover:scale-105 active:scale-95 cursor-pointer disabled:opacity-0 disabled:pointer-events-none`}
         aria-label="Próximo item"
       >
         <ChevronRight className="size-5 sm:size-6" />

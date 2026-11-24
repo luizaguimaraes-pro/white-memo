@@ -43,8 +43,8 @@ export default async function ContribuirPage() {
       </div>
 
       {/* Grid de Passos do Processo de Curadoria */}
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-3 mb-12">
-        <div className="rounded-card border border-line bg-surface p-6 shadow-2xs">
+      <div className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-3 mb-8 sm:mb-12">
+        <div className="rounded-card border border-line bg-surface p-4 sm:p-6 shadow-2xs">
           <div className="flex size-10 items-center justify-center rounded-xl bg-action/10 text-action mb-4">
             <span className="text-base font-bold">1</span>
           </div>
@@ -54,7 +54,7 @@ export default async function ContribuirPage() {
           </p>
         </div>
 
-        <div className="rounded-card border border-line bg-surface p-6 shadow-2xs">
+        <div className="rounded-card border border-line bg-surface p-4 sm:p-6 shadow-2xs">
           <div className="flex size-10 items-center justify-center rounded-xl bg-action/10 text-action mb-4">
             <HiDocumentCheck className="size-5" aria-hidden="true" />
           </div>
@@ -64,7 +64,7 @@ export default async function ContribuirPage() {
           </p>
         </div>
 
-        <div className="rounded-card border border-line bg-surface p-6 shadow-2xs">
+        <div className="rounded-card border border-line bg-surface p-4 sm:p-6 shadow-2xs">
           <div className="flex size-10 items-center justify-center rounded-xl bg-action/10 text-action mb-4">
             <HiArchiveBox className="size-5" aria-hidden="true" />
           </div>

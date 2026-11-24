@@ -1124,7 +1124,7 @@ export function PageEditor({
               <span className="hidden sm:inline">{backLabel}</span>
             </Link>
             <div className="hidden h-6 w-px shrink-0 bg-line-subtle sm:block" />
-            <h1 className="shrink-0 text-base font-bold text-ink">
+            <h1 className="min-w-0 truncate text-base font-bold text-ink">
               {displayTitle}
             </h1>
 

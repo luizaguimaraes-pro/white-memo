@@ -43,8 +43,21 @@ export function sanitizeAndValidateIp(rawCandidate: string | null | undefined): 
   return ipVersion === 4 || ipVersion === 6 ? trimmed : null;
 }
 
+const PRIVATE_OR_LOOPBACK_IP_RE =
+  /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[0-1])\.|169\.254\.|0\.|::1$|fc[0-9a-f]{2}:|fd[0-9a-f]{2}:|fe80:)/i;
+
+function isPrivateOrLoopbackIp(ip: string): boolean {
+  const normalized = ip.toLowerCase().replace(/^::ffff:/, '');
+  return PRIVATE_OR_LOOPBACK_IP_RE.test(normalized);
+}
+
 /**
  * Extrai e valida o IP real do cliente a partir de uma instância de Headers (Request ou Next.js).
+ *
+ * Para `x-forwarded-for`, percorre da DIREITA para a ESQUERDA (onde proxies confiáveis como
+ * Apache/Nginx anexam o IP real do peer TCP), ignorando saltos privados/loopback internos.
+ * Isso impede bypass de rate limit via spoofing do primeiro valor do cabeçalho pelo cliente.
+ *
  * Retorna null se nenhum IP válido for detectado (sem fallback arbitrário para localhost).
  */
 export function extractClientIp(headersSource: Headers | { get(name: string): string | null }): string | null {
@@ -52,12 +65,21 @@ export function extractClientIp(headersSource: Headers | { get(name: string): st
     const headerValue = headersSource.get(headerName);
     if (!headerValue) continue;
 
-    // x-forwarded-for pode conter múltiplos IPs separados por vírgula ("client, proxy1, proxy2")
     if (headerName === 'x-forwarded-for') {
       const candidates = headerValue.split(',');
-      for (const rawIp of candidates) {
-        const validIp = sanitizeAndValidateIp(rawIp);
-        if (validIp) return validIp;
+      let rightmostValid: string | null = null;
+      for (let i = candidates.length - 1; i >= 0; i--) {
+        const validIp = sanitizeAndValidateIp(candidates[i]);
+        if (!validIp) continue;
+        if (!rightmostValid) {
+          rightmostValid = validIp;
+        }
+        if (!isPrivateOrLoopbackIp(validIp)) {
+          return validIp;
+        }
+      }
+      if (rightmostValid) {
+        return rightmostValid;
       }
     } else {
       const validIp = sanitizeAndValidateIp(headerValue);

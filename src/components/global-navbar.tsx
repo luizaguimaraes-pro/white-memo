@@ -113,9 +113,24 @@ function handleAnchorClick(e: React.MouseEvent<HTMLElement>, rawUrl?: string) {
         e.currentTarget.blur();
     }
 
-    if (!rawUrl || rawUrl === "#" || rawUrl === "/") return;
+    if (!rawUrl || rawUrl === "#") return;
     const url = normalizeHref(rawUrl);
     if (!url || url === "#") return;
+
+    if (url === "/") {
+        if (typeof window !== "undefined" && window.location.pathname === "/") {
+            const hasHash = Boolean(window.location.hash);
+            const isScrolled = window.scrollY > 0;
+            if (hasHash || isScrolled) {
+                e.preventDefault();
+                if (hasHash) {
+                    window.history.replaceState(null, "", "/");
+                }
+                window.scrollTo({ top: 0, behavior: "smooth" });
+            }
+        }
+        return;
+    }
 
     // Extrai o hash da URL (pode ser absoluta ou relativa)
     let hash: string | null = null;

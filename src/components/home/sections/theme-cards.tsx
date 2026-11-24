@@ -293,10 +293,18 @@ export function ThemeCardItem({ card }: { card: ThemeCard }) {
 
           <div
             className={`flex gap-3 sm:gap-4 md:gap-5 ${
-              mobileLayout === 'stack' ? 'flex-col sm:flex-row' : 'flex-row'
+              mobileLayout === 'stack' ? 'flex-col' : ''
             } ${
               imageAlign === 'center' ? 'items-center' : 'items-start'
-            } ${pos === 'left' ? 'flex-row-reverse' : 'flex-row'}`}
+            } ${
+              pos === 'left'
+                ? mobileLayout === 'stack'
+                  ? 'sm:flex-row-reverse'
+                  : 'flex-row-reverse'
+                : mobileLayout === 'stack'
+                  ? 'sm:flex-row'
+                  : 'flex-row'
+            }`}
           >
             {/* Coluna textual */}
             <div className="flex-1 min-w-0 flex flex-col gap-1.5 sm:gap-2.5">

@@ -133,4 +133,45 @@ describe('Carousel Component', () => {
     unmount();
     expect(disconnectMock).toHaveBeenCalled();
   });
+
+  it('oculta setas de navegação em telas grandes quando há menos de 5 itens no carrossel padrão (perView=4)', () => {
+    const { rerender } = render(
+      <Carousel label="Filmes" perView={4}>
+        <div>Filme 1</div>
+        <div>Filme 2</div>
+        <div>Filme 3</div>
+      </Carousel>,
+    );
+
+    expect(screen.getByLabelText('Item anterior')).toHaveClass('lg:hidden');
+    expect(screen.getByLabelText('Próximo item')).toHaveClass('lg:hidden');
+
+    rerender(
+      <Carousel label="Filmes" perView={4}>
+        <div>Filme 1</div>
+        <div>Filme 2</div>
+        <div>Filme 3</div>
+        <div>Filme 4</div>
+      </Carousel>,
+    );
+
+    expect(screen.getByLabelText('Item anterior')).toHaveClass('xl:hidden');
+    expect(screen.getByLabelText('Próximo item')).toHaveClass('xl:hidden');
+
+    rerender(
+      <Carousel label="Filmes" perView={4}>
+        <div>Filme 1</div>
+        <div>Filme 2</div>
+        <div>Filme 3</div>
+        <div>Filme 4</div>
+        <div>Filme 5</div>
+      </Carousel>,
+    );
+
+    const prev = screen.getByLabelText('Item anterior');
+    const next = screen.getByLabelText('Próximo item');
+    expect(prev.className).not.toContain('xl:hidden');
+    expect(prev.className).not.toContain('lg:hidden');
+    expect(next.className).not.toContain('xl:hidden');
+  });
 });

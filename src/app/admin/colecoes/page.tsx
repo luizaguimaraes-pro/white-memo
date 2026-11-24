@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/db';
+import { CAN_EDIT, requireRole } from '@/lib/auth';
 import { PublishStatus, CollectionKind, type Prisma } from '@/generated/prisma';
 import { getTenantVocabulary } from '@/lib/brand/tenant';
 import { fuzzyMatchFields, sortByRelevance } from '@/lib/fuzzy-search';
@@ -14,6 +15,7 @@ interface PageProps {
 }
 
 export default async function CollectionsPage({ searchParams }: PageProps): Promise<React.JSX.Element> {
+  await requireRole(CAN_EDIT, '/admin/colecoes');
   const vocabulary = await getTenantVocabulary();
   const rawParams = await searchParams;
 

@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
+import { useState } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MediaViewer } from '../media-viewer';
 import { MediaType } from '@/generated/prisma';
 import { MediaViewMode } from '@/components/book-reader/types';
+import { isBookReadableAsset } from '@/lib/constants';
 
 describe('MediaViewer', () => {
   const mockImageFiles = [
@@ -646,18 +648,18 @@ describe('MediaViewer', () => {
       },
       {
         id: 'doc-pdf',
-        url: '/api/uploads/manifesto-psb.pdf',
-        thumbnailUrl: '/fjm_generic_image_asset.jpeg',
+        url: '/api/uploads/manifesto-institucional.pdf',
+        thumbnailUrl: '/generic_image_asset.jpeg',
         caption: '',
         mimeType: 'application/pdf',
-        fileName: 'manifesto-psb.pdf',
+        fileName: 'manifesto-institucional.pdf',
       },
     ];
 
     const { container } = render(
       <MediaViewer
         files={coverPlusPdfFiles}
-        itemTitle="Manifesto e Programa do PSB"
+        itemTitle="Manifesto e Programa Institucional"
         mediaType={MediaType.DOCUMENTO}
         viewMode={MediaViewMode.BOOK}
       />,
@@ -668,10 +670,89 @@ describe('MediaViewer', () => {
     expect(screen.getByText('Documento PDF')).toBeInTheDocument();
     expect(screen.getByTitle(/abrir arquivo pdf original em nova aba/i)).toHaveAttribute(
       'href',
-      '/api/uploads/manifesto-psb.pdf',
+      '/api/uploads/manifesto-institucional.pdf',
     );
     // Nunca pode existir <img> apontando para .pdf como "Página 2" dentro do leitor
-    expect(container.querySelector('img[src="/api/uploads/manifesto-psb.pdf"]')).toBeNull();
+    expect(container.querySelector('img[src="/api/uploads/manifesto-institucional.pdf"]')).toBeNull();
+  });
+
+  it('mantém o botão Modo Livro disponível para retornar após alternar para Modo Padrão', () => {
+    window.innerWidth = 1280;
+    window.innerHeight = 800;
+
+    const docFiles = [
+      {
+        id: 'doc-pdf',
+        url: '/api/uploads/anais-congresso.pdf',
+        thumbnailUrl: null,
+        caption: 'Anais',
+        mimeType: 'application/pdf',
+        fileName: 'anais-congresso.pdf',
+      },
+    ];
+
+    function ControlledWrapper() {
+      const [mode, setMode] = useState<MediaViewMode>(MediaViewMode.BOOK);
+      return (
+        <MediaViewer
+          files={docFiles}
+          itemTitle="Anais do Congresso"
+          mediaType={MediaType.DOCUMENTO}
+          viewMode={mode}
+          onViewModeChange={setMode}
+          allowBookMode
+        />
+      );
+    }
+
+    render(<ControlledWrapper />);
+
+    const stdBtn = screen.getByRole('button', { name: /modo padrão/i });
+    const bookBtn = screen.getByRole('button', { name: /modo livro/i });
+    expect(stdBtn).toBeInTheDocument();
+    expect(bookBtn).toBeInTheDocument();
+
+    fireEvent.click(stdBtn);
+    expect(screen.getByRole('button', { name: /modo livro/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /modo livro/i }));
+    expect(screen.getByRole('button', { name: /modo padrão/i })).toBeInTheDocument();
+  });
+
+  it('nunca classifica itens IMAGEM ou DOCUMENTO sem PDF como elegíveis a Modo Livro em isBookReadableAsset', () => {
+    expect(
+      isBookReadableAsset({
+        title: 'Encerramento do XV Congresso Nacional',
+        type: MediaType.IMAGEM,
+        collections: [{ collection: { slug: 'congresso-nacional' } }],
+        files: [{ mimeType: 'image/jpeg', fileName: 'foto.jpg', url: '/uploads/foto.jpg' }],
+      }),
+    ).toBe(false);
+
+    expect(
+      isBookReadableAsset({
+        title: 'Anais Fotográficos do Congresso',
+        type: MediaType.DOCUMENTO,
+        collections: [{ collection: { slug: 'anais-congresso' } }],
+        files: [{ mimeType: 'image/jpeg', fileName: 'foto.jpg', url: '/uploads/foto.jpg' }],
+      }),
+    ).toBe(false);
+
+    expect(
+      isBookReadableAsset({
+        title: 'Anais em PDF',
+        type: MediaType.DOCUMENTO,
+        collections: [{ collection: { slug: 'anais-congresso' } }],
+        files: [{ mimeType: 'application/pdf', fileName: 'anais.pdf', url: '/uploads/anais.pdf' }],
+      }),
+    ).toBe(true);
+
+    expect(
+      isBookReadableAsset({
+        title: 'Relatório Práxis',
+        type: MediaType.LIVRO,
+      }),
+    ).toBe(true);
   });
 });
 

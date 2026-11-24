@@ -1,10 +1,16 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import ItemsPage, { generateMetadata } from '../page';
-import { PublishStatus, MediaType } from '@/generated/prisma';
+import { PublishStatus, MediaType, Role } from '@/generated/prisma';
 import { prisma } from '@/lib/db';
+import { requireRole, CAN_EDIT } from '@/lib/auth';
 import { getTenantVocabulary } from '@/lib/brand/tenant';
 import { DEFAULT_VOCABULARY } from '@/lib/brand/vocabulary';
+
+vi.mock('@/lib/auth', () => ({
+  requireRole: vi.fn(),
+  CAN_EDIT: ['ADMIN', 'CURADOR', 'COLABORADOR'],
+}));
 
 vi.mock('@/lib/db', () => ({
   prisma: {
@@ -44,6 +50,7 @@ vi.mock('../client', () => ({
 describe('ItemsPage (Server Component)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(requireRole).mockResolvedValue({ id: 'u-admin', role: Role.ADMIN } as never);
     vi.mocked(getTenantVocabulary).mockResolvedValue(DEFAULT_VOCABULARY);
     vi.mocked(prisma.item.findMany).mockResolvedValue([] as never);
     vi.mocked(prisma.item.count).mockResolvedValue(0);
@@ -98,11 +105,12 @@ describe('ItemsPage (Server Component)', () => {
     );
   });
 
-  it('utiliza defaults seguros quando nenhum searchParam for fornecido', async () => {
+  it('utiliza defaults seguros quando nenhum searchParam for fornecido e valida RBAC CAN_EDIT', async () => {
     await ItemsPage({
       searchParams: Promise.resolve({}),
     });
 
+    expect(requireRole).toHaveBeenCalledWith(CAN_EDIT, '/admin/itens');
     expect(prisma.item.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {},

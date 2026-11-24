@@ -237,7 +237,7 @@ export function PagesClient({
       </div>
 
       {/* KPIs de Status */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <button
           onClick={() => handleStatusFilter('')}
           className={`flex flex-col rounded-card border p-4 text-left transition-all ${
@@ -282,7 +282,7 @@ export function PagesClient({
       </div>
 
       {/* Barra de Busca */}
-      <form onSubmit={handleSearchSubmit} className="flex gap-2">
+      <form onSubmit={handleSearchSubmit} className="flex flex-col sm:flex-row gap-2">
         <div className="relative flex-1">
           <LuSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted" size={16} />
           <input
@@ -369,7 +369,7 @@ export function PagesClient({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <Link
                     href={`/admin/paginas/${page.id}`}
                     className="inline-flex items-center gap-1.5 rounded-pill bg-action/10 px-3.5 py-1.5 text-xs font-bold text-action transition-colors hover:bg-action hover:text-on-action cursor-pointer"
@@ -578,7 +578,7 @@ export function PagesClient({
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-ink-2 mb-1.5">
                     Posição de Ordenação
