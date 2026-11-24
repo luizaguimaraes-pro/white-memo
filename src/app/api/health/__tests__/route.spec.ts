@@ -88,4 +88,27 @@ describe('GET /api/health', () => {
     expect(body.services.storage.status).toBe('down');
     expect(body.services.storage.error).toContain('BucketNotFound');
   });
+
+  it('oculta telemetria interna (uptimeSeconds e services) para chamadas externas em produção', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    try {
+      vi.mocked(prisma.$queryRaw).mockResolvedValueOnce([{ '?column?': 1 }] as never);
+      s3.on(HeadBucketCommand).resolves({});
+
+      const externalReq = new Request('https://acervo.instituicao.org.br/api/health', {
+        headers: { 'x-forwarded-for': '198.51.100.77' },
+      });
+
+      const res = await GET(externalReq);
+      expect(res.status).toBe(200);
+
+      const body = await res.json();
+      expect(body.status).toBe('healthy');
+      expect(body.timestamp).toBeDefined();
+      expect(body.uptimeSeconds).toBeUndefined();
+      expect(body.services).toBeUndefined();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 });

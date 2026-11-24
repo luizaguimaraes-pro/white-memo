@@ -8,6 +8,7 @@ import { AuditAction, AuditEntity } from '@/lib/constants';
 import { pageFormSchema, type PageFormValues } from '@/lib/schemas/page';
 import { ingestExternalImages, extractMediaUrls } from '@/lib/page-sections/ingest';
 import { syncSectionVideosToDatabase } from '@/lib/page-sections/sync-video-items';
+import { sanitizeNullableRichHtml, sanitizeStructureHtml } from '@/lib/security/sanitize-html';
 import { storeFiles, deleteStoredFile, downloadExternalImage } from '@/lib/uploads';
 import type { PageSection } from '@/lib/brand/contract';
 import { isReservedSlug } from '@/lib/pages/reserved-slugs';
@@ -55,7 +56,7 @@ export async function createPage(values: PageFormValues): Promise<ActionResponse
       data: {
         title,
         slug,
-        description: description || null,
+        description: sanitizeNullableRichHtml(description),
         status,
         publishedAt: status === PublishStatus.PUBLICADO ? new Date() : null,
         coverUrl: coverUrl || null,
@@ -123,7 +124,7 @@ export async function updatePageMeta(id: string, values: PageFormValues): Promis
       data: {
         title,
         slug,
-        description: description || null,
+        description: sanitizeNullableRichHtml(description),
         status,
         publishedAt,
         coverUrl: coverUrl || null,
@@ -167,7 +168,7 @@ export async function savePageSections(pageId: string, sectionsJson: string): Pr
     try {
       const raw = JSON.parse(sectionsJson);
       if (!Array.isArray(raw)) throw new Error('A lista de seções precisa ser um array.');
-      parsedSections = raw as PageSection[];
+      parsedSections = sanitizeStructureHtml(raw as PageSection[]);
     } catch (err) {
       if (err instanceof SyntaxError) throw new Error('JSON de seções inválido.');
       throw err;

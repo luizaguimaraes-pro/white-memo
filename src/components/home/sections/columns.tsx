@@ -3,6 +3,7 @@ import { Band } from '@/components/home/band';
 import type { SectionComponent } from '@/components/home/types';
 import type { ColumnSlot, ColumnsRatio } from '@/lib/brand/contract';
 import { parseMediaFraming } from '@/lib/media/framing';
+import { sanitizeRichHtml } from '@/lib/security/sanitize-html';
 
 function getGridClasses(ratio: ColumnsRatio = '50-50', verticalAlign = 'stretch'): string {
   const alignClass =
@@ -110,7 +111,7 @@ export const Columns: SectionComponent<'columns'> = ({ section }) => {
                 {slot.body && (
                   <div
                     className="prose-memo prose prose-sm sm:prose-base max-w-none text-ink-2 prose-p:my-2 break-words [overflow-wrap:anywhere] [&_a]:[overflow-wrap:anywhere] [&_img]:max-w-full [&_pre]:overflow-x-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto"
-                    dangerouslySetInnerHTML={{ __html: slot.body }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(slot.body) }}
                   />
                 )}
               </div>

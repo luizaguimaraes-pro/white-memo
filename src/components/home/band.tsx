@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { LuCirclePlay as PlayCircle } from 'react-icons/lu';
 import type { HomeSection, SectionBadgeIcon, SectionBadgeVariant } from '@/lib/brand/contract';
 import { SectionHeading } from '@/components/acervo/section-heading';
+import { sanitizeRichHtml } from '@/lib/security/sanitize-html';
 import { SectionBadge } from './section-badge';
 
 /**
@@ -112,13 +113,13 @@ export function SectionHeader({
         )}
         {title && (
           <h2 className="font-display w-full max-w-full text-xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-gray-900 break-words [overflow-wrap:anywhere] whitespace-pre-line">
-            {title.includes('<br') ? <span dangerouslySetInnerHTML={{ __html: title }} /> : title}
+            {title.includes('<br') ? <span dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(title) }} /> : title}
           </h2>
         )}
         {description && (
           <div
             className={`mt-2.5 sm:mt-3 w-full !max-w-5xl text-[0.9375rem] sm:text-base md:text-lg leading-relaxed text-gray-600 prose prose-sm sm:prose-base prose-p:my-1 break-words [overflow-wrap:anywhere] [&_a]:[overflow-wrap:anywhere] [&_img]:max-w-full [&_pre]:overflow-x-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto ${align === 'center' ? 'mx-auto text-left [&_p]:!text-left' : styles.text}`}
-            dangerouslySetInnerHTML={{ __html: description }}
+            dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(description) }}
           />
         )}
         {action && action.label && action.href && (

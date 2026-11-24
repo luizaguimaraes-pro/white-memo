@@ -11,6 +11,7 @@ import { acervoRepository } from '@/lib/home/repository';
 import type { PageSection } from '@/lib/brand/contract';
 import { formatItemDate, getItemCoverUrl } from '@/lib/acervo';
 import { stripHtml } from '@/lib/utils/strings';
+import { sanitizeRichHtml } from '@/lib/security/sanitize-html';
 import { getTenantConfig } from '@/lib/brand/tenant';
 import { getPortalCustomConfig } from '@/lib/brand/portal-config';
 import { resolveHomeVideoIndexing } from '@/lib/seo/home-videos';
@@ -212,7 +213,7 @@ export async function StatesDirectoryView() {
             {group.description ? (
               <div
                 className="w-full min-w-0 text-left [&_p]:!text-left text-base sm:text-xl leading-relaxed font-light text-gray-600 md:text-2xl [&_p]:text-inherit [&_p]:font-inherit [&>p]:mb-4 break-words [overflow-wrap:anywhere] [&_img]:max-w-full [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto"
-                dangerouslySetInnerHTML={{ __html: group.description }}
+                dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(group.description) }}
               />
             ) : (
               <p className="w-full text-left text-base sm:text-xl leading-relaxed font-light text-gray-600 md:text-2xl break-words">
@@ -594,7 +595,7 @@ export async function StateDetailView({ slug }: { readonly slug: string }) {
                     <div
                       className="prose prose-sm max-w-none leading-relaxed text-gray-600 break-words [overflow-wrap:anywhere] [&_a]:[overflow-wrap:anywhere] [&_img]:max-w-full [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&>h1]:font-serif [&>h2]:font-serif [&>p]:mb-4 [&_p]:text-sm [&_p]:leading-relaxed [&_p]:text-gray-600"
                       dangerouslySetInnerHTML={{
-                        __html: collection.description,
+                        __html: sanitizeRichHtml(collection.description),
                       }}
                     />
                   )}

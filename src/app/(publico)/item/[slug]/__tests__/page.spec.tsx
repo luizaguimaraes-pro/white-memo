@@ -11,6 +11,7 @@ vi.mock('next-auth', () => ({
 
 vi.mock('@/lib/auth', () => ({
   authOptions: {},
+  getCurrentUser: vi.fn().mockResolvedValue(null),
 }));
 
 vi.mock('next/navigation', () => ({

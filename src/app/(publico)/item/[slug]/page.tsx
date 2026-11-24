@@ -12,8 +12,7 @@ import { MediaViewer } from '@/components/acervo/media-viewer';
 import { ItemDetailLayout } from '@/components/acervo/item-detail-layout';
 import { MediaViewMode } from '@/components/book-reader/types';
 import { formatItemDate, formatLocation, toEmbedUrl, isImageMedia, getYoutubeThumbnail, detectVideoMimeType, isExternalVideoUrl, isDirectVideoUrl, getItemCoverUrl } from '@/lib/acervo';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
+import { getCurrentUser } from '@/lib/auth';
 import { ContributionForm } from '@/components/public/contribution-form';
 import { ItemStructuredData } from '@/components/seo';
 import { isBookReadableAsset } from '@/lib/constants';
@@ -184,7 +183,7 @@ export default async function ItemPage({ params, searchParams }: ItemPageProps) 
   });
 
   const baseUrl = await resolvePublicBaseUrl(config.institution.url);
-  const session = await getServerSession(authOptions);
+  const currentUser = await getCurrentUser();
   const isBookReadable = isBookReadableAsset({ ...item, files: allFiles });
 
   return (
@@ -366,7 +365,7 @@ export default async function ItemPage({ params, searchParams }: ItemPageProps) 
       )}
 
       <section id="contribuir" className="mt-section scroll-mt-24">
-        <ContributionForm itemId={item.id} userId={(session?.user as { id?: string } | undefined)?.id} />
+        <ContributionForm itemId={item.id} userId={currentUser?.id} />
       </section>
     </div>
   );

@@ -9,6 +9,7 @@ import { clearSystemSetting, getSystemSetting, setSystemSetting } from '@/lib/sy
 import { storeFiles, deleteStoredFile, downloadExternalImage } from '@/lib/uploads';
 import { ingestExternalImages, extractMediaUrls } from '@/lib/page-sections/ingest';
 import { syncSectionVideosToDatabase } from '@/lib/page-sections/sync-video-items';
+import { sanitizeStructureHtml } from '@/lib/security/sanitize-html';
 import type { HomeSection } from '@/lib/brand/contract';
 
 const KEY = 'home_sections';
@@ -40,7 +41,7 @@ export async function saveHomeSections(sectionsJson: string) {
     }
   };
 
-  const parsed = parseSections(sectionsJson);
+  const parsed = sanitizeStructureHtml(parseSections(sectionsJson));
 
   // Auto-ingestão de qualquer imagem com link externo para o MinIO
   const ingestedSections = await ingestExternalImages(parsed, 'home');
