@@ -187,6 +187,7 @@ function PersonFormFields({
           typeof (err as { digest: string }).digest === 'string' &&
           (err as { digest: string }).digest.startsWith('NEXT_REDIRECT')
         ) {
+          toast.success(isNew ? 'Personalidade criada com sucesso!' : 'Personalidade atualizada com sucesso!');
           throw err;
         }
         const msg = err instanceof Error ? err.message : 'Ocorreu um erro ao salvar a personalidade.';
@@ -639,7 +640,11 @@ function PersonFormFields({
             >
               Cancelar
             </Link>
-            <SubmitButton loading={isSubmitting || isPending}>
+            <SubmitButton
+              loading={isSubmitting || isPending}
+              loadingTitle={person.id ? 'Atualizando personalidade...' : 'Criando personalidade...'}
+              loadingSubtitle="Salvando biografia, retrato e álbum"
+            >
               {person.id ? 'Salvar alterações' : 'Criar personalidade'}
             </SubmitButton>
           </div>

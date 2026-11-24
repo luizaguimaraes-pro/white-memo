@@ -59,7 +59,7 @@ export async function EstadosGovernados({
 
           {description && (
             <div
-              className="w-full min-w-0 text-left text-base sm:text-lg leading-relaxed font-light text-gray-600 md:text-xl [&_p]:text-inherit [&_p]:font-inherit [&>p]:mb-4 break-words [overflow-wrap:anywhere]"
+              className="w-full min-w-0 text-left [&_p]:!text-left text-base sm:text-lg leading-relaxed font-light text-gray-600 md:text-xl [&_p]:text-inherit [&_p]:font-inherit [&>p]:mb-4 break-words [overflow-wrap:anywhere]"
               dangerouslySetInnerHTML={{ __html: description }}
             />
           )}

@@ -143,9 +143,9 @@ export const Hero: SectionComponent<'hero'> = async ({ section }) => {
       {/* 3. Subtítulo / Apresentação */}
       {subtitleText && (
         <div
-          className={`mt-3 sm:mt-5 text-sm sm:text-base md:text-lg leading-relaxed text-[color:var(--surface-ink-muted)] break-words [overflow-wrap:anywhere] [&_a]:[overflow-wrap:anywhere] [&_img]:max-w-full ${
+          className={`mt-3 sm:mt-5 w-full !max-w-5xl text-left [&_p]:!text-left text-[0.9375rem] sm:text-base md:text-lg leading-relaxed text-[color:var(--surface-ink-muted)] break-words [overflow-wrap:anywhere] [&_a]:[overflow-wrap:anywhere] [&_img]:max-w-full ${
             surface.onDark ? 'prose-invert' : ''
-          } ${isFullscreen ? 'max-w-3xl md:text-xl' : 'max-w-2xl'} prose prose-sm sm:prose-base max-w-none prose-p:my-1`}
+          } ${isFullscreen ? 'md:text-xl' : ''} prose prose-sm sm:prose-base prose-p:my-1`}
           dangerouslySetInnerHTML={{ __html: subtitleText }}
         />
       )}

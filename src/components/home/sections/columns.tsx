@@ -62,7 +62,7 @@ export const Columns: SectionComponent<'columns'> = ({ section }) => {
             </h2>
           )}
           {section.subtitle && (
-            <p className="mt-2 text-sm sm:text-base md:text-lg text-ink-muted leading-relaxed break-words [overflow-wrap:anywhere]">
+            <p className="mt-2 text-left text-sm sm:text-base md:text-lg text-ink-muted leading-relaxed break-words [overflow-wrap:anywhere]">
               {section.subtitle}
             </p>
           )}

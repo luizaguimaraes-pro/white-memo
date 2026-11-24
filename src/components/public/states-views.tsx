@@ -208,7 +208,7 @@ export async function StatesDirectoryView() {
 
             {group.description ? (
               <div
-                className="w-full min-w-0 text-left text-base sm:text-xl leading-relaxed font-light text-gray-600 md:text-2xl [&_p]:text-inherit [&_p]:font-inherit [&>p]:mb-4 break-words [overflow-wrap:anywhere] [&_img]:max-w-full [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto"
+                className="w-full min-w-0 text-left [&_p]:!text-left text-base sm:text-xl leading-relaxed font-light text-gray-600 md:text-2xl [&_p]:text-inherit [&_p]:font-inherit [&>p]:mb-4 break-words [overflow-wrap:anywhere] [&_img]:max-w-full [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto"
                 dangerouslySetInnerHTML={{ __html: group.description }}
               />
             ) : (

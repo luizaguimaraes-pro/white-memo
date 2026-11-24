@@ -264,7 +264,7 @@ export const columnsBlock: BlockDefinition<'columns'> = {
               </h2>
             )}
             {section.subtitle && (
-              <p className="mt-2 text-base text-ink-muted">{section.subtitle}</p>
+              <p className="mt-2 text-left text-base text-ink-muted">{section.subtitle}</p>
             )}
           </div>
         )}

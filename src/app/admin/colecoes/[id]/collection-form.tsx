@@ -322,7 +322,11 @@ function CollectionFormFields({
             >
               Cancelar
             </Link>
-            <SubmitButton loading={isPending || isSubmitting}>
+            <SubmitButton
+              loading={isPending || isSubmitting}
+              loadingTitle={collection.id ? 'Atualizando coleção...' : 'Criando coleção...'}
+              loadingSubtitle="Salvando informações e capa da coleção"
+            >
               {collection.id ? 'Salvar alterações' : 'Criar coleção'}
             </SubmitButton>
           </div>
@@ -395,6 +399,7 @@ export function CollectionForm({
           typeof (err as { digest: string }).digest === 'string' &&
           (err as { digest: string }).digest.startsWith('NEXT_REDIRECT')
         ) {
+          toast.success(isNew ? 'Coleção criada com sucesso!' : 'Coleção atualizada com sucesso!');
           throw err;
         }
         const msg = err instanceof Error ? err.message : 'Ocorreu um erro ao salvar a coleção.';

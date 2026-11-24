@@ -118,7 +118,7 @@ function BodyPreview({
         </div>
       )}
       <div
-        className="text-base md:text-lg leading-relaxed text-ink-2 font-normal prose prose-sm sm:prose-base max-w-none prose-p:my-2"
+        className="w-full min-w-0 text-left [&_p]:!text-left [&_h2]:!text-left [&_h3]:!text-left text-[0.9375rem] sm:text-base md:text-lg leading-relaxed text-ink-2 font-normal prose prose-sm sm:prose-base !max-w-none prose-p:my-2"
         dangerouslySetInnerHTML={{ __html: body || '' }}
       />
     </div>
@@ -331,13 +331,40 @@ export const sectionTitleBlock: BlockDefinition<'section-title'> = {
     </>
   ),
 
-  Preview: ({ section }) =>
-    section.title ? (
-      <div className={`container-memo my-12 ${section.align === 'center' ? 'text-center' : ''}`}>
-        <h2 className="font-display text-3xl font-bold text-ink">{section.title}</h2>
-        {section.subtitle && <p className="mt-2 max-w-2xl text-lg text-ink-2">{section.subtitle}</p>}
+  Preview: ({ section }) => {
+    if (!section.title) {
+      return <PreviewMissing>Título de bloco sem texto.</PreviewMissing>;
+    }
+
+    const alignClass =
+      section.align === 'center'
+        ? 'text-center'
+        : section.align === 'right'
+          ? 'text-right'
+          : 'text-left';
+
+    const subtitleAlignClass =
+      section.align === 'center'
+        ? 'mx-auto max-w-5xl text-left'
+        : section.align === 'right'
+          ? 'ml-auto max-w-5xl text-right'
+          : 'max-w-5xl text-left';
+
+    return (
+      <div className="container-memo pt-8 pb-2 sm:pt-12 md:pt-14">
+        <div className={`min-w-0 ${alignClass}`}>
+          <h2 className="font-display text-2xl font-extrabold tracking-tight text-ink sm:text-3xl md:text-4xl break-words [overflow-wrap:anywhere]">
+            {section.title}
+          </h2>
+          {section.subtitle && (
+            <p
+              className={`mt-2 sm:mt-3 text-[0.9375rem] sm:text-base md:text-lg leading-relaxed text-ink-2 break-words [overflow-wrap:anywhere] ${subtitleAlignClass}`}
+            >
+              {section.subtitle}
+            </p>
+          )}
+        </div>
       </div>
-    ) : (
-      <PreviewMissing>Título de bloco sem texto.</PreviewMissing>
-    ),
+    );
+  },
 };

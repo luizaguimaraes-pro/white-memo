@@ -95,6 +95,7 @@ export function HomeVideoCard({
   return (
     <article
       onClick={onClick}
+      data-video-modal-card="true"
       className="group isolate flex h-full group-hover:h-auto min-h-full w-full min-w-0 transform cursor-pointer flex-col overflow-hidden rounded-xl sm:rounded-2xl border border-gray-200/80 bg-white shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-red-200 relative hover:z-30"
     >
       {/* Thumbnail Image Container */}
@@ -156,6 +157,7 @@ export function HomeVideoCard({
             {videoHref && (
               <Link
                 href={videoHref}
+                data-video-ficha-link="true"
                 onClick={(e) => e.stopPropagation()}
                 className="relative z-20 text-[11px] font-medium text-gray-400 hover:text-[#E20F19] hover:underline"
               >

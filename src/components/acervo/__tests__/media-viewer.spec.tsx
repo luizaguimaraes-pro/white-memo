@@ -648,18 +648,18 @@ describe('MediaViewer', () => {
       },
       {
         id: 'doc-pdf',
-        url: '/api/uploads/manifesto-psb.pdf',
-        thumbnailUrl: '/fjm_generic_image_asset.jpeg',
+        url: '/api/uploads/manifesto-institucional.pdf',
+        thumbnailUrl: '/generic_image_asset.jpeg',
         caption: '',
         mimeType: 'application/pdf',
-        fileName: 'manifesto-psb.pdf',
+        fileName: 'manifesto-institucional.pdf',
       },
     ];
 
     const { container } = render(
       <MediaViewer
         files={coverPlusPdfFiles}
-        itemTitle="Manifesto e Programa do PSB"
+        itemTitle="Manifesto e Programa Institucional"
         mediaType={MediaType.DOCUMENTO}
         viewMode={MediaViewMode.BOOK}
       />,
@@ -670,10 +670,10 @@ describe('MediaViewer', () => {
     expect(screen.getByText('Documento PDF')).toBeInTheDocument();
     expect(screen.getByTitle(/abrir arquivo pdf original em nova aba/i)).toHaveAttribute(
       'href',
-      '/api/uploads/manifesto-psb.pdf',
+      '/api/uploads/manifesto-institucional.pdf',
     );
     // Nunca pode existir <img> apontando para .pdf como "Página 2" dentro do leitor
-    expect(container.querySelector('img[src="/api/uploads/manifesto-psb.pdf"]')).toBeNull();
+    expect(container.querySelector('img[src="/api/uploads/manifesto-institucional.pdf"]')).toBeNull();
   });
 
   it('mantém o botão Modo Livro disponível para retornar após alternar para Modo Padrão', () => {
@@ -722,9 +722,9 @@ describe('MediaViewer', () => {
   it('nunca classifica itens IMAGEM ou DOCUMENTO sem PDF como elegíveis a Modo Livro em isBookReadableAsset', () => {
     expect(
       isBookReadableAsset({
-        title: 'Encerramento do XV Congresso Nacional do PSB',
+        title: 'Encerramento do XV Congresso Nacional',
         type: MediaType.IMAGEM,
-        collections: [{ collection: { slug: 'autorreforma-e-congresso' } }],
+        collections: [{ collection: { slug: 'congresso-nacional' } }],
         files: [{ mimeType: 'image/jpeg', fileName: 'foto.jpg', url: '/uploads/foto.jpg' }],
       }),
     ).toBe(false);

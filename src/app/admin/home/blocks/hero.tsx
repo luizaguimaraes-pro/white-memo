@@ -716,9 +716,7 @@ export const heroBlock: BlockDefinition<'hero'> = {
         {/* Subtítulo */}
         {subtitleText && (
           <div
-            className={`mt-4 text-base leading-relaxed text-[color:var(--surface-ink-muted)] ${surface.onDark ? 'prose-invert' : ''} ${
-              isFullscreen ? 'max-w-3xl' : 'max-w-2xl'
-            } prose prose-sm sm:prose-base max-w-none prose-p:my-1`}
+            className={`mt-4 w-full !max-w-5xl text-left [&_p]:!text-left text-base leading-relaxed text-[color:var(--surface-ink-muted)] ${surface.onDark ? 'prose-invert' : ''} prose prose-sm sm:prose-base prose-p:my-1`}
             dangerouslySetInnerHTML={{ __html: subtitleText }}
           />
         )}

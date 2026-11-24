@@ -15,7 +15,7 @@ export async function generateMetadata() {
   return { title: vocabulary.person.many };
 }
 
-type Props = { searchParams: Promise<{ q?: string }> };
+type Props = { searchParams: Promise<{ q?: string; salvo?: string; erro?: string }> };
 
 /** Teto da listagem. Acima disso o caminho é a busca, não a rolagem. */
 const LIMIT = 100;
@@ -23,7 +23,7 @@ const LIMIT = 100;
 export default async function PersonalidadesPage({ searchParams }: Props) {
   await requireRole(CAN_EDIT, '/admin/personalidades');
   const vocabulary = await getTenantVocabulary();
-  const { q } = await searchParams;
+  const { q, salvo, erro } = await searchParams;
   const term = q?.trim() ?? '';
 
   const rawPeople = await prisma.person.findMany({
@@ -41,7 +41,27 @@ export default async function PersonalidadesPage({ searchParams }: Props) {
     : rawPeople;
 
   return (
-    <div className="container-memo py-10">
+    <div className="container-memo py-10 space-y-6">
+      {salvo && !erro && (
+        <div
+          role="status"
+          className="flex items-center gap-2.5 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 text-sm font-semibold text-emerald-700 shadow-2xs animate-in fade-in duration-200"
+        >
+          <span className="inline-block size-2 rounded-full bg-emerald-500" />
+          <span>{vocabulary.person.one} salva com sucesso!</span>
+        </div>
+      )}
+
+      {erro && (
+        <div
+          role="alert"
+          className="flex items-center gap-2.5 rounded-xl border border-danger-ink/25 bg-danger px-4 py-3 text-sm font-semibold text-danger-ink shadow-2xs animate-in fade-in duration-200"
+        >
+          <span className="inline-block size-2 rounded-full bg-danger-ink" />
+          <span>Não foi possível concluir a operação: {erro}</span>
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="bg-gradient-to-r from-ink to-ink-muted bg-clip-text text-2xl font-extrabold tracking-tight break-words text-transparent sm:text-3xl">

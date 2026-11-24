@@ -480,6 +480,21 @@ describe('Hero', () => {
     expect(container.querySelector('.container-memo')!.className).not.toContain('text-center');
   });
 
+  it('mantém as linhas do subtítulo alinhadas à esquerda mesmo quando o Hero está centralizado', async () => {
+    const { container } = await renderAsync(
+      Hero({
+        section: secao({
+          align: 'center',
+          title: 'TV Institucional',
+          subtitle: '<p>A TV Institucional foi criada em 2013 para ampliar a atuação da instituição.</p>',
+        }),
+        ctx,
+      }),
+    );
+    const subtitleEl = screen.getByText(/A TV Institucional/).closest('div.prose');
+    expect(subtitleEl).toHaveClass('text-left');
+  });
+
   it('renderiza badge customizado quando informado', async () => {
     await renderAsync(Hero({ section: secao({ badge: 'Centenário 1926-2026' }), ctx }));
     expect(screen.getByText('Centenário 1926-2026')).toBeInTheDocument();

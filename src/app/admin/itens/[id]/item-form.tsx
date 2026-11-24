@@ -750,7 +750,11 @@ function ItemFormFields({
             >
               Cancelar
             </Link>
-            <SubmitButton loading={isPending || isSubmitting}>
+            <SubmitButton
+              loading={isPending || isSubmitting}
+              loadingTitle={isNew ? 'Criando item do acervo...' : 'Atualizando item do acervo...'}
+              loadingSubtitle="Processando metadados e arquivos de mídia"
+            >
               {isNew ? 'Criar item' : 'Salvar alterações'}
             </SubmitButton>
           </div>

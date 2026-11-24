@@ -26,13 +26,13 @@ describe('SEO URL Core (url.ts)', () => {
     expect(isPublicHttpUrl('http://84.247.172.245:3010')).toBe(false);
     expect(isPublicHttpUrl('http://localhost:3000')).toBe(false);
     expect(isPublicHttpUrl('http://127.0.0.1:3010')).toBe(false);
-    expect(isPublicHttpUrl('https://memoria.fjmangabeira.org.br')).toBe(true);
+    expect(isPublicHttpUrl('https://acervo.instituicao.org.br')).toBe(true);
     expect(isPublicHttpUrl('https://memo.prolab.inf.br/')).toBe(true);
   });
 
   it('rejeita payloads de Host Header Injection com esquema, caminho ou domínio fora da allowlist', () => {
-    process.env.ALLOWED_ORIGINS = 'memo.prolab.inf.br,memoria.fjmangabeira.org.br';
-    const allow = new Set(['memo.prolab.inf.br', 'memoria.fjmangabeira.org.br']);
+    process.env.ALLOWED_ORIGINS = 'memo.prolab.inf.br,acervo.instituicao.org.br';
+    const allow = new Set(['memo.prolab.inf.br', 'acervo.instituicao.org.br']);
 
     expect(sanitizePublicHostHeader('http://injected.tld/x', allow)).toBeNull();
     expect(sanitizePublicHostHeader('memo.prolab.inf.br@injected.tld', allow)).toBeNull();
@@ -111,8 +111,8 @@ describe('SEO URL Core (url.ts)', () => {
       }),
     );
 
-    const resolved = await resolvePublicBaseUrl('https://memoria.fjmangabeira.org.br/');
-    expect(resolved).toBe('https://memoria.fjmangabeira.org.br');
+    const resolved = await resolvePublicBaseUrl('https://acervo.instituicao.org.br/');
+    expect(resolved).toBe('https://acervo.instituicao.org.br');
   });
 
   it('converte caminhos relativos em URLs absolutas com toAbsoluteUrl', () => {
@@ -141,7 +141,7 @@ describe('SEO URL Core (url.ts)', () => {
     const emptyQs = buildCleanRedirectQuery(
       {
         personalityId: 'cmlayez6q001bd98fllhfhlwr',
-        from: 'gallery_psb',
+        from: 'gallery_leaders',
       },
       new Set(['fileId', 'pagina']),
     );

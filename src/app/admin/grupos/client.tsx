@@ -97,6 +97,7 @@ export function GroupsClient({
   const [isSearching, startSearchTransition] = useTransition();
   const isTypingRef = useRef(false);
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const savedParam = searchParams?.get('salvo');
 
   useEffect(() => {
     if (!isTypingRef.current) {
@@ -193,6 +194,16 @@ export function GroupsClient({
 
   return (
     <div className="container-memo py-10 space-y-8">
+      {savedParam && (
+        <div
+          role="status"
+          className="flex items-center gap-2.5 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 text-sm font-semibold text-emerald-700 shadow-2xs animate-in fade-in duration-200"
+        >
+          <span className="inline-block size-2 rounded-full bg-emerald-500" />
+          <span>{vocabulary.group.one} salvo com sucesso!</span>
+        </div>
+      )}
+
       {/* 1. Header com Título, Subtítulo, Reordenar e Novo */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -605,7 +616,10 @@ export function GroupsClient({
                     </div>
 
                     <h3 className="line-clamp-2 text-sm sm:text-base font-bold text-ink leading-snug group-hover:text-action transition-colors">
-                      <Link href={`/admin/grupos/${group.id}`} className="focus:outline-none">
+                      <Link
+                        href={`/admin/grupos/${group.id}`}
+                        className="focus:outline-none before:absolute before:inset-0"
+                      >
                         {group.name}
                       </Link>
                     </h3>
@@ -619,7 +633,7 @@ export function GroupsClient({
                 </div>
 
                 {/* Rodapé com Quantidade de Coleções e Ações */}
-                <div className="flex items-center justify-between border-t border-line-subtle p-3.5 pt-3 text-xs text-ink-muted bg-surface/50">
+                <div className="relative z-10 flex items-center justify-between border-t border-line-subtle p-3.5 pt-3 text-xs text-ink-muted bg-surface/50">
                   <span className="text-2xs font-semibold text-ink">
                     {countsLabel}
                   </span>

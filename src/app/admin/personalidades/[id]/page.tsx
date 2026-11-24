@@ -6,7 +6,10 @@ import { ACCEPT_ATTRIBUTE, MAX_FILE_BYTES } from '@/lib/uploads';
 import { PersonForm, type PersonFormData } from './person-form';
 import { getTenantVocabulary } from '@/lib/brand/tenant';
 
-type Props = { params: Promise<{ id: string }> };
+type Props = {
+  params: Promise<{ id: string }>;
+  searchParams?: Promise<{ recusados?: string; salvo?: string; erro?: string }>;
+};
 
 export async function generateMetadata({ params }: Props) {
   const { id } = await params;
@@ -15,9 +18,10 @@ export async function generateMetadata({ params }: Props) {
   return { title: person?.name ?? 'Personalidade' };
 }
 
-export default async function PersonEditorPage({ params }: Props) {
+export default async function PersonEditorPage({ params, searchParams }: Props) {
   const vocabulary = await getTenantVocabulary();
   const { id } = await params;
+  const { recusados, salvo, erro } = searchParams ? await searchParams : {};
   const user = await requireRole(CAN_EDIT, '/admin/personalidades');
 
   const isNew = id === 'novo';
@@ -80,6 +84,34 @@ export default async function PersonEditorPage({ params }: Props) {
       <h1 className="text-2xl font-bold tracking-tight">
         {isNew ? 'Nova personalidade' : person!.name}
       </h1>
+
+      {salvo && !recusados && !erro && (
+        <div
+          role="status"
+          className="mt-4 flex items-center gap-2.5 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 text-sm font-semibold text-emerald-700 shadow-2xs"
+        >
+          <span className="inline-block size-2 rounded-full bg-emerald-500" />
+          <span>{vocabulary.person.one} salva com sucesso!</span>
+        </div>
+      )}
+
+      {recusados && (
+        <p
+          role="alert"
+          className="mt-4 rounded-xl border border-warning-ink/20 bg-warning px-4 py-3 text-sm font-medium text-warning-ink shadow-2xs"
+        >
+          O registro foi salvo, mas estes arquivos não foram aceitos: {recusados}
+        </p>
+      )}
+
+      {erro && (
+        <p
+          role="alert"
+          className="mt-4 rounded-xl border border-danger-ink/20 bg-danger px-4 py-3 text-sm font-medium text-danger-ink shadow-2xs"
+        >
+          Não foi possível salvar: {erro}
+        </p>
+      )}
 
       <PersonForm
         person={formData}

@@ -12,10 +12,10 @@ describe('HomeVideosStructuredData', () => {
         videos={[
           {
             id: 'vid-1',
-            slug: 'autorreforma-psb-123456',
-            href: '/item/autorreforma-psb-123456',
-            title: 'Autorreforma do PSB',
-            description: 'Debate histórico sobre a Autorreforma.',
+            slug: 'documentario-institucional-123456',
+            href: '/item/documentario-institucional-123456',
+            title: 'Documentário Institucional',
+            description: 'Debate histórico sobre a instituição.',
             thumbnailUrl: 'https://memo.prolab.inf.br/api/uploads/thumb.jpg',
             embedUrl: 'https://app.iptvmax.com/s/embed?v=ABC123',
             uploadDate: '2026-11-13T12:00:00.000Z',
@@ -31,7 +31,7 @@ describe('HomeVideosStructuredData', () => {
     expect(parsed['@graph'][0]['@type']).toBe('ItemList');
     const item = parsed['@graph'][0].itemListElement[0].item;
     expect(item['@type']).toBe('VideoObject');
-    expect(item.url).toBe('https://memo.prolab.inf.br/item/autorreforma-psb-123456');
+    expect(item.url).toBe('https://memo.prolab.inf.br/item/documentario-institucional-123456');
     expect(item.thumbnailUrl).toBe('https://memo.prolab.inf.br/api/uploads/thumb.jpg');
     expect(item.embedUrl).toBe('https://app.iptvmax.com/s/embed?v=ABC123');
     expect(item.uploadDate).toBe('2026-11-13T12:00:00.000Z');

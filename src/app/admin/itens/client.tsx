@@ -626,7 +626,10 @@ export function ItemsClient({
                     </div>
 
                     <h3 className="line-clamp-2 text-sm sm:text-base font-bold text-ink leading-snug group-hover:text-action transition-colors">
-                      <Link href={`/admin/itens/${item.id}`} className="focus:outline-none">
+                      <Link
+                        href={`/admin/itens/${item.id}`}
+                        className="focus:outline-none before:absolute before:inset-0"
+                      >
                         {item.title}
                       </Link>
                     </h3>
@@ -640,7 +643,7 @@ export function ItemsClient({
                 </div>
 
                 {/* Rodapé com Data e Ações */}
-                <div className="flex items-center justify-between border-t border-line-subtle p-3.5 pt-3 text-xs text-ink-muted bg-surface/50">
+                <div className="relative z-10 flex items-center justify-between border-t border-line-subtle p-3.5 pt-3 text-xs text-ink-muted bg-surface/50">
                   <span className="inline-flex items-center gap-1 text-2xs font-medium">
                     <LuCalendar size={12} className="opacity-70" />
                     {new Date(item.createdAt || item.updatedAt).toLocaleDateString('pt-BR')}

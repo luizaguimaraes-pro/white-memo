@@ -78,7 +78,7 @@ export const Intro: SectionComponent<'intro'> = ({ section }) => {
         </div>
       )}
       <div
-        className="w-full min-w-0 text-left text-[0.9375rem] sm:text-base md:text-lg leading-relaxed text-ink-2 font-normal prose prose-sm sm:prose-base lg:prose-lg max-w-none prose-p:my-2.5 break-words [overflow-wrap:anywhere] [&_a]:[overflow-wrap:anywhere] [&_img]:max-w-full [&_pre]:overflow-x-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto"
+        className="w-full min-w-0 text-left [&_p]:!text-left [&_h2]:!text-left [&_h3]:!text-left text-[0.9375rem] sm:text-base md:text-lg leading-relaxed text-ink-2 font-normal prose prose-sm sm:prose-base lg:prose-lg !max-w-none prose-p:my-2.5 break-words [overflow-wrap:anywhere] [&_a]:[overflow-wrap:anywhere] [&_img]:max-w-full [&_pre]:overflow-x-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto"
         dangerouslySetInnerHTML={{ __html: section.body || '' }}
       />
     </div>

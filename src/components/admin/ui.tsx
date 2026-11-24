@@ -27,6 +27,7 @@ import { Checkbox as RadixCheckbox } from '@/components/ui/checkbox';
 import { NumberInput } from '@/components/ui/number-input';
 import { cn } from '@/lib/utils';
 import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock';
+import { LoadingStatusCard } from '@/components/navigation-loading-overlay';
 import { toast } from 'sonner';
 
 /**
@@ -476,22 +477,52 @@ export function SubmitButton({
   children = 'Salvar',
   loading,
   disabled,
+  loadingTitle = 'Salvando registro...',
+  loadingSubtitle = 'Aguarde enquanto os dados e mídias são processados',
 }: {
   children?: React.ReactNode;
   loading?: boolean;
   disabled?: boolean;
+  loadingTitle?: string;
+  loadingSubtitle?: string;
 }) {
   const { pending } = useFormStatus();
   const isPending = loading ?? pending;
   return (
-    <button
-      type="submit"
-      disabled={isPending || disabled}
-      className="rounded-pill bg-action px-5 py-2.5 text-sm font-semibold text-on-action transition-colors hover:bg-action-hover disabled:bg-action-disabled flex items-center gap-2 cursor-pointer disabled:cursor-not-allowed shadow-sm"
-    >
-      {isPending && <HiArrowPath className="size-4 animate-spin" />}
-      {isPending ? 'Salvando…' : children}
-    </button>
+    <>
+      <button
+        type="submit"
+        disabled={isPending || disabled}
+        className="rounded-pill bg-action px-5 py-2.5 text-sm font-semibold text-on-action transition-colors hover:bg-action-hover disabled:bg-action-disabled flex items-center gap-2 cursor-pointer disabled:cursor-not-allowed shadow-sm"
+      >
+        {isPending && <HiArrowPath className="size-4 animate-spin" />}
+        {isPending ? 'Salvando…' : children}
+      </button>
+
+      {isPending &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            role="status"
+            aria-live="polite"
+            aria-busy="true"
+            data-testid="submit-loading-overlay"
+            className="fixed inset-0 z-[99995] flex items-center justify-center bg-white/55 p-4 backdrop-blur-[2px] animate-in fade-in duration-150"
+          >
+            <div className="fixed top-0 right-0 left-0 z-[99996] h-1 overflow-hidden bg-[#E5171E]/20">
+              <div className="h-full w-2/3 animate-pulse rounded-r-full bg-gradient-to-r from-[#E5171E] via-[#ff4d54] to-[#E5171E] shadow-[0_0_14px_#E5171E]" />
+            </div>
+            <div className="animate-in zoom-in-95 fade-in duration-200">
+              <LoadingStatusCard
+                title={loadingTitle}
+                subtitle={loadingSubtitle}
+                badge="Curadoria"
+              />
+            </div>
+          </div>,
+          document.body,
+        )}
+    </>
   );
 }
 
