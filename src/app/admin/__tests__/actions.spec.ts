@@ -1150,7 +1150,7 @@ describe('savePerson', () => {
     await esperandoRedirect(savePerson({}, formulario({ ...BASE, name: 'Alguém da Silva' })));
     expect(cache.revalidatePath).toHaveBeenCalledWith('/p');
     expect(cache.revalidatePath).toHaveBeenCalledWith('/p/alguem-da-silva');
-    expect(destino()).toBe('/admin/personalidades');
+    expect(destino()).toBe('/admin/personalidades?salvo=novo');
   });
 });
 

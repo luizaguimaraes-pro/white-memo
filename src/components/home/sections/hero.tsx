@@ -9,6 +9,7 @@ import { getTenantSkin } from '@/lib/brand/tenant';
 import { SearchBar } from '@/components/search-bar';
 import type { SectionComponent } from '@/components/home/types';
 import { resolveSurface } from '@/lib/brand/surface';
+import { sanitizeRichHtml } from '@/lib/security/sanitize-html';
 
 const DEGRADE_AUTO = {
   background:
@@ -146,7 +147,7 @@ export const Hero: SectionComponent<'hero'> = async ({ section }) => {
           className={`mt-3 sm:mt-5 w-full !max-w-5xl text-left [&_p]:!text-left text-[0.9375rem] sm:text-base md:text-lg leading-relaxed text-[color:var(--surface-ink-muted)] break-words [overflow-wrap:anywhere] [&_a]:[overflow-wrap:anywhere] [&_img]:max-w-full ${
             surface.onDark ? 'prose-invert' : ''
           } ${isFullscreen ? 'md:text-xl' : ''} prose prose-sm sm:prose-base prose-p:my-1`}
-          dangerouslySetInnerHTML={{ __html: subtitleText }}
+          dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(subtitleText) }}
         />
       )}
 

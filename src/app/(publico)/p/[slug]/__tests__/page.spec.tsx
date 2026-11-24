@@ -2,7 +2,7 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import PersonPage from '../page';
+import PersonPage, { generateMetadata } from '../page';
 
 vi.mock('next/navigation', () => ({
   notFound: vi.fn(),
@@ -257,6 +257,28 @@ describe('PersonPage - Álbum com Barra de Pesquisa', () => {
     render(page);
 
     expect(screen.getByText('Esta é uma biografia legada sem tags HTML.')).toBeDefined();
+  });
+
+  it('não vaza metadados SEO/OpenGraph quando a personalidade está em RASCUNHO', async () => {
+    const { getPerson } = await import('@/lib/queries');
+    vi.mocked(getPerson).mockResolvedValueOnce({
+      id: 'person-draft',
+      slug: 'personalidade-rascunho',
+      name: 'Personalidade em Rascunho',
+      status: 'RASCUNHO',
+      biography: 'Biografia confidencial ainda não aprovada.',
+      coverUrl: 'https://example.com/secret.jpg',
+      roles: [],
+      collections: [],
+      albumImages: [],
+    } as any);
+
+    const meta = await generateMetadata({
+      params: Promise.resolve({ slug: 'personalidade-rascunho' }),
+      searchParams: Promise.resolve({}),
+    });
+
+    expect(meta).toEqual({});
   });
 });
 

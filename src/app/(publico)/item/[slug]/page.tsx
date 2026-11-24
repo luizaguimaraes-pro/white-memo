@@ -12,8 +12,7 @@ import { MediaViewer } from '@/components/acervo/media-viewer';
 import { ItemDetailLayout } from '@/components/acervo/item-detail-layout';
 import { MediaViewMode } from '@/components/book-reader/types';
 import { formatItemDate, formatLocation, toEmbedUrl, isImageMedia, getYoutubeThumbnail, detectVideoMimeType, isExternalVideoUrl, isDirectVideoUrl, getItemCoverUrl } from '@/lib/acervo';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
+import { getCurrentUser } from '@/lib/auth';
 import { ContributionForm } from '@/components/public/contribution-form';
 import { ItemStructuredData } from '@/components/seo';
 import { isBookReadableAsset } from '@/lib/constants';
@@ -36,7 +35,7 @@ export const dynamic = 'force-dynamic';
 export async function generateMetadata({ params }: ItemPageProps): Promise<Metadata> {
   const { slug } = await params;
   const item = await getItem(slug);
-  if (!item) return {};
+  if (!item || (item.status && item.status !== PublishStatus.PUBLICADO)) return {};
 
   const config = await getTenantConfig();
   const baseUrl = await resolvePublicBaseUrl(config.institution.url);
@@ -122,7 +121,7 @@ export default async function ItemPage({ params, searchParams }: ItemPageProps) 
   const parsedPage = pagina ? parseInt(pagina, 10) : undefined;
   const initialPage = parsedPage && !isNaN(parsedPage) && parsedPage >= 1 ? parsedPage : undefined;
   const item = await getItem(slug);
-  if (!item) notFound();
+  if (!item || (item.status && item.status !== PublishStatus.PUBLICADO)) notFound();
 
   const collectionIds = item.collections.map((link) => link.collection.id);
   const related = await getRelatedItems(item.id, collectionIds);
@@ -184,7 +183,7 @@ export default async function ItemPage({ params, searchParams }: ItemPageProps) 
   });
 
   const baseUrl = await resolvePublicBaseUrl(config.institution.url);
-  const session = await getServerSession(authOptions);
+  const currentUser = await getCurrentUser();
   const isBookReadable = isBookReadableAsset({ ...item, files: allFiles });
 
   return (
@@ -366,7 +365,7 @@ export default async function ItemPage({ params, searchParams }: ItemPageProps) 
       )}
 
       <section id="contribuir" className="mt-section scroll-mt-24">
-        <ContributionForm itemId={item.id} userId={(session?.user as { id?: string } | undefined)?.id} />
+        <ContributionForm itemId={item.id} userId={currentUser?.id} />
       </section>
     </div>
   );

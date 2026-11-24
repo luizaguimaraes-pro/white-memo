@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server';
+import { headers } from 'next/headers';
 import { HeadBucketCommand } from '@aws-sdk/client-s3';
 import { prisma } from '@/lib/db';
 import { s3Client, BUCKET_NAME } from '@/lib/storage/s3-client';
 import { emailTaskQueue } from '@/lib/queue/email-task-queue';
 import { mediaQueue } from '@/lib/queue/media-queue';
+import { getCurrentUser, can, CAN_EDIT } from '@/lib/auth';
 import { logger } from '@/lib/logger';
 
 export interface ServiceHealth {
@@ -16,8 +18,8 @@ export interface ServiceHealth {
 export interface HealthCheckResponse {
   readonly status: 'healthy' | 'unhealthy' | 'degraded';
   readonly timestamp: string;
-  readonly uptimeSeconds: number;
-  readonly services: {
+  readonly uptimeSeconds?: number;
+  readonly services?: {
     readonly database: ServiceHealth;
     readonly storage: ServiceHealth;
     readonly queues: {
@@ -37,10 +39,59 @@ export interface HealthCheckResponse {
   };
 }
 
-export async function GET(): Promise<NextResponse<HealthCheckResponse>> {
+function isLoopbackAddress(ip: string): boolean {
+  const trimmed = ip.trim().toLowerCase();
+  return (
+    trimmed === '127.0.0.1' ||
+    trimmed === '::1' ||
+    trimmed === '::ffff:127.0.0.1' ||
+    trimmed === 'localhost'
+  );
+}
+
+/**
+ * Determina se a requisição ao /api/health tem permissão para ver telemetria detalhada
+ * (uptime, latências de banco/storage e filas).
+ * Em produção, visitantes externos recebem apenas `{ status, timestamp }`.
+ */
+async function canViewDetailedHealth(request?: Request): Promise<boolean> {
+  if (process.env.NODE_ENV !== 'production') {
+    return true;
+  }
+
+  try {
+    const user = await getCurrentUser();
+    if (user && can(user, CAN_EDIT)) {
+      return true;
+    }
+  } catch {
+    // Sem contexto de cookies
+  }
+
+  try {
+    const reqHeaders = request?.headers ?? (await headers());
+    const xff = reqHeaders.get('x-forwarded-for');
+    const realIp = reqHeaders.get('x-real-ip');
+
+    if (xff) {
+      const firstIp = xff.split(',')[0]?.trim() || '';
+      return isLoopbackAddress(firstIp);
+    }
+    if (realIp) {
+      return isLoopbackAddress(realIp);
+    }
+  } catch {
+    // Fallback fechado em produção
+  }
+
+  return false;
+}
+
+export async function GET(request?: Request): Promise<NextResponse<HealthCheckResponse>> {
   const startTime = performance.now();
 
   const isProduction = process.env.NODE_ENV === 'production';
+  const showDetails = await canViewDetailedHealth(request);
 
   // 1. Verificação do Banco de Dados PostgreSQL
   let dbHealth: ServiceHealth;
@@ -82,13 +133,28 @@ export async function GET(): Promise<NextResponse<HealthCheckResponse>> {
     };
   }
 
-  // 3. Status das Filas Assíncronas
-  const emailStatus = emailTaskQueue.getDetailedStatus();
-  const mediaStatus = mediaQueue.getDetailedStatus();
-
   const isHealthy = dbHealth.status === 'up' && storageHealth.status === 'up';
   const overallStatus = isHealthy ? 'healthy' : 'unhealthy';
   const httpStatus = isHealthy ? 200 : 503;
+
+  if (!showDetails) {
+    return NextResponse.json(
+      {
+        status: overallStatus,
+        timestamp: new Date().toISOString(),
+      },
+      {
+        status: httpStatus,
+        headers: {
+          'Cache-Control': 'no-store, no-cache, must-revalidate',
+        },
+      },
+    );
+  }
+
+  // 3. Status das Filas Assíncronas (apenas para chamadas internas/autenticadas)
+  const emailStatus = emailTaskQueue.getDetailedStatus();
+  const mediaStatus = mediaQueue.getDetailedStatus();
 
   const payload: HealthCheckResponse = {
     status: overallStatus,

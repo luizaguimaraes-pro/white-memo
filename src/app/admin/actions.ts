@@ -7,6 +7,7 @@ import { prisma } from '@/lib/db';
 import { Prisma } from '@/generated/prisma';
 import { audit, can, CAN_EDIT, CAN_PUBLISH, getCurrentUser } from '@/lib/auth';
 import { AuditAction, AuditEntity } from '@/lib/constants';
+import { sanitizeNullableRichHtml } from '@/lib/security/sanitize-html';
 import { storeFiles, storeDocumentCover, deleteStoredFile, downloadExternalImage, mediaTypeOf } from '@/lib/uploads';
 import { CopyObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { s3Client, BUCKET_NAME } from '@/lib/storage/s3-client';
@@ -371,7 +372,7 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
   const data = {
     slug,
     title,
-    description: text(form, 'description'),
+    description: sanitizeNullableRichHtml(text(form, 'description')),
     type,
     embedUrl,
     ...parseDate(form),
@@ -1081,7 +1082,7 @@ export async function saveCollection(_state: FormState, form: FormData): Promise
     coverUrl: cover.url,
     slug,
     title,
-    description: text(form, 'description'),
+    description: sanitizeNullableRichHtml(text(form, 'description')),
     eyebrow: text(form, 'eyebrow'),
     groupId: text(form, 'groupId'),
     featured: form.get('featured') === 'on',
@@ -1144,7 +1145,7 @@ export async function saveGroup(_state: FormState, form: FormData): Promise<Form
     coverUrl: cover.url,
     slug,
     name,
-    description: text(form, 'description'),
+    description: sanitizeNullableRichHtml(text(form, 'description')),
     eyebrow: text(form, 'eyebrow'),
     parentId: text(form, 'parentId') || null,
     featured: form.get('featured') === 'on',
@@ -1257,7 +1258,7 @@ export async function savePerson(_state: FormState, form: FormData): Promise<For
   const data = {
     name,
     slug,
-    biography: text(form, 'biography'),
+    biography: sanitizeNullableRichHtml(text(form, 'biography')),
     role: parsedRolesList !== null ? (parsedRolesList[0]?.title ?? null) : text(form, 'role'),
     // Meio-dia UTC: a data de nascimento não pode recuar um dia em fuso negativo.
     birthDate: birth ? new Date(`${birth}T12:00:00.000Z`) : null,

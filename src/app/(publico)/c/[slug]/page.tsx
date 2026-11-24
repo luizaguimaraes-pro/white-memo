@@ -2,7 +2,7 @@ import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { MediaType } from '@/generated/prisma';
+import { MediaType, PublishStatus } from '@/generated/prisma';
 import { getTenantSkin, getTenantVocabulary, getTenantConfig } from '@/lib/brand/tenant';
 import { getPortalCustomConfig } from '@/lib/brand/portal-config';
 import { getCollectionWithPaginatedItems } from '@/lib/queries';
@@ -61,7 +61,7 @@ function initials(name: string): string {
 export async function generateMetadata({ params, searchParams }: CollectionPageProps): Promise<Metadata> {
   const [{ slug }, sParams] = await Promise.all([params, searchParams]);
   const result = await getCollectionWithPaginatedItems(slug, { perPage: 1 });
-  if (!result) return {};
+  if (!result || (result.collection.status && result.collection.status !== PublishStatus.PUBLICADO)) return {};
 
   const config = await getTenantConfig();
   const baseUrl = await resolvePublicBaseUrl(config.institution.url);
@@ -127,7 +127,7 @@ export default async function CollectionPage({ params, searchParams }: Collectio
     perPage,
   });
 
-  if (!result) notFound();
+  if (!result || (result.collection.status && result.collection.status !== PublishStatus.PUBLICADO)) notFound();
 
   const { collection, items, total, pages, typeCounts } = result;
   const downloadableItems = items.map(({ item }) => ({

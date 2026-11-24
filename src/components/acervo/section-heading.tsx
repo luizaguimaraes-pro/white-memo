@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { LuCirclePlay as PlayCircle } from 'react-icons/lu';
 import type { SectionBadgeIcon, SectionBadgeVariant } from '@/lib/brand/contract';
 import { SectionBadge } from '@/components/home/section-badge';
+import { sanitizeRichHtml } from '@/lib/security/sanitize-html';
 
 export interface SectionHeadingProps {
   readonly title?: string;
@@ -44,13 +45,13 @@ export function SectionHeading({
         )}
         {title && (
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight break-words [overflow-wrap:anywhere] whitespace-pre-line">
-            {title.includes('<br') ? <span dangerouslySetInnerHTML={{ __html: title }} /> : title}
+            {title.includes('<br') ? <span dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(title) }} /> : title}
           </h2>
         )}
         {description && (
           <div
             className="mt-2 max-w-2xl text-sm sm:text-base text-ink-muted prose prose-sm max-w-none prose-p:my-1 break-words [overflow-wrap:anywhere] [&_a]:[overflow-wrap:anywhere] [&_img]:max-w-full [&_pre]:overflow-x-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto"
-            dangerouslySetInnerHTML={{ __html: description }}
+            dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(description) }}
           />
         )}
       </div>

@@ -1,6 +1,7 @@
 import { Band } from '@/components/home/band';
 import type { SectionComponent } from '@/components/home/types';
 import { parseMediaFraming } from '@/lib/media/framing';
+import { sanitizeRichHtml } from '@/lib/security/sanitize-html';
 
 /** Texto de abertura: quem é a instituição e o que o visitante encontra. */
 export const Intro: SectionComponent<'intro'> = ({ section }) => {
@@ -79,7 +80,7 @@ export const Intro: SectionComponent<'intro'> = ({ section }) => {
       )}
       <div
         className="w-full min-w-0 text-left [&_p]:!text-left [&_h2]:!text-left [&_h3]:!text-left text-[0.9375rem] sm:text-base md:text-lg leading-relaxed text-ink-2 font-normal prose prose-sm sm:prose-base lg:prose-lg !max-w-none prose-p:my-2.5 break-words [overflow-wrap:anywhere] [&_a]:[overflow-wrap:anywhere] [&_img]:max-w-full [&_pre]:overflow-x-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto"
-        dangerouslySetInnerHTML={{ __html: section.body || '' }}
+        dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(section.body) }}
       />
     </div>
   );

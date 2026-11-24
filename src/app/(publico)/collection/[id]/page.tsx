@@ -1,4 +1,5 @@
 import { notFound, permanentRedirect } from 'next/navigation';
+import { PublishStatus } from '@/generated/prisma';
 import { prisma } from '@/lib/db';
 import { getPortalCustomConfig } from '@/lib/brand/portal-config';
 import { buildCleanRedirectQuery } from '@/lib/seo/url';
@@ -22,6 +23,7 @@ export default async function LegacyCollectionRedirectPage({ params, searchParam
   if (!targetSlug) {
     const collection = await prisma.collection.findFirst({
       where: {
+        status: PublishStatus.PUBLICADO,
         OR: [{ id }, { slug: id }],
       },
       select: { slug: true },
