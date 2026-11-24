@@ -28,7 +28,7 @@ export async function generateMetadata({ params, searchParams }: PersonPageProps
     searchParams ?? Promise.resolve({} as { readonly [key: string]: string | string[] | undefined }),
   ]);
   const person = await getPerson(slug, { itemsPerPage: 0 });
-  if (!person) return {};
+  if (!person || person.status !== PublishStatus.PUBLICADO) return {};
 
   const config = await getTenantConfig();
   const baseUrl = await resolvePublicBaseUrl(config.institution.url);

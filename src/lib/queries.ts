@@ -455,7 +455,7 @@ export async function getGroupCollectionsWithItems(
 }
 
 export async function getCollection(slug: string) {
-  return prisma.collection.findUnique({
+  const collection = await prisma.collection.findUnique({
     where: { slug },
     include: {
       group: true,
@@ -474,6 +474,12 @@ export async function getCollection(slug: string) {
       },
     },
   });
+
+  if (!collection || (collection.status && collection.status !== PublishStatus.PUBLICADO)) {
+    return null;
+  }
+
+  return collection;
 }
 
 export interface CollectionSearchOptions {
@@ -513,7 +519,9 @@ export async function getCollectionWithPaginatedItems(
     },
   });
 
-  if (!collection) return null;
+  if (!collection || (collection.status && collection.status !== PublishStatus.PUBLICADO)) {
+    return null;
+  }
 
   const itemWhere: Prisma.ItemWhereInput = {
     ...PUBLICADO,
@@ -787,26 +795,46 @@ export async function getPerson(slug: string, options?: PersonQueryOptions) {
     include: includeConfig,
   });
 
-  if (bySlug) return bySlug;
+  if (bySlug) {
+    return bySlug.status && bySlug.status !== PublishStatus.PUBLICADO ? null : bySlug;
+  }
 
-  return prisma.person.findUnique({
+  const byId = await prisma.person.findUnique({
     where: { id: slug },
     include: includeConfig,
   });
+
+  if (!byId || (byId.status && byId.status !== PublishStatus.PUBLICADO)) {
+    return null;
+  }
+
+  return byId;
 }
 
 export async function getItem(slug: string) {
-  return prisma.item.findUnique({
+  const item = await prisma.item.findUnique({
     where: { slug },
     include: {
       files: { orderBy: { position: 'asc' } },
-      collections: { include: { collection: { include: { group: true } } } },
+      collections: {
+        where: { collection: PUBLICADO },
+        include: { collection: { include: { group: true } } },
+      },
       groups: { include: { group: true } },
-      people: { include: { person: true } },
+      people: {
+        where: { person: PUBLICADO },
+        include: { person: true },
+      },
       event: true,
       tags: { include: { tag: true } },
     },
   });
+
+  if (!item || (item.status && item.status !== PublishStatus.PUBLICADO)) {
+    return null;
+  }
+
+  return item;
 }
 
 /**

@@ -63,8 +63,8 @@ export async function buildStateDetailMetadata(slug: string): Promise<Metadata> 
   const [tenantConfig, portalConfig, collection] = await Promise.all([
     getTenantConfig(),
     getPortalCustomConfig(),
-    prisma.collection.findUnique({
-      where: { slug },
+    prisma.collection.findFirst({
+      where: { slug, status: PublishStatus.PUBLICADO },
       select: { title: true, description: true, coverUrl: true },
     }),
   ]);
@@ -168,6 +168,9 @@ export async function StatesDirectoryView() {
         orderBy: { position: 'asc' },
         include: {
           people: {
+            where: {
+              person: { status: PublishStatus.PUBLICADO },
+            },
             include: {
               person: {
                 select: { id: true, name: true, slug: true },
@@ -295,11 +298,15 @@ export async function StateDetailView({ slug }: { readonly slug: string }) {
   const collection = await prisma.collection.findFirst({
     where: {
       slug,
+      status: PublishStatus.PUBLICADO,
       group: { slug: groupSlug },
     },
     include: {
       group: true,
       people: {
+        where: {
+          person: { status: PublishStatus.PUBLICADO },
+        },
         include: {
           person: {
             include: {

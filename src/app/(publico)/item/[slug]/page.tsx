@@ -36,7 +36,7 @@ export const dynamic = 'force-dynamic';
 export async function generateMetadata({ params }: ItemPageProps): Promise<Metadata> {
   const { slug } = await params;
   const item = await getItem(slug);
-  if (!item) return {};
+  if (!item || (item.status && item.status !== PublishStatus.PUBLICADO)) return {};
 
   const config = await getTenantConfig();
   const baseUrl = await resolvePublicBaseUrl(config.institution.url);
@@ -122,7 +122,7 @@ export default async function ItemPage({ params, searchParams }: ItemPageProps) 
   const parsedPage = pagina ? parseInt(pagina, 10) : undefined;
   const initialPage = parsedPage && !isNaN(parsedPage) && parsedPage >= 1 ? parsedPage : undefined;
   const item = await getItem(slug);
-  if (!item) notFound();
+  if (!item || (item.status && item.status !== PublishStatus.PUBLICADO)) notFound();
 
   const collectionIds = item.collections.map((link) => link.collection.id);
   const related = await getRelatedItems(item.id, collectionIds);

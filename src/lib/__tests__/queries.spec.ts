@@ -190,8 +190,33 @@ describe('grupo e coleção', () => {
   it('a página do item carrega arquivos, coleções, pessoas, evento e etiquetas', async () => {
     db.prisma.item.findUnique.mockResolvedValue(null);
     await getItem('ata-1964');
-    const include = ultimoArgumento(db.prisma.item.findUnique).include as Record<string, unknown>;
+    const include = ultimoArgumento(db.prisma.item.findUnique).include as Record<string, any>;
     expect(Object.keys(include).sort()).toEqual(['collections', 'event', 'files', 'groups', 'people', 'tags']);
+    expect(include.collections.where).toEqual({ collection: { status: PublishStatus.PUBLICADO } });
+    expect(include.people.where).toEqual({ person: { status: PublishStatus.PUBLICADO } });
+  });
+
+  it('getItem, getCollection e getCollectionWithPaginatedItems ocultam registros em RASCUNHO ou EM_REVISAO', async () => {
+    db.prisma.item.findUnique.mockResolvedValueOnce({
+      id: 'item-draft',
+      slug: 'rascunho-1',
+      status: PublishStatus.RASCUNHO,
+    });
+    await expect(getItem('rascunho-1')).resolves.toBeNull();
+
+    db.prisma.collection.findUnique.mockResolvedValueOnce({
+      id: 'col-draft',
+      slug: 'colecao-rascunho',
+      status: PublishStatus.RASCUNHO,
+    });
+    await expect(getCollection('colecao-rascunho')).resolves.toBeNull();
+
+    db.prisma.collection.findUnique.mockResolvedValueOnce({
+      id: 'col-review',
+      slug: 'colecao-revisao',
+      status: PublishStatus.EM_REVISAO,
+    });
+    await expect(getCollectionWithPaginatedItems('colecao-revisao')).resolves.toBeNull();
   });
 });
 
