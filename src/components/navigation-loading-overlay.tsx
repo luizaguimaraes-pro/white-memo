@@ -92,6 +92,52 @@ export function LoadingStatusCard({
   );
 }
 
+export interface RouteLoadingFallbackProps extends LoadingStatusCardProps {
+  readonly testId: string;
+  readonly containerClassName?: string;
+}
+
+/**
+ * Fallback de `loading.tsx` das rotas (público, páginas customizadas e admin).
+ *
+ * Mantém a área mínima no `<main>` e exibe o cartão em overlay `fixed inset-0`
+ * centralizado na viewport (além de resetar o scroll para o topo ao montar),
+ * evitando que o card apareça cortado atrás do header ou empurrado para o footer
+ * quando o clique veio de uma página longa rolada para baixo.
+ */
+export function RouteLoadingFallback({
+  testId,
+  containerClassName = 'container-memo min-h-[75vh]',
+  title,
+  subtitle,
+  badge,
+}: RouteLoadingFallbackProps): React.JSX.Element {
+  useEffect(() => {
+    try {
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    } catch {
+      window.scrollTo(0, 0);
+    }
+  }, []);
+
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+      data-testid={testId}
+      className={containerClassName}
+    >
+      <div className="pointer-events-none fixed inset-0 z-[99990] flex items-center justify-center bg-white/45 p-4 backdrop-blur-[2px]">
+        <div className="fixed top-0 right-0 left-0 z-[99991] h-1 overflow-hidden bg-[#E5171E]/20">
+          <div className="h-full w-2/3 animate-pulse rounded-r-full bg-gradient-to-r from-[#E5171E] via-[#ff4d54] to-[#E5171E] shadow-[0_0_14px_#E5171E]" />
+        </div>
+        <LoadingStatusCard title={title} subtitle={subtitle} badge={badge} />
+      </div>
+    </div>
+  );
+}
+
 /**
  * Avalia se um clique em um elemento `<a>` deve acionar o estado global de carregamento
  * para transição de página (evitando falsos positivos em links externos, downloads,

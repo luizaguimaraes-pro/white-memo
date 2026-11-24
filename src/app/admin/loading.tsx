@@ -1,19 +1,13 @@
-import { LoadingStatusCard } from '@/components/navigation-loading-overlay';
+import { RouteLoadingFallback } from '@/components/navigation-loading-overlay';
 
 export default function AdminLoading() {
   return (
-    <div
-      role="status"
-      aria-live="polite"
-      aria-busy="true"
-      data-testid="admin-route-loading"
-      className="flex min-h-[70vh] w-full flex-col items-center justify-center p-8"
-    >
-      <LoadingStatusCard
-        title="Carregando painel..."
-        subtitle="Preparando os dados da seção selecionada"
-        badge="Curadoria"
-      />
-    </div>
+    <RouteLoadingFallback
+      testId="admin-route-loading"
+      containerClassName="min-h-[75vh] w-full"
+      title="Carregando painel..."
+      subtitle="Preparando os dados da seção selecionada"
+      badge="Curadoria"
+    />
   );
 }

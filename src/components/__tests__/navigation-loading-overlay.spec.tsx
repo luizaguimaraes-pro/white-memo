@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { NavigationLoadingOverlay } from '@/components/navigation-loading-overlay';
+import {
+  NavigationLoadingOverlay,
+  RouteLoadingFallback,
+} from '@/components/navigation-loading-overlay';
 
 let mockPathname = '/';
 let mockSearchParams = new URLSearchParams();
@@ -81,5 +84,25 @@ describe('NavigationLoadingOverlay', () => {
 
     fireEvent.click(screen.getByText('Ctrl Click'), { ctrlKey: true });
     expect(screen.queryByTestId('navigation-loading-overlay')).not.toBeInTheDocument();
+  });
+
+  it('RouteLoadingFallback reseta o scroll para o topo e fixa o card centralizado na viewport', () => {
+    const scrollToSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+
+    render(
+      <RouteLoadingFallback
+        testId="public-route-loading"
+        title="Carregando conteúdo..."
+        subtitle="Preparando as informações do acervo"
+        badge="Centro de Memória"
+      />,
+    );
+
+    const container = screen.getByTestId('public-route-loading');
+    expect(container.querySelector('.fixed.inset-0')).not.toBeNull();
+    expect(screen.getByText('Carregando conteúdo...')).toBeInTheDocument();
+    expect(scrollToSpy).toHaveBeenCalledWith({ top: 0, behavior: 'instant' });
+
+    scrollToSpy.mockRestore();
   });
 });
