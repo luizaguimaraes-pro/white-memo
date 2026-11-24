@@ -6,6 +6,7 @@ import type { SectionOf, SectionContext } from '@/components/home/types';
 import { ItemCard } from '@/components/acervo';
 import { formatItemDate, getItemCoverUrl } from '@/lib/acervo';
 import { getPortalCustomConfig } from '@/lib/brand/portal-config';
+import { sanitizeRichHtml } from '@/lib/security/sanitize-html';
 import {
   LuUser as User,
   LuCalendar as Calendar,
@@ -41,11 +42,15 @@ export async function EstadoDetalhe({
   const collection = await prisma.collection.findFirst({
     where: {
       slug,
+      status: PublishStatus.PUBLICADO,
       group: { slug: groupSlug },
     },
     include: {
       group: true,
       people: {
+        where: {
+          person: { status: PublishStatus.PUBLICADO },
+        },
         include: {
           person: {
             include: {
@@ -268,7 +273,7 @@ export async function EstadoDetalhe({
                     <div
                       className="prose prose-sm max-w-none leading-relaxed text-gray-600 break-words [overflow-wrap:anywhere] [&_a]:[overflow-wrap:anywhere] [&_img]:max-w-full [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&>h1]:font-serif [&>h2]:font-serif [&>p]:mb-4 [&_p]:text-sm [&_p]:leading-relaxed [&_p]:text-gray-600"
                       dangerouslySetInnerHTML={{
-                        __html: section.description || collection.description || '',
+                        __html: sanitizeRichHtml(section.description || collection.description),
                       }}
                     />
                   )}

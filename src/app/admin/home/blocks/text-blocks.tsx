@@ -9,6 +9,7 @@ import type { BlockDefinition } from './types';
 import { AlignField, AreaField, BooleanField, ImageUploadField, RichField, SelectField, TextField } from './fields';
 import { PreviewMissing } from './previews';
 import { parseMediaFraming } from '@/lib/media/framing';
+import { sanitizeRichHtml } from '@/lib/security/sanitize-html';
 
 /**
  * Blocos de texto puro e editorial.
@@ -119,7 +120,7 @@ function BodyPreview({
       )}
       <div
         className="w-full min-w-0 text-left [&_p]:!text-left [&_h2]:!text-left [&_h3]:!text-left text-[0.9375rem] sm:text-base md:text-lg leading-relaxed text-ink-2 font-normal prose prose-sm sm:prose-base !max-w-none prose-p:my-2"
-        dangerouslySetInnerHTML={{ __html: body || '' }}
+        dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(body) }}
       />
     </div>
   );

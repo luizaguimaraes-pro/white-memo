@@ -12,6 +12,7 @@ import {
   LuPalette as Palette,
 } from 'react-icons/lu';
 import type { BlockDefinition } from './types';
+import { sanitizeRichHtml } from '@/lib/security/sanitize-html';
 import {
   AlignField,
   TextField,
@@ -717,7 +718,7 @@ export const heroBlock: BlockDefinition<'hero'> = {
         {subtitleText && (
           <div
             className={`mt-4 w-full !max-w-5xl text-left [&_p]:!text-left text-base leading-relaxed text-[color:var(--surface-ink-muted)] ${surface.onDark ? 'prose-invert' : ''} prose prose-sm sm:prose-base prose-p:my-1`}
-            dangerouslySetInnerHTML={{ __html: subtitleText }}
+            dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(subtitleText) }}
           />
         )}
 

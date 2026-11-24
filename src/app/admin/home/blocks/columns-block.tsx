@@ -12,6 +12,7 @@ import {
   TextField,
 } from './fields';
 import { parseMediaFraming } from '@/lib/media/framing';
+import { sanitizeRichHtml } from '@/lib/security/sanitize-html';
 
 const RATIO_OPTIONS: readonly { readonly value: ColumnsRatio; readonly label: string }[] = [
   { value: '50-50', label: '2 Colunas Iguais (50% / 50%)' },
@@ -316,7 +317,7 @@ export const columnsBlock: BlockDefinition<'columns'> = {
                   {slot.body && (
                     <div
                       className="prose prose-sm max-w-none text-ink-2 prose-p:my-1.5"
-                      dangerouslySetInnerHTML={{ __html: slot.body }}
+                      dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(slot.body) }}
                     />
                   )}
                 </div>

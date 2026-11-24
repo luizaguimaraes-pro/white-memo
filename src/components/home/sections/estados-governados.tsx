@@ -4,6 +4,7 @@ import { prisma } from '@/lib/db';
 import { PublishStatus } from '@/generated/prisma';
 import type { SectionOf, SectionContext } from '@/components/home/types';
 import { getPortalCustomConfig } from '@/lib/brand/portal-config';
+import { sanitizeRichHtml } from '@/lib/security/sanitize-html';
 import { LuMapPin as MapPin, LuChevronRight as ChevronRight, LuUsers as Users } from 'react-icons/lu';
 
 export async function EstadosGovernados({
@@ -26,6 +27,9 @@ export async function EstadosGovernados({
         orderBy: { position: 'asc' },
         include: {
           people: {
+            where: {
+              person: { status: PublishStatus.PUBLICADO },
+            },
             include: {
               person: {
                 select: { id: true, name: true, slug: true },
@@ -60,7 +64,7 @@ export async function EstadosGovernados({
           {description && (
             <div
               className="w-full min-w-0 text-left [&_p]:!text-left text-base sm:text-lg leading-relaxed font-light text-gray-600 md:text-xl [&_p]:text-inherit [&_p]:font-inherit [&>p]:mb-4 break-words [overflow-wrap:anywhere]"
-              dangerouslySetInnerHTML={{ __html: description }}
+              dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(description) }}
             />
           )}
         </div>

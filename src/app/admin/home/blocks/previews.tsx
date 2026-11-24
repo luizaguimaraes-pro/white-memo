@@ -18,6 +18,7 @@ import {
   LuChevronRight as ChevronRight,
   LuCirclePlay as PlayCircle,
 } from 'react-icons/lu';
+import { sanitizeRichHtml } from '@/lib/security/sanitize-html';
 import { parseMediaFraming } from '@/lib/media/framing';
 import type { SectionBadgeIcon, SectionBadgeVariant } from '@/lib/brand/contract';
 import { SectionBadge } from '@/components/home/section-badge';
@@ -67,13 +68,13 @@ export function PreviewHeading({
         )}
         {title && (
           <h2 className="font-display text-3xl font-extrabold tracking-tight md:text-4xl break-words whitespace-pre-line">
-            {title.includes('<br') ? <span dangerouslySetInnerHTML={{ __html: title }} /> : title}
+            {title.includes('<br') ? <span dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(title) }} /> : title}
           </h2>
         )}
         {description && (
           <div
             className="prose prose-sm mt-3 mx-auto w-full !max-w-5xl text-ink-muted prose-p:my-1 text-left [&_p]:!text-left"
-            dangerouslySetInnerHTML={{ __html: description }}
+            dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(description) }}
           />
         )}
         {action && action.label && (
@@ -107,13 +108,13 @@ export function PreviewHeading({
         )}
         {title && (
           <h2 className="font-display text-3xl font-extrabold tracking-tight md:text-4xl break-words whitespace-pre-line">
-            {title.includes('<br') ? <span dangerouslySetInnerHTML={{ __html: title }} /> : title}
+            {title.includes('<br') ? <span dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(title) }} /> : title}
           </h2>
         )}
         {description && (
           <div
             className="prose prose-sm mt-3 max-w-3xl text-ink-muted prose-p:my-1 text-right"
-            dangerouslySetInnerHTML={{ __html: description }}
+            dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(description) }}
           />
         )}
         {action && action.label && (
@@ -147,13 +148,13 @@ export function PreviewHeading({
         )}
         {title && (
           <h2 className="text-2xl font-bold tracking-tight break-words whitespace-pre-line">
-            {title.includes('<br') ? <span dangerouslySetInnerHTML={{ __html: title }} /> : title}
+            {title.includes('<br') ? <span dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(title) }} /> : title}
           </h2>
         )}
         {description && (
           <div
             className="prose prose-sm mt-2 max-w-2xl text-ink-muted prose-p:my-1"
-            dangerouslySetInnerHTML={{ __html: description }}
+            dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(description) }}
           />
         )}
       </div>

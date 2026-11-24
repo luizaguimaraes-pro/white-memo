@@ -5,6 +5,7 @@ import { Carousel, Slide } from '@/components/home/carousel';
 import type { SectionOf, SectionContext } from '@/components/home/types';
 import { resolveSurface } from '@/lib/brand/surface';
 import { parseMediaFraming } from '@/lib/media/framing';
+import { sanitizeRichHtml } from '@/lib/security/sanitize-html';
 
 /**
  * Bloco de Cartões Temáticos (theme-cards).
@@ -310,7 +311,7 @@ export function ThemeCardItem({ card }: { card: ThemeCard }) {
             <div className="flex-1 min-w-0 flex flex-col gap-1.5 sm:gap-2.5">
               <h3 className="font-display text-base sm:text-xl md:text-2xl font-bold tracking-tight text-[color:var(--surface-ink)] leading-snug break-words [overflow-wrap:anywhere] whitespace-pre-line">
                 {card.title.includes('<br') ? (
-                  <span dangerouslySetInnerHTML={{ __html: card.title }} />
+                  <span dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(card.title) }} />
                 ) : (
                   card.title
                 )}
@@ -394,7 +395,7 @@ export function ThemeCardItem({ card }: { card: ThemeCard }) {
 
             <h3 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[color:var(--surface-ink)] break-words whitespace-pre-line">
               {card.title.includes('<br') ? (
-                <span dangerouslySetInnerHTML={{ __html: card.title }} />
+                <span dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(card.title) }} />
               ) : (
                 card.title
               )}
