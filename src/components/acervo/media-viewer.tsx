@@ -13,6 +13,8 @@ import {
   LuLayoutTemplate as LayoutTemplate,
   LuImages as Images,
   LuFileText as FileText,
+  LuEye as Eye,
+  LuEyeOff as EyeOff,
 } from 'react-icons/lu';
 import {
   isImageMedia,
@@ -465,6 +467,7 @@ export function MediaViewer({
   );
 
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [showFullscreenCaption, setShowFullscreenCaption] = useState(true);
 
   // Bloqueia o scroll da página de fundo quando o visualizador de tela cheia estiver ativo
   useBodyScrollLock(isFullscreen);
@@ -1049,98 +1052,136 @@ export function MediaViewer({
           role="dialog"
           aria-modal="true"
           aria-label="Visualizador em tela cheia"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex flex-col bg-black/95 backdrop-blur-md"
           onClick={() => setIsFullscreen(false)}
         >
-          {/* Indicador de Posição no Lightbox */}
-          {hasMultiple && (
-            <div className="absolute top-4 left-4 z-50 rounded-full bg-black/60 px-3.5 py-1 text-xs font-semibold text-white/90 backdrop-blur-md border border-white/10 shadow-md">
-              {currentIndex + 1} de {files.length}
-            </div>
-          )}
-
-          {/* Botão Fechar */}
-          <button
-            type="button"
-            onClick={() => setIsFullscreen(false)}
-            title="Fechar (Esc)"
-            aria-label="Fechar visualizador em tela cheia"
-            className="group absolute top-4 right-4 z-50 flex cursor-pointer items-center gap-2 rounded-full border border-white/20 bg-neutral-900/80 px-4 py-2.5 text-white shadow-2xl backdrop-blur-md transition-all duration-200 hover:scale-105 hover:border-red-500 hover:bg-red-600 active:scale-95 md:top-6 md:right-6"
-          >
-            <X size={18} className="transition-transform duration-200 group-hover:rotate-90" />
-            <span className="text-xs font-bold tracking-wider uppercase">Fechar</span>
-          </button>
-
-          {/* Imagem em Destaque */}
-          <div
-            className="relative flex max-h-full max-w-full items-center justify-center"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {imageStage.showProgressivePreview && imageStage.previewSrc && (
-              <img
-                key={`lightbox-preview-${activeFile.id || imageStage.previewSrc}`}
-                src={imageStage.previewSrc}
-                alt=""
-                aria-hidden="true"
-                className="max-h-[90vh] max-w-[90vw] object-contain rounded-sm"
-              />
+          {/* Barra Superior do Lightbox */}
+          <div className="shrink-0 flex items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4">
+            {hasMultiple ? (
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="rounded-full border border-white/15 bg-neutral-900/80 px-3.5 py-1.5 text-xs font-semibold text-white/90 shadow-md backdrop-blur-md"
+              >
+                {currentIndex + 1} de {files.length}
+              </div>
+            ) : (
+              <div />
             )}
-            <img
-              key={`lightbox-${activeFile.id || imageStage.displaySrc}`}
-              ref={handleStageImgRef}
-              src={imageStage.displaySrc}
-              decoding="async"
-              fetchPriority="high"
-              onLoad={imageStage.handleMainLoad}
-              onError={imageStage.handleMainError}
-              alt={activeFile.caption ? '' : itemTitle}
-              className={
-                imageStage.showProgressivePreview
-                  ? 'pointer-events-none absolute inset-0 z-[1] h-full w-full max-h-[90vh] max-w-[90vw] object-contain rounded-sm opacity-0'
-                  : 'relative z-[1] max-h-[90vh] max-w-[90vw] object-contain rounded-sm opacity-100'
-              }
-            />
+
+            <div className="flex items-center gap-2 sm:gap-3">
+              {(activeFile.caption || activeFile.credit) && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setShowFullscreenCaption((prev) => !prev);
+                  }}
+                  aria-pressed={showFullscreenCaption}
+                  title={showFullscreenCaption ? 'Ocultar legenda' : 'Mostrar legenda'}
+                  className="flex cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-neutral-900/80 px-3.5 py-2 text-xs font-medium text-white/90 shadow-lg backdrop-blur-md transition-all duration-200 hover:border-white/30 hover:bg-neutral-800 hover:text-white active:scale-95"
+                >
+                  {showFullscreenCaption ? <EyeOff size={15} /> : <Eye size={15} />}
+                  <span>{showFullscreenCaption ? 'Ocultar legenda' : 'Ver legenda'}</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIsFullscreen(false);
+                }}
+                title="Fechar (Esc)"
+                aria-label="Fechar visualizador em tela cheia"
+                className="group flex cursor-pointer items-center gap-2 rounded-full border border-white/20 bg-neutral-900/80 px-4 py-2 text-white shadow-2xl backdrop-blur-md transition-all duration-200 hover:scale-105 hover:border-red-500 hover:bg-red-600 active:scale-95"
+              >
+                <X size={18} className="transition-transform duration-200 group-hover:rotate-90" />
+                <span className="text-xs font-bold tracking-wider uppercase">Fechar</span>
+              </button>
+            </div>
           </div>
 
-          {/* Navegação no Lightbox */}
-          {hasMultiple && (
-            <>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  prev();
-                }}
-                title="Imagem anterior"
-                className="absolute left-4 top-1/2 z-50 flex size-12 -translate-y-1/2 items-center justify-center rounded-pill bg-white/10 text-white transition-all hover:bg-white/20 hover:scale-110"
-              >
-                <ChevronLeft size={24} />
-              </button>
+          {/* Área Central da Imagem (flex-1 min-h-0 garante que nunca colida com a legenda) */}
+          <div className="relative flex-1 min-h-0 flex items-center justify-center px-3 py-2 sm:px-16">
+            <div
+              className="relative flex max-h-full max-w-full min-h-0 items-center justify-center"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {imageStage.showProgressivePreview && imageStage.previewSrc && (
+                <img
+                  key={`lightbox-preview-${activeFile.id || imageStage.previewSrc}`}
+                  src={imageStage.previewSrc}
+                  alt=""
+                  aria-hidden="true"
+                  className="max-h-full max-w-full object-contain rounded-lg"
+                />
+              )}
+              <img
+                key={`lightbox-${activeFile.id || imageStage.displaySrc}`}
+                ref={handleStageImgRef}
+                src={imageStage.displaySrc}
+                decoding="async"
+                fetchPriority="high"
+                onLoad={imageStage.handleMainLoad}
+                onError={imageStage.handleMainError}
+                alt={activeFile.caption ? '' : itemTitle}
+                className={
+                  imageStage.showProgressivePreview
+                    ? 'pointer-events-none absolute inset-0 z-[1] h-full w-full max-h-full max-w-full object-contain rounded-lg opacity-0'
+                    : 'relative z-[1] max-h-full max-w-full object-contain rounded-lg shadow-2xl opacity-100'
+                }
+              />
+            </div>
 
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  next();
-                }}
-                title="Próxima imagem"
-                className="absolute right-4 top-1/2 z-50 flex size-12 -translate-y-1/2 items-center justify-center rounded-pill bg-white/10 text-white transition-all hover:bg-white/20 hover:scale-110"
-              >
-                <ChevronRight size={24} />
-              </button>
-            </>
-          )}
+            {/* Navegação no Lightbox */}
+            {hasMultiple && (
+              <>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    prev();
+                  }}
+                  title="Imagem anterior"
+                  className="absolute left-3 sm:left-5 top-1/2 z-20 flex size-11 sm:size-12 -translate-y-1/2 cursor-pointer items-center justify-center rounded-pill border border-white/10 bg-black/50 text-white backdrop-blur-md transition-all hover:bg-white/20 hover:scale-110"
+                >
+                  <ChevronLeft size={24} />
+                </button>
 
-          {/* Legenda no rodapé do Lightbox */}
-          {(activeFile.caption || activeFile.credit) && (
-            <div className="absolute bottom-4 inset-x-0 text-white/90 text-sm bg-black/50 py-2 px-4 backdrop-blur-xs">
-              <div className="mx-auto w-fit max-w-3xl text-left">
-                {activeFile.caption && <p>{activeFile.caption}</p>}
-                {activeFile.credit && (
-                  <p className="text-xs text-white/60 mt-0.5">
-                    Foto / Arquivo: {activeFile.credit}
-                  </p>
-                )}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    next();
+                  }}
+                  title="Próxima imagem"
+                  className="absolute right-3 sm:right-5 top-1/2 z-20 flex size-11 sm:size-12 -translate-y-1/2 cursor-pointer items-center justify-center rounded-pill border border-white/10 bg-black/50 text-white backdrop-blur-md transition-all hover:bg-white/20 hover:scale-110"
+                >
+                  <ChevronRight size={24} />
+                </button>
+              </>
+            )}
+          </div>
+
+          {/* Legenda Dedicada no Rodapé do Lightbox */}
+          {(activeFile.caption || activeFile.credit) && showFullscreenCaption && (
+            <div
+              className="shrink-0 px-4 pb-4 pt-2 sm:px-6 sm:pb-5"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="mx-auto w-full max-w-3xl rounded-2xl border border-white/10 bg-neutral-900/90 px-5 py-3.5 text-left shadow-2xl backdrop-blur-md">
+                <div className="max-h-28 overflow-y-auto pr-1">
+                  {activeFile.caption && (
+                    <p className="text-sm sm:text-[15px] leading-relaxed font-medium text-white/95">
+                      {activeFile.caption}
+                    </p>
+                  )}
+                  {activeFile.credit && (
+                    <p className="mt-1 text-xs text-white/65">
+                      Foto / Arquivo: {activeFile.credit}
+                    </p>
+                  )}
+                </div>
               </div>
             </div>
           )}

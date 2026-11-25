@@ -358,6 +358,49 @@ describe('MediaViewer', () => {
     expect(screen.getAllByText('1 de 2').length).toBeGreaterThan(0);
   });
 
+  it('exibe e permite ocultar/reexibir a legenda dedicada no modo de tela cheia (lightbox)', () => {
+    const filesWithCaptionAndCredit = [
+      {
+        id: 'file-cap-1',
+        url: 'https://exemplo.org/foto-1.jpg',
+        caption: 'Registro fotográfico da solenidade de abertura',
+        credit: 'Acervo Histórico Nacional',
+        mimeType: 'image/jpeg',
+        fileName: 'foto-1.jpg',
+      },
+    ];
+
+    render(
+      <MediaViewer
+        files={filesWithCaptionAndCredit}
+        itemTitle="Solenidade Histórica"
+      />
+    );
+
+    fireEvent.click(screen.getByTitle(/ver em tela cheia/i));
+
+    const modal = screen.getByRole('dialog', { name: /visualizador em tela cheia/i });
+    expect(modal).toBeInTheDocument();
+
+    // Legenda e crédito visíveis dentro do modal
+    expect(modal).toHaveTextContent('Registro fotográfico da solenidade de abertura');
+    expect(modal).toHaveTextContent('Foto / Arquivo: Acervo Histórico Nacional');
+
+    // Alterna visibilidade da legenda pelo botão dedicado
+    const toggleBtn = screen.getByRole('button', { name: /ocultar legenda/i });
+    expect(toggleBtn).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(toggleBtn);
+
+    expect(modal).toBeInTheDocument();
+    expect(modal).not.toHaveTextContent('Registro fotográfico da solenidade de abertura');
+
+    const showBtn = screen.getByRole('button', { name: /ver legenda/i });
+    expect(showBtn).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(showBtn);
+
+    expect(modal).toHaveTextContent('Registro fotográfico da solenidade de abertura');
+  });
+
   it('renderiza player iframe responsivo para links externos do YouTube com miniatura automática', () => {
     const externalFiles = [
       {
