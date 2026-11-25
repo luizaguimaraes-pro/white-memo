@@ -1052,11 +1052,11 @@ export function MediaViewer({
           role="dialog"
           aria-modal="true"
           aria-label="Visualizador em tela cheia"
-          className="fixed inset-0 z-50 flex flex-col bg-black/95 backdrop-blur-md"
+          className="fixed inset-0 z-50 grid grid-rows-[auto_minmax(0,1fr)_auto] bg-black/95 backdrop-blur-md"
           onClick={() => setIsFullscreen(false)}
         >
           {/* Barra Superior do Lightbox */}
-          <div className="shrink-0 flex items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4">
+          <div className="relative z-20 flex items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4">
             {hasMultiple ? (
               <div
                 onClick={(e) => e.stopPropagation()}
@@ -1101,19 +1101,17 @@ export function MediaViewer({
             </div>
           </div>
 
-          {/* Área Central da Imagem (flex-1 min-h-0 garante que nunca colida com a legenda) */}
-          <div className="relative flex-1 min-h-0 flex items-center justify-center px-3 py-2 sm:px-16">
-            <div
-              className="relative flex max-h-full max-w-full min-h-0 items-center justify-center"
-              onClick={(e) => e.stopPropagation()}
-            >
+          {/* Área Central da Imagem (grid minmax(0,1fr) + h-full w-full garante enquadramento exato sem zoom/overflow) */}
+          <div className="relative h-full w-full min-h-0 min-w-0 overflow-hidden px-3 py-2 sm:px-16">
+            <div className="relative flex h-full w-full min-h-0 min-w-0 items-center justify-center">
               {imageStage.showProgressivePreview && imageStage.previewSrc && (
                 <img
                   key={`lightbox-preview-${activeFile.id || imageStage.previewSrc}`}
                   src={imageStage.previewSrc}
                   alt=""
                   aria-hidden="true"
-                  className="max-h-full max-w-full object-contain rounded-lg"
+                  onClick={(e) => e.stopPropagation()}
+                  className="max-h-full max-w-full h-auto w-auto object-contain rounded-lg"
                 />
               )}
               <img
@@ -1122,13 +1120,14 @@ export function MediaViewer({
                 src={imageStage.displaySrc}
                 decoding="async"
                 fetchPriority="high"
+                onClick={(e) => e.stopPropagation()}
                 onLoad={imageStage.handleMainLoad}
                 onError={imageStage.handleMainError}
                 alt={activeFile.caption ? '' : itemTitle}
                 className={
                   imageStage.showProgressivePreview
-                    ? 'pointer-events-none absolute inset-0 z-[1] h-full w-full max-h-full max-w-full object-contain rounded-lg opacity-0'
-                    : 'relative z-[1] max-h-full max-w-full object-contain rounded-lg shadow-2xl opacity-100'
+                    ? 'pointer-events-none absolute inset-0 z-[1] m-auto max-h-full max-w-full h-auto w-auto object-contain rounded-lg opacity-0'
+                    : 'relative z-[1] max-h-full max-w-full h-auto w-auto object-contain rounded-lg shadow-2xl opacity-100'
                 }
               />
             </div>
@@ -1166,7 +1165,7 @@ export function MediaViewer({
           {/* Legenda Dedicada no Rodapé do Lightbox */}
           {(activeFile.caption || activeFile.credit) && showFullscreenCaption && (
             <div
-              className="shrink-0 px-4 pb-4 pt-2 sm:px-6 sm:pb-5"
+              className="relative z-20 px-4 pb-4 pt-2 sm:px-6 sm:pb-5"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="mx-auto w-full max-w-3xl rounded-2xl border border-white/10 bg-neutral-900/90 px-5 py-3.5 text-left shadow-2xl backdrop-blur-md">
