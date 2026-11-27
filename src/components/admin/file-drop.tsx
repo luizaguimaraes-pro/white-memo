@@ -808,7 +808,12 @@ export function FileDrop({
       </div>
 
       {files.length > 0 && (
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          autoScroll={{ threshold: { x: 0.2, y: 0.3 }, acceleration: 28, interval: 5 }}
+          onDragEnd={handleDragEnd}
+        >
           <SortableContext items={paginatedFiles.map((f) => f.id)} strategy={verticalListSortingStrategy}>
             <ul className="flex flex-col gap-2">
               {paginatedFiles.map((chosen, index) => {
