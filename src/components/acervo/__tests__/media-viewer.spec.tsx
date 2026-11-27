@@ -401,6 +401,33 @@ describe('MediaViewer', () => {
     expect(modal).toHaveTextContent('Registro fotográfico da solenidade de abertura');
   });
 
+  it('exibe estado amigável de "Mídia indisponível" quando a imagem falha ao carregar', () => {
+    const brokenFiles = [
+      {
+        id: 'file-broken-1',
+        url: 'https://exemplo.org/inexistente.jpg',
+        caption: 'Foto ausente no storage',
+        mimeType: 'image/jpeg',
+        fileName: 'inexistente.jpg',
+      },
+    ];
+
+    render(
+      <MediaViewer
+        files={brokenFiles}
+        itemTitle="Item com Mídia Ausente"
+      />
+    );
+
+    const img = document.querySelector('img[src="https://exemplo.org/inexistente.jpg"]') as HTMLImageElement;
+    expect(img).toBeTruthy();
+    fireEvent.error(img);
+
+    expect(screen.getByRole('status', { name: /mídia indisponível/i })).toBeInTheDocument();
+    expect(screen.getByText('Mídia indisponível')).toBeInTheDocument();
+    expect(screen.queryByTitle(/ver em tela cheia/i)).not.toBeInTheDocument();
+  });
+
   it('renderiza player iframe responsivo para links externos do YouTube com miniatura automática', () => {
     const externalFiles = [
       {

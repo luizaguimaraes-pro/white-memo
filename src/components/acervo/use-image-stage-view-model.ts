@@ -110,6 +110,7 @@ export interface ImageStageViewModel {
   readonly displaySrc: string;
   readonly previewSrc: string | null;
   readonly isMainLoaded: boolean;
+  readonly hasLoadError: boolean;
   readonly showProgressivePreview: boolean;
   readonly handleMainLoad: () => void;
   readonly handleMainError: () => void;
@@ -136,6 +137,7 @@ export function useImageStageViewModel({
   }>({ fileKey: '', useOriginal: false });
 
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const [failedKey, setFailedKey] = useState<string | null>(null);
 
   const activeFileKey = activeFile ? `${activeFile.id ?? ''}:${activeFile.url}` : '';
 
@@ -179,7 +181,8 @@ export function useImageStageViewModel({
     if (!displaySrc) return;
     rememberLoadedUrl(displaySrc);
     setLoadedKey(displaySrc);
-  }, [displaySrc]);
+    setFailedKey((prev) => (prev === activeFileKey ? null : prev));
+  }, [displaySrc, activeFileKey]);
 
   const handleMainError = useCallback(() => {
     if (!activeFile) return;
@@ -188,16 +191,20 @@ export function useImageStageViewModel({
       setFallbackState({ fileKey: activeFileKey, useOriginal: true });
       return;
     }
+    setFailedKey(activeFileKey);
     if (displaySrc) {
       setLoadedKey(displaySrc);
     }
   }, [activeFile, activeFileKey, displaySrc]);
 
+  const hasLoadError = Boolean(isActiveImage && activeFile && failedKey === activeFileKey);
+
   return {
     displaySrc,
     previewSrc,
     isMainLoaded,
-    showProgressivePreview: Boolean(previewSrc && !isMainLoaded),
+    hasLoadError,
+    showProgressivePreview: Boolean(previewSrc && !isMainLoaded && !hasLoadError),
     handleMainLoad,
     handleMainError,
     preloadIndex,

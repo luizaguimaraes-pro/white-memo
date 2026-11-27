@@ -15,6 +15,7 @@ import {
   LuFileText as FileText,
   LuEye as Eye,
   LuEyeOff as EyeOff,
+  LuImageOff as ImageOff,
 } from 'react-icons/lu';
 import {
   isImageMedia,
@@ -810,37 +811,60 @@ export function MediaViewer({
         <figure className="group relative overflow-hidden rounded-card border border-line-subtle bg-sunken">
           <div className="relative flex min-h-[350px] w-full items-center justify-center bg-black/5">
             {isImage ? (
-              <>
-                {imageStage.showProgressivePreview && imageStage.previewSrc && (
+              imageStage.hasLoadError ? (
+                <div
+                  role="status"
+                  aria-label="Mídia indisponível"
+                  className="flex h-[350px] w-full flex-col items-center justify-center gap-3 p-6 text-center text-ink-muted"
+                >
+                  <div className="flex size-14 items-center justify-center rounded-2xl border border-line-subtle bg-surface shadow-xs">
+                    <ImageOff size={26} className="text-ink-muted" />
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-sm font-semibold text-ink">Mídia indisponível</p>
+                    <p className="max-w-sm text-xs text-ink-muted">
+                      O arquivo desta imagem não pôde ser carregado no momento.
+                    </p>
+                  </div>
+                  {hasMultiple && (
+                    <span className="absolute top-3 left-3 z-10 rounded-pill bg-black/60 px-2.5 py-1 text-2xs font-bold text-white shadow-xs backdrop-blur-xs">
+                      {currentIndex + 1} / {files.length}
+                    </span>
+                  )}
+                </div>
+              ) : (
+                <>
+                  {imageStage.showProgressivePreview && imageStage.previewSrc && (
+                    <img
+                      key={`preview-${activeFile.id || imageStage.previewSrc}`}
+                      src={imageStage.previewSrc}
+                      alt=""
+                      aria-hidden="true"
+                      className="max-h-[600px] w-full object-contain"
+                    />
+                  )}
                   <img
-                    key={`preview-${activeFile.id || imageStage.previewSrc}`}
-                    src={imageStage.previewSrc}
-                    alt=""
-                    aria-hidden="true"
-                    className="max-h-[600px] w-full object-contain"
+                    key={activeFile.id || imageStage.displaySrc}
+                    ref={handleStageImgRef}
+                    src={imageStage.displaySrc}
+                    decoding="async"
+                    fetchPriority="high"
+                    onLoad={imageStage.handleMainLoad}
+                    onError={imageStage.handleMainError}
+                    alt={activeFile.caption ? '' : itemTitle}
+                    className={
+                      imageStage.showProgressivePreview
+                        ? 'pointer-events-none absolute inset-0 z-[1] h-full w-full max-h-[600px] object-contain opacity-0'
+                        : 'relative z-[1] max-h-[600px] w-full object-contain opacity-100'
+                    }
                   />
-                )}
-                <img
-                  key={activeFile.id || imageStage.displaySrc}
-                  ref={handleStageImgRef}
-                  src={imageStage.displaySrc}
-                  decoding="async"
-                  fetchPriority="high"
-                  onLoad={imageStage.handleMainLoad}
-                  onError={imageStage.handleMainError}
-                  alt={activeFile.caption ? '' : itemTitle}
-                  className={
-                    imageStage.showProgressivePreview
-                      ? 'pointer-events-none absolute inset-0 z-[1] h-full w-full max-h-[600px] object-contain opacity-0'
-                      : 'relative z-[1] max-h-[600px] w-full object-contain opacity-100'
-                  }
-                />
-                {hasMultiple && (
-                  <span className="absolute top-3 left-3 z-10 rounded-pill bg-black/60 px-2.5 py-1 text-2xs font-bold text-white shadow-xs backdrop-blur-xs">
-                    {currentIndex + 1} / {files.length}
-                  </span>
-                )}
-              </>
+                  {hasMultiple && (
+                    <span className="absolute top-3 left-3 z-10 rounded-pill bg-black/60 px-2.5 py-1 text-2xs font-bold text-white shadow-xs backdrop-blur-xs">
+                      {currentIndex + 1} / {files.length}
+                    </span>
+                  )}
+                </>
+              )
             ) : (
               <div className="h-[350px] w-full flex flex-col items-center justify-center p-6 text-center">
                 <MediaPlaceholder
@@ -860,8 +884,8 @@ export function MediaViewer({
               </div>
             )}
 
-            {/* Botão de Ampliar / Tela Cheia (apenas para imagens) */}
-            {isImage && (
+            {/* Botão de Ampliar / Tela Cheia (apenas para imagens carregadas) */}
+            {isImage && !imageStage.hasLoadError && (
               <button
                 type="button"
                 onClick={() => setIsFullscreen(true)}
@@ -1104,32 +1128,49 @@ export function MediaViewer({
           {/* Área Central da Imagem (grid minmax(0,1fr) + h-full w-full garante enquadramento exato sem zoom/overflow) */}
           <div className="relative h-full w-full min-h-0 min-w-0 overflow-hidden px-3 py-2 sm:px-16">
             <div className="relative flex h-full w-full min-h-0 min-w-0 items-center justify-center">
-              {imageStage.showProgressivePreview && imageStage.previewSrc && (
-                <img
-                  key={`lightbox-preview-${activeFile.id || imageStage.previewSrc}`}
-                  src={imageStage.previewSrc}
-                  alt=""
-                  aria-hidden="true"
+              {imageStage.hasLoadError ? (
+                <div
+                  role="status"
+                  aria-label="Mídia indisponível"
                   onClick={(e) => e.stopPropagation()}
-                  className="max-h-full max-w-full h-auto w-auto object-contain rounded-lg"
-                />
+                  className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-white/10 bg-neutral-900/80 px-8 py-10 text-center text-white/85 shadow-2xl backdrop-blur-md"
+                >
+                  <ImageOff size={32} className="text-white/60" />
+                  <p className="text-sm font-semibold text-white">Mídia indisponível</p>
+                  <p className="max-w-xs text-xs text-white/65">
+                    O arquivo desta imagem não pôde ser carregado no momento.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  {imageStage.showProgressivePreview && imageStage.previewSrc && (
+                    <img
+                      key={`lightbox-preview-${activeFile.id || imageStage.previewSrc}`}
+                      src={imageStage.previewSrc}
+                      alt=""
+                      aria-hidden="true"
+                      onClick={(e) => e.stopPropagation()}
+                      className="max-h-full max-w-full h-auto w-auto object-contain rounded-lg"
+                    />
+                  )}
+                  <img
+                    key={`lightbox-${activeFile.id || imageStage.displaySrc}`}
+                    ref={handleStageImgRef}
+                    src={imageStage.displaySrc}
+                    decoding="async"
+                    fetchPriority="high"
+                    onClick={(e) => e.stopPropagation()}
+                    onLoad={imageStage.handleMainLoad}
+                    onError={imageStage.handleMainError}
+                    alt={activeFile.caption ? '' : itemTitle}
+                    className={
+                      imageStage.showProgressivePreview
+                        ? 'pointer-events-none absolute inset-0 z-[1] m-auto max-h-full max-w-full h-auto w-auto object-contain rounded-lg opacity-0'
+                        : 'relative z-[1] max-h-full max-w-full h-auto w-auto object-contain rounded-lg shadow-2xl opacity-100'
+                    }
+                  />
+                </>
               )}
-              <img
-                key={`lightbox-${activeFile.id || imageStage.displaySrc}`}
-                ref={handleStageImgRef}
-                src={imageStage.displaySrc}
-                decoding="async"
-                fetchPriority="high"
-                onClick={(e) => e.stopPropagation()}
-                onLoad={imageStage.handleMainLoad}
-                onError={imageStage.handleMainError}
-                alt={activeFile.caption ? '' : itemTitle}
-                className={
-                  imageStage.showProgressivePreview
-                    ? 'pointer-events-none absolute inset-0 z-[1] m-auto max-h-full max-w-full h-auto w-auto object-contain rounded-lg opacity-0'
-                    : 'relative z-[1] max-h-full max-w-full h-auto w-auto object-contain rounded-lg shadow-2xl opacity-100'
-                }
-              />
             </div>
 
             {/* Navegação no Lightbox */}
