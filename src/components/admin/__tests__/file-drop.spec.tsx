@@ -176,4 +176,39 @@ describe('FileDrop Component', () => {
       expect.anything()
     );
   });
+
+  it('não dispara toast de arquivo duplicado ao digitar a legenda de uma foto anexada', () => {
+    render(
+      <FileDrop
+        name="arquivos"
+        captionName="legendas"
+        maxBytes={25 * 1024 * 1024}
+      />
+    );
+
+    const dropzone = screen.getByRole('button', {
+      name: /Área de envio de arquivos/i,
+    });
+
+    const photo = new File(['conteudo-imagem'], 'foto-evento.jpg', {
+      type: 'image/jpeg',
+    });
+
+    fireEvent.drop(dropzone, {
+      dataTransfer: {
+        files: [photo],
+      },
+    });
+
+    expect(toast.success).toHaveBeenCalledTimes(1);
+    vi.clearAllMocks();
+
+    const captionInput = screen.getByLabelText('Legenda de foto-evento.jpg');
+    fireEvent.change(captionInput, { target: { value: 'A' } });
+    fireEvent.change(captionInput, { target: { value: 'Abertura' } });
+    fireEvent.change(captionInput, { target: { value: 'Abertura oficial do evento' } });
+
+    expect(toast.info).not.toHaveBeenCalled();
+    expect(toast.success).not.toHaveBeenCalled();
+  });
 });

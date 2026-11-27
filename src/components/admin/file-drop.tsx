@@ -512,20 +512,30 @@ export function FileDrop({
   }
 
   const isInitialMount = useRef(true);
+  const isSyncingInputRef = useRef(false);
+  const prevMultipartSignatureRef = useRef<string | null>(null);
 
-  // Sincroniza os arquivos selecionados com o input file HTML para submissão multipart nativa
+  // Sincroniza os arquivos selecionados com o input file HTML apenas quando a lista/ordem muda
   useEffect(() => {
     if (!inputRef.current || typeof DataTransfer === 'undefined') return;
+    const multipartFiles = files.filter((f) => !f.isDirectUpload && f.file.size > 0);
+    const signature = multipartFiles.map((f) => f.id).join('|');
+    if (prevMultipartSignatureRef.current === signature) return;
+    prevMultipartSignatureRef.current = signature;
+
     const dt = new DataTransfer();
-    files
-      .filter((f) => !f.isDirectUpload && f.file.size > 0)
-      .forEach((f) => dt.items.add(f.file));
+    multipartFiles.forEach((f) => dt.items.add(f.file));
     inputRef.current.files = dt.files;
     if (isInitialMount.current) {
       isInitialMount.current = false;
       return;
     }
-    inputRef.current.dispatchEvent(new Event('change', { bubbles: true }));
+    isSyncingInputRef.current = true;
+    try {
+      inputRef.current.dispatchEvent(new Event('change', { bubbles: true }));
+    } finally {
+      isSyncingInputRef.current = false;
+    }
   }, [files]);
 
   function remove(id: string) {
@@ -789,7 +799,10 @@ export function FileDrop({
           multiple
           accept={computedAccept}
           onClick={(event) => event.stopPropagation()}
-          onChange={(event) => add(event.target.files)}
+          onChange={(event) => {
+            if (isSyncingInputRef.current) return;
+            add(event.target.files);
+          }}
           className="sr-only"
         />
       </div>
