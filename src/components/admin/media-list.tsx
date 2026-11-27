@@ -3,12 +3,14 @@
 import { useState, useSyncExternalStore, useMemo, useRef, useEffect } from 'react';
 import {
   DndContext,
+  DragOverlay,
   closestCenter,
   KeyboardSensor,
   PointerSensor,
   useSensor,
   useSensors,
   type DragEndEvent,
+  type DragStartEvent,
 } from '@dnd-kit/core';
 import {
   arrayMove,
@@ -211,7 +213,27 @@ export function MediaList({
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
+  const [activeDragId, setActiveDragId] = useState<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      document.documentElement.removeAttribute('data-dragging');
+    };
+  }, []);
+
+  function onDragStart(event: DragStartEvent) {
+    setActiveDragId(String(event.active.id));
+    document.documentElement.setAttribute('data-dragging', 'true');
+  }
+
+  function onDragCancel() {
+    setActiveDragId(null);
+    document.documentElement.removeAttribute('data-dragging');
+  }
+
   function onDragEnd(event: DragEndEvent) {
+    setActiveDragId(null);
+    document.documentElement.removeAttribute('data-dragging');
     const { active, over } = event;
     if (!over || active.id === over.id) return;
     setOrdered((prev) => {
@@ -629,6 +651,8 @@ export function MediaList({
             sensors={sensors}
             collisionDetection={closestCenter}
             autoScroll={{ threshold: { x: 0.2, y: 0.3 }, acceleration: 28, interval: 5 }}
+            onDragStart={onDragStart}
+            onDragCancel={onDragCancel}
             onDragEnd={onDragEnd}
           >
             {viewMode === 'grid' ? (
@@ -718,6 +742,42 @@ export function MediaList({
                 </ul>
               </SortableContext>
             )}
+            <DragOverlay dropAnimation={null}>
+              {activeDragId ? (() => {
+                const draggedIndex = ordered.findIndex((m) => m.id === activeDragId);
+                const dragged = draggedIndex !== -1 ? ordered[draggedIndex] : null;
+                if (!dragged) return null;
+                const draggedDocCover = docCovers[dragged.id];
+                const draggedCoverUrl = draggedDocCover
+                  ? draggedDocCover.previewUrl
+                  : removedDocCoverIds.has(dragged.id)
+                  ? null
+                  : dragged.thumbnailUrl;
+                const draggedIsImg = resolveMediaType(dragged.mimeType, dragged.originalName || dragged.fileName || dragged.url) === MediaType.IMAGEM;
+                const previewSrc = draggedIsImg ? (dragged.thumbnailUrl ?? dragged.url) : draggedCoverUrl ?? getYoutubeThumbnail(dragged.url);
+                return (
+                  <div className="pointer-events-none w-64 rounded-2xl border-2 border-action bg-raised shadow-2xl overflow-hidden ring-4 ring-action/20">
+                    <div className="flex items-center justify-between px-3 py-2 bg-surface border-b border-line-subtle">
+                      <span className="font-mono text-xs font-bold text-action">#{draggedIndex + 1}</span>
+                      <GripVertical size={15} className="text-action" />
+                    </div>
+                    {previewSrc && (
+                      <div className="h-28 w-full bg-sunken overflow-hidden">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={previewSrc.split('?')[0]}
+                          alt=""
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                    )}
+                    <div className="px-3 py-2 text-xs font-semibold text-ink truncate">
+                      {dragged.originalName || dragged.fileName}
+                    </div>
+                  </div>
+                );
+              })() : null}
+            </DragOverlay>
           </DndContext>
         )
       ) : (
@@ -965,12 +1025,12 @@ function GridCard({
     <div
       ref={setNodeRef}
       style={{
-        transform: CSS.Translate.toString(transform),
+        transform: isDragging ? undefined : CSS.Translate.toString(transform),
         transition: isDragging ? undefined : transition,
       }}
       className={`group relative flex flex-col rounded-2xl border bg-raised overflow-hidden shadow-2xs ${
         isDragging
-          ? 'z-40 will-change-transform border-action bg-raised shadow-2xl ring-2 ring-action scale-[1.02] cursor-grabbing transition-none'
+          ? 'opacity-35 border-dashed border-action bg-action/5'
           : isRemoved
           ? 'transition-colors duration-150 border-danger-ink/40 bg-danger-ink/5 opacity-75'
           : isCover && showCover
@@ -1500,12 +1560,12 @@ function ListRow({
     <li
       ref={setNodeRef}
       style={{
-        transform: CSS.Translate.toString(transform),
+        transform: isDragging ? undefined : CSS.Translate.toString(transform),
         transition: isDragging ? undefined : transition,
       }}
       className={`flex flex-col gap-2.5 rounded-2xl border p-3.5 ${
         isDragging
-          ? 'z-40 will-change-transform border-action bg-raised shadow-2xl ring-2 ring-action scale-[1.01] transition-none'
+          ? 'opacity-35 border-dashed border-action bg-action/5'
           : isRemoved
           ? 'transition-colors duration-150 border-danger-ink/40 bg-danger-ink/5 opacity-75'
           : isCover && showCover

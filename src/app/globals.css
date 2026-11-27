@@ -106,6 +106,10 @@
     overflow-x: clip;
   }
 
+  html[data-dragging="true"] {
+    scroll-behavior: auto !important;
+  }
+
   body {
     background-color: var(--t-surface-page);
     color: var(--t-text-primary);

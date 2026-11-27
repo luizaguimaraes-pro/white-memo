@@ -479,6 +479,7 @@ export function FileDrop({
   };
 
   function handleDragEnd(event: DragEndEvent) {
+    document.documentElement.removeAttribute('data-dragging');
     const { active, over } = event;
     if (over && active.id !== over.id) {
       const oldIndex = files.findIndex((f) => f.id === active.id);
@@ -812,6 +813,8 @@ export function FileDrop({
           sensors={sensors}
           collisionDetection={closestCenter}
           autoScroll={{ threshold: { x: 0.2, y: 0.3 }, acceleration: 28, interval: 5 }}
+          onDragStart={() => document.documentElement.setAttribute('data-dragging', 'true')}
+          onDragCancel={() => document.documentElement.removeAttribute('data-dragging')}
           onDragEnd={handleDragEnd}
         >
           <SortableContext items={paginatedFiles.map((f) => f.id)} strategy={verticalListSortingStrategy}>
