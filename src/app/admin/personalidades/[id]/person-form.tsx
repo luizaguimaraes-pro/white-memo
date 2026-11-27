@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useState, useRef, useTransition } from 'react';
+import { Fragment, useState, useRef, useTransition, useMemo } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useForm, Controller } from 'react-hook-form';
@@ -39,7 +39,7 @@ import {
   HiOutlineTrash,
 } from 'react-icons/hi2';
 import { CoverField } from '@/components/admin/cover-field';
-import { FileDrop } from '@/components/admin/file-drop';
+import { FileDrop, type PendingUploadEntry, type FileDropExternalActions } from '@/components/admin/file-drop';
 import { MediaList } from '@/components/admin/media-list';
 import { DraftBanner } from '@/components/admin/draft-banner';
 import {
@@ -163,6 +163,24 @@ function PersonFormFields({
 
   const slugValue = watch('slug') ?? '';
   const nameProps = register('name');
+
+  const [pendingAlbumEntries, setPendingAlbumEntries] = useState<PendingUploadEntry[]>([]);
+  const albumDropActionsRef = useRef<FileDropExternalActions | null>(null);
+  const pendingAlbumItems = useMemo(
+    () =>
+      pendingAlbumEntries.map((entry) => ({
+        id: entry.tempId,
+        url: entry.previewUrl ?? '',
+        thumbnailUrl: entry.previewUrl,
+        fileName: entry.file.name,
+        originalName: entry.file.name,
+        mimeType: entry.file.type || 'image/*',
+        sizeBytes: entry.file.size,
+        checksum: null,
+        caption: entry.caption || null,
+      })),
+    [pendingAlbumEntries],
+  );
 
   const onSubmit = async () => {
     if (!formRef.current) return;
@@ -542,6 +560,11 @@ function PersonFormFields({
               captionName="albumLegendasNovas"
               hasExistingFiles={(person.albumImages ?? []).length > 0}
               initialFiles={draftMediaList(saved, 'albumFiles')}
+              hideQueueList
+              onPendingEntriesChange={setPendingAlbumEntries}
+              onRegisterActions={(actions) => {
+                albumDropActionsRef.current = actions;
+              }}
             />
 
             <MediaList
@@ -555,12 +578,17 @@ function PersonFormFields({
                 checksum: image.checksum,
                 caption: image.caption,
               }))}
+              pendingItems={pendingAlbumItems}
               orderName="ordemAlbum"
               captionPrefix="albumLegenda:"
               removeName="removerAlbum"
               captionPlaceholder="Informe a legenda explicativa"
               showCover={false}
               coverName={null}
+              onDropNewFiles={(dropped) => albumDropActionsRef.current?.addFiles(dropped)}
+              onRemovePending={(tempId) => albumDropActionsRef.current?.removeFileByTempId(tempId)}
+              onUpdatePendingCaption={(tempId, cap) => albumDropActionsRef.current?.updateCaptionByTempId(tempId, cap)}
+              onUpdatePendingFraming={(tempId, fp, fm) => albumDropActionsRef.current?.updateFramingByTempId(tempId, fp, fm)}
             />
           </Card>
         </div>

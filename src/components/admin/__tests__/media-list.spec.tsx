@@ -410,6 +410,46 @@ describe('MediaList Component', () => {
 
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
+
+  it('integra fotos novas (pendingItems) na grade e aceita arrastar arquivos direto sobre o álbum', () => {
+    const onDropNewFiles = vi.fn();
+    const { container } = render(
+      <MediaList
+        items={mockItems}
+        pendingItems={[
+          {
+            id: 'novo:0',
+            url: 'blob:nova-foto',
+            thumbnailUrl: 'blob:nova-foto',
+            fileName: 'nova-foto.jpg',
+            originalName: 'nova-foto.jpg',
+            mimeType: 'image/jpeg',
+            sizeBytes: 1234,
+            checksum: null,
+            caption: null,
+          },
+        ]}
+        orderName="ordemArquivos"
+        captionPrefix="legenda:"
+        removeName="removerArquivo"
+        onDropNewFiles={onDropNewFiles}
+      />
+    );
+
+    expect(screen.getByText('Novo')).toBeInTheDocument();
+    const orderInput = container.querySelector('input[name="ordemArquivos"]') as HTMLInputElement;
+    expect(orderInput.value).toBe('novo:0,media-1,media-2');
+
+    // Soltar arquivo diretamente sobre a grade do álbum
+    const file = new File(['img'], 'direto.jpg', { type: 'image/jpeg' });
+    fireEvent.drop(orderInput.parentElement!, {
+      dataTransfer: {
+        types: ['Files'],
+        files: [file],
+      },
+    });
+    expect(onDropNewFiles).toHaveBeenCalledTimes(1);
+  });
 });
 
 

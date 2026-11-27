@@ -85,16 +85,27 @@ export interface StoredMedia {
 
 const emptySubscribe = () => () => {};
 
+function isPendingUploadId(id: string): boolean {
+  return id.startsWith('novo:') || id.startsWith('staged:');
+}
+
 export function MediaList({
   items,
+  pendingItems = [],
   orderName,
   captionPrefix,
   removeName,
   coverName = 'capaArquivo',
   showCover = true,
   captionPlaceholder = 'Informe a legenda explicativa...',
+  onDropNewFiles,
+  onRemovePending,
+  onUpdatePendingCaption,
+  onUpdatePendingFraming,
 }: {
   items: StoredMedia[];
+  /** Arquivos recém-anexados na sessão que entram diretamente no álbum para ordenação unificada. */
+  pendingItems?: StoredMedia[];
   /** Campo escondido que leva a ordem final, ids separados por vírgula. */
   orderName: string;
   /** Prefixo do campo de legenda. O id entra no nome: `legenda:<id>`. */
@@ -106,8 +117,30 @@ export function MediaList({
   /** Controla se a funcionalidade de capa do acervo é exibida. Padrão: true. Desative para álbuns pessoais. */
   showCover?: boolean;
   captionPlaceholder?: string;
+  /** Callback disparado ao soltar arquivos do computador diretamente sobre a grade/lista do álbum. */
+  onDropNewFiles?: (files: FileList | File[]) => void;
+  onRemovePending?: (tempId: string) => void;
+  onUpdatePendingCaption?: (tempId: string, caption: string) => void;
+  onUpdatePendingFraming?: (tempId: string, focalPoint: { x: number; y: number }, fitMode: 'cover' | 'contain') => void;
 }) {
-  const [ordered, setOrdered] = useState(items);
+  const [ordered, setOrdered] = useState<StoredMedia[]>(() => [...pendingItems, ...items]);
+  const [isOsDraggingOver, setIsOsDraggingOver] = useState(false);
+  const osDragCounterRef = useRef(0);
+
+  useEffect(() => {
+    setOrdered((prev) => {
+      const pendingById = new Map(pendingItems.map((p) => [p.id, p]));
+      const kept = prev
+        .filter((m) => !isPendingUploadId(m.id) || pendingById.has(m.id))
+        .map((m) => (isPendingUploadId(m.id) ? { ...m, ...pendingById.get(m.id)! } : m));
+      const existingIds = new Set(kept.map((m) => m.id));
+      const newlyAdded = pendingItems.filter((p) => !existingIds.has(p.id));
+      if (newlyAdded.length === 0 && kept.length === prev.length && kept.every((k, idx) => k === prev[idx])) {
+        return prev;
+      }
+      return [...newlyAdded, ...kept];
+    });
+  }, [pendingItems]);
   const firstVisualItem = items.find(
     (m) =>
       isImageMedia(m.mimeType, m.originalName || m.fileName || m.url) ||
@@ -200,6 +233,9 @@ export function MediaList({
       ...prev,
       [mediaId]: newCaption,
     }));
+    if (isPendingUploadId(mediaId)) {
+      onUpdatePendingCaption?.(mediaId, newCaption);
+    }
   }
 
   const isMounted = useSyncExternalStore(
@@ -293,9 +329,16 @@ export function MediaList({
       ...prev,
       [mediaId]: { focalPoint, fitMode },
     }));
+    if (isPendingUploadId(mediaId)) {
+      onUpdatePendingFraming?.(mediaId, focalPoint, fitMode);
+    }
   }
 
   const toggleRemove = (id: string) => {
+    if (isPendingUploadId(id)) {
+      onRemovePending?.(id);
+      return;
+    }
     setRemovedIds((prev) => {
       const next = new Set(prev);
       if (next.has(id)) {
@@ -377,9 +420,52 @@ export function MediaList({
     return filteredItems.slice(startIndex, startIndex + effectivePageSize);
   }, [filteredItems, safeCurrentPage, effectivePageSize, pageSize]);
 
+  const handleOsDragEnter = (e: React.DragEvent) => {
+    if (!onDropNewFiles || !e.dataTransfer?.types?.includes('Files')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    osDragCounterRef.current += 1;
+    setIsOsDraggingOver(true);
+  };
+
+  const handleOsDragOver = (e: React.DragEvent) => {
+    if (!onDropNewFiles || !e.dataTransfer?.types?.includes('Files')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.dataTransfer.dropEffect = 'copy';
+  };
+
+  const handleOsDragLeave = (e: React.DragEvent) => {
+    if (!onDropNewFiles || !e.dataTransfer?.types?.includes('Files')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    osDragCounterRef.current -= 1;
+    if (osDragCounterRef.current <= 0) {
+      osDragCounterRef.current = 0;
+      setIsOsDraggingOver(false);
+    }
+  };
+
+  const handleOsDrop = (e: React.DragEvent) => {
+    if (!onDropNewFiles || !e.dataTransfer?.files?.length) return;
+    e.preventDefault();
+    e.stopPropagation();
+    osDragCounterRef.current = 0;
+    setIsOsDraggingOver(false);
+    onDropNewFiles(e.dataTransfer.files);
+  };
+
   if (ordered.length === 0) {
     return (
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 rounded-2xl border border-dashed border-line bg-surface-1/40">
+      <div
+        onDragEnter={handleOsDragEnter}
+        onDragOver={handleOsDragOver}
+        onDragLeave={handleOsDragLeave}
+        onDrop={handleOsDrop}
+        className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 rounded-2xl border border-dashed transition-colors ${
+          isOsDraggingOver ? 'border-action bg-action/10 ring-2 ring-action/30' : 'border-line bg-surface-1/40'
+        }`}
+      >
         <div className="flex items-center gap-2.5 text-xs text-ink-muted">
           <div className="flex items-center justify-center w-7 h-7 rounded-lg bg-action-subtle text-action shrink-0">
             <VideoCamera size={14} />
@@ -421,7 +507,21 @@ export function MediaList({
       : firstVisualInOrder?.id ?? selectedCoverId;
 
   return (
-    <div ref={mediaListContainerRef} className="space-y-4">
+    <div
+      ref={mediaListContainerRef}
+      onDragEnter={handleOsDragEnter}
+      onDragOver={handleOsDragOver}
+      onDragLeave={handleOsDragLeave}
+      onDrop={handleOsDrop}
+      className={`relative space-y-4 rounded-2xl transition-colors ${
+        isOsDraggingOver ? 'ring-2 ring-action ring-offset-2 bg-action/[0.04]' : ''
+      }`}
+    >
+      {isOsDraggingOver && (
+        <div className="pointer-events-none sticky top-4 z-30 flex items-center justify-center rounded-xl border-2 border-dashed border-action bg-raised/95 px-4 py-3 text-xs font-bold text-action shadow-lg backdrop-blur-sm">
+          Solte as fotos aqui para adicionar direto ao álbum
+        </div>
+      )}
       {/* Hidden inputs para formulário: ordem exata e capa */}
       <input type="hidden" name={orderName} value={ordered.map((m) => m.id).join(',')} />
       {showCover && coverName && <input type="hidden" name={coverName} value={effectiveCoverId} />}
@@ -443,29 +543,33 @@ export function MediaList({
         )}
       />
 
-      {/* Hidden inputs para legendas de TODAS as mídias (garante persistência independente da página ativa) */}
-      {ordered.map((media) => (
-        <input
-          key={`caption-root-${media.id}`}
-          type="hidden"
-          name={`${captionPrefix}${media.id}`}
-          value={captions[media.id] ?? media.caption ?? ''}
-        />
-      ))}
-
-      {/* Hidden inputs para persistir as diretivas de enquadramento de cada mídia */}
-      {ordered.map((media) => {
-        const framing = framings[media.id];
-        if (!framing) return null;
-        return (
+      {/* Hidden inputs para legendas de TODAS as mídias já salvas (pendentes vão via FileDrop) */}
+      {ordered
+        .filter((media) => !isPendingUploadId(media.id))
+        .map((media) => (
           <input
-            key={`enq-${media.id}`}
+            key={`caption-root-${media.id}`}
             type="hidden"
-            name={`enquadramento:${media.id}`}
-            value={encodeFramingValue(framing.focalPoint, framing.fitMode)}
+            name={`${captionPrefix}${media.id}`}
+            value={captions[media.id] ?? media.caption ?? ''}
           />
-        );
-      })}
+        ))}
+
+      {/* Hidden inputs para persistir as diretivas de enquadramento de cada mídia já salva */}
+      {ordered
+        .filter((media) => !isPendingUploadId(media.id))
+        .map((media) => {
+          const framing = framings[media.id];
+          if (!framing) return null;
+          return (
+            <input
+              key={`enq-${media.id}`}
+              type="hidden"
+              name={`enquadramento:${media.id}`}
+              value={encodeFramingValue(framing.focalPoint, framing.fitMode)}
+            />
+          );
+        })}
 
       {/* Hidden inputs para os itens marcados para remoção */}
       {Array.from(removedIds).map((id) => (
@@ -1051,6 +1155,12 @@ function GridCard({
           <span className="font-mono text-xs font-bold text-ink-muted bg-surface px-1.5 py-0.5 rounded-md border border-line-subtle">
             #{index + 1}
           </span>
+
+          {isPendingUploadId(media.id) && (
+            <span className="inline-flex items-center rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide whitespace-nowrap">
+              Novo
+            </span>
+          )}
 
           {showCover && isCover && hasVisualCover && (
             <span className="inline-flex items-center gap-1 rounded-full bg-action/10 border border-action/20 text-action px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">

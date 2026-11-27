@@ -29,7 +29,7 @@ import { itemFormSchema, type ItemFormValues, DATE_PERIOD_TYPE, type DatePeriodT
 import { PublishStatus, MediaType, type DatePrecision } from '@/generated/prisma';
 import { slugify } from '@/lib/utils/strings';
 import { Field, TextArea, Select, Card, SubmitButton, FormError, SlugField } from '@/components/admin/ui';
-import { FileDrop } from '@/components/admin/file-drop';
+import { FileDrop, type PendingUploadEntry, type FileDropExternalActions } from '@/components/admin/file-drop';
 import { MediaList } from '@/components/admin/media-list';
 import { DateField, type DateFieldValue } from '@/components/admin/date-field';
 import { CollectionPicker } from '@/components/admin/collection-picker';
@@ -128,6 +128,24 @@ function ItemFormFields({
         item.capaUrl ?? files.find((f) => f.fileName === 'cover-external')?.url ?? ''
       )
     ) ?? '';
+
+  const [pendingFileEntries, setPendingFileEntries] = useState<PendingUploadEntry[]>([]);
+  const fileDropActionsRef = useRef<FileDropExternalActions | null>(null);
+  const pendingMediaItems = useMemo(
+    () =>
+      pendingFileEntries.map((entry) => ({
+        id: entry.tempId,
+        url: entry.previewUrl ?? '',
+        thumbnailUrl: entry.previewUrl,
+        fileName: entry.file.name,
+        originalName: entry.file.name,
+        mimeType: entry.file.type || 'application/octet-stream',
+        sizeBytes: entry.file.size,
+        checksum: null,
+        caption: entry.caption || null,
+      })),
+    [pendingFileEntries],
+  );
 
   const {
     register,
@@ -291,11 +309,16 @@ function ItemFormFields({
 
               <MediaList
                 items={files}
+                pendingItems={pendingMediaItems}
                 orderName="ordemArquivos"
                 captionPrefix="legenda:"
                 removeName="removerArquivo"
                 coverName="capaArquivo"
                 captionPlaceholder="Informe a legenda do arquivo"
+                onDropNewFiles={(dropped) => fileDropActionsRef.current?.addFiles(dropped)}
+                onRemovePending={(tempId) => fileDropActionsRef.current?.removeFileByTempId(tempId)}
+                onUpdatePendingCaption={(tempId, cap) => fileDropActionsRef.current?.updateCaptionByTempId(tempId, cap)}
+                onUpdatePendingFraming={(tempId, fp, fm) => fileDropActionsRef.current?.updateFramingByTempId(tempId, fp, fm)}
               />
               <FileDrop
                 name="arquivos"
@@ -304,6 +327,11 @@ function ItemFormFields({
                 captionName="captions"
                 hasExistingFiles={files.length > 0}
                 initialFiles={draftMediaList(saved, 'arquivos')}
+                hideQueueList
+                onPendingEntriesChange={setPendingFileEntries}
+                onRegisterActions={(actions) => {
+                  fileDropActionsRef.current = actions;
+                }}
               />
             </div>
 

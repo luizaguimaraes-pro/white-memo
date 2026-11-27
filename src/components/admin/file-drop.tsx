@@ -126,6 +126,23 @@ export interface Chosen {
   readonly fitMode: FitMode;
 }
 
+export interface PendingUploadEntry {
+  readonly id: string;
+  readonly tempId: string;
+  readonly file: File;
+  readonly previewUrl: string | null;
+  readonly caption: string;
+  readonly focalPoint: { readonly x: number; readonly y: number };
+  readonly fitMode: FitMode;
+}
+
+export interface FileDropExternalActions {
+  readonly addFiles: (files: FileList | File[]) => void;
+  readonly removeFileByTempId: (tempId: string) => void;
+  readonly updateCaptionByTempId: (tempId: string, caption: string) => void;
+  readonly updateFramingByTempId: (tempId: string, focalPoint: { x: number; y: number }, fitMode: FitMode) => void;
+}
+
 export interface FileDropProps {
   readonly name: string;
   readonly accept?: string;
@@ -133,6 +150,10 @@ export interface FileDropProps {
   readonly captionName?: string;
   readonly hasExistingFiles?: boolean;
   readonly coverName?: string;
+  /** Quando true, oculta a fila separada abaixo do dropzone para unificar diretamente no MediaList. */
+  readonly hideQueueList?: boolean;
+  readonly onPendingEntriesChange?: (entries: PendingUploadEntry[]) => void;
+  readonly onRegisterActions?: (actions: FileDropExternalActions) => void;
   /** Arquivos com legendas restaurados do rascunho. */
   readonly initialFiles?: Array<{
     readonly file: File;
@@ -150,6 +171,9 @@ export function FileDrop({
   captionName,
   hasExistingFiles = false,
   coverName = 'capaArquivo',
+  hideQueueList = false,
+  onPendingEntriesChange,
+  onRegisterActions,
   initialFiles,
 }: FileDropProps): React.JSX.Element {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -539,6 +563,66 @@ export function FileDrop({
     }
   }, [files]);
 
+  const previewUrlMapRef = useRef<Map<string, string>>(new Map());
+  const tempIdToInternalIdRef = useRef<Map<string, string>>(new Map());
+
+  const pendingEntries: PendingUploadEntry[] = useMemo(() => {
+    let multipartIndex = 0;
+    const nextTempMap = new Map<string, string>();
+    const entries = files.map((chosen) => {
+      const tempId = !chosen.isDirectUpload && chosen.file.size > 0
+        ? `novo:${multipartIndex++}`
+        : `staged:${chosen.id}`;
+      nextTempMap.set(tempId, chosen.id);
+
+      let previewUrl: string | null = chosen.coverPreviewUrl ?? null;
+      if (!previewUrl && isImageMedia(chosen.file.type, chosen.file.name)) {
+        const cached = previewUrlMapRef.current.get(chosen.id);
+        if (cached) {
+          previewUrl = cached;
+        } else if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+          previewUrl = URL.createObjectURL(chosen.file);
+          previewUrlMapRef.current.set(chosen.id, previewUrl);
+        }
+      }
+
+      return {
+        id: chosen.id,
+        tempId,
+        file: chosen.file,
+        previewUrl,
+        caption: chosen.caption,
+        focalPoint: chosen.focalPoint,
+        fitMode: chosen.fitMode,
+      };
+    });
+    tempIdToInternalIdRef.current = nextTempMap;
+    return entries;
+  }, [files]);
+
+  useEffect(() => {
+    onPendingEntriesChange?.(pendingEntries);
+  }, [pendingEntries, onPendingEntriesChange]);
+
+  useEffect(() => {
+    if (!onRegisterActions) return;
+    onRegisterActions({
+      addFiles: (incoming) => add(incoming),
+      removeFileByTempId: (tempId) => {
+        const internalId = tempIdToInternalIdRef.current.get(tempId);
+        if (internalId) remove(internalId);
+      },
+      updateCaptionByTempId: (tempId, caption) => {
+        const internalId = tempIdToInternalIdRef.current.get(tempId);
+        if (internalId) setCaption(internalId, caption);
+      },
+      updateFramingByTempId: (tempId, focalPoint, fitMode) => {
+        const internalId = tempIdToInternalIdRef.current.get(tempId);
+        if (internalId) handleSaveFraming(internalId, focalPoint, fitMode);
+      },
+    });
+  });
+
   function remove(id: string) {
     // Cancelar upload no engine se em andamento
     engine.cancel(id);
@@ -643,6 +727,7 @@ export function FileDrop({
             type="hidden"
             name="stagedUpload"
             value={JSON.stringify({
+              tempId: chosen.id,
               fileKey: chosen.fileKey,
               fileName: chosen.file.name,
               fileType: chosen.file.type,
@@ -808,7 +893,7 @@ export function FileDrop({
         />
       </div>
 
-      {files.length > 0 && (
+      {!hideQueueList && files.length > 0 && (
         <DndContext
           sensors={sensors}
           collisionDetection={closestCenter}
@@ -845,7 +930,7 @@ export function FileDrop({
       )}
 
       {/* Paginação de Novos Arquivos Selecionados */}
-      {totalItems > 12 && (
+      {!hideQueueList && totalItems > 12 && (
         <ClientPagination
           currentPage={safeCurrentPage}
           totalPages={totalPages}

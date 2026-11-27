@@ -445,6 +445,8 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
   const incoming = form.getAll('arquivos').filter((entry): entry is File => entry instanceof File);
   const { stored, rejected } = await storeFiles(incoming, 'acervos');
 
+  const tempToCreatedMediaIdMap = new Map<string, string>();
+
   if (stored.length > 0) {
     const last = await prisma.mediaFile.findFirst({
       where: { itemId: saved.id },
@@ -502,6 +504,7 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
 
     // Enfileira jobs de OCR para extração atômica de texto das mídias enviadas
     for (const file of stored) {
+      tempToCreatedMediaIdMap.set(`novo:${file.index}`, file.fileId);
       const isDocOrImg = file.mimeType.includes('pdf') || file.mimeType.startsWith('image/');
       if (isDocOrImg) {
         enqueueOcrJob(file.fileId).catch((err) => {
@@ -550,6 +553,7 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
 
     for (const entry of stagedEntries) {
       let parsed: {
+        tempId?: string;
         fileKey: string;
         fileName: string;
         fileType: string;
@@ -631,6 +635,9 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
           caption: parsed.caption?.trim() || null,
         },
       });
+      if (parsed.tempId) {
+        tempToCreatedMediaIdMap.set(`staged:${parsed.tempId}`, fileId);
+      }
 
       if (parsed.fileType.includes('pdf') || parsed.fileType.startsWith('image/')) {
         enqueueOcrJob(fileId).catch((err) => {
@@ -671,7 +678,6 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
 
   /* ── Vídeos e Transmissões Externas (YouTube, Vimeo, IPTVMax via URL) ── */
   const externalMediaJsonStr = text(form, 'externalMediaJson');
-  const tempToCreatedMediaIdMap = new Map<string, string>();
 
   if (externalMediaJsonStr) {
     let externalEntries: Array<{
@@ -1359,6 +1365,8 @@ export async function savePerson(_state: FormState, form: FormData): Promise<For
   const albumNewCaptions = form.getAll('albumLegendasNovas').map(String);
   const { stored: albumStored, rejected: albumRejected } = await storeFiles(albumFiles, 'personalidades');
 
+  const tempToCreatedAlbumIdMap = new Map<string, string>();
+
   if (albumStored.length > 0) {
     const last = await prisma.personAlbumImage.findFirst({
       where: { personId: saved.id },
@@ -1367,25 +1375,30 @@ export async function savePerson(_state: FormState, form: FormData): Promise<For
     });
     let position = (last?.position ?? -1) + 1;
 
-    await prisma.personAlbumImage.createMany({
-      data: albumStored.map((file) => ({
-        personId: saved.id,
-        url: file.displayUrl ?? file.url,
-        fileName: file.fileName,
-        originalName: file.originalName,
-        mimeType: file.mimeType,
-        sizeBytes: file.sizeBytes,
-        checksum: file.checksum,
-        // Pelo índice no lote ENVIADO: um arquivo recusado no meio deslocaria
-        // as legendas seguintes para a imagem errada.
-        caption: albumNewCaptions[file.index]?.trim() || null,
-        position: position++,
-      })),
-    });
+    for (const file of albumStored) {
+      const created = await prisma.personAlbumImage.create({
+        data: {
+          personId: saved.id,
+          url: file.displayUrl ?? file.url,
+          fileName: file.fileName,
+          originalName: file.originalName,
+          mimeType: file.mimeType,
+          sizeBytes: file.sizeBytes,
+          checksum: file.checksum,
+          // Pelo índice no lote ENVIADO: um arquivo recusado no meio deslocaria
+          // as legendas seguintes para a imagem errada.
+          caption: albumNewCaptions[file.index]?.trim() || null,
+          position: position++,
+        },
+        select: { id: true },
+      });
+      tempToCreatedAlbumIdMap.set(`novo:${file.index}`, created.id);
+    }
   }
 
-  // Ordem final, do jeito que ficou na tela.
-  const albumOrder = (text(form, 'ordemAlbum') ?? '').split(',').filter(Boolean);
+  // Ordem final, do jeito que ficou na tela (inclui recém-enviadas via `novo:<idx>`).
+  const rawAlbumOrder = (text(form, 'ordemAlbum') ?? '').split(',').filter(Boolean);
+  const albumOrder = rawAlbumOrder.map((imageId) => tempToCreatedAlbumIdMap.get(imageId) || imageId);
   if (albumOrder.length > 0) {
     const present = await prisma.personAlbumImage.findMany({
       where: { personId: saved.id },

@@ -1122,7 +1122,9 @@ describe('savePerson', () => {
       ),
     );
 
-    const criadas = db.prisma.personAlbumImage.createMany.mock.calls[0][0].data;
+    const criadas = db.prisma.personAlbumImage.create.mock.calls.map(
+      (c: Array<{ data: { caption: string } }>) => c[0].data,
+    );
     expect(criadas.map((i: { caption: string }) => i.caption)).toEqual(['primeira', 'terceira']);
   });
 
