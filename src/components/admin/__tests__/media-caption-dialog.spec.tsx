@@ -112,4 +112,28 @@ describe('MediaCaptionDialog Component', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(handleClose).toHaveBeenCalledTimes(2);
   });
+
+  it('amplia a imagem em um popup interno ao clicar em Ampliar sem abrir nova aba', () => {
+    const handleClose = vi.fn();
+    render(
+      <MediaCaptionDialog
+        {...baseProps}
+        mimeType="image/jpeg"
+        url="https://exemplo.gov.br/arquivos/foto.jpg"
+        thumbnailUrl="https://exemplo.gov.br/thumbs/foto.webp"
+        onClose={handleClose}
+      />
+    );
+
+    const enlargeBtn = screen.getByTitle('Ampliar imagem em popup');
+    fireEvent.click(enlargeBtn);
+
+    const previewDialog = screen.getByRole('dialog', { name: /Visualização ampliada da imagem/i });
+    expect(previewDialog).toBeDefined();
+
+    // Escape fecha apenas o popup da imagem, mantendo o modal de legenda aberto
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: /Visualização ampliada da imagem/i })).toBeNull();
+    expect(handleClose).not.toHaveBeenCalled();
+  });
 });

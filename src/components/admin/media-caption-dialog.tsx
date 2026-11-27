@@ -13,6 +13,7 @@ import {
   HiOutlineClipboardDocument,
   HiOutlineCheckCircle,
   HiOutlineTrash,
+  HiOutlineMagnifyingGlassPlus,
 } from 'react-icons/hi2';
 import { formatBytes } from '@/components/admin/ui';
 import { resolveMediaType, getMediaBadgeLabel } from '@/lib/acervo';
@@ -67,12 +68,14 @@ export function MediaCaptionDialog({
 
   const [caption, setCaption] = useState<string>(initialCaption ?? '');
   const [copiedHash, setCopiedHash] = useState(false);
+  const [isPreviewPopupOpen, setIsPreviewPopupOpen] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     if (isOpen) {
       setCaption(initialCaption ?? '');
       setCopiedHash(false);
+      setIsPreviewPopupOpen(false);
       const timer = setTimeout(() => {
         textareaRef.current?.focus();
       }, 80);
@@ -85,12 +88,16 @@ export function MediaCaptionDialog({
       if (!isOpen) return;
       if (e.key === 'Escape') {
         e.preventDefault();
+        if (isPreviewPopupOpen) {
+          setIsPreviewPopupOpen(false);
+          return;
+        }
         onClose();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, isPreviewPopupOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -185,7 +192,17 @@ export function MediaCaptionDialog({
             <div className="space-y-4 rounded-xl border border-line bg-surface-2/30 p-4">
               <div className="flex items-center justify-between text-xs font-bold text-ink-2 uppercase tracking-wider">
                 <span>Visualização do Arquivo</span>
-                {url && (
+                {visualImageUrl ? (
+                  <button
+                    type="button"
+                    onClick={() => setIsPreviewPopupOpen(true)}
+                    className="inline-flex items-center gap-1 font-semibold text-action hover:underline cursor-pointer"
+                    title="Ampliar imagem em popup"
+                  >
+                    <span>Ampliar</span>
+                    <HiOutlineMagnifyingGlassPlus className="size-3.5" />
+                  </button>
+                ) : url ? (
                   <a
                     href={url}
                     target="_blank"
@@ -196,17 +213,42 @@ export function MediaCaptionDialog({
                     <span>Original</span>
                     <HiOutlineArrowTopRightOnSquare className="size-3.5" />
                   </a>
-                )}
+                ) : null}
               </div>
 
               {/* Box de Imagem / Placeholder */}
-              <div className="relative aspect-4/3 w-full overflow-hidden rounded-xl border border-line-subtle bg-surface-2 flex items-center justify-center shadow-inner">
+              <div
+                onClick={visualImageUrl ? () => setIsPreviewPopupOpen(true) : undefined}
+                role={visualImageUrl ? 'button' : undefined}
+                tabIndex={visualImageUrl ? 0 : undefined}
+                onKeyDown={
+                  visualImageUrl
+                    ? (e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setIsPreviewPopupOpen(true);
+                        }
+                      }
+                    : undefined
+                }
+                title={visualImageUrl ? 'Clique para ampliar a imagem' : undefined}
+                className={cn(
+                  'relative aspect-4/3 w-full overflow-hidden rounded-xl border border-line-subtle bg-surface-2 flex items-center justify-center shadow-inner',
+                  visualImageUrl && 'cursor-zoom-in group'
+                )}
+              >
                 {visualImageUrl ? (
-                  <img
-                    src={visualImageUrl}
-                    alt={displayName}
-                    className="h-full w-full object-contain p-1 transition-transform duration-300 hover:scale-105"
-                  />
+                  <>
+                    <img
+                      src={visualImageUrl}
+                      alt={displayName}
+                      className="h-full w-full object-contain p-1 transition-transform duration-300 group-hover:scale-105"
+                    />
+                    <span className="pointer-events-none absolute right-2 bottom-2 flex items-center gap-1 rounded-full bg-black/65 px-2 py-1 text-[10px] font-semibold text-white opacity-0 shadow-sm backdrop-blur-xs transition-opacity group-hover:opacity-100">
+                      <HiOutlineMagnifyingGlassPlus className="size-3" />
+                      <span>Ampliar</span>
+                    </span>
+                  </>
                 ) : (
                   <div className="flex flex-col items-center justify-center p-4 text-center">
                     <MediaPlaceholder kind={mediaType} label={badgeLabel} className="h-16 w-20" />
@@ -391,6 +433,42 @@ export function MediaCaptionDialog({
           </div>
         </div>
       </div>
+
+      {/* Popup de Ampliação da Imagem (evita abrir nova aba durante edição da legenda) */}
+      {isPreviewPopupOpen && visualImageUrl && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Visualização ampliada da imagem"
+          onClick={() => setIsPreviewPopupOpen(false)}
+          className="fixed inset-0 z-[70] grid grid-rows-[auto_minmax(0,1fr)] bg-black/90 p-4 backdrop-blur-md animate-in fade-in duration-150"
+        >
+          <div className="flex items-center justify-between gap-3 pb-3">
+            <span className="truncate text-xs font-semibold text-white/85">{displayName}</span>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsPreviewPopupOpen(false);
+              }}
+              aria-label="Fechar ampliação"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/20 bg-neutral-900/80 px-3.5 py-1.5 text-xs font-bold text-white shadow-lg transition-colors hover:bg-red-600 hover:border-red-500"
+            >
+              <HiOutlineXMark className="size-4" />
+              <span>Fechar</span>
+            </button>
+          </div>
+          <div className="relative flex h-full w-full min-h-0 min-w-0 items-center justify-center overflow-hidden">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={(mediaType === MediaType.IMAGEM && url ? url : visualImageUrl).split('?')[0]}
+              alt={displayName}
+              onClick={(e) => e.stopPropagation()}
+              className="max-h-full max-w-full h-auto w-auto object-contain rounded-lg shadow-2xl"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
