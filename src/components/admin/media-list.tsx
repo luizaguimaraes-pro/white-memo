@@ -123,7 +123,7 @@ export function MediaList({
   onUpdatePendingCaption?: (tempId: string, caption: string) => void;
   onUpdatePendingFraming?: (tempId: string, focalPoint: { x: number; y: number }, fitMode: 'cover' | 'contain') => void;
 }) {
-  const [ordered, setOrdered] = useState<StoredMedia[]>(() => [...pendingItems, ...items]);
+  const [ordered, setOrdered] = useState<StoredMedia[]>(() => [...items, ...pendingItems]);
   const [isOsDraggingOver, setIsOsDraggingOver] = useState(false);
   const osDragCounterRef = useRef(0);
 
@@ -138,7 +138,7 @@ export function MediaList({
       if (newlyAdded.length === 0 && kept.length === prev.length && kept.every((k, idx) => k === prev[idx])) {
         return prev;
       }
-      return [...newlyAdded, ...kept];
+      return [...kept, ...newlyAdded];
     });
   }, [pendingItems]);
   const firstVisualItem = items.find(

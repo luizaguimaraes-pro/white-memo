@@ -438,7 +438,7 @@ describe('MediaList Component', () => {
 
     expect(screen.getByText('Novo')).toBeInTheDocument();
     const orderInput = container.querySelector('input[name="ordemArquivos"]') as HTMLInputElement;
-    expect(orderInput.value).toBe('novo:0,media-1,media-2');
+    expect(orderInput.value).toBe('media-1,media-2,novo:0');
 
     // Soltar arquivo diretamente sobre a grade do álbum
     const file = new File(['img'], 'direto.jpg', { type: 'image/jpeg' });
