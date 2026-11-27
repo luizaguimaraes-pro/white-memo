@@ -284,7 +284,7 @@ export function FileDrop({
   const nextId = useRef(initialFiles?.length ?? 0);
 
   const sensors = useSensors(
-    useSensor(PointerSensor),
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
@@ -901,7 +901,13 @@ function SortableFile({
   onRemove: () => void;
   onRetry: () => void;
 }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id,
+    transition: {
+      duration: 150,
+      easing: 'cubic-bezier(0.25, 1, 0.5, 1)',
+    },
+  });
   const coverInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -914,8 +920,8 @@ function SortableFile({
   }, [chosen.coverFile]);
 
   const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
+    transform: CSS.Translate.toString(transform),
+    transition: isDragging ? undefined : transition,
   };
 
   const isDirectImage = isImageMedia(chosen.file.type, chosen.file.name);
@@ -925,12 +931,12 @@ function SortableFile({
     <li
       ref={setNodeRef}
       style={style}
-      className={`flex flex-col gap-2.5 rounded-lg border p-3.5 transition-colors ${
+      className={`flex flex-col gap-2.5 rounded-lg border p-3.5 ${
         isDragging
-          ? 'z-10 border-action bg-action/5 shadow-md'
+          ? 'z-30 will-change-transform border-action bg-raised shadow-xl ring-2 ring-action transition-none'
           : isCover
-          ? 'border-action/40 bg-action/[0.02] shadow-2xs'
-          : 'border-line-subtle bg-raised hover:border-line'
+          ? 'transition-colors border-action/40 bg-action/[0.02] shadow-2xs'
+          : 'transition-colors border-line-subtle bg-raised hover:border-line'
       }`}
     >
       <div className="flex items-center gap-3">

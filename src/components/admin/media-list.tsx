@@ -207,7 +207,7 @@ export function MediaList({
   );
 
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
@@ -832,6 +832,10 @@ function GridCard({
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: media.id,
+    transition: {
+      duration: 150,
+      easing: 'cubic-bezier(0.25, 1, 0.5, 1)',
+    },
   });
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -955,19 +959,29 @@ function GridCard({
   return (
     <div
       ref={setNodeRef}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`group relative flex flex-col rounded-2xl border bg-raised overflow-hidden transition-all duration-200 shadow-2xs ${
+      style={{
+        transform: CSS.Translate.toString(transform),
+        transition: isDragging ? undefined : transition,
+      }}
+      className={`group relative flex flex-col rounded-2xl border bg-raised overflow-hidden shadow-2xs ${
         isDragging
-          ? 'z-30 border-action bg-action/5 shadow-xl ring-2 ring-action scale-[1.02]'
+          ? 'z-40 will-change-transform border-action bg-raised shadow-2xl ring-2 ring-action scale-[1.02] cursor-grabbing transition-none'
           : isRemoved
-          ? 'border-danger-ink/40 bg-danger-ink/5 opacity-75'
+          ? 'transition-colors duration-150 border-danger-ink/40 bg-danger-ink/5 opacity-75'
           : isCover && showCover
-          ? 'border-action ring-1.5 ring-action shadow-xs'
-          : 'border-line hover:border-line-subtle hover:shadow-xs'
+          ? 'transition-colors duration-150 border-action ring-1.5 ring-action shadow-xs'
+          : 'transition-colors duration-150 border-line hover:border-line-subtle hover:shadow-xs'
       }`}
     >
-      {/* 1. Header do Card: Índice Limpo, Badge de Capa e Drag Handle */}
-      <div className="flex items-center justify-between px-3 py-2 bg-surface/50 border-b border-line-subtle">
+      {/* 1. Header do Card (todo o cabeçalho funciona como alça de arraste rápida) */}
+      <div
+        {...attributes}
+        {...listeners}
+        title="Arrastar para reordenar posição"
+        className={`flex items-center justify-between px-3 py-2 bg-surface/50 border-b border-line-subtle touch-none select-none ${
+          isDragging ? 'cursor-grabbing' : 'cursor-grab'
+        }`}
+      >
         <div className="flex items-center gap-1.5">
           <span className="font-mono text-xs font-bold text-ink-muted bg-surface px-1.5 py-0.5 rounded-md border border-line-subtle">
             #{index + 1}
@@ -981,15 +995,12 @@ function GridCard({
           )}
         </div>
 
-        <button
-          type="button"
-          {...attributes}
-          {...listeners}
-          title="Arrastar para reordenar posição"
-          className="cursor-grab touch-none rounded-lg p-1 text-ink-muted hover:text-ink hover:bg-surface-2-hover active:cursor-grabbing transition-colors"
+        <span
+          aria-label={`Reordenar ${media.fileName}`}
+          className="rounded-lg p-1 text-ink-muted group-hover:text-ink transition-colors"
         >
           <GripVertical size={15} />
-        </button>
+        </span>
       </div>
 
       {/* 2. Área de Mídia / Imagem ou Placeholder Blueprint */}
@@ -1000,11 +1011,14 @@ function GridCard({
             <img
               src={cleanDisplayImageUrl || displayImageUrl}
               alt={media.fileName}
+              draggable={false}
               style={{
                 objectPosition: `${framing.focalPoint.x}% ${framing.focalPoint.y}%`,
                 objectFit: framing.fitMode,
               }}
-              className="h-full w-full transition-transform duration-300 group-hover:scale-105"
+              className={`h-full w-full ${
+                isDragging ? '' : 'transition-transform duration-300 group-hover:scale-105'
+              }`}
             />
             {!isDirectImage && (
               <span className="absolute top-2 left-2 rounded-md bg-black/80 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white shadow-xs backdrop-blur-xs">
@@ -1448,6 +1462,10 @@ function ListRow({
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: media.id,
+    transition: {
+      duration: 150,
+      easing: 'cubic-bezier(0.25, 1, 0.5, 1)',
+    },
   });
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -1476,15 +1494,18 @@ function ListRow({
   return (
     <li
       ref={setNodeRef}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`flex flex-col gap-2.5 rounded-2xl border p-3.5 transition-all duration-200 ${
+      style={{
+        transform: CSS.Translate.toString(transform),
+        transition: isDragging ? undefined : transition,
+      }}
+      className={`flex flex-col gap-2.5 rounded-2xl border p-3.5 ${
         isDragging
-          ? 'z-30 border-action bg-action/5 shadow-lg ring-2 ring-action scale-[1.01]'
+          ? 'z-40 will-change-transform border-action bg-raised shadow-2xl ring-2 ring-action scale-[1.01] transition-none'
           : isRemoved
-          ? 'border-danger-ink/40 bg-danger-ink/5 opacity-75'
+          ? 'transition-colors duration-150 border-danger-ink/40 bg-danger-ink/5 opacity-75'
           : isCover && showCover
-          ? 'border-action ring-1 ring-action bg-action/[0.02]'
-          : 'border-line bg-raised hover:border-line-subtle'
+          ? 'transition-colors duration-150 border-action ring-1 ring-action bg-action/[0.02]'
+          : 'transition-colors duration-150 border-line bg-raised hover:border-line-subtle'
       }`}
     >
       {/* Linha Superior Responsiva: Título com Espaço e Toolbar Sem Sobreposições */}
