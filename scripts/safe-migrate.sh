@@ -2,6 +2,14 @@
 # Wrapper seguro para migração de banco de dados do White Memo
 set -euo pipefail
 
+# Incidente 01/12/2026: migração no boot + rollback automático esvaziou o banco de produção.
+# Agora as migrações só rodam com RUN_MIGRATIONS=1, de forma explícita no deploy:
+#   docker build --target builder -t memoria-fjm-v2-migrate . &&
+#   docker run --rm --network host --env-file .env memoria-fjm-v2-migrate npx prisma migrate deploy
+if [ "${RUN_MIGRATIONS:-0}" != "1" ]; then
+  exec "$@"
+fi
+
 # Validar existência de variáveis necessárias
 if [ -z "${DATABASE_URL:-}" ]; then
   echo "❌ [ERRO] Variável DATABASE_URL não encontrada. Abortando migração."
@@ -62,8 +70,7 @@ rollback() {
 }
 
 # Define o trap para invocar a função rollback se qualquer comando falhar
-trap rollback ERR
-
+# trap rollback ERR  # desativado: restaurar dump sobre banco em uso é decisão humana
 echo "🚀 Iniciando rotina de Safe Migration..."
 
 echo "📦 Criando backup (pg_dump) do estado atual do banco..."

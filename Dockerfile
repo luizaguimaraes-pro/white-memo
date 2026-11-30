@@ -3,21 +3,22 @@
 # ==============================================================================
 FROM node:22-alpine AS deps
 # Alpine precisa do libc6-compat para algumas bindings nativas (ex: SWC do Next)
-RUN apk add --no-cache libc6-compat
+RUN apk add --no-cache libc6-compat && corepack enable && corepack prepare pnpm@12.8.1 --activate
 WORKDIR /app
 
 # Instalar dependências usando npm ci para garantir consistência via lockfile
-COPY package.json package-lock.json ./
-RUN npm ci
+# pnpm-lock.yaml é a fonte de verdade (o package-lock.json está desatualizado e quebra o npm ci).
+# O postinstall precisa do schema do Prisma e de scripts/ e gera arquivos em public/,
+# por isso o código inteiro entra antes do install.
+COPY . .
+RUN pnpm install --frozen-lockfile
 
 # ==============================================================================
 # ESTÁGIO 2: Builder
 # ==============================================================================
-FROM node:22-alpine AS builder
+FROM deps AS builder
 WORKDIR /app
 
-COPY --from=deps /app/node_modules ./node_modules
-COPY . .
 
 # Desativa a telemetria do Next.js
 ENV NEXT_TELEMETRY_DISABLED=1
@@ -64,6 +65,8 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/prisma ./prisma
 COPY --from=builder --chown=nextjs:nodejs /app/scripts ./scripts
 RUN chmod +x ./scripts/safe-migrate.sh
+# O standalone do Next copia o .env do build: não levar segredos na imagem
+RUN rm -f /app/.env /app/.env.*
 
 # Troca para o usuário restrito
 USER nextjs
