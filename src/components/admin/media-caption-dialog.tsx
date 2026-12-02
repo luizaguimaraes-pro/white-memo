@@ -16,16 +16,25 @@ import {
   HiOutlineMagnifyingGlassPlus,
 } from 'react-icons/hi2';
 import { formatBytes } from '@/components/admin/ui';
-import { resolveMediaType, getMediaBadgeLabel } from '@/lib/acervo';
+import { resolveMediaType, getMediaBadgeLabel, ESTADOS, formatLocation } from '@/lib/acervo';
 import { MediaType } from '@/generated/prisma';
 import { MediaPlaceholder } from '@/components/admin/media-placeholder';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
+export interface MediaExtraMetadata {
+  event?: string | null;
+  locationState?: string | null;
+  locationCity?: string | null;
+  dateText?: string | null;
+  peopleText?: string | null;
+  rights?: string | null;
+}
+
 export interface MediaCaptionDialogProps {
   readonly isOpen: boolean;
   readonly onClose: () => void;
-  readonly onSave: (caption: string) => void;
+  readonly onSave: (caption: string, metadata?: MediaExtraMetadata) => void;
   readonly fileName: string;
   readonly originalName?: string | null;
   readonly url?: string;
@@ -36,6 +45,8 @@ export interface MediaCaptionDialogProps {
   readonly checksum?: string | null;
   readonly initialCaption?: string | null;
   readonly placeholder?: string;
+  readonly enableMetadataFields?: boolean;
+  readonly initialMetadata?: MediaExtraMetadata;
 }
 
 const ARCHIVAL_SUGGESTIONS: readonly { readonly label: string; readonly text: string }[] = [
@@ -63,10 +74,18 @@ export function MediaCaptionDialog({
   checksum,
   initialCaption = '',
   placeholder = 'Informe a descrição do documento, datação aproximada, autoria ou referência de folha...',
+  enableMetadataFields = false,
+  initialMetadata,
 }: MediaCaptionDialogProps): React.JSX.Element | null {
   useBodyScrollLock(isOpen);
 
   const [caption, setCaption] = useState<string>(initialCaption ?? '');
+  const [eventName, setEventName] = useState<string>(initialMetadata?.event ?? '');
+  const [locationState, setLocationState] = useState<string>(initialMetadata?.locationState ?? '');
+  const [locationCity, setLocationCity] = useState<string>(initialMetadata?.locationCity ?? '');
+  const [dateText, setDateText] = useState<string>(initialMetadata?.dateText ?? '');
+  const [peopleText, setPeopleText] = useState<string>(initialMetadata?.peopleText ?? '');
+  const [rights, setRights] = useState<string>(initialMetadata?.rights ?? '');
   const [copiedHash, setCopiedHash] = useState(false);
   const [isPreviewPopupOpen, setIsPreviewPopupOpen] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -74,6 +93,12 @@ export function MediaCaptionDialog({
   useEffect(() => {
     if (isOpen) {
       setCaption(initialCaption ?? '');
+      setEventName(initialMetadata?.event ?? '');
+      setLocationState(initialMetadata?.locationState ?? '');
+      setLocationCity(initialMetadata?.locationCity ?? '');
+      setDateText(initialMetadata?.dateText ?? '');
+      setPeopleText(initialMetadata?.peopleText ?? '');
+      setRights(initialMetadata?.rights ?? '');
       setCopiedHash(false);
       setIsPreviewPopupOpen(false);
       const timer = setTimeout(() => {
@@ -81,7 +106,7 @@ export function MediaCaptionDialog({
       }, 80);
       return () => clearTimeout(timer);
     }
-  }, [isOpen, initialCaption]);
+  }, [isOpen, initialCaption, initialMetadata]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -134,7 +159,20 @@ export function MediaCaptionDialog({
   };
 
   const handleSave = () => {
-    onSave(caption.trim());
+    if (enableMetadataFields) {
+      const cleanState = locationState.trim() || null;
+      const cleanCity = locationCity.trim() || null;
+      onSave(caption.trim(), {
+        event: eventName.trim() || null,
+        locationState: cleanState,
+        locationCity: cleanCity,
+        dateText: dateText.trim() || null,
+        peopleText: peopleText.trim() || null,
+        rights: rights.trim() || null,
+      });
+    } else {
+      onSave(caption.trim());
+    }
     onClose();
   };
 
@@ -163,14 +201,16 @@ export function MediaCaptionDialog({
             <div>
               <div className="flex items-center gap-2">
                 <h2 id="caption-dialog-title" className="text-base sm:text-lg font-bold text-ink">
-                  Definir Legenda do Documento
+                  {enableMetadataFields ? 'Editar Legenda e Metadados' : 'Definir Legenda do Documento'}
                 </h2>
                 <span className="rounded-pill bg-action/10 px-2.5 py-0.5 text-[11px] font-bold text-action uppercase tracking-wide">
                   {badgeLabel}
                 </span>
               </div>
               <p className="text-xs font-medium text-ink-2">
-                Enriqueça o acervo institucional com descrições arquivísticas, identificação de folha ou autoria.
+                {enableMetadataFields
+                  ? 'Informe legenda, evento, localização, data, pessoas retratadas e direitos autorais desta fotografia.'
+                  : 'Enriqueça o acervo institucional com descrições arquivísticas, identificação de folha ou autoria.'}
               </p>
             </div>
           </div>
@@ -384,13 +424,112 @@ export function MediaCaptionDialog({
                 </div>
               </div>
 
+              {enableMetadataFields && (
+                <div className="space-y-3 rounded-xl border border-line-subtle bg-surface-2/30 p-4">
+                  <span className="block text-xs font-bold uppercase tracking-wider text-ink-2">
+                    Ficha Técnica da Fotografia
+                  </span>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label htmlFor="album-meta-event" className="text-xs font-semibold text-ink">
+                        Evento
+                      </label>
+                      <input
+                        id="album-meta-event"
+                        type="text"
+                        value={eventName}
+                        onChange={(e) => setEventName(e.target.value)}
+                        placeholder="Ex.: Congresso Nacional, Solenidade..."
+                        className="w-full rounded-lg border border-line bg-page px-3 py-2 text-xs sm:text-sm text-ink placeholder:text-ink-muted focus:border-action focus:outline-none focus:ring-2 focus:ring-action/20"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label htmlFor="album-meta-date" className="text-xs font-semibold text-ink">
+                        Data
+                      </label>
+                      <input
+                        id="album-meta-date"
+                        type="text"
+                        value={dateText}
+                        onChange={(e) => setDateText(e.target.value)}
+                        placeholder="Ex.: 1998, Março de 1998 ou 12/03/1998"
+                        className="w-full rounded-lg border border-line bg-page px-3 py-2 text-xs sm:text-sm text-ink placeholder:text-ink-muted focus:border-action focus:outline-none focus:ring-2 focus:ring-action/20"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label htmlFor="album-meta-state" className="text-xs font-semibold text-ink">
+                        Estado (UF)
+                      </label>
+                      <select
+                        id="album-meta-state"
+                        value={locationState}
+                        onChange={(e) => setLocationState(e.target.value)}
+                        className="w-full rounded-lg border border-line bg-page px-3 py-2 text-xs sm:text-sm text-ink focus:border-action focus:outline-none focus:ring-2 focus:ring-action/20"
+                      >
+                        <option value="">Sem estado</option>
+                        {ESTADOS.map((uf) => (
+                          <option key={uf.uf} value={uf.uf}>
+                            {uf.nome} ({uf.uf})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label htmlFor="album-meta-city" className="text-xs font-semibold text-ink">
+                        Cidade
+                      </label>
+                      <input
+                        id="album-meta-city"
+                        type="text"
+                        value={locationCity}
+                        onChange={(e) => setLocationCity(e.target.value)}
+                        placeholder="Ex.: Brasília"
+                        className="w-full rounded-lg border border-line bg-page px-3 py-2 text-xs sm:text-sm text-ink placeholder:text-ink-muted focus:border-action focus:outline-none focus:ring-2 focus:ring-action/20"
+                      />
+                    </div>
+
+                    <div className="space-y-1 sm:col-span-2">
+                      <label htmlFor="album-meta-people" className="text-xs font-semibold text-ink">
+                        Pessoas
+                      </label>
+                      <input
+                        id="album-meta-people"
+                        type="text"
+                        value={peopleText}
+                        onChange={(e) => setPeopleText(e.target.value)}
+                        placeholder="Nomes separados por vírgula"
+                        className="w-full rounded-lg border border-line bg-page px-3 py-2 text-xs sm:text-sm text-ink placeholder:text-ink-muted focus:border-action focus:outline-none focus:ring-2 focus:ring-action/20"
+                      />
+                    </div>
+
+                    <div className="space-y-1 sm:col-span-2">
+                      <label htmlFor="album-meta-rights" className="text-xs font-semibold text-ink">
+                        Direitos autorais
+                      </label>
+                      <input
+                        id="album-meta-rights"
+                        type="text"
+                        value={rights}
+                        onChange={(e) => setRights(e.target.value)}
+                        placeholder="Informe a titularidade, crédito fotográfico ou licença"
+                        className="w-full rounded-lg border border-line bg-page px-3 py-2 text-xs sm:text-sm text-ink placeholder:text-ink-muted focus:border-action focus:outline-none focus:ring-2 focus:ring-action/20"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {/* Pré-visualização Pública ao Vivo (Live Preview) */}
               <div className="rounded-xl border border-line-subtle bg-surface-2/40 p-4 space-y-2">
                 <span className="text-xs font-bold text-ink-2 uppercase tracking-wider flex items-center gap-1.5">
                   <HiOutlineInformationCircle className="size-4 text-action" />
                   Como o cidadão visualizará no Acervo Público:
                 </span>
-                <div className="rounded-lg border border-line bg-page p-3.5 shadow-xs">
+                <div className="rounded-lg border border-line bg-page p-3.5 shadow-xs space-y-2">
                   {caption.trim().length > 0 ? (
                     <p className="text-xs sm:text-sm text-ink leading-relaxed font-serif italic">
                       "{caption.trim()}"
@@ -400,6 +539,30 @@ export function MediaCaptionDialog({
                       (Nenhuma legenda definida — o item será apresentado apenas com o identificador padrão)
                     </p>
                   )}
+                  {enableMetadataFields && (() => {
+                    const locPreview =
+                      formatLocation(locationState.trim() || null, locationCity.trim() || null) ||
+                      locationCity.trim() ||
+                      null;
+                    const rows = [
+                      eventName.trim() ? { label: 'Evento', value: eventName.trim() } : null,
+                      locPreview ? { label: 'Localização', value: locPreview } : null,
+                      dateText.trim() ? { label: 'Data', value: dateText.trim() } : null,
+                      peopleText.trim() ? { label: 'Pessoas', value: peopleText.trim() } : null,
+                      rights.trim() ? { label: 'Direitos autorais', value: rights.trim() } : null,
+                    ].filter(Boolean) as Array<{ label: string; value: string }>;
+                    if (rows.length === 0) return null;
+                    return (
+                      <dl className="border-t border-line-subtle pt-2 space-y-1 text-xs">
+                        {rows.map((r) => (
+                          <div key={r.label} className="flex gap-2">
+                            <dt className="font-semibold text-ink-2 shrink-0">{r.label}:</dt>
+                            <dd className="text-ink truncate">{r.value}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    );
+                  })()}
                 </div>
               </div>
             </div>
@@ -428,7 +591,7 @@ export function MediaCaptionDialog({
               className="inline-flex items-center gap-2 rounded-lg bg-action px-5 py-2 text-xs sm:text-sm font-bold text-on-action shadow-sm hover:bg-action-hover transition-all cursor-pointer"
             >
               <HiOutlineCheck className="size-4" />
-              Aplicar Legenda
+              {enableMetadataFields ? 'Aplicar alterações' : 'Aplicar Legenda'}
             </button>
           </div>
         </div>

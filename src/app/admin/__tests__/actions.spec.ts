@@ -25,6 +25,7 @@ const db = vi.hoisted(() => {
       mediaFile: modelo(),
       personAlbumImage: modelo(),
       collectionOnItem: modelo(),
+      groupOnCollection: modelo(),
       groupOnItem: modelo(),
       collectionOnPerson: modelo(),
       personOnItem: modelo(),
@@ -85,6 +86,8 @@ import {
   reorderGroups,
   reorderCollections,
   reorderCollectionItems,
+  reorderGroupCollections,
+  reorderGroupItems,
   getCollectionItemsForReorder,
   getGroupsForReorder,
   getCollectionsForReorder,
@@ -158,7 +161,8 @@ beforeEach(() => {
     db.prisma[modelo].updateMany.mockResolvedValue({ count: 0 });
     db.prisma[modelo].createMany.mockResolvedValue({ count: 0 });
   }
-  for (const ponte of ['collectionOnItem', 'groupOnItem', 'collectionOnPerson', 'personOnItem'] as const) {
+  for (const ponte of ['collectionOnItem', 'groupOnCollection', 'groupOnItem', 'collectionOnPerson', 'personOnItem'] as const) {
+    db.prisma[ponte].findFirst.mockResolvedValue(null);
     db.prisma[ponte].findMany.mockResolvedValue([]);
     db.prisma[ponte].deleteMany.mockResolvedValue({ count: 0 });
     db.prisma[ponte].createMany.mockResolvedValue({ count: 0 });
@@ -465,6 +469,45 @@ describe('saveItem — datação', () => {
   });
 });
 
+describe('saveItem — direitos autorais', () => {
+  it('grava direitos autorais ao criar um item', async () => {
+    await esperandoRedirect(
+      saveItem({}, formulario({ ...ITEM_BASE, rights: 'Acervo Institucional — CC BY-NC 4.0' })),
+    );
+    expect(gravadoEm(db.prisma.item).rights).toBe('Acervo Institucional — CC BY-NC 4.0');
+  });
+
+  it('atualiza direitos autorais ao editar um item existente', async () => {
+    db.prisma.item.findUnique.mockResolvedValue({
+      id: 'i1',
+      slug: 'ata-da-sessao',
+      rights: 'Versão antiga',
+      publishedAt: null,
+    });
+    await esperandoRedirect(
+      saveItem({}, formulario({ ...ITEM_BASE, id: 'i1', rights: 'Versão atualizada de direitos' })),
+    );
+    expect(atualizadoEm(db.prisma.item).rights).toBe('Versão atualizada de direitos');
+  });
+
+  it('limpa direitos autorais para null quando o campo é esvaziado', async () => {
+    db.prisma.item.findUnique.mockResolvedValue({
+      id: 'i1',
+      slug: 'ata-da-sessao',
+      rights: 'Versão antiga',
+      publishedAt: null,
+    });
+    await esperandoRedirect(saveItem({}, formulario({ ...ITEM_BASE, id: 'i1', rights: '   ' })));
+    expect(atualizadoEm(db.prisma.item).rights).toBeNull();
+  });
+
+  it('recusa direitos autorais acima de 1000 caracteres', async () => {
+    const estado = await saveItem({}, formulario({ ...ITEM_BASE, rights: 'x'.repeat(1001) }));
+    expect(estado.error).toMatch(/direitos autorais/i);
+    expect(db.prisma.item.create).not.toHaveBeenCalled();
+  });
+});
+
 describe('saveItem — localização', () => {
   it('grava cidade e estado juntos', async () => {
     await esperandoRedirect(
@@ -553,16 +596,24 @@ describe('saveItem — evento e busca', () => {
 });
 
 describe('saveItem — vínculos de coleção', () => {
-  it('apaga os vínculos que saíram da seleção e regrava a ordem dos que ficaram', async () => {
+  it('apaga os vínculos que saíram da seleção, insere novos no final e preserva a ordem curatorial dos que ficaram', async () => {
+    db.prisma.collectionOnItem.findFirst
+      .mockResolvedValueOnce({ position: 4 })
+      .mockResolvedValueOnce({ position: 9 });
+
     await esperandoRedirect(saveItem({}, formulario({ ...ITEM_BASE, collectionIds: ['c1', 'c2'] })));
 
     expect(db.prisma.collectionOnItem.deleteMany).toHaveBeenCalledWith({
       where: { itemId: 'novo', collectionId: { notIn: ['c1', 'c2'] } },
     });
     expect(db.prisma.collectionOnItem.upsert).toHaveBeenCalledTimes(2);
+    expect(db.prisma.collectionOnItem.upsert.mock.calls[0][0]).toMatchObject({
+      update: {},
+      create: { itemId: 'novo', collectionId: 'c1', position: 5 },
+    });
     expect(db.prisma.collectionOnItem.upsert.mock.calls[1][0]).toMatchObject({
-      update: { position: 1 },
-      create: { itemId: 'novo', collectionId: 'c2', position: 1 },
+      update: {},
+      create: { itemId: 'novo', collectionId: 'c2', position: 10 },
     });
   });
 
@@ -576,16 +627,24 @@ describe('saveItem — vínculos de coleção', () => {
 });
 
 describe('saveItem — vínculos de agrupamento', () => {
-  it('apaga os vínculos que saíram da seleção e regrava a ordem dos que ficaram', async () => {
+  it('apaga os vínculos que saíram da seleção, insere novos no final e preserva a ordem curatorial dos que ficaram', async () => {
+    db.prisma.groupOnItem.findFirst
+      .mockResolvedValueOnce({ position: 2 })
+      .mockResolvedValueOnce({ position: 7 });
+
     await esperandoRedirect(saveItem({}, formulario({ ...ITEM_BASE, groupIds: ['g1', 'g2'] })));
 
     expect(db.prisma.groupOnItem.deleteMany).toHaveBeenCalledWith({
       where: { itemId: 'novo', groupId: { notIn: ['g1', 'g2'] } },
     });
     expect(db.prisma.groupOnItem.upsert).toHaveBeenCalledTimes(2);
+    expect(db.prisma.groupOnItem.upsert.mock.calls[0][0]).toMatchObject({
+      update: {},
+      create: { groupId: 'g1', itemId: 'novo', position: 3 },
+    });
     expect(db.prisma.groupOnItem.upsert.mock.calls[1][0]).toMatchObject({
-      update: { position: 1 },
-      create: { groupId: 'g2', itemId: 'novo', position: 1 },
+      update: {},
+      create: { groupId: 'g2', itemId: 'novo', position: 8 },
     });
   });
 
@@ -989,6 +1048,18 @@ describe('saveGroup', () => {
     expect(uploads.downloadExternalImage).toHaveBeenCalledWith('https://exemplo.com/capa-grupo.jpg');
     expect(gravadoEm(db.prisma.group).coverUrl).toBe('/api/media/capa-grupo.jpg');
   });
+
+  it('preserva parentId existente quando o formulário não envia o campo', async () => {
+    db.prisma.group.findUnique.mockResolvedValue({
+      id: 'g1',
+      slug: 'fundos',
+      parentId: 'g-pai',
+      coverUrl: null,
+    });
+    await esperandoRedirect(saveGroup({}, formulario({ id: 'g1', name: 'Fundos Atualizados' })));
+    expect(atualizadoEm(db.prisma.group).parentId).toBe('g-pai');
+    expect(cache.revalidatePath).toHaveBeenCalledWith('/admin/grupos/g1');
+  });
 });
 
 describe('deleteGroup e deleteCollection', () => {
@@ -1150,9 +1221,72 @@ describe('savePerson', () => {
 
   it('invalida o verbete, a listagem pública e a home', async () => {
     await esperandoRedirect(savePerson({}, formulario({ ...BASE, name: 'Alguém da Silva' })));
+    expect(cache.revalidatePath).toHaveBeenCalledWith('/admin/personalidades/novo');
     expect(cache.revalidatePath).toHaveBeenCalledWith('/p');
     expect(cache.revalidatePath).toHaveBeenCalledWith('/p/alguem-da-silva');
-    expect(destino()).toBe('/admin/personalidades?salvo=novo');
+    expect(destino()).toBe('/admin/personalidades/novo?salvo=1');
+  });
+
+  it('persiste enquadramento de imagens existentes do álbum', async () => {
+    db.prisma.person.findUnique.mockResolvedValue({
+      id: 'p1',
+      slug: 'alguem-da-silva',
+      albumImages: [{ id: 'a1', url: '/api/media/a1.png' }],
+      publishedAt: null,
+    });
+    db.prisma.personAlbumImage.findMany.mockResolvedValue([
+      { id: 'a1', url: '/api/media/a1.png' },
+    ]);
+
+    await esperandoRedirect(
+      savePerson({}, formulario({ ...BASE, id: 'p1', 'enquadramento:a1': '25,75:contain' })),
+    );
+
+    expect(db.prisma.personAlbumImage.update).toHaveBeenCalledWith({
+      where: { id: 'a1' },
+      data: { url: '/api/media/a1.png?focal=25%2C75&fit=contain' },
+    });
+  });
+
+  it('persiste metadados completos (evento, localização, data, pessoas e direitos) das fotos do álbum', async () => {
+    db.prisma.person.findUnique.mockResolvedValue({
+      id: 'p1',
+      slug: 'alguem-da-silva',
+      albumImages: [{ id: 'a1', url: '/api/media/a1.png' }],
+      publishedAt: null,
+    });
+
+    await esperandoRedirect(
+      savePerson(
+        {},
+        formulario({
+          ...BASE,
+          id: 'p1',
+          'albumLegenda:a1': 'Foto histórica',
+          'albumMeta:a1': JSON.stringify({
+            event: 'Congresso Nacional',
+            locationState: 'DF',
+            locationCity: 'Brasília',
+            dateText: '1998',
+            peopleText: 'Maria Silva, João Costa',
+            rights: 'Acervo Institucional',
+          }),
+        }),
+      ),
+    );
+
+    expect(db.prisma.personAlbumImage.updateMany).toHaveBeenCalledWith({
+      where: { id: 'a1', personId: 'p1' },
+      data: {
+        caption: 'Foto histórica',
+        event: 'Congresso Nacional',
+        locationState: 'DF',
+        locationCity: 'Brasília',
+        dateText: '1998',
+        peopleText: 'Maria Silva, João Costa',
+        rights: 'Acervo Institucional',
+      },
+    });
   });
 });
 
@@ -1269,17 +1403,93 @@ describe('reorderCollectionItems', () => {
   });
 });
 
+describe('reorderGroupCollections e reorderGroupItems', () => {
+  it('coleções do agrupamento: exige papel de edição e recusa CONSULTA', async () => {
+    comoPapel('CONSULTA');
+    await expect(reorderGroupCollections('g1', ['c1'])).rejects.toThrow('Não autorizado');
+  });
+
+  it('coleções do agrupamento: erro quando agrupamento não existe', async () => {
+    db.prisma.group.findUnique.mockResolvedValue(null);
+    await expect(reorderGroupCollections('g-sumido', ['c1'])).rejects.toThrow('Agrupamento não encontrado');
+    expect(db.prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('coleções do agrupamento: atualiza GroupOnCollection e Collection escopados pelo grupo e revalida rotas', async () => {
+    comoPapel('COLABORADOR');
+    db.prisma.group.findUnique.mockResolvedValue({ slug: 'congressos' });
+
+    await reorderGroupCollections('g1', ['c2', 'c1']);
+
+    expect(db.prisma.groupOnCollection.updateMany.mock.calls.map((c: any) => c[0])).toEqual([
+      { where: { groupId: 'g1', collectionId: 'c2' }, data: { position: 0 } },
+      { where: { groupId: 'g1', collectionId: 'c1' }, data: { position: 1 } },
+    ]);
+    expect(db.prisma.collection.updateMany.mock.calls.map((c: any) => c[0])).toEqual([
+      { where: { id: 'c2', groupId: 'g1' }, data: { position: 0 } },
+      { where: { id: 'c1', groupId: 'g1' }, data: { position: 1 } },
+    ]);
+    expect(auth.audit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'GRUPO_COLECOES_REORDENADAS',
+        entityId: 'g1',
+        after: { orderedIds: ['c2', 'c1'] },
+      }),
+    );
+    expect(cache.revalidatePath).toHaveBeenCalledWith('/admin/grupos/g1');
+    expect(cache.revalidatePath).toHaveBeenCalledWith('/g/congressos');
+  });
+
+  it('itens diretos do agrupamento: atualiza GroupOnItem escopado pelo grupo e revalida rotas', async () => {
+    comoPapel('COLABORADOR');
+    db.prisma.group.findUnique.mockResolvedValue({ slug: 'congressos' });
+
+    await reorderGroupItems('g1', ['i2', 'i1']);
+
+    expect(db.prisma.groupOnItem.updateMany.mock.calls.map((c: any) => c[0])).toEqual([
+      { where: { groupId: 'g1', itemId: 'i2' }, data: { position: 0 } },
+      { where: { groupId: 'g1', itemId: 'i1' }, data: { position: 1 } },
+    ]);
+    expect(auth.audit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'GRUPO_ITENS_REORDENADOS',
+        entityId: 'g1',
+        after: { orderedIds: ['i2', 'i1'] },
+      }),
+    );
+    expect(cache.revalidatePath).toHaveBeenCalledWith('/admin/grupos/g1');
+    expect(cache.revalidatePath).toHaveBeenCalledWith('/g/congressos');
+  });
+});
+
 describe('leitores da tela de reordenação', () => {
-  it('itens: trazem o estado, porque a ordem inclui rascunho', async () => {
+  it('itens: exclui rascunhos e retorna a capa de cada item', async () => {
     db.prisma.collectionOnItem.findMany.mockResolvedValue([
-      { item: { id: 'i1', title: 'Ata', status: 'RASCUNHO' } },
-      { item: { id: 'i2', title: 'Foto', status: 'PUBLICADO' } },
+      {
+        item: {
+          id: 'i2',
+          slug: 'foto-historica',
+          title: 'Foto',
+          status: 'PUBLICADO',
+          type: 'IMAGEM',
+          embedUrl: null,
+          files: [{ url: '/api/media/foto.jpg', thumbnailUrl: '/api/media/foto-thumb.jpg', mimeType: 'image/jpeg', fileName: 'foto.jpg' }],
+        },
+      },
     ]);
 
     await expect(getCollectionItemsForReorder('c1')).resolves.toEqual([
-      { id: 'i1', label: 'Ata', subtitle: 'Rascunho' },
-      { id: 'i2', label: 'Foto', subtitle: 'Publicado' },
+      { id: 'i2', label: 'Foto', subtitle: 'Publicado', coverUrl: '/api/media/foto-thumb.jpg' },
     ]);
+
+    expect(db.prisma.collectionOnItem.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          collectionId: 'c1',
+          item: { status: { not: 'RASCUNHO' } },
+        },
+      }),
+    );
   });
 
   it('itens: exigem papel de edição', async () => {

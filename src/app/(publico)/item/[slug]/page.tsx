@@ -185,6 +185,13 @@ export default async function ItemPage({ params, searchParams }: ItemPageProps) 
   const baseUrl = await resolvePublicBaseUrl(config.institution.url);
   const currentUser = await getCurrentUser();
   const isBookReadable = isBookReadableAsset({ ...item, files: allFiles });
+  const peopleNames = (item.peopleText ?? item.people.map((l) => l.person.name).join(', '))
+    .split(',')
+    .map((n) => n.trim())
+    .filter(Boolean);
+  const hasMetadataRows = Boolean(
+    item.event || location || dateLabel || peopleNames.length > 0 || item.rights,
+  );
 
   return (
     <div className="container-memo py-3 sm:py-6 lg:py-8">
@@ -242,27 +249,22 @@ export default async function ItemPage({ params, searchParams }: ItemPageProps) 
               </p>
             )}
 
-            <dl className="divide-y divide-line-subtle border-t border-line-subtle">
-              {location && <Row label="Localização">{location}</Row>}
+            {hasMetadataRows && (
+              <dl className="divide-y divide-line-subtle border-t border-line-subtle">
+                {item.event && (
+                  <Row label="Evento">
+                    <span>{item.event.name}</span>
+                  </Row>
+                )}
 
-              {item.event && (
-                <Row label="Evento">
-                  <span>{item.event.name}</span>
-                </Row>
-              )}
+                {location && <Row label="Localização">{location}</Row>}
 
-              {(() => {
-                const names = (item.peopleText ?? item.people.map((l) => l.person.name).join(', '))
-                  .split(',')
-                  .map((n) => n.trim())
-                  .filter(Boolean);
+                {dateLabel && <Row label="Data">{dateLabel}</Row>}
 
-                if (names.length === 0) return null;
-
-                return (
+                {peopleNames.length > 0 && (
                   <Row label="Pessoas">
                     <span className="flex flex-wrap gap-x-2 gap-y-1">
-                      {names.map((name, index) => {
+                      {peopleNames.map((name, index) => {
                         const clean = name.trim().toLowerCase();
                         const person = publishedPersons.find(
                           (p) =>
@@ -289,45 +291,17 @@ export default async function ItemPage({ params, searchParams }: ItemPageProps) 
                                 {name}
                               </Link>
                             )}
-                            {index < names.length - 1 && ','}
+                            {index < peopleNames.length - 1 && ','}
                           </span>
                         );
                       })}
                     </span>
                   </Row>
-                );
-              })()}
+                )}
 
-              {item.collections.length > 0 && (
-                <Row label={item.collections.length === 1 ? 'Coleção' : 'Coleções'}>
-                  <span className="flex flex-wrap gap-x-2 gap-y-1">
-                    {item.collections.map((link) => (
-                      <Link
-                        key={link.collection.id}
-                        href={`/c/${link.collection.slug}`}
-                        className="text-link underline-offset-4 hover:underline"
-                      >
-                        {link.collection.title}
-                      </Link>
-                    ))}
-                  </span>
-                </Row>
-              )}
-
-              {item.rights && <Row label="Direitos autorais">{item.rights}</Row>}
-
-              {item.publishedAt && (
-                <Row label="Publicado em">
-                  <time dateTime={item.publishedAt.toISOString()}>
-                    {item.publishedAt.toLocaleDateString('pt-BR', {
-                      day: '2-digit',
-                      month: 'long',
-                      year: 'numeric',
-                    })}
-                  </time>
-                </Row>
-              )}
-            </dl>
+                {item.rights && <Row label="Direitos autorais">{item.rights}</Row>}
+              </dl>
+            )}
           </div>
         }
       />

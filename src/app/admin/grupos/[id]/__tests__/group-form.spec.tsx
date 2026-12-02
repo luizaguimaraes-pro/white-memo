@@ -5,6 +5,8 @@ import { GroupForm } from '../group-form';
 
 vi.mock('@/app/admin/actions', () => ({
   saveGroup: vi.fn().mockResolvedValue({}),
+  reorderGroupCollections: vi.fn().mockResolvedValue(undefined),
+  reorderGroupItems: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock('sonner', () => ({
@@ -93,6 +95,70 @@ describe('GroupForm (React Hook Form + Zod + SlugField)', () => {
 
     await waitFor(() => {
       expect(screen.getByText('O nome é obrigatório.')).toBeDefined();
+    });
+  });
+
+  it('exibe reordenação inline de coleções e itens diretos com capas e salva a nova ordem', async () => {
+    const { reorderGroupCollections, reorderGroupItems } = await import('@/app/admin/actions');
+
+    render(
+      <GroupForm
+        group={{ id: 'grp-1', name: 'Congressos', slug: 'congressos' }}
+        groupCollections={[
+          {
+            id: 'col-1',
+            title: 'X Congresso',
+            status: 'PUBLICADO',
+            type: 'COLECAO',
+            subtitle: '4 itens',
+            coverUrl: '/api/media/col-1.jpg',
+          },
+          {
+            id: 'col-2',
+            title: 'XI Congresso',
+            status: 'PUBLICADO',
+            type: 'COLECAO',
+            subtitle: '8 itens',
+            coverUrl: '/api/media/col-2.jpg',
+          },
+        ]}
+        groupItems={[
+          {
+            id: 'item-1',
+            title: 'Vídeo de Abertura',
+            status: 'PUBLICADO',
+            type: 'VIDEO',
+            coverUrl: '/api/media/item-1.jpg',
+          },
+          {
+            id: 'item-2',
+            title: 'Discurso de Encerramento',
+            status: 'PUBLICADO',
+            type: 'VIDEO',
+            coverUrl: '/api/media/item-2.jpg',
+          },
+        ]}
+        accept="image/*"
+        maxBytes={10485760}
+      />
+    );
+
+    expect(screen.getByText('Reordenar Coleções do Agrupamento')).toBeInTheDocument();
+    expect(screen.getByText('Reordenar Itens do Acervo no Agrupamento')).toBeInTheDocument();
+
+    expect((screen.getByAltText('X Congresso') as HTMLImageElement).getAttribute('src')).toBe('/api/media/col-1.jpg');
+    expect((screen.getByAltText('Vídeo de Abertura') as HTMLImageElement).getAttribute('src')).toBe('/api/media/item-1.jpg');
+
+    fireEvent.click(screen.getByRole('button', { name: /Mover XI Congresso para cima/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Mover Discurso de Encerramento para cima/i }));
+
+    const saveButtons = screen.getAllByRole('button', { name: /Salvar ordem/i });
+    fireEvent.click(saveButtons[0]);
+    fireEvent.click(saveButtons[1]);
+
+    await waitFor(() => {
+      expect(reorderGroupCollections).toHaveBeenCalledWith('grp-1', ['col-2', 'col-1']);
+      expect(reorderGroupItems).toHaveBeenCalledWith('grp-1', ['item-2', 'item-1']);
     });
   });
 });

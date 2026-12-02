@@ -39,8 +39,15 @@ export const TENANT_CONFIG_KEY = 'tenant_config';
  * render tree recebem o valor cacheado.
  */
 export const getTenantConfig = cache(async (): Promise<MemoriaConfig> => {
-  const saved = await getSystemSetting<MemoriaConfig>(TENANT_CONFIG_KEY);
-  return saved ?? FALLBACK_CONFIG;
+  try {
+    const saved = await getSystemSetting<MemoriaConfig>(TENANT_CONFIG_KEY);
+    return saved ?? FALLBACK_CONFIG;
+  } catch (err) {
+    if (process.env.NEXT_PHASE === 'phase-production-build') {
+      return FALLBACK_CONFIG;
+    }
+    throw err;
+  }
 });
 
 /** Tema compilado (CSS custom properties, escalas de cor, hash). */

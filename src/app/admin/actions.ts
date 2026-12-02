@@ -16,11 +16,13 @@ import {
   toEmbedUrl,
   STATUS_LABEL,
   getMediaComposition,
+  getItemCoverUrl,
   detectVideoPlatform,
   detectVideoMimeType,
   getYoutubeThumbnail,
 } from '@/lib/acervo';
 import { decodeFramingValue, stringifyMediaFraming } from '@/lib/media/framing';
+import { ensureFirstPdfCoverForItem } from '@/lib/media/pdf-thumbnail-server';
 import { StorageFolder, type StorageFolderInput } from '@/lib/storage/contracts';
 import { mediaQueue } from '@/lib/queue/media-queue';
 import { logger } from '@/lib/logger';
@@ -130,6 +132,7 @@ const itemSchema = z.object({
   title: z.string().min(2, 'O título precisa de pelo menos 2 caracteres.'),
   type: z.enum(MediaType),
   status: z.enum(PublishStatus),
+  rights: z.string().max(1000, 'O texto de direitos autorais é muito longo.').nullable().optional(),
 });
 
 /** Meia-noite UTC: sem isso a data recua um dia em fuso negativo. */
@@ -331,10 +334,11 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
     title: String(form.get('title') ?? '').trim(),
     type: form.get('type'),
     status: form.get('status'),
+    rights: text(form, 'rights'),
   });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
 
-  const { title, type, status } = parsed.data;
+  const { title, type, status, rights } = parsed.data;
 
   // Publicar é decisão de curadoria, não de quem cataloga.
   if (PUBLISH_RESTRICTED_STATUSES.includes(status) && !can(user, CAN_PUBLISH)) {
@@ -376,6 +380,7 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
     type,
     embedUrl,
     ...parseDate(form),
+    rights: rights ?? null,
     locationState: text(form, 'locationState'),
     // Cidade sem estado não localiza nada — some junto.
     locationCity: text(form, 'locationState') ? text(form, 'locationCity') : null,
@@ -396,27 +401,63 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
 
   /* ── Vínculos ── */
 
-  const collectionIds = form.getAll('collectionIds').map(String).filter(Boolean);
+  const collectionIds = [...new Set(form.getAll('collectionIds').map(String).filter(Boolean))];
+  const previousCollectionLinks = id
+    ? await prisma.collectionOnItem.findMany({
+        where: { itemId: saved.id },
+        select: { collectionId: true },
+      })
+    : [];
+  const existingCollectionSet = new Set(previousCollectionLinks.map((l) => l.collectionId));
+
   await prisma.collectionOnItem.deleteMany({
     where: { itemId: saved.id, collectionId: { notIn: collectionIds.length ? collectionIds : ['—'] } },
   });
-  for (const [index, collectionId] of collectionIds.entries()) {
+  for (const collectionId of collectionIds) {
+    let nextPosition = 0;
+    if (!existingCollectionSet.has(collectionId)) {
+      const lastInCollection = await prisma.collectionOnItem.findFirst({
+        where: { collectionId },
+        orderBy: { position: 'desc' },
+        select: { position: true },
+      });
+      nextPosition = (lastInCollection?.position ?? -1) + 1;
+    }
     await prisma.collectionOnItem.upsert({
       where: { itemId_collectionId: { itemId: saved.id, collectionId } },
-      update: { position: index },
-      create: { itemId: saved.id, collectionId, position: index },
+      // Preserva a ordem curatorial já definida na tela da coleção ao editar o item.
+      update: {},
+      create: { itemId: saved.id, collectionId, position: nextPosition },
     });
   }
 
-  const groupIds = form.getAll('groupIds').map(String).filter(Boolean);
+  const groupIds = [...new Set(form.getAll('groupIds').map(String).filter(Boolean))];
+  const previousGroupLinks = id
+    ? await prisma.groupOnItem.findMany({
+        where: { itemId: saved.id },
+        select: { groupId: true },
+      })
+    : [];
+  const existingGroupSet = new Set(previousGroupLinks.map((l) => l.groupId));
+
   await prisma.groupOnItem.deleteMany({
     where: { itemId: saved.id, groupId: { notIn: groupIds.length ? groupIds : ['—'] } },
   });
-  for (const [index, groupId] of groupIds.entries()) {
+  for (const groupId of groupIds) {
+    let nextPosition = 0;
+    if (!existingGroupSet.has(groupId)) {
+      const lastInGroup = await prisma.groupOnItem.findFirst({
+        where: { groupId },
+        orderBy: { position: 'desc' },
+        select: { position: true },
+      });
+      nextPosition = (lastInGroup?.position ?? -1) + 1;
+    }
     await prisma.groupOnItem.upsert({
       where: { groupId_itemId: { groupId, itemId: saved.id } },
-      update: { position: index },
-      create: { groupId, itemId: saved.id, position: index },
+      // Preserva a ordem curatorial já definida na tela do agrupamento ao editar o item.
+      update: {},
+      create: { groupId, itemId: saved.id, position: nextPosition },
     });
   }
 
@@ -808,26 +849,29 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
   }
 
   /* ── Capas personalizadas para documentos existentes (PDF, etc.) ── */
+  const docCoversByFileId = new Map<string, File>();
   for (const [key, value] of form.entries()) {
     if (key.startsWith('capaDocumento:') && value instanceof File && value.size > 0) {
-      const fileId = key.slice('capaDocumento:'.length);
-      const existingFile = await prisma.mediaFile.findUnique({
-        where: { id: fileId },
-        include: { item: { select: { createdAt: true } } },
+      docCoversByFileId.set(key.slice('capaDocumento:'.length), value);
+    }
+  }
+  for (const [fileId, value] of docCoversByFileId.entries()) {
+    const existingFile = await prisma.mediaFile.findUnique({
+      where: { id: fileId },
+      include: { item: { select: { createdAt: true } } },
+    });
+    const { stored: storedCover } = await storeDocumentCover(
+      value,
+      fileId,
+      'acervos',
+      existingFile?.item?.createdAt || new Date(),
+    );
+    if (storedCover) {
+      const coverThumbUrl = storedCover.thumbnailUrl ?? storedCover.url;
+      await prisma.mediaFile.updateMany({
+        where: { id: fileId, itemId: saved.id },
+        data: { thumbnailUrl: coverThumbUrl },
       });
-      const { stored: storedCover } = await storeDocumentCover(
-        value,
-        fileId,
-        'acervos',
-        existingFile?.item?.createdAt || new Date(),
-      );
-      if (storedCover) {
-        const coverThumbUrl = storedCover.thumbnailUrl ?? storedCover.url;
-        await prisma.mediaFile.updateMany({
-          where: { id: fileId, itemId: saved.id },
-          data: { thumbnailUrl: coverThumbUrl },
-        });
-      }
     }
   }
 
@@ -1010,6 +1054,10 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
     );
   }
 
+  // Se o 1º arquivo do item for um PDF sem capa (e o curador não pediu para remover a capa),
+  // gera automaticamente a capa a partir da 1ª página do PDF sem alterar a ordem.
+  await ensureFirstPdfCoverForItem(saved.id, saved.createdAt, new Set(removedDocCovers));
+
   await audit({
     userId: user.id,
     action: id ? AuditAction.ITEM_ATUALIZADO : AuditAction.ITEM_CRIADO,
@@ -1023,6 +1071,33 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
   revalidatePath(`/admin/itens/${saved.id}`);
   revalidatePath('/');
   revalidatePath(`/item/${saved.slug}`);
+  if (before && before.slug !== saved.slug) {
+    revalidatePath(`/item/${before.slug}`);
+  }
+
+  const affectedCollectionIds = [...new Set([...previousCollectionLinks.map((l) => l.collectionId), ...collectionIds])];
+  if (affectedCollectionIds.length > 0) {
+    const affectedCollections = await prisma.collection.findMany({
+      where: { id: { in: affectedCollectionIds } },
+      select: { id: true, slug: true },
+    });
+    for (const col of affectedCollections) {
+      revalidatePath(`/admin/colecoes/${col.id}`);
+      revalidatePath(`/c/${col.slug}`);
+    }
+  }
+
+  const affectedGroupIds = [...new Set([...previousGroupLinks.map((l) => l.groupId), ...groupIds])];
+  if (affectedGroupIds.length > 0) {
+    const affectedGroups = await prisma.group.findMany({
+      where: { id: { in: affectedGroupIds } },
+      select: { id: true, slug: true },
+    });
+    for (const grp of affectedGroups) {
+      revalidatePath(`/admin/grupos/${grp.id}`);
+      revalidatePath(`/g/${grp.slug}`);
+    }
+  }
 
   // Um envio parcialmente inválido não pode sair silencioso: o curador precisa
   // saber exatamente qual arquivo ficou de fora e por quê.
@@ -1115,6 +1190,19 @@ export async function saveCollection(_state: FormState, form: FormData): Promise
     });
   }
 
+  /* ── Ordem dos itens do acervo (quando reordenados inline na tela da coleção) ── */
+  const orderedItemIds = [...new Set(form.getAll('orderedItemIds').map(String).filter(Boolean))];
+  if (id && orderedItemIds.length > 0) {
+    await prisma.$transaction(
+      orderedItemIds.map((itemId, index) =>
+        prisma.collectionOnItem.updateMany({
+          where: { itemId, collectionId: saved.id },
+          data: { position: index },
+        }),
+      ),
+    );
+  }
+
   await audit({
     userId: user.id,
     action: id ? AuditAction.COLECAO_ATUALIZADA : AuditAction.COLECAO_CRIADA,
@@ -1125,8 +1213,12 @@ export async function saveCollection(_state: FormState, form: FormData): Promise
   });
 
   revalidatePath('/admin/colecoes');
+  revalidatePath(`/admin/colecoes/${saved.id}`);
   revalidatePath('/');
   revalidatePath(`/c/${saved.slug}`);
+  if (before && before.slug !== saved.slug) {
+    revalidatePath(`/c/${before.slug}`);
+  }
   redirect(`/admin/colecoes?salvo=${saved.id}`);
 }
 
@@ -1153,7 +1245,7 @@ export async function saveGroup(_state: FormState, form: FormData): Promise<Form
     name,
     description: sanitizeNullableRichHtml(text(form, 'description')),
     eyebrow: text(form, 'eyebrow'),
-    parentId: text(form, 'parentId') || null,
+    parentId: form.has('parentId') ? text(form, 'parentId') || null : (before?.parentId ?? null),
     featured: form.get('featured') === 'on',
     position: Number(form.get('position') ?? 0) || 0,
   };
@@ -1161,6 +1253,35 @@ export async function saveGroup(_state: FormState, form: FormData): Promise<Form
   const saved = id
     ? await prisma.group.update({ where: { id }, data })
     : await prisma.group.create({ data });
+
+  /* ── Ordem de coleções e itens diretos (quando reordenados inline na tela do agrupamento) ── */
+  const orderedCollectionIds = [...new Set(form.getAll('orderedCollectionIds').map(String).filter(Boolean))];
+  if (id && orderedCollectionIds.length > 0) {
+    await prisma.$transaction(
+      orderedCollectionIds.flatMap((collectionId, index) => [
+        prisma.groupOnCollection.updateMany({
+          where: { groupId: saved.id, collectionId },
+          data: { position: index },
+        }),
+        prisma.collection.updateMany({
+          where: { id: collectionId, groupId: saved.id },
+          data: { position: index },
+        }),
+      ]),
+    );
+  }
+
+  const orderedItemIds = [...new Set(form.getAll('orderedItemIds').map(String).filter(Boolean))];
+  if (id && orderedItemIds.length > 0) {
+    await prisma.$transaction(
+      orderedItemIds.map((itemId, index) =>
+        prisma.groupOnItem.updateMany({
+          where: { groupId: saved.id, itemId },
+          data: { position: index },
+        }),
+      ),
+    );
+  }
 
   await audit({
     userId: user.id,
@@ -1172,8 +1293,12 @@ export async function saveGroup(_state: FormState, form: FormData): Promise<Form
   });
 
   revalidatePath('/admin/grupos');
+  revalidatePath(`/admin/grupos/${saved.id}`);
   revalidatePath('/');
   revalidatePath(`/g/${saved.slug}`);
+  if (before && before.slug !== saved.slug) {
+    revalidatePath(`/g/${before.slug}`);
+  }
   redirect(`/admin/grupos?salvo=${saved.id}`);
 }
 
@@ -1343,26 +1468,110 @@ export async function savePerson(_state: FormState, form: FormData): Promise<For
     await Promise.all(going.map((image) => deleteStoredFile(image.url)));
   }
 
-  // Legendas das imagens que já estavam lá. O id vai no nome do campo, então
-  // não há lista paralela para desalinhar.
+  // Legendas, metadados (evento, localização, data, pessoas, direitos) e enquadramentos das imagens do álbum.
   const albumCaptions = new Map<string, string | null>();
+  const albumFramings = new Map<string, { focalPoint: { x: number; y: number }; fitMode: 'cover' | 'contain' }>();
+  type ParsedAlbumMeta = {
+    event: string | null;
+    locationState: string | null;
+    locationCity: string | null;
+    dateText: string | null;
+    peopleText: string | null;
+    rights: string | null;
+  };
+  const albumMetaByKey = new Map<string, ParsedAlbumMeta>();
+
+  const cleanMetaStr = (val: unknown, maxLen: number): string | null => {
+    if (typeof val !== 'string') return null;
+    const trimmed = val.trim();
+    return trimmed ? trimmed.slice(0, maxLen) : null;
+  };
+
   for (const [key, value] of form.entries()) {
-    if (!key.startsWith('albumLegenda:')) continue;
-    albumCaptions.set(key.slice('albumLegenda:'.length), String(value).trim() || null);
+    if (key.startsWith('albumLegenda:')) {
+      albumCaptions.set(key.slice('albumLegenda:'.length), String(value).trim() || null);
+    } else if (key.startsWith('albumMeta:')) {
+      const targetKey = key.slice('albumMeta:'.length);
+      try {
+        const raw = JSON.parse(String(value)) as Record<string, unknown>;
+        if (raw && typeof raw === 'object') {
+          albumMetaByKey.set(targetKey, {
+            event: cleanMetaStr(raw.event, 300),
+            locationState: cleanMetaStr(raw.locationState, 10),
+            locationCity: cleanMetaStr(raw.locationCity, 200),
+            dateText: cleanMetaStr(raw.dateText, 120),
+            peopleText: cleanMetaStr(raw.peopleText, 1000),
+            rights: cleanMetaStr(raw.rights, 1000),
+          });
+        }
+      } catch {
+        // Ignora JSON malformado
+      }
+    } else if (key.startsWith('enquadramento:')) {
+      const trimmed = String(value).trim();
+      if (trimmed) {
+        albumFramings.set(key.slice('enquadramento:'.length), decodeFramingValue(trimmed));
+      }
+    }
   }
+
+  const existingAlbumUpdateIds = new Set<string>([
+    ...albumCaptions.keys(),
+    ...[...albumMetaByKey.keys()].filter((k) => !k.startsWith('novo:') && !k.startsWith('staged:')),
+  ]);
+
   await Promise.all(
-    [...albumCaptions].map(([imageId, caption]) =>
+    [...existingAlbumUpdateIds].map((imageId) => {
+      const updateData: {
+        caption?: string | null;
+        event?: string | null;
+        locationState?: string | null;
+        locationCity?: string | null;
+        dateText?: string | null;
+        peopleText?: string | null;
+        rights?: string | null;
+      } = {};
+      if (albumCaptions.has(imageId)) {
+        updateData.caption = albumCaptions.get(imageId) ?? null;
+      }
+      const meta = albumMetaByKey.get(imageId);
+      if (meta) {
+        updateData.event = meta.event;
+        updateData.locationState = meta.locationState;
+        updateData.locationCity = meta.locationCity;
+        updateData.dateText = meta.dateText;
+        updateData.peopleText = meta.peopleText;
+        updateData.rights = meta.rights;
+      }
       // `updateMany` com `personId` no filtro: sem o escopo, um envio forjado
-      // reescreveria a legenda do álbum de outra pessoa.
-      prisma.personAlbumImage.updateMany({
+      // reescreveria os metadados do álbum de outra pessoa.
+      return prisma.personAlbumImage.updateMany({
         where: { id: imageId, personId: saved.id },
-        data: { caption },
-      }),
-    ),
+        data: updateData,
+      });
+    }),
   );
+
+  if (albumFramings.size > 0) {
+    const existingAlbumImages = await prisma.personAlbumImage.findMany({
+      where: { id: { in: [...albumFramings.keys()] }, personId: saved.id },
+      select: { id: true, url: true },
+    });
+    await Promise.all(
+      existingAlbumImages.map((img) => {
+        const framing = albumFramings.get(img.id);
+        if (!framing) return null;
+        return prisma.personAlbumImage.update({
+          where: { id: img.id },
+          data: { url: stringifyMediaFraming(img.url, framing.focalPoint, framing.fitMode) },
+        });
+      }),
+    );
+  }
 
   const albumFiles = form.getAll('albumFiles').filter((e): e is File => e instanceof File);
   const albumNewCaptions = form.getAll('albumLegendasNovas').map(String);
+  const albumNewFramings = form.getAll('framing').map(String);
   const { stored: albumStored, rejected: albumRejected } = await storeFiles(albumFiles, 'personalidades');
 
   const tempToCreatedAlbumIdMap = new Map<string, string>();
@@ -1376,10 +1585,19 @@ export async function savePerson(_state: FormState, form: FormData): Promise<For
     let position = (last?.position ?? -1) + 1;
 
     for (const file of albumStored) {
+      const framingStr = albumNewFramings[file.index] || '';
+      const rawUrl = file.displayUrl ?? file.url;
+      const finalUrl = framingStr
+        ? (() => {
+            const { focalPoint, fitMode } = decodeFramingValue(framingStr);
+            return stringifyMediaFraming(rawUrl, focalPoint, fitMode);
+          })()
+        : rawUrl;
+      const newMeta = albumMetaByKey.get(`novo:${file.index}`);
       const created = await prisma.personAlbumImage.create({
         data: {
           personId: saved.id,
-          url: file.displayUrl ?? file.url,
+          url: finalUrl,
           fileName: file.fileName,
           originalName: file.originalName,
           mimeType: file.mimeType,
@@ -1388,6 +1606,16 @@ export async function savePerson(_state: FormState, form: FormData): Promise<For
           // Pelo índice no lote ENVIADO: um arquivo recusado no meio deslocaria
           // as legendas seguintes para a imagem errada.
           caption: albumNewCaptions[file.index]?.trim() || null,
+          ...(newMeta
+            ? {
+                event: newMeta.event,
+                locationState: newMeta.locationState,
+                locationCity: newMeta.locationCity,
+                dateText: newMeta.dateText,
+                peopleText: newMeta.peopleText,
+                rights: newMeta.rights,
+              }
+            : {}),
           position: position++,
         },
         select: { id: true },
@@ -1427,16 +1655,20 @@ export async function savePerson(_state: FormState, form: FormData): Promise<For
   });
 
   revalidatePath('/admin/personalidades');
+  revalidatePath(`/admin/personalidades/${saved.id}`);
   revalidatePath('/p');
   revalidatePath('/');
   revalidatePath(`/p/${saved.slug}`);
+  if (before && before.slug !== saved.slug) {
+    revalidatePath(`/p/${before.slug}`);
+  }
 
   if (albumRejected.length > 0) {
     const detalhe = albumRejected.map((r) => `${r.fileName} (${r.reason})`).join('; ');
     redirect(`/admin/personalidades/${saved.id}?recusados=${encodeURIComponent(detalhe)}`);
   }
 
-  redirect(`/admin/personalidades?salvo=${saved.id}`);
+  redirect(`/admin/personalidades/${saved.id}?salvo=1`);
 }
 
 
@@ -1547,23 +1779,122 @@ export async function reorderCollectionItems(collectionId: string, orderedIds: s
   revalidatePath('/');
 }
 
+/**
+ * Ordem das coleções vinculadas a um agrupamento (via `groupId` direto ou tabela `GroupOnCollection`).
+ */
+export async function reorderGroupCollections(groupId: string, orderedIds: string[]) {
+  const user = await authorize(CAN_EDIT);
+  if (!user) throw new Error('Não autorizado');
+
+  const group = await prisma.group.findUnique({
+    where: { id: groupId },
+    select: { slug: true },
+  });
+  if (!group) throw new Error('Agrupamento não encontrado');
+
+  await prisma.$transaction(
+    orderedIds.flatMap((collectionId, index) => [
+      prisma.groupOnCollection.updateMany({
+        where: { groupId, collectionId },
+        data: { position: index },
+      }),
+      prisma.collection.updateMany({
+        where: { id: collectionId, groupId },
+        data: { position: index },
+      }),
+    ]),
+  );
+
+  await audit({
+    userId: user.id,
+    action: AuditAction.GRUPO_COLECOES_REORDENADAS,
+    entity: AuditEntity.Group,
+    entityId: groupId,
+    after: { orderedIds },
+  });
+
+  revalidatePath(`/admin/grupos/${groupId}`);
+  revalidatePath('/admin/grupos');
+  revalidatePath('/admin/colecoes');
+  revalidatePath(`/g/${group.slug}`);
+  revalidatePath('/');
+}
+
+/**
+ * Ordem dos itens vinculados diretamente a um agrupamento (`GroupOnItem`).
+ */
+export async function reorderGroupItems(groupId: string, orderedIds: string[]) {
+  const user = await authorize(CAN_EDIT);
+  if (!user) throw new Error('Não autorizado');
+
+  const group = await prisma.group.findUnique({
+    where: { id: groupId },
+    select: { slug: true },
+  });
+  if (!group) throw new Error('Agrupamento não encontrado');
+
+  await prisma.$transaction(
+    orderedIds.map((itemId, index) =>
+      prisma.groupOnItem.updateMany({
+        where: { groupId, itemId },
+        data: { position: index },
+      }),
+    ),
+  );
+
+  await audit({
+    userId: user.id,
+    action: AuditAction.GRUPO_ITENS_REORDENADOS,
+    entity: AuditEntity.Group,
+    entityId: groupId,
+    after: { orderedIds },
+  });
+
+  revalidatePath(`/admin/grupos/${groupId}`);
+  revalidatePath(`/g/${group.slug}`);
+  revalidatePath('/');
+}
+
 export async function getCollectionItemsForReorder(collectionId: string) {
   const user = await authorize(CAN_EDIT);
   if (!user) throw new Error('Não autorizado');
 
   const links = await prisma.collectionOnItem.findMany({
-    where: { collectionId },
-    orderBy: { position: 'asc' },
-    include: { item: { select: { id: true, title: true, status: true } } },
+    where: {
+      collectionId,
+      item: { status: { not: PublishStatus.RASCUNHO } },
+    },
+    orderBy: [{ position: 'asc' }, { item: { dateStart: 'desc' } }, { item: { createdAt: 'asc' } }, { itemId: 'asc' }],
+    include: {
+      item: {
+        select: {
+          id: true,
+          slug: true,
+          title: true,
+          status: true,
+          type: true,
+          embedUrl: true,
+          files: {
+            orderBy: { position: 'asc' },
+            select: { url: true, thumbnailUrl: true, mimeType: true, fileName: true },
+          },
+        },
+      },
+    },
   });
 
-  return links.map((link) => ({
-    id: link.item.id,
-    label: link.item.title,
-    // O estado aparece porque a ordem inclui rascunho, e o curador precisa
-    // saber que aquela linha ainda não é visível para o visitante.
-    subtitle: STATUS_LABEL[link.item.status],
-  }));
+  return links.map((link) => {
+    const coverUrl =
+      getItemCoverUrl(link.item) ??
+      (link.item.embedUrl ? getYoutubeThumbnail(link.item.embedUrl) : null) ??
+      null;
+    return {
+      id: link.item.id,
+      label: link.item.title,
+      subtitle: STATUS_LABEL[link.item.status],
+      coverUrl,
+    };
+  });
 }
 
 export async function getGroupsForReorder() {

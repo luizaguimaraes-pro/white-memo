@@ -45,8 +45,13 @@ const mockItem = {
   dateEnd: null,
   locationState: 'DF',
   locationCity: 'Brasília',
+  event: {
+    id: 'evt-1',
+    name: 'Seminário Teste',
+  },
   embedUrl: null,
   rights: 'Domínio Público',
+  publishedAt: new Date('2026-02-15T12:00:00Z'),
   createdAt: new Date('2026-01-01T00:00:00Z'),
   files: [
     {
@@ -187,5 +192,21 @@ describe('ItemPage Contextual Breadcrumbs', () => {
     expect(breadcrumbs.textContent).toContain(
       'Início > Busca: "discurso" > Grupo 1 > Coleção A > Discurso de Posse'
     );
+  });
+
+  it('exibe os metadados na ordem Evento, Localização, Data, Pessoas e Direitos autorais sem Coleção nem Publicado em', async () => {
+    const page = await ItemPage({
+      params: Promise.resolve({ slug: 'discurso-posse' }),
+      searchParams: Promise.resolve({}),
+    });
+
+    const { container } = render(page);
+
+    expect(screen.queryByText('Publicado em')).toBeNull();
+    expect(screen.queryByText('Coleção')).toBeNull();
+    expect(screen.queryByText('Coleções')).toBeNull();
+
+    const labels = Array.from(container.querySelectorAll('dl dt')).map((el) => el.textContent?.trim());
+    expect(labels).toEqual(['Evento', 'Localização', 'Data', 'Pessoas', 'Direitos autorais']);
   });
 });

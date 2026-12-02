@@ -84,6 +84,12 @@ export interface PersonFormData {
     sizeBytes?: number | null;
     checksum?: string | null;
     caption: string | null;
+    event?: string | null;
+    locationState?: string | null;
+    locationCity?: string | null;
+    dateText?: string | null;
+    peopleText?: string | null;
+    rights?: string | null;
   }>;
 }
 
@@ -227,6 +233,7 @@ function PersonFormFields({
       className="pb-24"
     >
       {person.id && <input type="hidden" name="id" value={person.id} />}
+      {person.featured && <input type="hidden" name="featured" value="on" />}
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
         {/* Coluna Principal: Identificação, Retrato Oficial e Álbum */}
@@ -577,10 +584,17 @@ function PersonFormFields({
                 sizeBytes: image.sizeBytes ?? null,
                 checksum: image.checksum,
                 caption: image.caption,
+                event: image.event ?? null,
+                locationState: image.locationState ?? null,
+                locationCity: image.locationCity ?? null,
+                dateText: image.dateText ?? null,
+                peopleText: image.peopleText ?? null,
+                rights: image.rights ?? null,
               }))}
               pendingItems={pendingAlbumItems}
               orderName="ordemAlbum"
               captionPrefix="albumLegenda:"
+              metadataPrefix="albumMeta:"
               removeName="removerAlbum"
               captionPlaceholder="Informe a legenda explicativa"
               showCover={false}

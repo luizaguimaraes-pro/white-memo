@@ -66,7 +66,7 @@ import { MediaType } from '@/generated/prisma';
 import { parseMediaFraming, encodeFramingValue } from '@/lib/media/framing';
 import { generatePdfThumbnailFile } from '@/lib/media/pdf-thumbnail';
 import { MediaFramingModal } from '@/components/admin/media-framing-modal';
-import { MediaCaptionDialog } from '@/components/admin/media-caption-dialog';
+import { MediaCaptionDialog, type MediaExtraMetadata } from '@/components/admin/media-caption-dialog';
 import { MediaPlaceholder } from '@/components/admin/media-placeholder';
 import { ClientPagination } from '@/components/admin/client-pagination';
 import { useUrlPagination } from '@/hooks/use-url-pagination';
@@ -81,6 +81,12 @@ export interface StoredMedia {
   sizeBytes?: number | null;
   checksum?: string | null;
   caption: string | null;
+  event?: string | null;
+  locationState?: string | null;
+  locationCity?: string | null;
+  dateText?: string | null;
+  peopleText?: string | null;
+  rights?: string | null;
 }
 
 const emptySubscribe = () => () => {};
@@ -89,11 +95,41 @@ function isPendingUploadId(id: string): boolean {
   return id.startsWith('novo:') || id.startsWith('staged:');
 }
 
+function isPdfMedia(media: {
+  mimeType?: string | null;
+  originalName?: string | null;
+  fileName?: string | null;
+  url: string;
+}): boolean {
+  if (media.mimeType?.toLowerCase().includes('pdf')) return true;
+  const clean = (media.originalName || media.fileName || media.url).toLowerCase().split(/[?#]/)[0];
+  return clean.endsWith('.pdf');
+}
+
+function SyncedDocCoverInput({ name, file }: { name: string; file: File }) {
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const input = inputRef.current;
+    if (!input || typeof DataTransfer === 'undefined') return;
+    try {
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      input.files = dt.files;
+    } catch {
+      // Ambiente sem suporte completo a DataTransfer (ex.: jsdom)
+    }
+  }, [file]);
+
+  return <input ref={inputRef} type="file" name={name} className="sr-only" tabIndex={-1} aria-hidden="true" readOnly />;
+}
+
 export function MediaList({
   items,
   pendingItems = [],
   orderName,
   captionPrefix,
+  metadataPrefix,
   removeName,
   coverName = 'capaArquivo',
   showCover = true,
@@ -110,6 +146,8 @@ export function MediaList({
   orderName: string;
   /** Prefixo do campo de legenda. O id entra no nome: `legenda:<id>`. */
   captionPrefix: string;
+  /** Prefixo opcional para ficha técnica extra (evento, localização, data, pessoas, direitos). Ex.: `albumMeta:`. */
+  metadataPrefix?: string;
   /** Campo de remoção. Cada marcado manda o id. */
   removeName: string;
   /** Quando informado, mostra a escolha de capa. O primeiro da ordem é o padrão. */
@@ -144,15 +182,18 @@ export function MediaList({
   const firstVisualItem = items.find(
     (m) =>
       isImageMedia(m.mimeType, m.originalName || m.fileName || m.url) ||
+      isPdfMedia(m) ||
       !!m.thumbnailUrl ||
       !!getYoutubeThumbnail(m.url),
   );
   const [selectedCoverId, setSelectedCoverId] = useState<string>(firstVisualItem?.id ?? items[0]?.id ?? '');
+  const [explicitCoverId, setExplicitCoverId] = useState<string>('');
   const [removedIds, setRemovedIds] = useState<Set<string>>(new Set());
 
   // Capas personalizadas atribuídas nesta sessão para arquivos de documento (ex: PDFs)
   const [docCovers, setDocCovers] = useState<Record<string, { file?: File; previewUrl: string }>>({});
   const [removedDocCoverIds, setRemovedDocCoverIds] = useState<Set<string>>(new Set());
+  const autoPdfAttemptedRef = useRef<Set<string>>(new Set());
 
   // Modal para adicionar ou editar mídia externa (YouTube, Vimeo, IPTVMax)
   const [isExternalMediaOpen, setIsExternalMediaOpen] = useState(false);
@@ -193,7 +234,7 @@ export function MediaList({
       caption: entry.caption ?? null,
     };
 
-    setOrdered((prev) => [newMedia, ...prev]);
+    setOrdered((prev) => [...prev, newMedia]);
     if (entry.caption) {
       setCaptions((prev) => ({ ...prev, [tempId]: entry.caption! }));
     }
@@ -225,14 +266,45 @@ export function MediaList({
     return map;
   });
 
+  // Metadados extras por id do arquivo (usado em álbuns de personalidades)
+  const [metadataById, setMetadataById] = useState<Record<string, MediaExtraMetadata>>(() => {
+    const map: Record<string, MediaExtraMetadata> = {};
+    items.forEach((item) => {
+      if (
+        item.event ||
+        item.locationState ||
+        item.locationCity ||
+        item.dateText ||
+        item.peopleText ||
+        item.rights
+      ) {
+        map[item.id] = {
+          event: item.event ?? null,
+          locationState: item.locationState ?? null,
+          locationCity: item.locationCity ?? null,
+          dateText: item.dateText ?? null,
+          peopleText: item.peopleText ?? null,
+          rights: item.rights ?? null,
+        };
+      }
+    });
+    return map;
+  });
+
   // Modal de definição de legenda ativo
   const [activeCaptionMedia, setActiveCaptionMedia] = useState<StoredMedia | null>(null);
 
-  function handleSaveCaption(mediaId: string, newCaption: string) {
+  function handleSaveCaption(mediaId: string, newCaption: string, newMetadata?: MediaExtraMetadata) {
     setCaptions((prev) => ({
       ...prev,
       [mediaId]: newCaption,
     }));
+    if (newMetadata) {
+      setMetadataById((prev) => ({
+        ...prev,
+        [mediaId]: newMetadata,
+      }));
+    }
     if (isPendingUploadId(mediaId)) {
       onUpdatePendingCaption?.(mediaId, newCaption);
     }
@@ -297,6 +369,7 @@ export function MediaList({
       const remaining = prev.filter((m) => m.id !== targetId);
       const next = [target, ...remaining];
       setSelectedCoverId(target.id);
+      setExplicitCoverId(target.id);
       return next;
     });
   }
@@ -312,8 +385,29 @@ export function MediaList({
       next.delete(mediaId);
       return next;
     });
-    handleSetCover(mediaId);
   }
+
+  // Se o 1º arquivo do acervo for um PDF sem capa, extrai automaticamente a 1ª página sem mudar a ordem.
+  const firstOrderedItem = ordered[0];
+  useEffect(() => {
+    if (!firstOrderedItem || isPendingUploadId(firstOrderedItem.id)) return;
+    if (!isPdfMedia(firstOrderedItem)) return;
+    if (firstOrderedItem.thumbnailUrl || docCovers[firstOrderedItem.id] || removedDocCoverIds.has(firstOrderedItem.id)) {
+      return;
+    }
+    if (autoPdfAttemptedRef.current.has(firstOrderedItem.id)) return;
+    autoPdfAttemptedRef.current.add(firstOrderedItem.id);
+
+    let cancelled = false;
+    const cleanUrl = firstOrderedItem.url.split(/[?#]/)[0];
+    void generatePdfThumbnailFile(cleanUrl, firstOrderedItem.originalName || firstOrderedItem.fileName).then((thumb) => {
+      if (cancelled || !thumb) return;
+      handleSetDocumentCover(firstOrderedItem.id, thumb.file);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [firstOrderedItem, docCovers, removedDocCoverIds]);
 
   function handleRemoveDocumentCover(mediaId: string) {
     setDocCovers((prev) => {
@@ -500,6 +594,7 @@ export function MediaList({
   const effectiveCoverId =
     ordered[0] &&
     (isImageMedia(ordered[0].mimeType, ordered[0].originalName || ordered[0].fileName || ordered[0].url) ||
+      isPdfMedia(ordered[0]) ||
       (!!ordered[0].thumbnailUrl && !removedDocCoverIds.has(ordered[0].id)) ||
       !!getYoutubeThumbnail(ordered[0].url) ||
       !!docCovers[ordered[0].id])
@@ -522,9 +617,18 @@ export function MediaList({
           Solte as fotos aqui para adicionar direto ao álbum
         </div>
       )}
-      {/* Hidden inputs para formulário: ordem exata e capa */}
+      {/* Hidden inputs para formulário: ordem exata e capa (capaArquivo só vai se escolhida explicitamente) */}
       <input type="hidden" name={orderName} value={ordered.map((m) => m.id).join(',')} />
-      {showCover && coverName && <input type="hidden" name={coverName} value={effectiveCoverId} />}
+      {showCover && coverName && explicitCoverId && (
+        <input type="hidden" name={coverName} value={explicitCoverId} />
+      )}
+
+      {/* Inputs sincronizados de capa de documento para sobreviver à paginação e extração automática de PDF */}
+      {Object.entries(docCovers).map(([mediaId, cover]) =>
+        cover.file ? (
+          <SyncedDocCoverInput key={`doc-cover-root-${mediaId}`} name={`capaDocumento:${mediaId}`} file={cover.file} />
+        ) : null,
+      )}
 
       {/* Hidden input para novos vídeos externos adicionados nesta sessão */}
       <input
@@ -554,6 +658,27 @@ export function MediaList({
             value={captions[media.id] ?? media.caption ?? ''}
           />
         ))}
+
+      {/* Hidden inputs para metadados extras (evento, localização, data, pessoas, direitos) de cada mídia */}
+      {metadataPrefix &&
+        ordered.map((media) => {
+          const meta = metadataById[media.id] ?? {
+            event: media.event ?? null,
+            locationState: media.locationState ?? null,
+            locationCity: media.locationCity ?? null,
+            dateText: media.dateText ?? null,
+            peopleText: media.peopleText ?? null,
+            rights: media.rights ?? null,
+          };
+          return (
+            <input
+              key={`meta-root-${media.id}`}
+              type="hidden"
+              name={`${metadataPrefix}${media.id}`}
+              value={JSON.stringify(meta)}
+            />
+          );
+        })}
 
       {/* Hidden inputs para persistir as diretivas de enquadramento de cada mídia já salva */}
       {ordered
@@ -796,6 +921,8 @@ export function MediaList({
                         captionPrefix={captionPrefix}
                         captionPlaceholder={captionPlaceholder}
                         currentCaption={captions[media.id] ?? media.caption ?? ''}
+                        hasMetadataFields={Boolean(metadataPrefix)}
+                        currentMetadata={metadataById[media.id]}
                         onOpenCaption={() => setActiveCaptionMedia(media)}
                       />
                     );
@@ -839,6 +966,8 @@ export function MediaList({
                         captionPrefix={captionPrefix}
                         captionPlaceholder={captionPlaceholder}
                         currentCaption={captions[media.id] ?? media.caption ?? ''}
+                        hasMetadataFields={Boolean(metadataPrefix)}
+                        currentMetadata={metadataById[media.id]}
                         onOpenCaption={() => setActiveCaptionMedia(media)}
                       />
                     );
@@ -935,7 +1064,7 @@ export function MediaList({
         <MediaCaptionDialog
           isOpen={true}
           onClose={() => setActiveCaptionMedia(null)}
-          onSave={(newCaption) => handleSaveCaption(activeCaptionMedia.id, newCaption)}
+          onSave={(newCaption, newMetadata) => handleSaveCaption(activeCaptionMedia.id, newCaption, newMetadata)}
           fileName={activeCaptionMedia.fileName}
           originalName={activeCaptionMedia.originalName}
           url={activeCaptionMedia.url}
@@ -946,6 +1075,17 @@ export function MediaList({
           checksum={activeCaptionMedia.checksum}
           initialCaption={captions[activeCaptionMedia.id] ?? activeCaptionMedia.caption ?? ''}
           placeholder={captionPlaceholder}
+          enableMetadataFields={Boolean(metadataPrefix)}
+          initialMetadata={
+            metadataById[activeCaptionMedia.id] ?? {
+              event: activeCaptionMedia.event ?? null,
+              locationState: activeCaptionMedia.locationState ?? null,
+              locationCity: activeCaptionMedia.locationCity ?? null,
+              dateText: activeCaptionMedia.dateText ?? null,
+              peopleText: activeCaptionMedia.peopleText ?? null,
+              rights: activeCaptionMedia.rights ?? null,
+            }
+          }
         />
       )}
 
@@ -979,6 +1119,8 @@ function GridCard({
   captionPrefix,
   captionPlaceholder,
   currentCaption,
+  hasMetadataFields = false,
+  currentMetadata,
   onOpenCaption,
 }: {
   media: StoredMedia;
@@ -997,6 +1139,8 @@ function GridCard({
   captionPrefix: string;
   captionPlaceholder: string;
   currentCaption: string;
+  hasMetadataFields?: boolean;
+  currentMetadata?: MediaExtraMetadata;
   onOpenCaption: () => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -1331,40 +1475,88 @@ function GridCard({
 
         {/* Trigger de Legenda Amplo e Profissional */}
         <div className="relative">
-          {currentCaption ? (
-            <button
-              type="button"
-              onClick={onOpenCaption}
-              className="group/cap flex w-full items-start gap-2 rounded-xl border border-line bg-surface-2/60 hover:bg-surface-2 hover:border-action/40 p-2.5 text-left text-xs transition-all cursor-pointer shadow-2xs hover:shadow-xs"
-              title="Clique para editar a legenda no modal profissional"
-            >
-              <div className="flex size-5 shrink-0 items-center justify-center rounded-md bg-action/10 text-action mt-0.5">
-                <Tag size={12} />
-              </div>
-              <div className="min-w-0 flex-1 space-y-0.5">
-                <div className="flex items-center justify-between gap-1">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-action">Legenda</span>
-                  <span className="text-[10px] font-semibold text-action group-hover/cap:underline">Editar</span>
-                </div>
-                <p className="line-clamp-2 text-xs font-medium text-ink leading-relaxed">
-                  "{currentCaption}"
-                </p>
-              </div>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={onOpenCaption}
-              className="group/cap flex w-full items-center gap-2 rounded-xl border border-dashed border-line hover:border-action/60 bg-page hover:bg-surface-2/60 px-2.5 py-1.5 text-left text-xs text-ink-muted hover:text-ink transition-all cursor-pointer shadow-2xs"
-              title="Clique para definir a legenda no modal profissional"
-            >
-              <Tag size={12} className="shrink-0 text-ink-muted group-hover/cap:text-action transition-colors" />
-              <span className="truncate text-xs">{captionPlaceholder || 'Adicionar legenda...'}</span>
-              <span className="ml-auto shrink-0 rounded-md bg-action/10 px-2 py-0.5 text-[10px] font-bold text-action opacity-90 group-hover/cap:opacity-100 transition-all">
-                Definir
-              </span>
-            </button>
-          )}
+          {(() => {
+            const metaBadges = hasMetadataFields
+              ? [
+                  currentMetadata?.event ? `Evento: ${currentMetadata.event}` : null,
+                  currentMetadata?.dateText ? `Data: ${currentMetadata.dateText}` : null,
+                  currentMetadata?.locationCity || currentMetadata?.locationState
+                    ? [currentMetadata?.locationCity, currentMetadata?.locationState].filter(Boolean).join(', ')
+                    : null,
+                  currentMetadata?.peopleText ? `Pessoas` : null,
+                  currentMetadata?.rights ? `Direitos` : null,
+                ].filter(Boolean) as string[]
+              : [];
+            const hasFilledInfo = Boolean(currentCaption || metaBadges.length > 0);
+            if (hasFilledInfo) {
+              return (
+                <button
+                  type="button"
+                  onClick={onOpenCaption}
+                  className="group/cap flex w-full items-start gap-2 rounded-xl border border-line bg-surface-2/60 hover:bg-surface-2 hover:border-action/40 p-2.5 text-left text-xs transition-all cursor-pointer shadow-2xs hover:shadow-xs"
+                  title={
+                    hasMetadataFields
+                      ? 'Clique para editar legenda, evento, localização, data, pessoas e direitos autorais'
+                      : 'Clique para editar a legenda no modal profissional'
+                  }
+                >
+                  <div className="flex size-5 shrink-0 items-center justify-center rounded-md bg-action/10 text-action mt-0.5">
+                    <Tag size={12} />
+                  </div>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-action">
+                        {hasMetadataFields ? 'Legenda e metadados' : 'Legenda'}
+                      </span>
+                      <span className="text-[10px] font-semibold text-action group-hover/cap:underline">Editar</span>
+                    </div>
+                    {currentCaption && (
+                      <p className="line-clamp-2 text-xs font-medium text-ink leading-relaxed">
+                        "{currentCaption}"
+                      </p>
+                    )}
+                    {metaBadges.length > 0 && (
+                      <div className="flex flex-wrap gap-1 pt-0.5">
+                        {metaBadges.slice(0, 3).map((badge) => (
+                          <span
+                            key={badge}
+                            className="inline-block max-w-full truncate rounded bg-page px-1.5 py-0.5 text-[10px] font-medium text-ink-2 border border-line-subtle"
+                          >
+                            {badge}
+                          </span>
+                        ))}
+                        {metaBadges.length > 3 && (
+                          <span className="inline-block rounded bg-page px-1.5 py-0.5 text-[10px] font-semibold text-ink-muted border border-line-subtle">
+                            +{metaBadges.length - 3}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </button>
+              );
+            }
+            return (
+              <button
+                type="button"
+                onClick={onOpenCaption}
+                className="group/cap flex w-full items-center gap-2 rounded-xl border border-dashed border-line hover:border-action/60 bg-page hover:bg-surface-2/60 px-2.5 py-1.5 text-left text-xs text-ink-muted hover:text-ink transition-all cursor-pointer shadow-2xs"
+                title={
+                  hasMetadataFields
+                    ? 'Clique para definir legenda, evento, localização, data, pessoas e direitos autorais'
+                    : 'Clique para definir a legenda no modal profissional'
+                }
+              >
+                <Tag size={12} className="shrink-0 text-ink-muted group-hover/cap:text-action transition-colors" />
+                <span className="truncate text-xs">
+                  {hasMetadataFields ? 'Legenda, evento, data, direitos...' : captionPlaceholder || 'Adicionar legenda...'}
+                </span>
+                <span className="ml-auto shrink-0 rounded-md bg-action/10 px-2 py-0.5 text-[10px] font-bold text-action opacity-90 group-hover/cap:opacity-100 transition-all">
+                  Definir
+                </span>
+              </button>
+            );
+          })()}
         </div>
 
         {/* 4. Rodapé Limpo e Compacto com Zero Cortes */}
@@ -1439,7 +1631,7 @@ function GridCard({
         </div>
       </div>
 
-      {/* Input de arquivo invisível para envio de capa do documento */}
+      {/* Input de arquivo invisível para escolha manual de capa do documento */}
       <input
         ref={fileInputRef}
         type="file"
@@ -1615,6 +1807,8 @@ function ListRow({
   captionPrefix,
   captionPlaceholder,
   currentCaption,
+  hasMetadataFields = false,
+  currentMetadata,
   onOpenCaption,
 }: {
   media: StoredMedia;
@@ -1633,6 +1827,8 @@ function ListRow({
   captionPrefix: string;
   captionPlaceholder: string;
   currentCaption: string;
+  hasMetadataFields?: boolean;
+  currentMetadata?: MediaExtraMetadata;
   onOpenCaption: () => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -1863,43 +2059,90 @@ function ListRow({
 
       {/* Linha de Legenda Integrada: Alinhada, com Prévia e Abertura do Modal Profissional */}
       <div className="pl-0 sm:pl-11 w-full min-w-0 pt-2 border-t border-line-subtle/50">
-        {currentCaption ? (
-          <button
-            type="button"
-            onClick={onOpenCaption}
-            className="group/cap flex w-full items-start gap-2.5 rounded-xl border border-line bg-surface-2/60 hover:bg-surface-2 hover:border-action/40 p-2.5 text-left text-xs transition-all cursor-pointer shadow-2xs hover:shadow-xs"
-            title="Clique para editar a legenda no modal profissional"
-          >
-            <div className="flex size-5 shrink-0 items-center justify-center rounded-md bg-action/10 text-action mt-0.5">
-              <Tag size={12} />
-            </div>
-            <div className="min-w-0 flex-1 space-y-0.5">
-              <div className="flex items-center justify-between gap-1.5">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-action">Legenda Definida</span>
-                <span className="text-[10px] font-semibold text-action group-hover/cap:underline">Editar legenda</span>
-              </div>
-              <p className="line-clamp-2 text-xs font-medium text-ink leading-relaxed">
-                "{currentCaption}"
-              </p>
-            </div>
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={onOpenCaption}
-            className="group/cap flex w-full items-center gap-2 rounded-xl border border-dashed border-line hover:border-action/60 bg-page hover:bg-surface-2/60 px-3 py-1.5 text-left text-xs text-ink-muted hover:text-ink transition-all cursor-pointer shadow-2xs"
-            title="Clique para definir a legenda no modal profissional"
-          >
-            <Tag size={12} className="shrink-0 text-ink-muted group-hover/cap:text-action transition-colors" />
-            <span className="truncate text-xs font-medium">{captionPlaceholder || 'Adicionar legenda detalhada...'}</span>
-            <span className="ml-auto shrink-0 rounded-md bg-action/10 px-2 py-0.5 text-[10px] font-bold text-action opacity-90 group-hover/cap:opacity-100 transition-all">
-              Definir Legenda
-            </span>
-          </button>
-        )}
+        {(() => {
+          const metaBadges = hasMetadataFields
+            ? [
+                currentMetadata?.event ? `Evento: ${currentMetadata.event}` : null,
+                currentMetadata?.dateText ? `Data: ${currentMetadata.dateText}` : null,
+                currentMetadata?.locationCity || currentMetadata?.locationState
+                  ? [currentMetadata?.locationCity, currentMetadata?.locationState].filter(Boolean).join(', ')
+                  : null,
+                currentMetadata?.peopleText ? `Pessoas: ${currentMetadata.peopleText}` : null,
+                currentMetadata?.rights ? `Direitos: ${currentMetadata.rights}` : null,
+              ].filter(Boolean) as string[]
+            : [];
+          const hasFilledInfo = Boolean(currentCaption || metaBadges.length > 0);
+          if (hasFilledInfo) {
+            return (
+              <button
+                type="button"
+                onClick={onOpenCaption}
+                className="group/cap flex w-full items-start gap-2.5 rounded-xl border border-line bg-surface-2/60 hover:bg-surface-2 hover:border-action/40 p-2.5 text-left text-xs transition-all cursor-pointer shadow-2xs hover:shadow-xs"
+                title={
+                  hasMetadataFields
+                    ? 'Clique para editar legenda, evento, localização, data, pessoas e direitos autorais'
+                    : 'Clique para editar a legenda no modal profissional'
+                }
+              >
+                <div className="flex size-5 shrink-0 items-center justify-center rounded-md bg-action/10 text-action mt-0.5">
+                  <Tag size={12} />
+                </div>
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-action">
+                      {hasMetadataFields ? 'Legenda e metadados' : 'Legenda Definida'}
+                    </span>
+                    <span className="text-[10px] font-semibold text-action group-hover/cap:underline">
+                      {hasMetadataFields ? 'Editar dados' : 'Editar legenda'}
+                    </span>
+                  </div>
+                  {currentCaption && (
+                    <p className="line-clamp-2 text-xs font-medium text-ink leading-relaxed">
+                      "{currentCaption}"
+                    </p>
+                  )}
+                  {metaBadges.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 pt-0.5">
+                      {metaBadges.map((badge) => (
+                        <span
+                          key={badge}
+                          className="inline-block max-w-full truncate rounded bg-page px-2 py-0.5 text-[10px] font-medium text-ink-2 border border-line-subtle"
+                        >
+                          {badge}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </button>
+            );
+          }
+          return (
+            <button
+              type="button"
+              onClick={onOpenCaption}
+              className="group/cap flex w-full items-center gap-2 rounded-xl border border-dashed border-line hover:border-action/60 bg-page hover:bg-surface-2/60 px-3 py-1.5 text-left text-xs text-ink-muted hover:text-ink transition-all cursor-pointer shadow-2xs"
+              title={
+                hasMetadataFields
+                  ? 'Clique para definir legenda, evento, localização, data, pessoas e direitos autorais'
+                  : 'Clique para definir a legenda no modal profissional'
+              }
+            >
+              <Tag size={12} className="shrink-0 text-ink-muted group-hover/cap:text-action transition-colors" />
+              <span className="truncate text-xs font-medium">
+                {hasMetadataFields
+                  ? 'Adicionar legenda, evento, localização, data, pessoas e direitos autorais...'
+                  : captionPlaceholder || 'Adicionar legenda detalhada...'}
+              </span>
+              <span className="ml-auto shrink-0 rounded-md bg-action/10 px-2 py-0.5 text-[10px] font-bold text-action opacity-90 group-hover/cap:opacity-100 transition-all">
+                {hasMetadataFields ? 'Definir dados' : 'Definir Legenda'}
+              </span>
+            </button>
+          );
+        })()}
       </div>
 
-      {/* Input de arquivo invisível para envio de capa do documento */}
+      {/* Input de arquivo invisível para escolha manual de capa do documento */}
       <input
         ref={fileInputRef}
         type="file"

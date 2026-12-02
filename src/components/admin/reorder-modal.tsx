@@ -23,10 +23,13 @@ import { LuGripVertical as GripVertical } from 'react-icons/lu';
 import { HiXMark as X } from 'react-icons/hi2';
 import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock';
 
+import { parseMediaFraming } from '@/lib/media/framing';
+
 export interface ReorderItem {
   id: string;
   label: string;
   subtitle?: string;
+  coverUrl?: string | null;
 }
 
 interface ReorderModalProps {
@@ -155,9 +158,20 @@ function SortableItem({ id, item }: { id: string; item: ReorderItem }) {
       >
         <GripVertical size={20} />
       </button>
-      <div className="flex flex-col">
-        <span className="text-sm font-bold text-ink">{item.label}</span>
-        {item.subtitle && <span className="text-xs text-ink-muted">{item.subtitle}</span>}
+      {item.coverUrl && (
+        <div className="h-11 w-16 shrink-0 overflow-hidden rounded-md border border-line-subtle bg-surface-2">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={parseMediaFraming(item.coverUrl).cleanUrl || item.coverUrl}
+            alt={item.label}
+            style={parseMediaFraming(item.coverUrl).style}
+            className="size-full object-cover"
+          />
+        </div>
+      )}
+      <div className="flex min-w-0 flex-col">
+        <span className="text-sm font-bold text-ink truncate">{item.label}</span>
+        {item.subtitle && <span className="text-xs text-ink-muted truncate">{item.subtitle}</span>}
       </div>
     </li>
   );

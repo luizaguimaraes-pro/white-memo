@@ -140,23 +140,23 @@ export default async function PersonPage({ params, searchParams }: PersonPagePro
 
   const filteredAlbumImages = normalizedQuery
     ? validAlbumImages.filter((image) => {
-        const captionNorm = (image.caption ?? '')
+        const searchable = [
+          image.caption,
+          image.event,
+          image.locationCity,
+          image.locationState,
+          image.dateText,
+          image.peopleText,
+          image.rights,
+          image.fileName,
+          image.originalName,
+        ]
+          .filter(Boolean)
+          .join(' ')
           .normalize('NFD')
           .replace(/[\u0300-\u036f]/g, '')
           .toLowerCase();
-        const fileNameNorm = (image.fileName ?? '')
-          .normalize('NFD')
-          .replace(/[\u0300-\u036f]/g, '')
-          .toLowerCase();
-        const origNameNorm = (image.originalName ?? '')
-          .normalize('NFD')
-          .replace(/[\u0300-\u036f]/g, '')
-          .toLowerCase();
-        return (
-          captionNorm.includes(normalizedQuery) ||
-          fileNameNorm.includes(normalizedQuery) ||
-          origNameNorm.includes(normalizedQuery)
-        );
+        return searchable.includes(normalizedQuery);
       })
     : validAlbumImages;
 

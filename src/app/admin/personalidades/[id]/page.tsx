@@ -69,6 +69,12 @@ export default async function PersonEditorPage({ params, searchParams }: Props) 
           sizeBytes: img.sizeBytes,
           checksum: img.checksum,
           caption: img.caption,
+          event: img.event,
+          locationState: img.locationState,
+          locationCity: img.locationCity,
+          dateText: img.dateText,
+          peopleText: img.peopleText,
+          rights: img.rights,
         })),
       }
     : {};
@@ -114,6 +120,7 @@ export default async function PersonEditorPage({ params, searchParams }: Props) 
       )}
 
       <PersonForm
+        key={person ? `${person.id}:${person.updatedAt.toISOString()}` : 'novo'}
         person={formData}
         canPublish={can(user, CAN_PUBLISH)}
         accept={ACCEPT_ATTRIBUTE}

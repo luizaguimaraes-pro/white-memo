@@ -223,7 +223,9 @@ export async function getGroupWithCollections(slug: string) {
         linkedMap.set(c.id, c);
       }
     }
-    group.collections = Array.from(linkedMap.values()).sort((a, b) => a.position - b.position);
+    group.collections = Array.from(linkedMap.values()).sort(
+      (a, b) => a.position - b.position || a.createdAt.getTime() - b.createdAt.getTime() || a.id.localeCompare(b.id),
+    );
   }
 
   return group;
@@ -329,7 +331,7 @@ export async function getGroupWithPaginatedCollections(
     }),
     prisma.groupOnItem.findMany({
       where: directItemWhere,
-      orderBy: { position: 'asc' },
+      orderBy: [{ position: 'asc' }, { item: { createdAt: 'asc' } }, { itemId: 'asc' }],
       skip,
       take: perPage,
       include: {
@@ -360,7 +362,7 @@ export async function getGroupWithPaginatedCollections(
       ...c,
       position: c.groupLinks[0]?.position ?? c.position,
     }))
-    .sort((a, b) => a.position - b.position)
+    .sort((a, b) => a.position - b.position || a.createdAt.getTime() - b.createdAt.getTime() || a.id.localeCompare(b.id))
     .slice(skip, skip + perPage);
 
   const directItems = directGroupItems.map((gi) => ({ ...gi.item, position: gi.position }));
@@ -438,7 +440,7 @@ export async function getGroupCollectionsWithItems(
       },
       items: {
         where: { item: PUBLICADO },
-        orderBy: [{ position: 'asc' }, { item: { dateStart: 'desc' } }],
+        orderBy: [{ position: 'asc' }, { item: { dateStart: 'desc' } }, { item: { createdAt: 'asc' } }, { itemId: 'asc' }],
         take: limitItems,
         include: { item: { include: { files: { orderBy: { position: 'asc' } } } } },
       },
@@ -469,7 +471,7 @@ export async function getCollection(slug: string) {
       },
       items: {
         where: { item: PUBLICADO },
-        orderBy: [{ position: 'asc' }, { item: { dateStart: 'desc' } }],
+        orderBy: [{ position: 'asc' }, { item: { dateStart: 'desc' } }, { item: { createdAt: 'asc' } }, { itemId: 'asc' }],
         include: { item: { include: { files: { orderBy: { position: 'asc' } } } } },
       },
     },
@@ -543,12 +545,12 @@ export async function getCollectionWithPaginatedItems(
 
   const orderByCondition: Prisma.CollectionOnItemOrderByWithRelationInput[] =
     sort === 'recentes'
-      ? [{ item: { dateStart: 'desc' } }, { position: 'asc' }]
+      ? [{ item: { dateStart: 'desc' } }, { position: 'asc' }, { item: { createdAt: 'asc' } }, { itemId: 'asc' }]
       : sort === 'antigos'
-        ? [{ item: { dateStart: 'asc' } }, { position: 'asc' }]
+        ? [{ item: { dateStart: 'asc' } }, { position: 'asc' }, { item: { createdAt: 'asc' } }, { itemId: 'asc' }]
         : sort === 'titulo'
-          ? [{ item: { title: 'asc' } }]
-          : [{ position: 'asc' }, { item: { dateStart: 'desc' } }];
+          ? [{ item: { title: 'asc' } }, { itemId: 'asc' }]
+          : [{ position: 'asc' }, { item: { dateStart: 'desc' } }, { item: { createdAt: 'asc' } }, { itemId: 'asc' }];
 
   const [items, total, countsByType] = await Promise.all([
     prisma.collectionOnItem.findMany({
@@ -601,7 +603,7 @@ export async function getCollectionDownloadableItems(collectionId: string) {
       collectionId,
       item: PUBLICADO,
     },
-    orderBy: [{ position: 'asc' }, { item: { dateStart: 'desc' } }],
+    orderBy: [{ position: 'asc' }, { item: { dateStart: 'desc' } }, { item: { createdAt: 'asc' } }, { itemId: 'asc' }],
     include: {
       item: {
         include: {
@@ -647,7 +649,7 @@ export async function getGroupDownloadableCollections(groupId: string, groupName
         },
         items: {
           where: { item: PUBLICADO },
-          orderBy: [{ position: 'asc' }, { item: { dateStart: 'desc' } }],
+          orderBy: [{ position: 'asc' }, { item: { dateStart: 'desc' } }, { item: { createdAt: 'asc' } }, { itemId: 'asc' }],
           include: {
             item: {
               include: {
@@ -663,7 +665,7 @@ export async function getGroupDownloadableCollections(groupId: string, groupName
         groupId,
         item: PUBLICADO,
       },
-      orderBy: { position: 'asc' },
+      orderBy: [{ position: 'asc' }, { item: { createdAt: 'asc' } }, { itemId: 'asc' }],
       include: {
         item: {
           include: {

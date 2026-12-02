@@ -30,8 +30,16 @@ export async function SiteHeader() {
     portalConfig.header?.brandName ||
     tenantConfig.institution.organization ||
     tenantConfig.institution.name;
-  const logoUrl = portalConfig.header?.logoUrl || '/logo.png';
-  const centerLogoUrl = portalConfig.header?.centerLogoUrl || '/centro-de-memoria-logo.png';
+  const logoUrl =
+    portalConfig.header?.logoUrl ||
+    tenantConfig.brand.logo?.headerDark?.src ||
+    tenantConfig.brand.logo?.header?.src ||
+    '/logo.png';
+  const centerLogoUrl =
+    portalConfig.header?.centerLogoUrl ||
+    tenantConfig.brand.logo?.header?.src ||
+    tenantConfig.brand.logo?.mark?.src ||
+    '/centro-de-memoria-logo.png';
   const centerLogoAlt = portalConfig.header?.centerLogoAlt || tenantConfig.institution.name;
   const navItems: NavItem[] =
     portalConfig.header?.navigation && portalConfig.header.navigation.length > 0
@@ -52,6 +60,7 @@ export async function SiteHeader() {
               alt={brandName}
               width={220}
               height={55}
+              unoptimized
               priority
               className="h-8 sm:h-11 md:h-12 w-auto max-w-[165px] sm:max-w-none opacity-95 brightness-0 invert transition-opacity group-hover:opacity-100 object-contain"
             />
@@ -125,6 +134,7 @@ export async function SiteHeader() {
                   alt={centerLogoAlt}
                   width={480}
                   height={110}
+                  unoptimized
                   priority
                   className="h-[75px] w-auto object-contain"
                 />
@@ -143,6 +153,7 @@ export async function SiteHeader() {
                         alt={centerLogoAlt}
                         width={220}
                         height={50}
+                        unoptimized
                         className="h-8 sm:h-9 w-auto max-w-[200px] sm:max-w-[240px] object-contain"
                       />
                     </HomeLogoLink>

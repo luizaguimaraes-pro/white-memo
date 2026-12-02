@@ -3,21 +3,22 @@
 # ==============================================================================
 FROM node:22-alpine AS deps
 # Alpine precisa do libc6-compat para algumas bindings nativas (ex: SWC do Next)
-RUN apk add --no-cache libc6-compat
+RUN apk add --no-cache libc6-compat && corepack enable && corepack prepare pnpm@12.8.1 --activate
 WORKDIR /app
 
 # Instalar dependências usando npm ci para garantir consistência via lockfile
-COPY package.json package-lock.json ./
-RUN npm ci
+# pnpm-lock.yaml é a fonte de verdade (o package-lock.json está desatualizado e quebra o npm ci).
+# O postinstall precisa do schema do Prisma e de scripts/ e gera arquivos em public/,
+# por isso o código inteiro entra antes do install.
+COPY . .
+RUN pnpm install --frozen-lockfile
 
 # ==============================================================================
 # ESTÁGIO 2: Builder
 # ==============================================================================
-FROM node:22-alpine AS builder
+FROM deps AS builder
 WORKDIR /app
 
-COPY --from=deps /app/node_modules ./node_modules
-COPY . .
 
 # Desativa a telemetria do Next.js
 ENV NEXT_TELEMETRY_DISABLED=1
@@ -27,7 +28,11 @@ RUN npx prisma generate
 
 # Executa o build da aplicação. Como next.config.ts tem output: 'standalone',
 # isso gerará uma pasta com apenas os arquivos e dependências necessárias.
-RUN npm run build
+# Variáveis fictícias apenas no comando de build do estágio builder para satisfazer
+# src/env.ts e src/lib/db.ts na coleta de metadados das rotas force-dynamic (nunca vão para o runner).
+RUN DATABASE_URL="postgresql://build:build@localhost:5432/build" \
+    AUTH_SECRET="build-time-placeholder-secret-never-used-at-runtime-0000" \
+    npm run build
 
 # ==============================================================================
 # ESTÁGIO 3: Runner (Produção)
@@ -64,6 +69,8 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/prisma ./prisma
 COPY --from=builder --chown=nextjs:nodejs /app/scripts ./scripts
 RUN chmod +x ./scripts/safe-migrate.sh
+# O standalone do Next copia o .env do build: não levar segredos na imagem
+RUN rm -f /app/.env /app/.env.*
 
 # Troca para o usuário restrito
 USER nextjs
