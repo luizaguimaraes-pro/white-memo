@@ -498,6 +498,44 @@ describe('MediaList Component', () => {
     const coverInput = container.querySelector('input[name="capaArquivo"]');
     expect(coverInput).toBeNull();
   });
+
+  it('exibe e persiste campos extras de metadados (evento, localização, data, pessoas e direitos) quando metadataPrefix é informado', () => {
+    const { container } = render(
+      <MediaList
+        items={[mockItems[0]]}
+        orderName="ordemAlbum"
+        captionPrefix="albumLegenda:"
+        metadataPrefix="albumMeta:"
+        removeName="removerAlbum"
+        showCover={false}
+        coverName={null}
+      />
+    );
+
+    // Abre modal de legenda e metadados
+    const trigger = screen.getByRole('button', { name: /Legenda e metadados/i });
+    fireEvent.click(trigger);
+
+    fireEvent.change(screen.getByLabelText('Evento'), { target: { value: 'Seminário Nacional' } });
+    fireEvent.change(screen.getByLabelText('Data'), { target: { value: '1998' } });
+    fireEvent.change(screen.getByLabelText('Estado (UF)'), { target: { value: 'DF' } });
+    fireEvent.change(screen.getByLabelText('Cidade'), { target: { value: 'Brasília' } });
+    fireEvent.change(screen.getByLabelText('Pessoas'), { target: { value: 'Ana Paula' } });
+    fireEvent.change(screen.getByLabelText('Direitos autorais'), { target: { value: 'Acervo Público' } });
+
+    fireEvent.click(screen.getByRole('button', { name: /Aplicar alterações/i }));
+
+    const metaInput = container.querySelector('input[name="albumMeta:media-1"]') as HTMLInputElement;
+    expect(metaInput).not.toBeNull();
+    expect(JSON.parse(metaInput.value)).toEqual({
+      event: 'Seminário Nacional',
+      locationState: 'DF',
+      locationCity: 'Brasília',
+      dateText: '1998',
+      peopleText: 'Ana Paula',
+      rights: 'Acervo Público',
+    });
+  });
 });
 
 

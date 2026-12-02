@@ -1468,13 +1468,45 @@ export async function savePerson(_state: FormState, form: FormData): Promise<For
     await Promise.all(going.map((image) => deleteStoredFile(image.url)));
   }
 
-  // Legendas e enquadramentos das imagens que já estavam lá. O id vai no nome do campo,
-  // então não há lista paralela para desalinhar.
+  // Legendas, metadados (evento, localização, data, pessoas, direitos) e enquadramentos das imagens do álbum.
   const albumCaptions = new Map<string, string | null>();
   const albumFramings = new Map<string, { focalPoint: { x: number; y: number }; fitMode: 'cover' | 'contain' }>();
+  type ParsedAlbumMeta = {
+    event: string | null;
+    locationState: string | null;
+    locationCity: string | null;
+    dateText: string | null;
+    peopleText: string | null;
+    rights: string | null;
+  };
+  const albumMetaByKey = new Map<string, ParsedAlbumMeta>();
+
+  const cleanMetaStr = (val: unknown, maxLen: number): string | null => {
+    if (typeof val !== 'string') return null;
+    const trimmed = val.trim();
+    return trimmed ? trimmed.slice(0, maxLen) : null;
+  };
+
   for (const [key, value] of form.entries()) {
     if (key.startsWith('albumLegenda:')) {
       albumCaptions.set(key.slice('albumLegenda:'.length), String(value).trim() || null);
+    } else if (key.startsWith('albumMeta:')) {
+      const targetKey = key.slice('albumMeta:'.length);
+      try {
+        const raw = JSON.parse(String(value)) as Record<string, unknown>;
+        if (raw && typeof raw === 'object') {
+          albumMetaByKey.set(targetKey, {
+            event: cleanMetaStr(raw.event, 300),
+            locationState: cleanMetaStr(raw.locationState, 10),
+            locationCity: cleanMetaStr(raw.locationCity, 200),
+            dateText: cleanMetaStr(raw.dateText, 120),
+            peopleText: cleanMetaStr(raw.peopleText, 1000),
+            rights: cleanMetaStr(raw.rights, 1000),
+          });
+        }
+      } catch {
+        // Ignora JSON malformado
+      }
     } else if (key.startsWith('enquadramento:')) {
       const trimmed = String(value).trim();
       if (trimmed) {
@@ -1482,15 +1514,42 @@ export async function savePerson(_state: FormState, form: FormData): Promise<For
       }
     }
   }
+
+  const existingAlbumUpdateIds = new Set<string>([
+    ...albumCaptions.keys(),
+    ...[...albumMetaByKey.keys()].filter((k) => !k.startsWith('novo:') && !k.startsWith('staged:')),
+  ]);
+
   await Promise.all(
-    [...albumCaptions].map(([imageId, caption]) =>
+    [...existingAlbumUpdateIds].map((imageId) => {
+      const updateData: {
+        caption?: string | null;
+        event?: string | null;
+        locationState?: string | null;
+        locationCity?: string | null;
+        dateText?: string | null;
+        peopleText?: string | null;
+        rights?: string | null;
+      } = {};
+      if (albumCaptions.has(imageId)) {
+        updateData.caption = albumCaptions.get(imageId) ?? null;
+      }
+      const meta = albumMetaByKey.get(imageId);
+      if (meta) {
+        updateData.event = meta.event;
+        updateData.locationState = meta.locationState;
+        updateData.locationCity = meta.locationCity;
+        updateData.dateText = meta.dateText;
+        updateData.peopleText = meta.peopleText;
+        updateData.rights = meta.rights;
+      }
       // `updateMany` com `personId` no filtro: sem o escopo, um envio forjado
-      // reescreveria a legenda do álbum de outra pessoa.
-      prisma.personAlbumImage.updateMany({
+      // reescreveria os metadados do álbum de outra pessoa.
+      return prisma.personAlbumImage.updateMany({
         where: { id: imageId, personId: saved.id },
-        data: { caption },
-      }),
-    ),
+        data: updateData,
+      });
+    }),
   );
 
   if (albumFramings.size > 0) {
@@ -1534,6 +1593,7 @@ export async function savePerson(_state: FormState, form: FormData): Promise<For
             return stringifyMediaFraming(rawUrl, focalPoint, fitMode);
           })()
         : rawUrl;
+      const newMeta = albumMetaByKey.get(`novo:${file.index}`);
       const created = await prisma.personAlbumImage.create({
         data: {
           personId: saved.id,
@@ -1546,6 +1606,16 @@ export async function savePerson(_state: FormState, form: FormData): Promise<For
           // Pelo índice no lote ENVIADO: um arquivo recusado no meio deslocaria
           // as legendas seguintes para a imagem errada.
           caption: albumNewCaptions[file.index]?.trim() || null,
+          ...(newMeta
+            ? {
+                event: newMeta.event,
+                locationState: newMeta.locationState,
+                locationCity: newMeta.locationCity,
+                dateText: newMeta.dateText,
+                peopleText: newMeta.peopleText,
+                rights: newMeta.rights,
+              }
+            : {}),
           position: position++,
         },
         select: { id: true },

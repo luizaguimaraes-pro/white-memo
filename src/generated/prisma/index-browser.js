@@ -235,6 +235,12 @@ exports.Prisma.PersonAlbumImageScalarFieldEnum = {
   sizeBytes: 'sizeBytes',
   checksum: 'checksum',
   caption: 'caption',
+  event: 'event',
+  locationState: 'locationState',
+  locationCity: 'locationCity',
+  dateText: 'dateText',
+  peopleText: 'peopleText',
+  rights: 'rights',
   position: 'position',
   createdAt: 'createdAt'
 };

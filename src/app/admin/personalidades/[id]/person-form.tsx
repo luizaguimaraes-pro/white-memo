@@ -84,6 +84,12 @@ export interface PersonFormData {
     sizeBytes?: number | null;
     checksum?: string | null;
     caption: string | null;
+    event?: string | null;
+    locationState?: string | null;
+    locationCity?: string | null;
+    dateText?: string | null;
+    peopleText?: string | null;
+    rights?: string | null;
   }>;
 }
 
@@ -578,10 +584,17 @@ function PersonFormFields({
                 sizeBytes: image.sizeBytes ?? null,
                 checksum: image.checksum,
                 caption: image.caption,
+                event: image.event ?? null,
+                locationState: image.locationState ?? null,
+                locationCity: image.locationCity ?? null,
+                dateText: image.dateText ?? null,
+                peopleText: image.peopleText ?? null,
+                rights: image.rights ?? null,
               }))}
               pendingItems={pendingAlbumItems}
               orderName="ordemAlbum"
               captionPrefix="albumLegenda:"
+              metadataPrefix="albumMeta:"
               removeName="removerAlbum"
               captionPlaceholder="Informe a legenda explicativa"
               showCover={false}

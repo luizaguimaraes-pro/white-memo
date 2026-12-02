@@ -266,18 +266,24 @@ model PersonRole {
 
 /// Imagem que compõe o álbum pessoal curado de uma personalidade.
 model PersonAlbumImage {
-  id           String   @id @default(cuid())
-  personId     String
-  person       Person   @relation(fields: [personId], references: [id], onDelete: Cascade)
-  url          String
-  fileName     String?
-  originalName String?
-  mimeType     String?
-  sizeBytes    Int?
-  checksum     String?
-  caption      String?
-  position     Int      @default(0)
-  createdAt    DateTime @default(now())
+  id            String   @id @default(cuid())
+  personId      String
+  person        Person   @relation(fields: [personId], references: [id], onDelete: Cascade)
+  url           String
+  fileName      String?
+  originalName  String?
+  mimeType      String?
+  sizeBytes     Int?
+  checksum      String?
+  caption       String?
+  event         String?
+  locationState String?
+  locationCity  String?
+  dateText      String?
+  peopleText    String?
+  rights        String?
+  position      Int      @default(0)
+  createdAt     DateTime @default(now())
 
   @@index([personId])
 }

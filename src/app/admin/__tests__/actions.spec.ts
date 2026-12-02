@@ -1247,6 +1247,47 @@ describe('savePerson', () => {
       data: { url: '/api/media/a1.png?focal=25%2C75&fit=contain' },
     });
   });
+
+  it('persiste metadados completos (evento, localização, data, pessoas e direitos) das fotos do álbum', async () => {
+    db.prisma.person.findUnique.mockResolvedValue({
+      id: 'p1',
+      slug: 'alguem-da-silva',
+      albumImages: [{ id: 'a1', url: '/api/media/a1.png' }],
+      publishedAt: null,
+    });
+
+    await esperandoRedirect(
+      savePerson(
+        {},
+        formulario({
+          ...BASE,
+          id: 'p1',
+          'albumLegenda:a1': 'Foto histórica',
+          'albumMeta:a1': JSON.stringify({
+            event: 'Congresso Nacional',
+            locationState: 'DF',
+            locationCity: 'Brasília',
+            dateText: '1998',
+            peopleText: 'Maria Silva, João Costa',
+            rights: 'Acervo Institucional',
+          }),
+        }),
+      ),
+    );
+
+    expect(db.prisma.personAlbumImage.updateMany).toHaveBeenCalledWith({
+      where: { id: 'a1', personId: 'p1' },
+      data: {
+        caption: 'Foto histórica',
+        event: 'Congresso Nacional',
+        locationState: 'DF',
+        locationCity: 'Brasília',
+        dateText: '1998',
+        peopleText: 'Maria Silva, João Costa',
+        rights: 'Acervo Institucional',
+      },
+    });
+  });
 });
 
 describe('deletePerson', () => {

@@ -7,6 +7,7 @@ import { Breadcrumbs, MediaBadge, SectionHeading } from '@/components/acervo';
 import { ItemDetailLayout } from '@/components/acervo/item-detail-layout';
 import { MediaViewer } from '@/components/acervo/media-viewer';
 import { parseMediaFraming } from '@/lib/media/framing';
+import { formatLocation } from '@/lib/acervo';
 import { HiOutlinePhoto, HiArrowDownTray, HiArrowLeft } from 'react-icons/hi2';
 import { getTenantConfig } from '@/lib/brand/tenant';
 import { DEFAULT_INDEXABLE_ROBOTS, resolvePublicBaseUrl, toAbsoluteUrl } from '@/lib/seo/url';
@@ -69,6 +70,8 @@ export async function generateMetadata({ params }: AlbumImagePageProps): Promise
       'DC.creator': person.name,
       'DC.identifier': canonicalUrl,
       'DC.type': 'Image',
+      ...(currentImage.rights ? { 'DC.rights': currentImage.rights } : {}),
+      ...(currentImage.dateText ? { 'DC.date': currentImage.dateText } : {}),
     },
   };
 }
@@ -113,6 +116,32 @@ export default async function AlbumImagePage({ params }: AlbumImagePageProps) {
 
   const itemTitle = `Fotografia de ${person.name}`;
 
+  const locationLabel =
+    formatLocation(currentImage.locationState, currentImage.locationCity) ||
+    currentImage.locationCity?.trim() ||
+    null;
+
+  const peopleNames = (currentImage.peopleText ?? '')
+    .split(',')
+    .map((n) => n.trim())
+    .filter(Boolean);
+
+  const publishedPersons =
+    peopleNames.length > 0
+      ? await prisma.person.findMany({
+          where: { status: PublishStatus.PUBLICADO },
+          select: { id: true, name: true, slug: true },
+        })
+      : [];
+
+  const hasMetadataRows = Boolean(
+    currentImage.event ||
+      locationLabel ||
+      currentImage.dateText ||
+      peopleNames.length > 0 ||
+      currentImage.rights,
+  );
+
   const baseUrl = await resolvePublicBaseUrl(config.institution.url);
   const canonicalUrl = `${baseUrl}/p/${encodeURIComponent(person.slug)}/album/${encodeURIComponent(currentImage.id)}`;
   const imageAbsolute = toAbsoluteUrl(currentImage.url, baseUrl);
@@ -127,6 +156,9 @@ export default async function AlbumImagePage({ params }: AlbumImagePageProps) {
         url: canonicalUrl,
         name: cleanCurrentCaption || `Fotografia de ${person.name}`,
         caption: cleanCurrentCaption || `Fotografia de ${person.name}`,
+        ...(currentImage.dateText ? { dateCreated: currentImage.dateText } : {}),
+        ...(currentImage.rights ? { copyrightNotice: currentImage.rights } : {}),
+        ...(locationLabel ? { contentLocation: { '@type': 'Place', name: locationLabel } } : {}),
         author: {
           '@type': 'Person',
           name: person.name,
@@ -174,6 +206,7 @@ export default async function AlbumImagePage({ params }: AlbumImagePageProps) {
           <MediaViewer
             files={allAlbumFiles}
             itemTitle={itemTitle}
+            rights={currentImage.rights}
             mediaType={MediaType.IMAGEM}
             initialFileId={currentImage.id}
             allowBookMode={false}
@@ -183,6 +216,11 @@ export default async function AlbumImagePage({ params }: AlbumImagePageProps) {
           <div className="flex flex-col">
             <div className="flex flex-wrap items-center gap-3">
               <MediaBadge type={MediaType.IMAGEM} />
+              {currentImage.dateText && (
+                <span className="text-xs sm:text-sm font-semibold text-ink-muted">
+                  {currentImage.dateText}
+                </span>
+              )}
               <span className="text-xs font-bold uppercase tracking-wider text-ink-muted">
                 Álbum Pessoal • Foto {currentIndex + 1} de {person.albumImages.length}
               </span>
@@ -191,6 +229,12 @@ export default async function AlbumImagePage({ params }: AlbumImagePageProps) {
             <h1 className="mt-4 text-2xl sm:text-3xl leading-tight font-bold tracking-tight text-ink-1 break-words">
               {itemTitle}
             </h1>
+
+            {cleanCurrentCaption && (
+              <p className="prose-memo mt-4 break-words [overflow-wrap:anywhere] whitespace-pre-wrap text-sm sm:text-base leading-relaxed text-gray-700">
+                {cleanCurrentCaption}
+              </p>
+            )}
 
             {/* Cartão de Vínculo com a Personalidade */}
             <div className="mt-6 flex flex-col sm:flex-row sm:items-center gap-3.5 rounded-2xl border border-line-subtle bg-surface-elevated p-3.5 shadow-sm">
@@ -229,25 +273,59 @@ export default async function AlbumImagePage({ params }: AlbumImagePageProps) {
             </div>
 
             {/* Metadados / Ficha Técnica do Registro */}
-            <dl className="mt-8 divide-y divide-line-subtle border-t border-line-subtle">
-              <Row label="Personalidade">
-                <Link
-                  href={`/p/${person.slug}`}
-                  className="font-semibold text-link underline-offset-4 hover:underline"
-                >
-                  {person.name}
-                </Link>
-              </Row>
+            {hasMetadataRows && (
+              <dl className="mt-8 divide-y divide-line-subtle border-t border-line-subtle">
+                {currentImage.event && (
+                  <Row label="Evento">
+                    <span>{currentImage.event}</span>
+                  </Row>
+                )}
 
-              <Row label="Coleção / Acervo">
-                <Link
-                  href={`/p/${person.slug}#album`}
-                  className="text-link underline-offset-4 hover:underline"
-                >
-                  Álbum Pessoal de {person.name}
-                </Link>
-              </Row>
-            </dl>
+                {locationLabel && <Row label="Localização">{locationLabel}</Row>}
+
+                {currentImage.dateText && <Row label="Data">{currentImage.dateText}</Row>}
+
+                {peopleNames.length > 0 && (
+                  <Row label="Pessoas">
+                    <span className="flex flex-wrap gap-x-2 gap-y-1">
+                      {peopleNames.map((name, index) => {
+                        const clean = name.trim().toLowerCase();
+                        const matched = publishedPersons.find(
+                          (p) =>
+                            p.name.trim().toLowerCase() === clean ||
+                            p.slug.toLowerCase() === clean.replace(/\s+/g, '-'),
+                        );
+
+                        return (
+                          <span key={name + index}>
+                            {matched ? (
+                              <Link
+                                href={`/p/${matched.slug}`}
+                                title={`Ver perfil biográfico de ${name}`}
+                                className="text-link underline-offset-4 hover:underline"
+                              >
+                                {name}
+                              </Link>
+                            ) : (
+                              <Link
+                                href={`/busca?q=${encodeURIComponent(name)}`}
+                                title={`Ver acervos relacionados a ${name}`}
+                                className="text-gray-700 underline-offset-4 hover:text-red-600 hover:underline"
+                              >
+                                {name}
+                              </Link>
+                            )}
+                            {index < peopleNames.length - 1 && ','}
+                          </span>
+                        );
+                      })}
+                    </span>
+                  </Row>
+                )}
+
+                {currentImage.rights && <Row label="Direitos autorais">{currentImage.rights}</Row>}
+              </dl>
+            )}
 
             {/* Ações e Navegação entre fotos */}
             <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-line-subtle/60 pt-6">

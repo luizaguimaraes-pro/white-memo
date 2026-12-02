@@ -14329,6 +14329,12 @@ export namespace Prisma {
     sizeBytes: number | null
     checksum: string | null
     caption: string | null
+    event: string | null
+    locationState: string | null
+    locationCity: string | null
+    dateText: string | null
+    peopleText: string | null
+    rights: string | null
     position: number | null
     createdAt: Date | null
   }
@@ -14343,6 +14349,12 @@ export namespace Prisma {
     sizeBytes: number | null
     checksum: string | null
     caption: string | null
+    event: string | null
+    locationState: string | null
+    locationCity: string | null
+    dateText: string | null
+    peopleText: string | null
+    rights: string | null
     position: number | null
     createdAt: Date | null
   }
@@ -14357,6 +14369,12 @@ export namespace Prisma {
     sizeBytes: number
     checksum: number
     caption: number
+    event: number
+    locationState: number
+    locationCity: number
+    dateText: number
+    peopleText: number
+    rights: number
     position: number
     createdAt: number
     _all: number
@@ -14383,6 +14401,12 @@ export namespace Prisma {
     sizeBytes?: true
     checksum?: true
     caption?: true
+    event?: true
+    locationState?: true
+    locationCity?: true
+    dateText?: true
+    peopleText?: true
+    rights?: true
     position?: true
     createdAt?: true
   }
@@ -14397,6 +14421,12 @@ export namespace Prisma {
     sizeBytes?: true
     checksum?: true
     caption?: true
+    event?: true
+    locationState?: true
+    locationCity?: true
+    dateText?: true
+    peopleText?: true
+    rights?: true
     position?: true
     createdAt?: true
   }
@@ -14411,6 +14441,12 @@ export namespace Prisma {
     sizeBytes?: true
     checksum?: true
     caption?: true
+    event?: true
+    locationState?: true
+    locationCity?: true
+    dateText?: true
+    peopleText?: true
+    rights?: true
     position?: true
     createdAt?: true
     _all?: true
@@ -14512,6 +14548,12 @@ export namespace Prisma {
     sizeBytes: number | null
     checksum: string | null
     caption: string | null
+    event: string | null
+    locationState: string | null
+    locationCity: string | null
+    dateText: string | null
+    peopleText: string | null
+    rights: string | null
     position: number
     createdAt: Date
     _count: PersonAlbumImageCountAggregateOutputType | null
@@ -14545,6 +14587,12 @@ export namespace Prisma {
     sizeBytes?: boolean
     checksum?: boolean
     caption?: boolean
+    event?: boolean
+    locationState?: boolean
+    locationCity?: boolean
+    dateText?: boolean
+    peopleText?: boolean
+    rights?: boolean
     position?: boolean
     createdAt?: boolean
     person?: boolean | PersonDefaultArgs<ExtArgs>
@@ -14560,6 +14608,12 @@ export namespace Prisma {
     sizeBytes?: boolean
     checksum?: boolean
     caption?: boolean
+    event?: boolean
+    locationState?: boolean
+    locationCity?: boolean
+    dateText?: boolean
+    peopleText?: boolean
+    rights?: boolean
     position?: boolean
     createdAt?: boolean
     person?: boolean | PersonDefaultArgs<ExtArgs>
@@ -14575,6 +14629,12 @@ export namespace Prisma {
     sizeBytes?: boolean
     checksum?: boolean
     caption?: boolean
+    event?: boolean
+    locationState?: boolean
+    locationCity?: boolean
+    dateText?: boolean
+    peopleText?: boolean
+    rights?: boolean
     position?: boolean
     createdAt?: boolean
     person?: boolean | PersonDefaultArgs<ExtArgs>
@@ -14590,11 +14650,17 @@ export namespace Prisma {
     sizeBytes?: boolean
     checksum?: boolean
     caption?: boolean
+    event?: boolean
+    locationState?: boolean
+    locationCity?: boolean
+    dateText?: boolean
+    peopleText?: boolean
+    rights?: boolean
     position?: boolean
     createdAt?: boolean
   }
 
-  export type PersonAlbumImageOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "personId" | "url" | "fileName" | "originalName" | "mimeType" | "sizeBytes" | "checksum" | "caption" | "position" | "createdAt", ExtArgs["result"]["personAlbumImage"]>
+  export type PersonAlbumImageOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "personId" | "url" | "fileName" | "originalName" | "mimeType" | "sizeBytes" | "checksum" | "caption" | "event" | "locationState" | "locationCity" | "dateText" | "peopleText" | "rights" | "position" | "createdAt", ExtArgs["result"]["personAlbumImage"]>
   export type PersonAlbumImageInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     person?: boolean | PersonDefaultArgs<ExtArgs>
   }
@@ -14620,6 +14686,12 @@ export namespace Prisma {
       sizeBytes: number | null
       checksum: string | null
       caption: string | null
+      event: string | null
+      locationState: string | null
+      locationCity: string | null
+      dateText: string | null
+      peopleText: string | null
+      rights: string | null
       position: number
       createdAt: Date
     }, ExtArgs["result"]["personAlbumImage"]>
@@ -15055,6 +15127,12 @@ export namespace Prisma {
     readonly sizeBytes: FieldRef<"PersonAlbumImage", 'Int'>
     readonly checksum: FieldRef<"PersonAlbumImage", 'String'>
     readonly caption: FieldRef<"PersonAlbumImage", 'String'>
+    readonly event: FieldRef<"PersonAlbumImage", 'String'>
+    readonly locationState: FieldRef<"PersonAlbumImage", 'String'>
+    readonly locationCity: FieldRef<"PersonAlbumImage", 'String'>
+    readonly dateText: FieldRef<"PersonAlbumImage", 'String'>
+    readonly peopleText: FieldRef<"PersonAlbumImage", 'String'>
+    readonly rights: FieldRef<"PersonAlbumImage", 'String'>
     readonly position: FieldRef<"PersonAlbumImage", 'Int'>
     readonly createdAt: FieldRef<"PersonAlbumImage", 'DateTime'>
   }
@@ -30117,6 +30195,12 @@ export namespace Prisma {
     sizeBytes: 'sizeBytes',
     checksum: 'checksum',
     caption: 'caption',
+    event: 'event',
+    locationState: 'locationState',
+    locationCity: 'locationCity',
+    dateText: 'dateText',
+    peopleText: 'peopleText',
+    rights: 'rights',
     position: 'position',
     createdAt: 'createdAt'
   };
@@ -31301,6 +31385,12 @@ export namespace Prisma {
     sizeBytes?: IntNullableFilter<"PersonAlbumImage"> | number | null
     checksum?: StringNullableFilter<"PersonAlbumImage"> | string | null
     caption?: StringNullableFilter<"PersonAlbumImage"> | string | null
+    event?: StringNullableFilter<"PersonAlbumImage"> | string | null
+    locationState?: StringNullableFilter<"PersonAlbumImage"> | string | null
+    locationCity?: StringNullableFilter<"PersonAlbumImage"> | string | null
+    dateText?: StringNullableFilter<"PersonAlbumImage"> | string | null
+    peopleText?: StringNullableFilter<"PersonAlbumImage"> | string | null
+    rights?: StringNullableFilter<"PersonAlbumImage"> | string | null
     position?: IntFilter<"PersonAlbumImage"> | number
     createdAt?: DateTimeFilter<"PersonAlbumImage"> | Date | string
     person?: XOR<PersonScalarRelationFilter, PersonWhereInput>
@@ -31316,6 +31406,12 @@ export namespace Prisma {
     sizeBytes?: SortOrderInput | SortOrder
     checksum?: SortOrderInput | SortOrder
     caption?: SortOrderInput | SortOrder
+    event?: SortOrderInput | SortOrder
+    locationState?: SortOrderInput | SortOrder
+    locationCity?: SortOrderInput | SortOrder
+    dateText?: SortOrderInput | SortOrder
+    peopleText?: SortOrderInput | SortOrder
+    rights?: SortOrderInput | SortOrder
     position?: SortOrder
     createdAt?: SortOrder
     person?: PersonOrderByWithRelationInput
@@ -31334,6 +31430,12 @@ export namespace Prisma {
     sizeBytes?: IntNullableFilter<"PersonAlbumImage"> | number | null
     checksum?: StringNullableFilter<"PersonAlbumImage"> | string | null
     caption?: StringNullableFilter<"PersonAlbumImage"> | string | null
+    event?: StringNullableFilter<"PersonAlbumImage"> | string | null
+    locationState?: StringNullableFilter<"PersonAlbumImage"> | string | null
+    locationCity?: StringNullableFilter<"PersonAlbumImage"> | string | null
+    dateText?: StringNullableFilter<"PersonAlbumImage"> | string | null
+    peopleText?: StringNullableFilter<"PersonAlbumImage"> | string | null
+    rights?: StringNullableFilter<"PersonAlbumImage"> | string | null
     position?: IntFilter<"PersonAlbumImage"> | number
     createdAt?: DateTimeFilter<"PersonAlbumImage"> | Date | string
     person?: XOR<PersonScalarRelationFilter, PersonWhereInput>
@@ -31349,6 +31451,12 @@ export namespace Prisma {
     sizeBytes?: SortOrderInput | SortOrder
     checksum?: SortOrderInput | SortOrder
     caption?: SortOrderInput | SortOrder
+    event?: SortOrderInput | SortOrder
+    locationState?: SortOrderInput | SortOrder
+    locationCity?: SortOrderInput | SortOrder
+    dateText?: SortOrderInput | SortOrder
+    peopleText?: SortOrderInput | SortOrder
+    rights?: SortOrderInput | SortOrder
     position?: SortOrder
     createdAt?: SortOrder
     _count?: PersonAlbumImageCountOrderByAggregateInput
@@ -31371,6 +31479,12 @@ export namespace Prisma {
     sizeBytes?: IntNullableWithAggregatesFilter<"PersonAlbumImage"> | number | null
     checksum?: StringNullableWithAggregatesFilter<"PersonAlbumImage"> | string | null
     caption?: StringNullableWithAggregatesFilter<"PersonAlbumImage"> | string | null
+    event?: StringNullableWithAggregatesFilter<"PersonAlbumImage"> | string | null
+    locationState?: StringNullableWithAggregatesFilter<"PersonAlbumImage"> | string | null
+    locationCity?: StringNullableWithAggregatesFilter<"PersonAlbumImage"> | string | null
+    dateText?: StringNullableWithAggregatesFilter<"PersonAlbumImage"> | string | null
+    peopleText?: StringNullableWithAggregatesFilter<"PersonAlbumImage"> | string | null
+    rights?: StringNullableWithAggregatesFilter<"PersonAlbumImage"> | string | null
     position?: IntWithAggregatesFilter<"PersonAlbumImage"> | number
     createdAt?: DateTimeWithAggregatesFilter<"PersonAlbumImage"> | Date | string
   }
@@ -33095,6 +33209,12 @@ export namespace Prisma {
     sizeBytes?: number | null
     checksum?: string | null
     caption?: string | null
+    event?: string | null
+    locationState?: string | null
+    locationCity?: string | null
+    dateText?: string | null
+    peopleText?: string | null
+    rights?: string | null
     position?: number
     createdAt?: Date | string
     person: PersonCreateNestedOneWithoutAlbumImagesInput
@@ -33110,6 +33230,12 @@ export namespace Prisma {
     sizeBytes?: number | null
     checksum?: string | null
     caption?: string | null
+    event?: string | null
+    locationState?: string | null
+    locationCity?: string | null
+    dateText?: string | null
+    peopleText?: string | null
+    rights?: string | null
     position?: number
     createdAt?: Date | string
   }
@@ -33123,6 +33249,12 @@ export namespace Prisma {
     sizeBytes?: NullableIntFieldUpdateOperationsInput | number | null
     checksum?: NullableStringFieldUpdateOperationsInput | string | null
     caption?: NullableStringFieldUpdateOperationsInput | string | null
+    event?: NullableStringFieldUpdateOperationsInput | string | null
+    locationState?: NullableStringFieldUpdateOperationsInput | string | null
+    locationCity?: NullableStringFieldUpdateOperationsInput | string | null
+    dateText?: NullableStringFieldUpdateOperationsInput | string | null
+    peopleText?: NullableStringFieldUpdateOperationsInput | string | null
+    rights?: NullableStringFieldUpdateOperationsInput | string | null
     position?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     person?: PersonUpdateOneRequiredWithoutAlbumImagesNestedInput
@@ -33138,6 +33270,12 @@ export namespace Prisma {
     sizeBytes?: NullableIntFieldUpdateOperationsInput | number | null
     checksum?: NullableStringFieldUpdateOperationsInput | string | null
     caption?: NullableStringFieldUpdateOperationsInput | string | null
+    event?: NullableStringFieldUpdateOperationsInput | string | null
+    locationState?: NullableStringFieldUpdateOperationsInput | string | null
+    locationCity?: NullableStringFieldUpdateOperationsInput | string | null
+    dateText?: NullableStringFieldUpdateOperationsInput | string | null
+    peopleText?: NullableStringFieldUpdateOperationsInput | string | null
+    rights?: NullableStringFieldUpdateOperationsInput | string | null
     position?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -33152,6 +33290,12 @@ export namespace Prisma {
     sizeBytes?: number | null
     checksum?: string | null
     caption?: string | null
+    event?: string | null
+    locationState?: string | null
+    locationCity?: string | null
+    dateText?: string | null
+    peopleText?: string | null
+    rights?: string | null
     position?: number
     createdAt?: Date | string
   }
@@ -33165,6 +33309,12 @@ export namespace Prisma {
     sizeBytes?: NullableIntFieldUpdateOperationsInput | number | null
     checksum?: NullableStringFieldUpdateOperationsInput | string | null
     caption?: NullableStringFieldUpdateOperationsInput | string | null
+    event?: NullableStringFieldUpdateOperationsInput | string | null
+    locationState?: NullableStringFieldUpdateOperationsInput | string | null
+    locationCity?: NullableStringFieldUpdateOperationsInput | string | null
+    dateText?: NullableStringFieldUpdateOperationsInput | string | null
+    peopleText?: NullableStringFieldUpdateOperationsInput | string | null
+    rights?: NullableStringFieldUpdateOperationsInput | string | null
     position?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -33179,6 +33329,12 @@ export namespace Prisma {
     sizeBytes?: NullableIntFieldUpdateOperationsInput | number | null
     checksum?: NullableStringFieldUpdateOperationsInput | string | null
     caption?: NullableStringFieldUpdateOperationsInput | string | null
+    event?: NullableStringFieldUpdateOperationsInput | string | null
+    locationState?: NullableStringFieldUpdateOperationsInput | string | null
+    locationCity?: NullableStringFieldUpdateOperationsInput | string | null
+    dateText?: NullableStringFieldUpdateOperationsInput | string | null
+    peopleText?: NullableStringFieldUpdateOperationsInput | string | null
+    rights?: NullableStringFieldUpdateOperationsInput | string | null
     position?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -34972,6 +35128,12 @@ export namespace Prisma {
     sizeBytes?: SortOrder
     checksum?: SortOrder
     caption?: SortOrder
+    event?: SortOrder
+    locationState?: SortOrder
+    locationCity?: SortOrder
+    dateText?: SortOrder
+    peopleText?: SortOrder
+    rights?: SortOrder
     position?: SortOrder
     createdAt?: SortOrder
   }
@@ -34991,6 +35153,12 @@ export namespace Prisma {
     sizeBytes?: SortOrder
     checksum?: SortOrder
     caption?: SortOrder
+    event?: SortOrder
+    locationState?: SortOrder
+    locationCity?: SortOrder
+    dateText?: SortOrder
+    peopleText?: SortOrder
+    rights?: SortOrder
     position?: SortOrder
     createdAt?: SortOrder
   }
@@ -35005,6 +35173,12 @@ export namespace Prisma {
     sizeBytes?: SortOrder
     checksum?: SortOrder
     caption?: SortOrder
+    event?: SortOrder
+    locationState?: SortOrder
+    locationCity?: SortOrder
+    dateText?: SortOrder
+    peopleText?: SortOrder
+    rights?: SortOrder
     position?: SortOrder
     createdAt?: SortOrder
   }
@@ -39309,6 +39483,12 @@ export namespace Prisma {
     sizeBytes?: number | null
     checksum?: string | null
     caption?: string | null
+    event?: string | null
+    locationState?: string | null
+    locationCity?: string | null
+    dateText?: string | null
+    peopleText?: string | null
+    rights?: string | null
     position?: number
     createdAt?: Date | string
   }
@@ -39322,6 +39502,12 @@ export namespace Prisma {
     sizeBytes?: number | null
     checksum?: string | null
     caption?: string | null
+    event?: string | null
+    locationState?: string | null
+    locationCity?: string | null
+    dateText?: string | null
+    peopleText?: string | null
+    rights?: string | null
     position?: number
     createdAt?: Date | string
   }
@@ -39427,6 +39613,12 @@ export namespace Prisma {
     sizeBytes?: IntNullableFilter<"PersonAlbumImage"> | number | null
     checksum?: StringNullableFilter<"PersonAlbumImage"> | string | null
     caption?: StringNullableFilter<"PersonAlbumImage"> | string | null
+    event?: StringNullableFilter<"PersonAlbumImage"> | string | null
+    locationState?: StringNullableFilter<"PersonAlbumImage"> | string | null
+    locationCity?: StringNullableFilter<"PersonAlbumImage"> | string | null
+    dateText?: StringNullableFilter<"PersonAlbumImage"> | string | null
+    peopleText?: StringNullableFilter<"PersonAlbumImage"> | string | null
+    rights?: StringNullableFilter<"PersonAlbumImage"> | string | null
     position?: IntFilter<"PersonAlbumImage"> | number
     createdAt?: DateTimeFilter<"PersonAlbumImage"> | Date | string
   }
@@ -41694,6 +41886,12 @@ export namespace Prisma {
     sizeBytes?: number | null
     checksum?: string | null
     caption?: string | null
+    event?: string | null
+    locationState?: string | null
+    locationCity?: string | null
+    dateText?: string | null
+    peopleText?: string | null
+    rights?: string | null
     position?: number
     createdAt?: Date | string
   }
@@ -41732,6 +41930,12 @@ export namespace Prisma {
     sizeBytes?: NullableIntFieldUpdateOperationsInput | number | null
     checksum?: NullableStringFieldUpdateOperationsInput | string | null
     caption?: NullableStringFieldUpdateOperationsInput | string | null
+    event?: NullableStringFieldUpdateOperationsInput | string | null
+    locationState?: NullableStringFieldUpdateOperationsInput | string | null
+    locationCity?: NullableStringFieldUpdateOperationsInput | string | null
+    dateText?: NullableStringFieldUpdateOperationsInput | string | null
+    peopleText?: NullableStringFieldUpdateOperationsInput | string | null
+    rights?: NullableStringFieldUpdateOperationsInput | string | null
     position?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -41745,6 +41949,12 @@ export namespace Prisma {
     sizeBytes?: NullableIntFieldUpdateOperationsInput | number | null
     checksum?: NullableStringFieldUpdateOperationsInput | string | null
     caption?: NullableStringFieldUpdateOperationsInput | string | null
+    event?: NullableStringFieldUpdateOperationsInput | string | null
+    locationState?: NullableStringFieldUpdateOperationsInput | string | null
+    locationCity?: NullableStringFieldUpdateOperationsInput | string | null
+    dateText?: NullableStringFieldUpdateOperationsInput | string | null
+    peopleText?: NullableStringFieldUpdateOperationsInput | string | null
+    rights?: NullableStringFieldUpdateOperationsInput | string | null
     position?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -41758,6 +41968,12 @@ export namespace Prisma {
     sizeBytes?: NullableIntFieldUpdateOperationsInput | number | null
     checksum?: NullableStringFieldUpdateOperationsInput | string | null
     caption?: NullableStringFieldUpdateOperationsInput | string | null
+    event?: NullableStringFieldUpdateOperationsInput | string | null
+    locationState?: NullableStringFieldUpdateOperationsInput | string | null
+    locationCity?: NullableStringFieldUpdateOperationsInput | string | null
+    dateText?: NullableStringFieldUpdateOperationsInput | string | null
+    peopleText?: NullableStringFieldUpdateOperationsInput | string | null
+    rights?: NullableStringFieldUpdateOperationsInput | string | null
     position?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
