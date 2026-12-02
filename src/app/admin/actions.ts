@@ -16,6 +16,7 @@ import {
   toEmbedUrl,
   STATUS_LABEL,
   getMediaComposition,
+  getItemCoverUrl,
   detectVideoPlatform,
   detectVideoMimeType,
   getYoutubeThumbnail,
@@ -130,6 +131,7 @@ const itemSchema = z.object({
   title: z.string().min(2, 'O título precisa de pelo menos 2 caracteres.'),
   type: z.enum(MediaType),
   status: z.enum(PublishStatus),
+  rights: z.string().max(1000, 'O texto de direitos autorais é muito longo.').nullable().optional(),
 });
 
 /** Meia-noite UTC: sem isso a data recua um dia em fuso negativo. */
@@ -331,10 +333,11 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
     title: String(form.get('title') ?? '').trim(),
     type: form.get('type'),
     status: form.get('status'),
+    rights: text(form, 'rights'),
   });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
 
-  const { title, type, status } = parsed.data;
+  const { title, type, status, rights } = parsed.data;
 
   // Publicar é decisão de curadoria, não de quem cataloga.
   if (PUBLISH_RESTRICTED_STATUSES.includes(status) && !can(user, CAN_PUBLISH)) {
@@ -376,6 +379,7 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
     type,
     embedUrl,
     ...parseDate(form),
+    rights: rights ?? null,
     locationState: text(form, 'locationState'),
     // Cidade sem estado não localiza nada — some junto.
     locationCity: text(form, 'locationState') ? text(form, 'locationCity') : null,
@@ -403,7 +407,8 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
   for (const [index, collectionId] of collectionIds.entries()) {
     await prisma.collectionOnItem.upsert({
       where: { itemId_collectionId: { itemId: saved.id, collectionId } },
-      update: { position: index },
+      // Preserva a ordem curatorial já definida na tela da coleção ao editar o item.
+      update: {},
       create: { itemId: saved.id, collectionId, position: index },
     });
   }
@@ -415,7 +420,8 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
   for (const [index, groupId] of groupIds.entries()) {
     await prisma.groupOnItem.upsert({
       where: { groupId_itemId: { groupId, itemId: saved.id } },
-      update: { position: index },
+      // Preserva a ordem curatorial já definida na tela do agrupamento ao editar o item.
+      update: {},
       create: { groupId, itemId: saved.id, position: index },
     });
   }
@@ -1023,6 +1029,9 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
   revalidatePath(`/admin/itens/${saved.id}`);
   revalidatePath('/');
   revalidatePath(`/item/${saved.slug}`);
+  if (before && before.slug !== saved.slug) {
+    revalidatePath(`/item/${before.slug}`);
+  }
 
   // Um envio parcialmente inválido não pode sair silencioso: o curador precisa
   // saber exatamente qual arquivo ficou de fora e por quê.
@@ -1115,6 +1124,19 @@ export async function saveCollection(_state: FormState, form: FormData): Promise
     });
   }
 
+  /* ── Ordem dos itens do acervo (quando reordenados inline na tela da coleção) ── */
+  const orderedItemIds = [...new Set(form.getAll('orderedItemIds').map(String).filter(Boolean))];
+  if (id && orderedItemIds.length > 0) {
+    await prisma.$transaction(
+      orderedItemIds.map((itemId, index) =>
+        prisma.collectionOnItem.updateMany({
+          where: { itemId, collectionId: saved.id },
+          data: { position: index },
+        }),
+      ),
+    );
+  }
+
   await audit({
     userId: user.id,
     action: id ? AuditAction.COLECAO_ATUALIZADA : AuditAction.COLECAO_CRIADA,
@@ -1125,8 +1147,12 @@ export async function saveCollection(_state: FormState, form: FormData): Promise
   });
 
   revalidatePath('/admin/colecoes');
+  revalidatePath(`/admin/colecoes/${saved.id}`);
   revalidatePath('/');
   revalidatePath(`/c/${saved.slug}`);
+  if (before && before.slug !== saved.slug) {
+    revalidatePath(`/c/${before.slug}`);
+  }
   redirect(`/admin/colecoes?salvo=${saved.id}`);
 }
 
@@ -1153,7 +1179,7 @@ export async function saveGroup(_state: FormState, form: FormData): Promise<Form
     name,
     description: sanitizeNullableRichHtml(text(form, 'description')),
     eyebrow: text(form, 'eyebrow'),
-    parentId: text(form, 'parentId') || null,
+    parentId: form.has('parentId') ? text(form, 'parentId') || null : (before?.parentId ?? null),
     featured: form.get('featured') === 'on',
     position: Number(form.get('position') ?? 0) || 0,
   };
@@ -1161,6 +1187,35 @@ export async function saveGroup(_state: FormState, form: FormData): Promise<Form
   const saved = id
     ? await prisma.group.update({ where: { id }, data })
     : await prisma.group.create({ data });
+
+  /* ── Ordem de coleções e itens diretos (quando reordenados inline na tela do agrupamento) ── */
+  const orderedCollectionIds = [...new Set(form.getAll('orderedCollectionIds').map(String).filter(Boolean))];
+  if (id && orderedCollectionIds.length > 0) {
+    await prisma.$transaction(
+      orderedCollectionIds.flatMap((collectionId, index) => [
+        prisma.groupOnCollection.updateMany({
+          where: { groupId: saved.id, collectionId },
+          data: { position: index },
+        }),
+        prisma.collection.updateMany({
+          where: { id: collectionId, groupId: saved.id },
+          data: { position: index },
+        }),
+      ]),
+    );
+  }
+
+  const orderedItemIds = [...new Set(form.getAll('orderedItemIds').map(String).filter(Boolean))];
+  if (id && orderedItemIds.length > 0) {
+    await prisma.$transaction(
+      orderedItemIds.map((itemId, index) =>
+        prisma.groupOnItem.updateMany({
+          where: { groupId: saved.id, itemId },
+          data: { position: index },
+        }),
+      ),
+    );
+  }
 
   await audit({
     userId: user.id,
@@ -1172,8 +1227,12 @@ export async function saveGroup(_state: FormState, form: FormData): Promise<Form
   });
 
   revalidatePath('/admin/grupos');
+  revalidatePath(`/admin/grupos/${saved.id}`);
   revalidatePath('/');
   revalidatePath(`/g/${saved.slug}`);
+  if (before && before.slug !== saved.slug) {
+    revalidatePath(`/g/${before.slug}`);
+  }
   redirect(`/admin/grupos?salvo=${saved.id}`);
 }
 
@@ -1343,12 +1402,19 @@ export async function savePerson(_state: FormState, form: FormData): Promise<For
     await Promise.all(going.map((image) => deleteStoredFile(image.url)));
   }
 
-  // Legendas das imagens que já estavam lá. O id vai no nome do campo, então
-  // não há lista paralela para desalinhar.
+  // Legendas e enquadramentos das imagens que já estavam lá. O id vai no nome do campo,
+  // então não há lista paralela para desalinhar.
   const albumCaptions = new Map<string, string | null>();
+  const albumFramings = new Map<string, { focalPoint: { x: number; y: number }; fitMode: 'cover' | 'contain' }>();
   for (const [key, value] of form.entries()) {
-    if (!key.startsWith('albumLegenda:')) continue;
-    albumCaptions.set(key.slice('albumLegenda:'.length), String(value).trim() || null);
+    if (key.startsWith('albumLegenda:')) {
+      albumCaptions.set(key.slice('albumLegenda:'.length), String(value).trim() || null);
+    } else if (key.startsWith('enquadramento:')) {
+      const trimmed = String(value).trim();
+      if (trimmed) {
+        albumFramings.set(key.slice('enquadramento:'.length), decodeFramingValue(trimmed));
+      }
+    }
   }
   await Promise.all(
     [...albumCaptions].map(([imageId, caption]) =>
@@ -1361,8 +1427,26 @@ export async function savePerson(_state: FormState, form: FormData): Promise<For
     ),
   );
 
+  if (albumFramings.size > 0) {
+    const existingAlbumImages = await prisma.personAlbumImage.findMany({
+      where: { id: { in: [...albumFramings.keys()] }, personId: saved.id },
+      select: { id: true, url: true },
+    });
+    await Promise.all(
+      existingAlbumImages.map((img) => {
+        const framing = albumFramings.get(img.id);
+        if (!framing) return null;
+        return prisma.personAlbumImage.update({
+          where: { id: img.id },
+          data: { url: stringifyMediaFraming(img.url, framing.focalPoint, framing.fitMode) },
+        });
+      }),
+    );
+  }
+
   const albumFiles = form.getAll('albumFiles').filter((e): e is File => e instanceof File);
   const albumNewCaptions = form.getAll('albumLegendasNovas').map(String);
+  const albumNewFramings = form.getAll('framing').map(String);
   const { stored: albumStored, rejected: albumRejected } = await storeFiles(albumFiles, 'personalidades');
 
   const tempToCreatedAlbumIdMap = new Map<string, string>();
@@ -1376,10 +1460,18 @@ export async function savePerson(_state: FormState, form: FormData): Promise<For
     let position = (last?.position ?? -1) + 1;
 
     for (const file of albumStored) {
+      const framingStr = albumNewFramings[file.index] || '';
+      const rawUrl = file.displayUrl ?? file.url;
+      const finalUrl = framingStr
+        ? (() => {
+            const { focalPoint, fitMode } = decodeFramingValue(framingStr);
+            return stringifyMediaFraming(rawUrl, focalPoint, fitMode);
+          })()
+        : rawUrl;
       const created = await prisma.personAlbumImage.create({
         data: {
           personId: saved.id,
-          url: file.displayUrl ?? file.url,
+          url: finalUrl,
           fileName: file.fileName,
           originalName: file.originalName,
           mimeType: file.mimeType,
@@ -1427,9 +1519,13 @@ export async function savePerson(_state: FormState, form: FormData): Promise<For
   });
 
   revalidatePath('/admin/personalidades');
+  revalidatePath(`/admin/personalidades/${saved.id}`);
   revalidatePath('/p');
   revalidatePath('/');
   revalidatePath(`/p/${saved.slug}`);
+  if (before && before.slug !== saved.slug) {
+    revalidatePath(`/p/${before.slug}`);
+  }
 
   if (albumRejected.length > 0) {
     const detalhe = albumRejected.map((r) => `${r.fileName} (${r.reason})`).join('; ');
@@ -1547,23 +1643,122 @@ export async function reorderCollectionItems(collectionId: string, orderedIds: s
   revalidatePath('/');
 }
 
+/**
+ * Ordem das coleções vinculadas a um agrupamento (via `groupId` direto ou tabela `GroupOnCollection`).
+ */
+export async function reorderGroupCollections(groupId: string, orderedIds: string[]) {
+  const user = await authorize(CAN_EDIT);
+  if (!user) throw new Error('Não autorizado');
+
+  const group = await prisma.group.findUnique({
+    where: { id: groupId },
+    select: { slug: true },
+  });
+  if (!group) throw new Error('Agrupamento não encontrado');
+
+  await prisma.$transaction(
+    orderedIds.flatMap((collectionId, index) => [
+      prisma.groupOnCollection.updateMany({
+        where: { groupId, collectionId },
+        data: { position: index },
+      }),
+      prisma.collection.updateMany({
+        where: { id: collectionId, groupId },
+        data: { position: index },
+      }),
+    ]),
+  );
+
+  await audit({
+    userId: user.id,
+    action: AuditAction.GRUPO_COLECOES_REORDENADAS,
+    entity: AuditEntity.Group,
+    entityId: groupId,
+    after: { orderedIds },
+  });
+
+  revalidatePath(`/admin/grupos/${groupId}`);
+  revalidatePath('/admin/grupos');
+  revalidatePath('/admin/colecoes');
+  revalidatePath(`/g/${group.slug}`);
+  revalidatePath('/');
+}
+
+/**
+ * Ordem dos itens vinculados diretamente a um agrupamento (`GroupOnItem`).
+ */
+export async function reorderGroupItems(groupId: string, orderedIds: string[]) {
+  const user = await authorize(CAN_EDIT);
+  if (!user) throw new Error('Não autorizado');
+
+  const group = await prisma.group.findUnique({
+    where: { id: groupId },
+    select: { slug: true },
+  });
+  if (!group) throw new Error('Agrupamento não encontrado');
+
+  await prisma.$transaction(
+    orderedIds.map((itemId, index) =>
+      prisma.groupOnItem.updateMany({
+        where: { groupId, itemId },
+        data: { position: index },
+      }),
+    ),
+  );
+
+  await audit({
+    userId: user.id,
+    action: AuditAction.GRUPO_ITENS_REORDENADOS,
+    entity: AuditEntity.Group,
+    entityId: groupId,
+    after: { orderedIds },
+  });
+
+  revalidatePath(`/admin/grupos/${groupId}`);
+  revalidatePath(`/g/${group.slug}`);
+  revalidatePath('/');
+}
+
 export async function getCollectionItemsForReorder(collectionId: string) {
   const user = await authorize(CAN_EDIT);
   if (!user) throw new Error('Não autorizado');
 
   const links = await prisma.collectionOnItem.findMany({
-    where: { collectionId },
-    orderBy: { position: 'asc' },
-    include: { item: { select: { id: true, title: true, status: true } } },
+    where: {
+      collectionId,
+      item: { status: { not: PublishStatus.RASCUNHO } },
+    },
+    orderBy: [{ position: 'asc' }, { item: { dateStart: 'desc' } }],
+    include: {
+      item: {
+        select: {
+          id: true,
+          slug: true,
+          title: true,
+          status: true,
+          type: true,
+          embedUrl: true,
+          files: {
+            orderBy: { position: 'asc' },
+            select: { url: true, thumbnailUrl: true, mimeType: true, fileName: true },
+          },
+        },
+      },
+    },
   });
 
-  return links.map((link) => ({
-    id: link.item.id,
-    label: link.item.title,
-    // O estado aparece porque a ordem inclui rascunho, e o curador precisa
-    // saber que aquela linha ainda não é visível para o visitante.
-    subtitle: STATUS_LABEL[link.item.status],
-  }));
+  return links.map((link) => {
+    const coverUrl =
+      getItemCoverUrl(link.item) ??
+      (link.item.embedUrl ? getYoutubeThumbnail(link.item.embedUrl) : null) ??
+      null;
+    return {
+      id: link.item.id,
+      label: link.item.title,
+      subtitle: STATUS_LABEL[link.item.status],
+      coverUrl,
+    };
+  });
 }
 
 export async function getGroupsForReorder() {

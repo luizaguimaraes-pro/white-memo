@@ -114,6 +114,7 @@ export default async function PersonEditorPage({ params, searchParams }: Props) 
       )}
 
       <PersonForm
+        key={person ? `${person.id}:${person.updatedAt.toISOString()}` : 'novo'}
         person={formData}
         canPublish={can(user, CAN_PUBLISH)}
         accept={ACCEPT_ATTRIBUTE}

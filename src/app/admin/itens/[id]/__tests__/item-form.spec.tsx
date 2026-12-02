@@ -280,4 +280,30 @@ describe('ItemForm (React Hook Form + Zod)', () => {
     const checkbox = screen.getByRole('checkbox', { name: /Movimento Institucional/i });
     expect(checkbox).toBeChecked();
   });
+
+  it('envia o novo valor de direitos autorais no FormData ao salvar', async () => {
+    const { saveItem } = await import('@/app/admin/actions');
+    render(
+      <ItemForm
+        item={{ ...baseItem, id: 'item-1', rights: 'Direito antigo' }}
+        files={dummyFiles}
+        collections={dummyCollections}
+        canPublish={true}
+        accept="image/*,application/pdf"
+        maxBytes={10485760}
+      />
+    );
+
+    const rightsInput = screen.getByLabelText(/Direitos autorais/i) as HTMLTextAreaElement;
+    expect(rightsInput.value).toBe('Direito antigo');
+
+    fireEvent.change(rightsInput, { target: { value: 'Direito autoral atualizado' } });
+    fireEvent.click(screen.getByRole('button', { name: /Salvar alterações/i }));
+
+    await waitFor(() => {
+      expect(saveItem).toHaveBeenCalled();
+      const submittedForm = vi.mocked(saveItem).mock.calls[0][1] as FormData;
+      expect(submittedForm.get('rights')).toBe('Direito autoral atualizado');
+    });
+  });
 });

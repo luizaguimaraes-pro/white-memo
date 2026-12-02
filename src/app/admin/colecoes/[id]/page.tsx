@@ -1,13 +1,14 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { PublishStatus } from '@/generated/prisma';
 import { prisma } from '@/lib/db';
 import { can, CAN_EDIT, CAN_PUBLISH, requireRole } from '@/lib/auth';
 import { ACCEPT_ATTRIBUTE, MAX_FILE_BYTES } from '@/lib/uploads';
+import { getItemCoverUrl, getYoutubeThumbnail } from '@/lib/acervo';
 import { CollectionForm, type CollectionFormData } from './collection-form';
+import type { CollectionReorderItem } from '@/components/admin/collection-items-reorder';
 import { getTenantVocabulary } from '@/lib/brand/tenant';
-import { itemsOfArchive, newLabel } from '@/lib/brand/vocabulary';
-import { ReorderButton } from '@/components/admin/reorder-button';
-import { getCollectionItemsForReorder, reorderCollectionItems } from '@/app/admin/actions';
+import { newLabel } from '@/lib/brand/vocabulary';
 
 import { StatusBadge } from '@/components/admin/ui';
 import { HiArrowTopRightOnSquare } from 'react-icons/hi2';
@@ -41,7 +42,7 @@ export default async function CollectionEditorPage({ params }: Props) {
 
   const itemCount = collection?._count.items ?? 0;
 
-  const [groups, people] = await Promise.all([
+  const [groups, people, itemLinks] = await Promise.all([
     prisma.group.findMany({
       orderBy: { position: 'asc' },
       select: { id: true, name: true },
@@ -52,7 +53,44 @@ export default async function CollectionEditorPage({ params }: Props) {
       orderBy: { name: 'asc' },
       select: { id: true, name: true, role: true, coverUrl: true },
     }),
+    isNew
+      ? Promise.resolve([])
+      : prisma.collectionOnItem.findMany({
+          where: {
+            collectionId: id,
+            item: { status: { not: PublishStatus.RASCUNHO } },
+          },
+          orderBy: [{ position: 'asc' }, { item: { dateStart: 'desc' } }],
+          include: {
+            item: {
+              select: {
+                id: true,
+                slug: true,
+                title: true,
+                status: true,
+                type: true,
+                embedUrl: true,
+                files: {
+                  orderBy: { position: 'asc' },
+                  select: { url: true, thumbnailUrl: true, mimeType: true, fileName: true },
+                },
+              },
+            },
+          },
+        }),
   ]);
+
+  const collectionItems: CollectionReorderItem[] = itemLinks.map(({ item }) => ({
+    id: item.id,
+    slug: item.slug,
+    title: item.title,
+    status: item.status,
+    type: item.type,
+    coverUrl:
+      getItemCoverUrl(item) ??
+      (item.embedUrl ? getYoutubeThumbnail(item.embedUrl) : null) ??
+      null,
+  }));
 
   const formData: CollectionFormData = collection
     ? {
@@ -105,13 +143,6 @@ export default async function CollectionEditorPage({ params }: Props) {
           </div>
 
           <div className="flex items-center gap-2 shrink-0 flex-wrap">
-            {!isNew && itemCount > 1 && (
-              <ReorderButton
-                label={itemsOfArchive(vocabulary).toLowerCase()}
-                fetchItems={getCollectionItemsForReorder.bind(null, collection!.id)}
-                onSave={reorderCollectionItems.bind(null, collection!.id)}
-              />
-            )}
             {!isNew && collection && (
               <Link
                 href={`/c/${collection.slug}`}
@@ -129,9 +160,11 @@ export default async function CollectionEditorPage({ params }: Props) {
       </div>
 
       <CollectionForm
+        key={collection ? `${collection.id}:${collection.updatedAt.toISOString()}` : 'nova'}
         collection={formData}
         groups={groups}
         people={people}
+        collectionItems={collectionItems}
         canPublish={can(user, CAN_PUBLISH)}
         accept={ACCEPT_ATTRIBUTE}
         maxBytes={MAX_FILE_BYTES}

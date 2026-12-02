@@ -227,6 +227,7 @@ function PersonFormFields({
       className="pb-24"
     >
       {person.id && <input type="hidden" name="id" value={person.id} />}
+      {person.featured && <input type="hidden" name="featured" value="on" />}
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
         {/* Coluna Principal: Identificação, Retrato Oficial e Álbum */}

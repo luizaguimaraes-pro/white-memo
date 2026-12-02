@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { saveCollection } from '@/app/admin/actions';
+import { saveCollection, reorderCollectionItems } from '@/app/admin/actions';
 import { collectionFormSchema, type CollectionFormValues, type CollectionFormInput } from '@/lib/schemas/collection';
 import { CollectionKind, PublishStatus } from '@/generated/prisma';
 import { slugify } from '@/lib/utils/strings';
@@ -21,6 +21,10 @@ import {
 } from '@/components/admin/ui';
 import { CoverField } from '@/components/admin/cover-field';
 import { PersonPicker } from '@/components/admin/person-picker';
+import {
+  CollectionItemsReorder,
+  type CollectionReorderItem,
+} from '@/components/admin/collection-items-reorder';
 import { DraftBanner } from '@/components/admin/draft-banner';
 import {
   draftChecked,
@@ -60,6 +64,7 @@ function CollectionFormFields({
   saved,
   people,
   groups,
+  collectionItems,
   canPublish,
   serverError,
   isPending,
@@ -71,6 +76,7 @@ function CollectionFormFields({
   saved: ReturnType<typeof useFormDraft>['restored'];
   people: Array<{ id: string; name: string; role: string | null; coverUrl?: string | null }>;
   groups: Array<{ id: string; name: string }>;
+  collectionItems: CollectionReorderItem[];
   canPublish: boolean;
   serverError: string | null;
   isPending: boolean;
@@ -216,6 +222,14 @@ function CollectionFormFields({
             selected={draftValues(saved, 'personIds', collection.personIds ?? [])}
           />
         </Card>
+
+        {collection.id && (
+          <CollectionItemsReorder
+            collectionId={collection.id}
+            initialItems={collectionItems}
+            onSaveOrder={(orderedIds) => reorderCollectionItems(collection.id!, orderedIds)}
+          />
+        )}
       </div>
 
       <div className="flex flex-col gap-6 lg:gap-8 min-w-0">
@@ -340,6 +354,7 @@ export function CollectionForm({
   collection,
   groups,
   people,
+  collectionItems = [],
   canPublish,
   accept,
   maxBytes,
@@ -347,6 +362,7 @@ export function CollectionForm({
   collection: CollectionFormData;
   groups: Array<{ id: string; name: string }>;
   people: Array<{ id: string; name: string; role: string | null; coverUrl?: string | null }>;
+  collectionItems?: CollectionReorderItem[];
   canPublish: boolean;
   accept: string;
   maxBytes: number;
@@ -436,6 +452,7 @@ export function CollectionForm({
             saved={saved}
             people={people}
             groups={groups}
+            collectionItems={collectionItems}
             canPublish={canPublish}
             serverError={serverError}
             isPending={isPending}

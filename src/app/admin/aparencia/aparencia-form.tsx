@@ -580,6 +580,12 @@ export function AparenciaForm({ initialConfig, vocabulary }: AparenciaFormProps)
             )}
           />
 
+          <input
+            type="hidden"
+            name="features.semanticSearch"
+            value={initialConfig.features?.semanticSearch ? 'true' : 'false'}
+          />
+
           <Controller
             control={control}
             name="features.poweredBy"

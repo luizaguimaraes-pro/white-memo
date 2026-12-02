@@ -196,6 +196,7 @@ export default async function ItemEditorPage({ params, searchParams }: Props) {
 
       <div>
         <ItemForm
+          key={item ? `${item.id}:${item.updatedAt.toISOString()}` : 'novo'}
           item={formData}
           files={files}
           collections={collections.map((collection) => ({

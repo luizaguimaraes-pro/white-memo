@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { saveGroup } from '@/app/admin/actions';
+import { saveGroup, reorderGroupCollections, reorderGroupItems } from '@/app/admin/actions';
 import { groupFormSchema, type GroupFormValues, type GroupFormInput } from '@/lib/schemas/group';
 import { slugify } from '@/lib/utils/strings';
 import {
@@ -23,6 +23,10 @@ import {
   HiOutlineFolder,
 } from 'react-icons/hi2';
 import { CoverField } from '@/components/admin/cover-field';
+import {
+  CollectionItemsReorder,
+  type CollectionReorderItem,
+} from '@/components/admin/collection-items-reorder';
 import { DraftBanner } from '@/components/admin/draft-banner';
 import {
   draftChecked,
@@ -45,6 +49,8 @@ function GroupFormFields({
   formRef,
   value,
   group,
+  groupCollections,
+  groupItems,
   accept,
   maxBytes,
   saved,
@@ -56,6 +62,8 @@ function GroupFormFields({
   formRef: React.RefObject<HTMLFormElement | null>;
   value: (name: string, fallback: string | null | undefined) => string | null | undefined;
   group: GroupFormData;
+  groupCollections: CollectionReorderItem[];
+  groupItems: CollectionReorderItem[];
   accept: string;
   maxBytes: number;
   saved: ReturnType<typeof useFormDraft>['restored'];
@@ -228,6 +236,42 @@ function GroupFormFields({
               maxBytes={maxBytes}
             />
           </Card>
+
+          {group.id && (groupCollections.length > 0 || groupItems.length === 0) && (
+            <CollectionItemsReorder
+              collectionId={group.id}
+              dndId={`group-collections-reorder-${group.id}`}
+              initialItems={groupCollections}
+              onSaveOrder={(orderedIds) => reorderGroupCollections(group.id!, orderedIds)}
+              title="Reordenar Coleções do Agrupamento"
+              hint="Arraste as coleções ou use as setas para definir a ordem de exibição neste agrupamento no portal. Coleções em rascunho não aparecem nesta lista."
+              emptyTitle="Nenhuma coleção ou item disponível para reordenação."
+              emptyDescription="Apenas coleções e itens que não estão em rascunho aparecem aqui para ordenação no agrupamento."
+              singularLabel="coleção"
+              pluralLabel="coleções"
+              hiddenInputName="orderedCollectionIds"
+              editHrefBase="/admin/colecoes"
+              successMessage="Ordem das coleções do agrupamento salva com sucesso!"
+            />
+          )}
+
+          {group.id && groupItems.length > 0 && (
+            <CollectionItemsReorder
+              collectionId={group.id}
+              dndId={`group-items-reorder-${group.id}`}
+              initialItems={groupItems}
+              onSaveOrder={(orderedIds) => reorderGroupItems(group.id!, orderedIds)}
+              title="Reordenar Itens do Acervo no Agrupamento"
+              hint="Arraste os itens vinculados diretamente a este agrupamento ou use as setas para definir a ordem no portal. Itens em rascunho não aparecem nesta lista."
+              emptyTitle="Nenhum item direto disponível para reordenação."
+              emptyDescription="Apenas itens que não estão em rascunho aparecem aqui para ordenação no agrupamento."
+              singularLabel="item"
+              pluralLabel="itens"
+              hiddenInputName="orderedItemIds"
+              editHrefBase="/admin/itens"
+              successMessage="Ordem dos itens do agrupamento salva com sucesso!"
+            />
+          )}
         </div>
 
         {/* Coluna Lateral: Organização & Exibição */}
@@ -283,10 +327,14 @@ function GroupFormFields({
 
 export function GroupForm({
   group,
+  groupCollections = [],
+  groupItems = [],
   accept,
   maxBytes,
 }: {
   group: GroupFormData;
+  groupCollections?: CollectionReorderItem[];
+  groupItems?: CollectionReorderItem[];
   accept: string;
   maxBytes: number;
 }) {
@@ -323,6 +371,8 @@ export function GroupForm({
           formRef={formRef}
           value={value}
           group={group}
+          groupCollections={groupCollections}
+          groupItems={groupItems}
           accept={accept}
           maxBytes={maxBytes}
           saved={saved}

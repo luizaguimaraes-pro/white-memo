@@ -1,9 +1,12 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { PublishStatus } from '@/generated/prisma';
 import { prisma } from '@/lib/db';
 import { CAN_EDIT, requireRole } from '@/lib/auth';
 import { ACCEPT_ATTRIBUTE, MAX_FILE_BYTES } from '@/lib/uploads';
+import { getItemCoverUrl, getYoutubeThumbnail } from '@/lib/acervo';
 import { GroupForm, type GroupFormData } from './group-form';
+import type { CollectionReorderItem } from '@/components/admin/collection-items-reorder';
 import { getTenantVocabulary } from '@/lib/brand/tenant';
 import { HiArrowTopRightOnSquare } from 'react-icons/hi2';
 
@@ -24,6 +27,100 @@ export default async function GroupEditorPage({ params }: Props) {
   const isNew = id === 'novo';
   const group = isNew ? null : await prisma.group.findUnique({ where: { id } });
   if (!isNew && !group) notFound();
+
+  const [rawCollections, rawItemLinks] = isNew
+    ? [[], []]
+    : await Promise.all([
+        prisma.collection.findMany({
+          where: {
+            OR: [{ groupId: id }, { groupLinks: { some: { groupId: id } } }],
+            status: { not: PublishStatus.RASCUNHO },
+          },
+          orderBy: [{ position: 'asc' }, { referenceDate: 'desc' }],
+          include: {
+            _count: { select: { items: true } },
+            groupLinks: {
+              where: { groupId: id },
+              select: { position: true },
+            },
+            items: {
+              where: { item: { status: { not: PublishStatus.RASCUNHO } } },
+              orderBy: { position: 'asc' },
+              take: 1,
+              include: {
+                item: {
+                  select: {
+                    embedUrl: true,
+                    files: {
+                      orderBy: { position: 'asc' },
+                      select: { url: true, thumbnailUrl: true, mimeType: true, fileName: true },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        }),
+        prisma.groupOnItem.findMany({
+          where: {
+            groupId: id,
+            item: { status: { not: PublishStatus.RASCUNHO } },
+          },
+          orderBy: [{ position: 'asc' }, { item: { dateStart: 'desc' } }],
+          include: {
+            item: {
+              select: {
+                id: true,
+                slug: true,
+                title: true,
+                status: true,
+                type: true,
+                embedUrl: true,
+                files: {
+                  orderBy: { position: 'asc' },
+                  select: { url: true, thumbnailUrl: true, mimeType: true, fileName: true },
+                },
+              },
+            },
+          },
+        }),
+      ]);
+
+  const groupCollections: CollectionReorderItem[] = rawCollections
+    .map((c) => ({
+      collection: c,
+      effectivePosition: c.groupLinks[0]?.position ?? c.position,
+    }))
+    .sort((a, b) => a.effectivePosition - b.effectivePosition)
+    .map(({ collection: c }) => {
+      const firstItem = c.items[0]?.item;
+      const fallbackCover = firstItem
+        ? getItemCoverUrl(firstItem) ??
+          (firstItem.embedUrl ? getYoutubeThumbnail(firstItem.embedUrl) : null)
+        : null;
+      const count = c._count.items;
+      return {
+        id: c.id,
+        slug: c.slug,
+        title: c.title,
+        status: c.status,
+        type: 'COLECAO',
+        subtitle: `${count} ${count === 1 ? 'item' : 'itens'}`,
+        coverUrl: c.coverUrl || fallbackCover || null,
+      };
+    });
+
+  const groupItems: CollectionReorderItem[] = rawItemLinks.map(({ item }) => ({
+    id: item.id,
+    slug: item.slug,
+    title: item.title,
+    status: item.status,
+    type: item.type,
+    coverUrl:
+      getItemCoverUrl(item) ??
+      (item.embedUrl ? getYoutubeThumbnail(item.embedUrl) : null) ??
+      null,
+  }));
 
   const formData: GroupFormData = group
     ? {
@@ -59,7 +156,7 @@ export default async function GroupEditorPage({ params }: Props) {
             <p className="mt-1 text-xs sm:text-sm text-ink-muted leading-relaxed break-words">
               {isNew
                 ? `Cadastre um novo ${vocabulary.group.one.toLowerCase()} ou fundo documental para agrupar coleções temáticas.`
-                : `Identificador: /g/${group!.slug}`}
+                : `Identificador: /g/${group!.slug} • ${groupCollections.length} ${groupCollections.length === 1 ? 'coleção' : 'coleções'} • ${groupItems.length} ${groupItems.length === 1 ? 'item direto' : 'itens diretos'}`}
             </p>
           </div>
 
@@ -80,7 +177,14 @@ export default async function GroupEditorPage({ params }: Props) {
         </div>
       </div>
 
-      <GroupForm group={formData} accept={ACCEPT_ATTRIBUTE} maxBytes={MAX_FILE_BYTES} />
+      <GroupForm
+        key={group ? `${group.id}:${group.updatedAt.toISOString()}` : 'novo'}
+        group={formData}
+        groupCollections={groupCollections}
+        groupItems={groupItems}
+        accept={ACCEPT_ATTRIBUTE}
+        maxBytes={MAX_FILE_BYTES}
+      />
     </div>
   );
 }
