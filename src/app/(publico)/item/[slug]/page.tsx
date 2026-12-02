@@ -189,7 +189,9 @@ export default async function ItemPage({ params, searchParams }: ItemPageProps) 
     .split(',')
     .map((n) => n.trim())
     .filter(Boolean);
-  const hasMetadataRows = Boolean(location || item.event || peopleNames.length > 0 || item.rights);
+  const hasMetadataRows = Boolean(
+    item.event || location || dateLabel || peopleNames.length > 0 || item.rights,
+  );
 
   return (
     <div className="container-memo py-3 sm:py-6 lg:py-8">
@@ -249,13 +251,15 @@ export default async function ItemPage({ params, searchParams }: ItemPageProps) 
 
             {hasMetadataRows && (
               <dl className="divide-y divide-line-subtle border-t border-line-subtle">
-                {location && <Row label="Localização">{location}</Row>}
-
                 {item.event && (
                   <Row label="Evento">
                     <span>{item.event.name}</span>
                   </Row>
                 )}
+
+                {location && <Row label="Localização">{location}</Row>}
+
+                {dateLabel && <Row label="Data">{dateLabel}</Row>}
 
                 {peopleNames.length > 0 && (
                   <Row label="Pessoas">

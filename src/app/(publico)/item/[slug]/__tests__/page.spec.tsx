@@ -45,6 +45,10 @@ const mockItem = {
   dateEnd: null,
   locationState: 'DF',
   locationCity: 'Brasília',
+  event: {
+    id: 'evt-1',
+    name: 'Seminário Teste',
+  },
   embedUrl: null,
   rights: 'Domínio Público',
   publishedAt: new Date('2026-02-15T12:00:00Z'),
@@ -190,19 +194,19 @@ describe('ItemPage Contextual Breadcrumbs', () => {
     );
   });
 
-  it('oculta os campos "Publicado em" e "Coleção/Coleções" nos metadados do acervo', async () => {
+  it('exibe os metadados na ordem Evento, Localização, Data, Pessoas e Direitos autorais sem Coleção nem Publicado em', async () => {
     const page = await ItemPage({
       params: Promise.resolve({ slug: 'discurso-posse' }),
       searchParams: Promise.resolve({}),
     });
 
-    render(page);
+    const { container } = render(page);
 
     expect(screen.queryByText('Publicado em')).toBeNull();
     expect(screen.queryByText('Coleção')).toBeNull();
     expect(screen.queryByText('Coleções')).toBeNull();
-    expect(screen.getByText('Direitos autorais')).toBeDefined();
-    expect(screen.getByText('Localização')).toBeDefined();
-    expect(screen.getByText('Pessoas')).toBeDefined();
+
+    const labels = Array.from(container.querySelectorAll('dl dt')).map((el) => el.textContent?.trim());
+    expect(labels).toEqual(['Evento', 'Localização', 'Data', 'Pessoas', 'Direitos autorais']);
   });
 });
