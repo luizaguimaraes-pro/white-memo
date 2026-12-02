@@ -63,7 +63,11 @@ export async function SiteFooter() {
     tenantConfig.institution.organization ||
     tenantConfig.institution.name;
   const organizationUrl = portalConfig.footer?.organizationUrl || tenantConfig.institution.url || '/';
-  const organizationLogoUrl = portalConfig.footer?.organizationLogoUrl || '/logo.png';
+  const organizationLogoUrl =
+    portalConfig.footer?.organizationLogoUrl ||
+    tenantConfig.brand.logo?.headerDark?.src ||
+    tenantConfig.brand.logo?.header?.src ||
+    '/logo.png';
   const copyrightText =
     portalConfig.footer?.copyrightText ||
     tenantConfig.institution.legalName ||

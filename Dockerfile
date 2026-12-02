@@ -28,7 +28,11 @@ RUN npx prisma generate
 
 # Executa o build da aplicação. Como next.config.ts tem output: 'standalone',
 # isso gerará uma pasta com apenas os arquivos e dependências necessárias.
-RUN npm run build
+# Variáveis fictícias apenas no comando de build do estágio builder para satisfazer
+# src/env.ts e src/lib/db.ts na coleta de metadados das rotas force-dynamic (nunca vão para o runner).
+RUN DATABASE_URL="postgresql://build:build@localhost:5432/build" \
+    AUTH_SECRET="build-time-placeholder-secret-never-used-at-runtime-0000" \
+    npm run build
 
 # ==============================================================================
 # ESTÁGIO 3: Runner (Produção)
