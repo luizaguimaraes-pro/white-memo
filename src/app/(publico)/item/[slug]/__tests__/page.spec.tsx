@@ -47,6 +47,7 @@ const mockItem = {
   locationCity: 'Brasília',
   embedUrl: null,
   rights: 'Domínio Público',
+  publishedAt: new Date('2026-02-15T12:00:00Z'),
   createdAt: new Date('2026-01-01T00:00:00Z'),
   files: [
     {
@@ -187,5 +188,21 @@ describe('ItemPage Contextual Breadcrumbs', () => {
     expect(breadcrumbs.textContent).toContain(
       'Início > Busca: "discurso" > Grupo 1 > Coleção A > Discurso de Posse'
     );
+  });
+
+  it('oculta os campos "Publicado em" e "Coleção/Coleções" nos metadados do acervo', async () => {
+    const page = await ItemPage({
+      params: Promise.resolve({ slug: 'discurso-posse' }),
+      searchParams: Promise.resolve({}),
+    });
+
+    render(page);
+
+    expect(screen.queryByText('Publicado em')).toBeNull();
+    expect(screen.queryByText('Coleção')).toBeNull();
+    expect(screen.queryByText('Coleções')).toBeNull();
+    expect(screen.getByText('Direitos autorais')).toBeDefined();
+    expect(screen.getByText('Localização')).toBeDefined();
+    expect(screen.getByText('Pessoas')).toBeDefined();
   });
 });

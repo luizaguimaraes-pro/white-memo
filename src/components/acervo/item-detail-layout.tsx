@@ -95,7 +95,7 @@ export function ItemDetailLayout({
             {mediaSlotWithProps}
           </div>
 
-          {/* Slot 2: Metadados / Campos (Descrição, Coleção, Direitos, Publicado em) — abaixo do leitor */}
+          {/* Slot 2: Metadados / Campos (Descrição, Localização, Pessoas, Direitos) — abaixo do leitor */}
           <div className="w-full min-w-0 order-3 pt-4 sm:pt-6 border-t border-line-subtle max-w-4xl">
             {detailsSlot}
           </div>
