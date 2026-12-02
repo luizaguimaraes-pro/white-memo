@@ -1224,7 +1224,7 @@ describe('savePerson', () => {
     expect(cache.revalidatePath).toHaveBeenCalledWith('/admin/personalidades/novo');
     expect(cache.revalidatePath).toHaveBeenCalledWith('/p');
     expect(cache.revalidatePath).toHaveBeenCalledWith('/p/alguem-da-silva');
-    expect(destino()).toBe('/admin/personalidades?salvo=novo');
+    expect(destino()).toBe('/admin/personalidades/novo?salvo=1');
   });
 
   it('persiste enquadramento de imagens existentes do álbum', async () => {

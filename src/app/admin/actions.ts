@@ -1668,7 +1668,7 @@ export async function savePerson(_state: FormState, form: FormData): Promise<For
     redirect(`/admin/personalidades/${saved.id}?recusados=${encodeURIComponent(detalhe)}`);
   }
 
-  redirect(`/admin/personalidades?salvo=${saved.id}`);
+  redirect(`/admin/personalidades/${saved.id}?salvo=1`);
 }
 
 
