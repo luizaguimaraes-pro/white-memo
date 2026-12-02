@@ -24,10 +24,11 @@ import {
   HiOutlineDocumentDuplicate,
   HiOutlineBars3,
   HiOutlineXMark,
+  HiOutlinePlusCircle,
 } from 'react-icons/hi2';
 import { ROLE_LABEL } from '@/lib/constants';
 import type { Role } from '@/generated/prisma';
-import { itemsOfArchive, type Vocabulary } from '@/lib/brand/vocabulary';
+import { itemsOfArchive, newLabel, type Vocabulary } from '@/lib/brand/vocabulary';
 import { cn } from '@/lib/utils';
 
 export interface AdminSidebarProps {
@@ -71,6 +72,7 @@ export enum AdminRoute {
   Home = '/admin/home',
   Pages = '/admin/paginas',
   Items = '/admin/itens',
+  NewItem = '/admin/itens/novo',
   Collections = '/admin/colecoes',
   Groups = '/admin/grupos',
   Persons = '/admin/personalidades',
@@ -87,6 +89,8 @@ interface NavItem {
   label: string;
   icon: React.ComponentType<{ size?: number; className?: string }>;
   exact?: boolean;
+  exclude?: string[];
+  accent?: boolean;
   badge?: number;
 }
 
@@ -188,7 +192,19 @@ export function AdminSidebar({
         id: AdminSectionId.Acervo,
         title: 'Acervo Digital',
         items: [
-          { href: AdminRoute.Items, label: itemsOfArchive(vocabulary), icon: HiOutlineDocumentText },
+          {
+            href: AdminRoute.Items,
+            label: itemsOfArchive(vocabulary),
+            icon: HiOutlineDocumentText,
+            exclude: [AdminRoute.NewItem],
+          },
+          {
+            href: AdminRoute.NewItem,
+            label: newLabel(vocabulary.item),
+            icon: HiOutlinePlusCircle,
+            exact: true,
+            accent: true,
+          },
           { href: AdminRoute.Collections, label: vocabulary.collection.many, icon: HiOutlineBookmarkSquare },
           { href: AdminRoute.Groups, label: vocabulary.group.many, icon: HiOutlineSquare3Stack3D },
           { href: AdminRoute.Persons, label: vocabulary.person.many, icon: HiOutlineUser },
@@ -350,9 +366,12 @@ export function AdminSidebar({
               {/* Lista de Itens */}
               <ul className="space-y-1">
                 {section.items.map((item) => {
-                  const isActive = item.exact
-                    ? pathname === item.href
-                    : pathname.startsWith(item.href);
+                  const isExcluded = item.exclude?.some(
+                    (excluded) => pathname === excluded || pathname.startsWith(`${excluded}/`)
+                  );
+                  const isActive =
+                    !isExcluded &&
+                    (item.exact ? pathname === item.href : pathname.startsWith(item.href));
                   const Icon = item.icon;
                   const hasBadge = typeof item.badge === 'number' && item.badge > 0;
 
@@ -368,7 +387,9 @@ export function AdminSidebar({
                             : 'w-full gap-3 rounded-lg px-3 py-2 text-sm font-medium',
                           isActive
                             ? 'bg-action text-on-action shadow-xs font-semibold'
-                            : 'text-ink-muted hover:bg-surface-2 hover:text-ink'
+                            : item.accent
+                              ? 'border border-action/20 bg-action/5 text-action font-semibold hover:bg-action/10 hover:border-action/40'
+                              : 'text-ink-muted hover:bg-surface-2 hover:text-ink'
                         )}
                       >
                         <span className="relative flex items-center justify-center">

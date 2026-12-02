@@ -60,6 +60,8 @@ describe('AdminSidebar Component', () => {
     // Itens com vocabulário dinâmico
     expect(screen.getByText('Visão geral')).toBeDefined();
     expect(screen.getByText('Documentos do acervo')).toBeDefined();
+    const newItemLink = screen.getByText('Novo documento').closest('a');
+    expect(newItemLink?.getAttribute('href')).toBe('/admin/itens/novo');
     expect(screen.getByText('Coleções Temáticas')).toBeDefined();
     expect(screen.getByText('Setores')).toBeDefined();
     expect(screen.getByText('Autores Históricos')).toBeDefined();
@@ -85,8 +87,31 @@ describe('AdminSidebar Component', () => {
     const activeLink = screen.getByText('Documentos do acervo').closest('a');
     expect(activeLink?.getAttribute('aria-current')).toBe('page');
 
+    const newItemLink = screen.getByText('Novo documento').closest('a');
+    expect(newItemLink?.getAttribute('aria-current')).toBeNull();
+
     const inactiveLink = screen.getByText('Visão geral').closest('a');
     expect(inactiveLink?.getAttribute('aria-current')).toBeNull();
+  });
+
+  it('destaca exclusivamente "Novo item" quando na rota /admin/itens/novo', () => {
+    currentPathname = '/admin/itens/novo';
+
+    render(
+      <AdminSidebar
+        vocabulary={mockVocabulary}
+        user={mockUser}
+        pendingContributionsCount={0}
+        logo={<span>Logo</span>}
+        logoutAction={vi.fn()}
+      />
+    );
+
+    const newItemLink = screen.getByText('Novo documento').closest('a');
+    expect(newItemLink?.getAttribute('aria-current')).toBe('page');
+
+    const itemsLink = screen.getByText('Documentos do acervo').closest('a');
+    expect(itemsLink?.getAttribute('aria-current')).toBeNull();
   });
 
   it('exibe badge numérico em Contribuições quando há pendências', () => {
