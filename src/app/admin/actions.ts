@@ -22,6 +22,7 @@ import {
   getYoutubeThumbnail,
 } from '@/lib/acervo';
 import { decodeFramingValue, stringifyMediaFraming } from '@/lib/media/framing';
+import { ensureFirstPdfCoverForItem } from '@/lib/media/pdf-thumbnail-server';
 import { StorageFolder, type StorageFolderInput } from '@/lib/storage/contracts';
 import { mediaQueue } from '@/lib/queue/media-queue';
 import { logger } from '@/lib/logger';
@@ -400,29 +401,63 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
 
   /* ── Vínculos ── */
 
-  const collectionIds = form.getAll('collectionIds').map(String).filter(Boolean);
+  const collectionIds = [...new Set(form.getAll('collectionIds').map(String).filter(Boolean))];
+  const previousCollectionLinks = id
+    ? await prisma.collectionOnItem.findMany({
+        where: { itemId: saved.id },
+        select: { collectionId: true },
+      })
+    : [];
+  const existingCollectionSet = new Set(previousCollectionLinks.map((l) => l.collectionId));
+
   await prisma.collectionOnItem.deleteMany({
     where: { itemId: saved.id, collectionId: { notIn: collectionIds.length ? collectionIds : ['—'] } },
   });
-  for (const [index, collectionId] of collectionIds.entries()) {
+  for (const collectionId of collectionIds) {
+    let nextPosition = 0;
+    if (!existingCollectionSet.has(collectionId)) {
+      const lastInCollection = await prisma.collectionOnItem.findFirst({
+        where: { collectionId },
+        orderBy: { position: 'desc' },
+        select: { position: true },
+      });
+      nextPosition = (lastInCollection?.position ?? -1) + 1;
+    }
     await prisma.collectionOnItem.upsert({
       where: { itemId_collectionId: { itemId: saved.id, collectionId } },
       // Preserva a ordem curatorial já definida na tela da coleção ao editar o item.
       update: {},
-      create: { itemId: saved.id, collectionId, position: index },
+      create: { itemId: saved.id, collectionId, position: nextPosition },
     });
   }
 
-  const groupIds = form.getAll('groupIds').map(String).filter(Boolean);
+  const groupIds = [...new Set(form.getAll('groupIds').map(String).filter(Boolean))];
+  const previousGroupLinks = id
+    ? await prisma.groupOnItem.findMany({
+        where: { itemId: saved.id },
+        select: { groupId: true },
+      })
+    : [];
+  const existingGroupSet = new Set(previousGroupLinks.map((l) => l.groupId));
+
   await prisma.groupOnItem.deleteMany({
     where: { itemId: saved.id, groupId: { notIn: groupIds.length ? groupIds : ['—'] } },
   });
-  for (const [index, groupId] of groupIds.entries()) {
+  for (const groupId of groupIds) {
+    let nextPosition = 0;
+    if (!existingGroupSet.has(groupId)) {
+      const lastInGroup = await prisma.groupOnItem.findFirst({
+        where: { groupId },
+        orderBy: { position: 'desc' },
+        select: { position: true },
+      });
+      nextPosition = (lastInGroup?.position ?? -1) + 1;
+    }
     await prisma.groupOnItem.upsert({
       where: { groupId_itemId: { groupId, itemId: saved.id } },
       // Preserva a ordem curatorial já definida na tela do agrupamento ao editar o item.
       update: {},
-      create: { groupId, itemId: saved.id, position: index },
+      create: { groupId, itemId: saved.id, position: nextPosition },
     });
   }
 
@@ -814,26 +849,29 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
   }
 
   /* ── Capas personalizadas para documentos existentes (PDF, etc.) ── */
+  const docCoversByFileId = new Map<string, File>();
   for (const [key, value] of form.entries()) {
     if (key.startsWith('capaDocumento:') && value instanceof File && value.size > 0) {
-      const fileId = key.slice('capaDocumento:'.length);
-      const existingFile = await prisma.mediaFile.findUnique({
-        where: { id: fileId },
-        include: { item: { select: { createdAt: true } } },
+      docCoversByFileId.set(key.slice('capaDocumento:'.length), value);
+    }
+  }
+  for (const [fileId, value] of docCoversByFileId.entries()) {
+    const existingFile = await prisma.mediaFile.findUnique({
+      where: { id: fileId },
+      include: { item: { select: { createdAt: true } } },
+    });
+    const { stored: storedCover } = await storeDocumentCover(
+      value,
+      fileId,
+      'acervos',
+      existingFile?.item?.createdAt || new Date(),
+    );
+    if (storedCover) {
+      const coverThumbUrl = storedCover.thumbnailUrl ?? storedCover.url;
+      await prisma.mediaFile.updateMany({
+        where: { id: fileId, itemId: saved.id },
+        data: { thumbnailUrl: coverThumbUrl },
       });
-      const { stored: storedCover } = await storeDocumentCover(
-        value,
-        fileId,
-        'acervos',
-        existingFile?.item?.createdAt || new Date(),
-      );
-      if (storedCover) {
-        const coverThumbUrl = storedCover.thumbnailUrl ?? storedCover.url;
-        await prisma.mediaFile.updateMany({
-          where: { id: fileId, itemId: saved.id },
-          data: { thumbnailUrl: coverThumbUrl },
-        });
-      }
     }
   }
 
@@ -1016,6 +1054,10 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
     );
   }
 
+  // Se o 1º arquivo do item for um PDF sem capa (e o curador não pediu para remover a capa),
+  // gera automaticamente a capa a partir da 1ª página do PDF sem alterar a ordem.
+  await ensureFirstPdfCoverForItem(saved.id, saved.createdAt, new Set(removedDocCovers));
+
   await audit({
     userId: user.id,
     action: id ? AuditAction.ITEM_ATUALIZADO : AuditAction.ITEM_CRIADO,
@@ -1031,6 +1073,30 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
   revalidatePath(`/item/${saved.slug}`);
   if (before && before.slug !== saved.slug) {
     revalidatePath(`/item/${before.slug}`);
+  }
+
+  const affectedCollectionIds = [...new Set([...previousCollectionLinks.map((l) => l.collectionId), ...collectionIds])];
+  if (affectedCollectionIds.length > 0) {
+    const affectedCollections = await prisma.collection.findMany({
+      where: { id: { in: affectedCollectionIds } },
+      select: { id: true, slug: true },
+    });
+    for (const col of affectedCollections) {
+      revalidatePath(`/admin/colecoes/${col.id}`);
+      revalidatePath(`/c/${col.slug}`);
+    }
+  }
+
+  const affectedGroupIds = [...new Set([...previousGroupLinks.map((l) => l.groupId), ...groupIds])];
+  if (affectedGroupIds.length > 0) {
+    const affectedGroups = await prisma.group.findMany({
+      where: { id: { in: affectedGroupIds } },
+      select: { id: true, slug: true },
+    });
+    for (const grp of affectedGroups) {
+      revalidatePath(`/admin/grupos/${grp.id}`);
+      revalidatePath(`/g/${grp.slug}`);
+    }
   }
 
   // Um envio parcialmente inválido não pode sair silencioso: o curador precisa
@@ -1728,7 +1794,7 @@ export async function getCollectionItemsForReorder(collectionId: string) {
       collectionId,
       item: { status: { not: PublishStatus.RASCUNHO } },
     },
-    orderBy: [{ position: 'asc' }, { item: { dateStart: 'desc' } }],
+    orderBy: [{ position: 'asc' }, { item: { dateStart: 'desc' } }, { item: { createdAt: 'asc' } }, { itemId: 'asc' }],
     include: {
       item: {
         select: {

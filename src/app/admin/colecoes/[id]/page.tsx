@@ -60,7 +60,7 @@ export default async function CollectionEditorPage({ params }: Props) {
             collectionId: id,
             item: { status: { not: PublishStatus.RASCUNHO } },
           },
-          orderBy: [{ position: 'asc' }, { item: { dateStart: 'desc' } }],
+          orderBy: [{ position: 'asc' }, { item: { dateStart: 'desc' } }, { item: { createdAt: 'asc' } }, { itemId: 'asc' }],
           include: {
             item: {
               select: {

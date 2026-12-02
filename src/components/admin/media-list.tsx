@@ -89,6 +89,35 @@ function isPendingUploadId(id: string): boolean {
   return id.startsWith('novo:') || id.startsWith('staged:');
 }
 
+function isPdfMedia(media: {
+  mimeType?: string | null;
+  originalName?: string | null;
+  fileName?: string | null;
+  url: string;
+}): boolean {
+  if (media.mimeType?.toLowerCase().includes('pdf')) return true;
+  const clean = (media.originalName || media.fileName || media.url).toLowerCase().split(/[?#]/)[0];
+  return clean.endsWith('.pdf');
+}
+
+function SyncedDocCoverInput({ name, file }: { name: string; file: File }) {
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const input = inputRef.current;
+    if (!input || typeof DataTransfer === 'undefined') return;
+    try {
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      input.files = dt.files;
+    } catch {
+      // Ambiente sem suporte completo a DataTransfer (ex.: jsdom)
+    }
+  }, [file]);
+
+  return <input ref={inputRef} type="file" name={name} className="sr-only" tabIndex={-1} aria-hidden="true" readOnly />;
+}
+
 export function MediaList({
   items,
   pendingItems = [],
@@ -144,15 +173,18 @@ export function MediaList({
   const firstVisualItem = items.find(
     (m) =>
       isImageMedia(m.mimeType, m.originalName || m.fileName || m.url) ||
+      isPdfMedia(m) ||
       !!m.thumbnailUrl ||
       !!getYoutubeThumbnail(m.url),
   );
   const [selectedCoverId, setSelectedCoverId] = useState<string>(firstVisualItem?.id ?? items[0]?.id ?? '');
+  const [explicitCoverId, setExplicitCoverId] = useState<string>('');
   const [removedIds, setRemovedIds] = useState<Set<string>>(new Set());
 
   // Capas personalizadas atribuídas nesta sessão para arquivos de documento (ex: PDFs)
   const [docCovers, setDocCovers] = useState<Record<string, { file?: File; previewUrl: string }>>({});
   const [removedDocCoverIds, setRemovedDocCoverIds] = useState<Set<string>>(new Set());
+  const autoPdfAttemptedRef = useRef<Set<string>>(new Set());
 
   // Modal para adicionar ou editar mídia externa (YouTube, Vimeo, IPTVMax)
   const [isExternalMediaOpen, setIsExternalMediaOpen] = useState(false);
@@ -193,7 +225,7 @@ export function MediaList({
       caption: entry.caption ?? null,
     };
 
-    setOrdered((prev) => [newMedia, ...prev]);
+    setOrdered((prev) => [...prev, newMedia]);
     if (entry.caption) {
       setCaptions((prev) => ({ ...prev, [tempId]: entry.caption! }));
     }
@@ -297,6 +329,7 @@ export function MediaList({
       const remaining = prev.filter((m) => m.id !== targetId);
       const next = [target, ...remaining];
       setSelectedCoverId(target.id);
+      setExplicitCoverId(target.id);
       return next;
     });
   }
@@ -312,8 +345,29 @@ export function MediaList({
       next.delete(mediaId);
       return next;
     });
-    handleSetCover(mediaId);
   }
+
+  // Se o 1º arquivo do acervo for um PDF sem capa, extrai automaticamente a 1ª página sem mudar a ordem.
+  const firstOrderedItem = ordered[0];
+  useEffect(() => {
+    if (!firstOrderedItem || isPendingUploadId(firstOrderedItem.id)) return;
+    if (!isPdfMedia(firstOrderedItem)) return;
+    if (firstOrderedItem.thumbnailUrl || docCovers[firstOrderedItem.id] || removedDocCoverIds.has(firstOrderedItem.id)) {
+      return;
+    }
+    if (autoPdfAttemptedRef.current.has(firstOrderedItem.id)) return;
+    autoPdfAttemptedRef.current.add(firstOrderedItem.id);
+
+    let cancelled = false;
+    const cleanUrl = firstOrderedItem.url.split(/[?#]/)[0];
+    void generatePdfThumbnailFile(cleanUrl, firstOrderedItem.originalName || firstOrderedItem.fileName).then((thumb) => {
+      if (cancelled || !thumb) return;
+      handleSetDocumentCover(firstOrderedItem.id, thumb.file);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [firstOrderedItem, docCovers, removedDocCoverIds]);
 
   function handleRemoveDocumentCover(mediaId: string) {
     setDocCovers((prev) => {
@@ -500,6 +554,7 @@ export function MediaList({
   const effectiveCoverId =
     ordered[0] &&
     (isImageMedia(ordered[0].mimeType, ordered[0].originalName || ordered[0].fileName || ordered[0].url) ||
+      isPdfMedia(ordered[0]) ||
       (!!ordered[0].thumbnailUrl && !removedDocCoverIds.has(ordered[0].id)) ||
       !!getYoutubeThumbnail(ordered[0].url) ||
       !!docCovers[ordered[0].id])
@@ -522,9 +577,18 @@ export function MediaList({
           Solte as fotos aqui para adicionar direto ao álbum
         </div>
       )}
-      {/* Hidden inputs para formulário: ordem exata e capa */}
+      {/* Hidden inputs para formulário: ordem exata e capa (capaArquivo só vai se escolhida explicitamente) */}
       <input type="hidden" name={orderName} value={ordered.map((m) => m.id).join(',')} />
-      {showCover && coverName && <input type="hidden" name={coverName} value={effectiveCoverId} />}
+      {showCover && coverName && explicitCoverId && (
+        <input type="hidden" name={coverName} value={explicitCoverId} />
+      )}
+
+      {/* Inputs sincronizados de capa de documento para sobreviver à paginação e extração automática de PDF */}
+      {Object.entries(docCovers).map(([mediaId, cover]) =>
+        cover.file ? (
+          <SyncedDocCoverInput key={`doc-cover-root-${mediaId}`} name={`capaDocumento:${mediaId}`} file={cover.file} />
+        ) : null,
+      )}
 
       {/* Hidden input para novos vídeos externos adicionados nesta sessão */}
       <input
@@ -1439,7 +1503,7 @@ function GridCard({
         </div>
       </div>
 
-      {/* Input de arquivo invisível para envio de capa do documento */}
+      {/* Input de arquivo invisível para escolha manual de capa do documento */}
       <input
         ref={fileInputRef}
         type="file"
@@ -1899,7 +1963,7 @@ function ListRow({
         )}
       </div>
 
-      {/* Input de arquivo invisível para envio de capa do documento */}
+      {/* Input de arquivo invisível para escolha manual de capa do documento */}
       <input
         ref={fileInputRef}
         type="file"

@@ -392,6 +392,13 @@ describe('MediaList Component', () => {
     expect(parsed[0].url).toBe('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
     expect(parsed[0].caption).toBe('Vídeo do Painel');
     expect(parsed[0].thumbnailUrl).toBe('https://img.youtube.com/vi/dQw4w9WgXcQ/hqdefault.jpg');
+
+    // Novo vídeo externo deve entrar ao final da ordem, nunca furando a fila para 1º lugar
+    const orderInput = container.querySelector('input[name="ordemArquivos"]') as HTMLInputElement;
+    const ids = orderInput.value.split(',');
+    expect(ids[0]).toBe('media-1');
+    expect(ids[1]).toBe('media-2');
+    expect(ids[2]).toMatch(/^external:/);
   });
 
   it('renderiza estado vazio convidativo quando items estiver vazio e permite adicionar vídeo', () => {
@@ -449,6 +456,47 @@ describe('MediaList Component', () => {
       },
     });
     expect(onDropNewFiles).toHaveBeenCalledTimes(1);
+  });
+
+  it('não envia capaArquivo automaticamente quando o 1º arquivo é PDF sem capa e há foto depois (não reordena sozinho)', () => {
+    const pdfFirstItems: StoredMedia[] = [
+      {
+        id: 'pdf-1',
+        url: '/api/media/doc.pdf',
+        thumbnailUrl: null,
+        fileName: 'doc.pdf',
+        mimeType: 'application/pdf',
+        sizeBytes: 2048,
+        checksum: null,
+        caption: 'Documento PDF',
+      },
+      {
+        id: 'foto-2',
+        url: '/api/media/foto.jpg',
+        thumbnailUrl: '/api/media/foto.jpg',
+        fileName: 'foto.jpg',
+        mimeType: 'image/jpeg',
+        sizeBytes: 1024,
+        checksum: null,
+        caption: 'Segunda foto',
+      },
+    ];
+
+    const { container } = render(
+      <MediaList
+        items={pdfFirstItems}
+        orderName="ordemArquivos"
+        captionPrefix="legenda:"
+        removeName="removerArquivo"
+      />
+    );
+
+    const orderInput = container.querySelector('input[name="ordemArquivos"]') as HTMLInputElement;
+    expect(orderInput.value).toBe('pdf-1,foto-2');
+
+    // Sem clique explícito em "Definir como capa", capaArquivo não deve ser enviado para não puxar foto-2 para 1º lugar
+    const coverInput = container.querySelector('input[name="capaArquivo"]');
+    expect(coverInput).toBeNull();
   });
 });
 

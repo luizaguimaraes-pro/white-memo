@@ -3,6 +3,7 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   output: 'standalone',
   poweredByHeader: false,
+  serverExternalPackages: ['pdfjs-dist', '@napi-rs/canvas'],
   allowedDevOrigins: [
     '192.168.3.129',
     '192.168.3.129:3000',

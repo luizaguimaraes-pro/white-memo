@@ -66,7 +66,7 @@ export default async function GroupEditorPage({ params }: Props) {
             groupId: id,
             item: { status: { not: PublishStatus.RASCUNHO } },
           },
-          orderBy: [{ position: 'asc' }, { item: { dateStart: 'desc' } }],
+          orderBy: [{ position: 'asc' }, { item: { createdAt: 'asc' } }, { itemId: 'asc' }],
           include: {
             item: {
               select: {
@@ -91,7 +91,12 @@ export default async function GroupEditorPage({ params }: Props) {
       collection: c,
       effectivePosition: c.groupLinks[0]?.position ?? c.position,
     }))
-    .sort((a, b) => a.effectivePosition - b.effectivePosition)
+    .sort(
+      (a, b) =>
+        a.effectivePosition - b.effectivePosition ||
+        a.collection.createdAt.getTime() - b.collection.createdAt.getTime() ||
+        a.collection.id.localeCompare(b.collection.id),
+    )
     .map(({ collection: c }) => {
       const firstItem = c.items[0]?.item;
       const fallbackCover = firstItem

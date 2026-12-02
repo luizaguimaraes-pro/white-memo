@@ -161,7 +161,8 @@ beforeEach(() => {
     db.prisma[modelo].updateMany.mockResolvedValue({ count: 0 });
     db.prisma[modelo].createMany.mockResolvedValue({ count: 0 });
   }
-  for (const ponte of ['collectionOnItem', 'groupOnItem', 'collectionOnPerson', 'personOnItem'] as const) {
+  for (const ponte of ['collectionOnItem', 'groupOnCollection', 'groupOnItem', 'collectionOnPerson', 'personOnItem'] as const) {
+    db.prisma[ponte].findFirst.mockResolvedValue(null);
     db.prisma[ponte].findMany.mockResolvedValue([]);
     db.prisma[ponte].deleteMany.mockResolvedValue({ count: 0 });
     db.prisma[ponte].createMany.mockResolvedValue({ count: 0 });
@@ -595,16 +596,24 @@ describe('saveItem — evento e busca', () => {
 });
 
 describe('saveItem — vínculos de coleção', () => {
-  it('apaga os vínculos que saíram da seleção e preserva a ordem curatorial dos que ficaram', async () => {
+  it('apaga os vínculos que saíram da seleção, insere novos no final e preserva a ordem curatorial dos que ficaram', async () => {
+    db.prisma.collectionOnItem.findFirst
+      .mockResolvedValueOnce({ position: 4 })
+      .mockResolvedValueOnce({ position: 9 });
+
     await esperandoRedirect(saveItem({}, formulario({ ...ITEM_BASE, collectionIds: ['c1', 'c2'] })));
 
     expect(db.prisma.collectionOnItem.deleteMany).toHaveBeenCalledWith({
       where: { itemId: 'novo', collectionId: { notIn: ['c1', 'c2'] } },
     });
     expect(db.prisma.collectionOnItem.upsert).toHaveBeenCalledTimes(2);
+    expect(db.prisma.collectionOnItem.upsert.mock.calls[0][0]).toMatchObject({
+      update: {},
+      create: { itemId: 'novo', collectionId: 'c1', position: 5 },
+    });
     expect(db.prisma.collectionOnItem.upsert.mock.calls[1][0]).toMatchObject({
       update: {},
-      create: { itemId: 'novo', collectionId: 'c2', position: 1 },
+      create: { itemId: 'novo', collectionId: 'c2', position: 10 },
     });
   });
 
@@ -618,16 +627,24 @@ describe('saveItem — vínculos de coleção', () => {
 });
 
 describe('saveItem — vínculos de agrupamento', () => {
-  it('apaga os vínculos que saíram da seleção e preserva a ordem curatorial dos que ficaram', async () => {
+  it('apaga os vínculos que saíram da seleção, insere novos no final e preserva a ordem curatorial dos que ficaram', async () => {
+    db.prisma.groupOnItem.findFirst
+      .mockResolvedValueOnce({ position: 2 })
+      .mockResolvedValueOnce({ position: 7 });
+
     await esperandoRedirect(saveItem({}, formulario({ ...ITEM_BASE, groupIds: ['g1', 'g2'] })));
 
     expect(db.prisma.groupOnItem.deleteMany).toHaveBeenCalledWith({
       where: { itemId: 'novo', groupId: { notIn: ['g1', 'g2'] } },
     });
     expect(db.prisma.groupOnItem.upsert).toHaveBeenCalledTimes(2);
+    expect(db.prisma.groupOnItem.upsert.mock.calls[0][0]).toMatchObject({
+      update: {},
+      create: { groupId: 'g1', itemId: 'novo', position: 3 },
+    });
     expect(db.prisma.groupOnItem.upsert.mock.calls[1][0]).toMatchObject({
       update: {},
-      create: { groupId: 'g2', itemId: 'novo', position: 1 },
+      create: { groupId: 'g2', itemId: 'novo', position: 8 },
     });
   });
 
