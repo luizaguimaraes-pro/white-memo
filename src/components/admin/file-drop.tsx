@@ -164,6 +164,24 @@ export interface FileDropProps {
   }>;
 }
 
+function SyncedNewDocCoverInput({ name, file }: { name: string; file: File }) {
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const input = inputRef.current;
+    if (!input || typeof DataTransfer === 'undefined') return;
+    try {
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      input.files = dt.files;
+    } catch {
+      // Ambiente sem suporte completo a DataTransfer (ex.: jsdom)
+    }
+  }, [file]);
+
+  return <input ref={inputRef} type="file" name={name} className="sr-only" tabIndex={-1} aria-hidden="true" readOnly />;
+}
+
 export function FileDrop({
   name,
   accept,
@@ -737,6 +755,22 @@ export function FileDrop({
             })}
           />
         ))}
+
+      {/* Capas geradas/selecionadas para novos documentos (funciona inclusive com hideQueueList) */}
+      {(() => {
+        let multipartIdx = 0;
+        return files.map((chosen, index) => {
+          const fieldIndex = !chosen.isDirectUpload && chosen.file.size > 0 ? multipartIdx++ : index;
+          if (!chosen.coverFile) return null;
+          return (
+            <SyncedNewDocCoverInput
+              key={`new-doc-cover-root-${chosen.id}`}
+              name={`capaNovoArquivo:${fieldIndex}`}
+              file={chosen.coverFile}
+            />
+          );
+        });
+      })()}
 
       {/* Identificador da capa selecionada para novo arquivo (indexado) */}
       {selectedCoverIndex !== null && (

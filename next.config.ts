@@ -136,6 +136,9 @@ const nextConfig: NextConfig = {
     ];
   },
   experimental: {
+    // Alinha o limite de buffering do Proxy (`src/proxy.ts`) ao bodySizeLimit das Server Actions,
+    // evitando truncamento em 10 MB ("Unexpected end of form" / React error #441) no envio de PDFs e mídias.
+    proxyClientMaxBodySize: '60mb',
     serverActions: {
       // O padrão do Next é 1 MB, o que reprova qualquer digitalização de acervo.
       // Precisa acomodar o lote inteiro do formulário, não um arquivo só.
