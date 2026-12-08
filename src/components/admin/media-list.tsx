@@ -1418,13 +1418,13 @@ function GridCard({
                   }}
                   title={isCover ? 'Capa atual do acervo' : 'Definir como capa do acervo'}
                   aria-label={isCover ? 'Capa atual do acervo' : 'Definir como capa do acervo'}
-                  className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-bold shadow-sm backdrop-blur-xs transition-all cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-bold shadow-md backdrop-blur-xs transition-all cursor-pointer ${
                     isCover
                       ? 'bg-action text-on-action'
-                      : 'bg-black/55 text-white/90 hover:bg-black/75'
+                      : 'bg-black/60 text-white/95 hover:bg-black/80'
                   }`}
                 >
-                  {isCover ? <Star size={12} className="fill-current" /> : <StarOutline size={12} />}
+                  {isCover ? <Star size={16} className="fill-current" /> : <StarOutline size={16} />}
                   {isCover && <span>Capa</span>}
                 </button>
               )}
@@ -1440,11 +1440,11 @@ function GridCard({
               {...listeners}
               title="Arrastar para reordenar"
               aria-label={`Reordenar ${media.fileName}`}
-              className={`absolute top-2 right-2 z-40 rounded-lg bg-black/55 p-1 text-white/90 hover:bg-black/75 backdrop-blur-xs touch-none select-none ${
+              className={`absolute top-2 right-2 z-40 rounded-lg bg-black/60 p-1.5 text-white/95 hover:bg-black/80 backdrop-blur-xs touch-none select-none ${
                 isDragging ? 'cursor-grabbing' : 'cursor-grab'
               }`}
             >
-              <GripVertical size={14} />
+              <GripVertical size={16} />
             </button>
           </>
         )}
