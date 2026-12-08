@@ -50,6 +50,18 @@ export interface CoverFieldProps {
   /** Capa vinda de um rascunho restaurado. */
   readonly initialFile?: File | null;
   readonly className?: string;
+  /** Miniatura automática (ex.: capa HQ do YouTube) usada quando nenhuma capa manual foi enviada. */
+  readonly autoPreviewUrl?: string | null;
+  readonly autoPreviewLabel?: string;
+  readonly title?: string;
+  readonly description?: string;
+  readonly emptyHint?: string;
+  readonly urlPlaceholder?: string;
+  readonly urlError?: string;
+  readonly compact?: boolean;
+  readonly onUrlChange?: (url: string) => void;
+  readonly onFileChange?: (file: File | null) => void;
+  readonly onRemoveChange?: (removed: boolean) => void;
 }
 
 /**
@@ -63,6 +75,17 @@ export function CoverField({
   maxBytes,
   initialFile = null,
   className,
+  autoPreviewUrl = null,
+  autoPreviewLabel = 'Capa Automática',
+  title = 'Origem da Capa',
+  description = 'Defina a imagem de capa por envio de arquivo local ou informe um link direto na internet.',
+  emptyHint = 'Nenhuma capa definida no momento. Caso não seja enviada uma imagem, o centro de memória gerará automaticamente uma capa padronizada com a identidade visual da instituição.',
+  urlPlaceholder = 'Informe o link público direto HTTPS da imagem de capa',
+  urlError,
+  compact = false,
+  onUrlChange,
+  onFileChange,
+  onRemoveChange,
 }: CoverFieldProps): React.JSX.Element {
   const inputRef = useRef<HTMLInputElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -127,13 +150,17 @@ export function CoverField({
       const prepared = await prepareImage(incoming, { maxBytes });
       write(inputRef.current, prepared.file);
       setFile(prepared.file);
+      onFileChange?.(prepared.file);
       setImageUrl('');
+      onUrlChange?.('');
       setNote(prepared.note);
       setRemove(false);
+      onRemoveChange?.(false);
       setShowFocalPicker(true);
     } catch (failure) {
       write(inputRef.current, null);
       setFile(null);
+      onFileChange?.(null);
       setError(
         failure instanceof ImagePrepError
           ? failure.message
@@ -155,31 +182,41 @@ export function CoverField({
     setFocalPoint({ x, y });
   }
 
-  const showing =
+  const manualShowing =
     preview ??
     (imageUrl.trim() ? imageUrl.trim() : (remove ? null : initialFraming.cleanUrl || currentUrl));
+  const isUsingAutoPreview = !manualShowing && Boolean(autoPreviewUrl);
+  const showing = manualShowing ?? autoPreviewUrl;
 
   const handleRemoveCover = (): void => {
     write(inputRef.current, null);
     setFile(null);
+    onFileChange?.(null);
     setImageUrl('');
+    onUrlChange?.('');
     setNote(null);
     setError(null);
     setRemove(true);
+    onRemoveChange?.(true);
     setShowFocalPicker(false);
   };
 
   return (
-    <div className={cn('flex flex-col gap-6', className)}>
+    <div className={cn('flex flex-col', compact ? 'gap-4' : 'gap-6', className)}>
       {/* ── Cabeçalho de Controle e Seleção de Origem ── */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-xl border border-line-subtle bg-surface-1/50 p-4">
+      <div
+        className={cn(
+          'flex flex-col justify-between gap-3 rounded-xl border border-line-subtle bg-surface-1/50',
+          compact ? 'p-3.5' : 'md:flex-row md:items-center p-4 gap-4',
+        )}
+      >
         <div className="flex items-center gap-3 min-w-0">
           <div className="flex size-9 items-center justify-center rounded-lg bg-action/10 text-action shrink-0">
             <HiOutlinePhoto className="size-5" />
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm font-bold text-ink tracking-tight">Origem da Capa</span>
+              <span className="text-sm font-bold text-ink tracking-tight">{title}</span>
               {/* Badge de Status Dinâmico */}
               {file ? (
                 <span className="inline-flex items-center gap-1 rounded-pill bg-action/10 px-2 py-0.5 text-[11px] font-semibold text-action border border-action/20">
@@ -196,6 +233,11 @@ export function CoverField({
                   <HiOutlineCheckCircle className="size-3" />
                   <span>Capa Ativa</span>
                 </span>
+              ) : isUsingAutoPreview ? (
+                <span className="inline-flex items-center gap-1 rounded-pill bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                  <HiOutlineCheckCircle className="size-3" />
+                  <span>{autoPreviewLabel}</span>
+                </span>
               ) : (
                 <span className="rounded-pill bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-ink-muted">
                   Sem Capa
@@ -203,43 +245,58 @@ export function CoverField({
               )}
             </div>
             <p className="text-xs text-ink-muted leading-relaxed">
-              Defina a imagem de capa por envio de arquivo local ou informe um link direto na internet.
+              {description}
             </p>
           </div>
         </div>
 
         {/* Segmented Control / Alternador de Modo */}
-        <div className="flex flex-wrap sm:flex-nowrap rounded-xl bg-surface-2 p-1 border border-line-subtle text-xs font-semibold shrink-0 self-start md:self-center">
+        <div
+          className={cn(
+            'rounded-xl bg-surface-2 p-1 border border-line-subtle text-xs font-semibold',
+            compact
+              ? 'grid grid-cols-2 gap-1 w-full'
+              : 'flex flex-wrap sm:flex-nowrap shrink-0 self-start md:self-center',
+          )}
+        >
           <button
             type="button"
             onClick={() => {
               setMode('upload');
-              if (file) setRemove(false);
+              onUrlChange?.('');
+              if (file) {
+                setRemove(false);
+                onRemoveChange?.(false);
+              }
             }}
             className={cn(
-              'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all',
+              'inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg transition-all cursor-pointer',
               mode === 'upload'
                 ? 'bg-action text-on-action shadow-xs'
                 : 'text-ink-muted hover:text-ink hover:bg-page/40'
             )}
           >
-            <HiOutlineArrowUpTray className="size-3.5" />
+            <HiOutlineArrowUpTray className="size-3.5 shrink-0" />
             <span>Upload de arquivo</span>
           </button>
           <button
             type="button"
             onClick={() => {
               setMode('url');
-              if (imageUrl.trim()) setRemove(false);
+              onUrlChange?.(imageUrl.trim());
+              if (imageUrl.trim()) {
+                setRemove(false);
+                onRemoveChange?.(false);
+              }
             }}
             className={cn(
-              'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all',
+              'inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg transition-all cursor-pointer',
               mode === 'url'
                 ? 'bg-action text-on-action shadow-xs'
                 : 'text-ink-muted hover:text-ink hover:bg-page/40'
             )}
           >
-            <HiOutlineLink className="size-3.5" />
+            <HiOutlineLink className="size-3.5 shrink-0" />
             <span>Link de imagem (URL)</span>
           </button>
         </div>
@@ -288,6 +345,7 @@ export function CoverField({
                   onClick={() => {
                     write(inputRef.current, null);
                     setFile(null);
+                    onFileChange?.(null);
                     setNote(null);
                     setError(null);
                   }}
@@ -311,7 +369,8 @@ export function CoverField({
                 void choose(event.dataTransfer.files?.[0]);
               }}
               className={cn(
-                'group relative flex flex-col items-center justify-center rounded-2xl border-2 border-dashed p-8 text-center transition-all cursor-pointer select-none',
+                'group relative flex flex-col items-center justify-center rounded-2xl border-2 border-dashed text-center transition-all cursor-pointer select-none',
+                compact ? 'p-5' : 'p-8',
                 dragging
                   ? 'border-action bg-action/10 scale-[0.99]'
                   : 'border-line bg-page hover:border-action/60 hover:bg-surface-1/40'
@@ -347,12 +406,14 @@ export function CoverField({
                 id="cover-url-input"
                 type="url"
                 value={imageUrl}
-                placeholder="Informe o link público direto HTTPS da imagem de capa"
+                placeholder={urlPlaceholder}
                 onChange={(e) => {
                   const val = e.target.value;
                   setImageUrl(val);
+                  onUrlChange?.(val);
                   setError(null);
                   setRemove(false);
+                  onRemoveChange?.(false);
                   if (val.trim()) {
                     setShowFocalPicker(true);
                   }
@@ -364,6 +425,7 @@ export function CoverField({
                   type="button"
                   onClick={() => {
                     setImageUrl('');
+                    onUrlChange?.('');
                     setError(null);
                   }}
                   className="pr-3 text-xs font-semibold text-danger-ink hover:underline shrink-0"
@@ -381,9 +443,9 @@ export function CoverField({
 
       {/* Mensagens de Nota / Erro de Processamento */}
       {note && <p className="text-xs font-medium text-ink-2">{note}</p>}
-      {error && (
+      {(error || urlError) && (
         <p role="alert" className="text-xs font-semibold text-danger-ink">
-          {error}
+          {urlError ?? error}
         </p>
       )}
 
@@ -394,19 +456,21 @@ export function CoverField({
             <div className="flex items-center gap-2">
               <HiOutlinePhoto className="size-4 text-action" />
               <span className="text-xs font-bold uppercase tracking-wider text-ink-muted">
-                Pré-visualização da Capa & Enquadramento
+                {isUsingAutoPreview ? autoPreviewLabel : 'Pré-visualização da Capa'}
               </span>
             </div>
 
             <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setShowFocalPicker(!showFocalPicker)}
-                className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold text-action bg-action/10 hover:bg-action/20 transition-colors"
-              >
-                <Crosshair size={13} />
-                <span>{showFocalPicker ? 'Ocultar ajuste de foco' : 'Ajustar área de foco'}</span>
-              </button>
+              {!isUsingAutoPreview && (
+                <button
+                  type="button"
+                  onClick={() => setShowFocalPicker(!showFocalPicker)}
+                  className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold text-action bg-action/10 hover:bg-action/20 transition-colors"
+                >
+                  <Crosshair size={13} />
+                  <span>{showFocalPicker ? 'Ocultar ajuste de foco' : 'Ajustar área de foco'}</span>
+                </button>
+              )}
 
               {mode === 'url' && imageUrl.trim() && (
                 <a
@@ -420,15 +484,17 @@ export function CoverField({
                 </a>
               )}
 
-              <button
-                type="button"
-                onClick={handleRemoveCover}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-danger-ink hover:underline"
-                title="Remover capa"
-              >
-                <HiOutlineTrash className="size-3.5" />
-                <span>Remover</span>
-              </button>
+              {!isUsingAutoPreview && (
+                <button
+                  type="button"
+                  onClick={handleRemoveCover}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-danger-ink hover:underline"
+                  title="Remover capa"
+                >
+                  <HiOutlineTrash className="size-3.5" />
+                  <span>Remover</span>
+                </button>
+              )}
             </div>
           </div>
 
@@ -564,16 +630,16 @@ export function CoverField({
             )}
           </div>
         </div>
-      ) : (
+      ) : !compact ? (
         <div className="flex items-center gap-3.5 rounded-xl border border-dashed border-line bg-surface-1/40 p-4 text-xs text-ink-muted">
           <div className="flex size-9 items-center justify-center rounded-lg bg-surface-2 text-ink-muted shrink-0">
             <HiOutlinePhoto className="size-5 opacity-60" />
           </div>
           <span>
-            Nenhuma capa definida no momento. Caso não seja enviada uma imagem, o centro de memória gerará automaticamente uma capa padronizada com a identidade visual da instituição.
+            {emptyHint}
           </span>
         </div>
-      )}
+      ) : null}
 
       {/* Hidden inputs para compatibilidade estrita com Server Actions e banco de dados */}
       <input
@@ -610,8 +676,12 @@ export function CoverField({
 }
 
 function write(input: HTMLInputElement | null, file: File | null): void {
-  if (!input) return;
-  const transfer = new DataTransfer();
-  if (file) transfer.items.add(file);
-  input.files = transfer.files;
+  if (!input || typeof DataTransfer === 'undefined') return;
+  try {
+    const transfer = new DataTransfer();
+    if (file) transfer.items.add(file);
+    input.files = transfer.files;
+  } catch {
+    // Ambiente sem suporte completo a DataTransfer (ex.: jsdom)
+  }
 }

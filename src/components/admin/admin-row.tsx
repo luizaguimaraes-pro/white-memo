@@ -51,7 +51,7 @@ export function AdminRow({
         identifica nada numa lista de dezessete.
       */}
       {badges && (
-        <div className="order-1 col-span-2 flex items-center gap-2 sm:col-span-1 sm:shrink-0 lg:w-48">
+        <div className="order-1 col-span-2 flex items-center gap-2 sm:col-span-1 sm:shrink-0 lg:min-w-48 lg:w-56">
           {badges}
         </div>
       )}

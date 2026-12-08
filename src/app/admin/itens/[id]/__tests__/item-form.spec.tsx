@@ -3,20 +3,29 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ItemForm, type ItemFormData, type ExistingFile } from '../item-form';
 
-// Mock server actions and sonner
+// Mock server actions, image-prep and sonner
 vi.mock('@/app/admin/actions', () => ({
   saveItem: vi.fn().mockResolvedValue({}),
   deleteItem: vi.fn().mockResolvedValue({}),
 }));
 
+vi.mock('@/lib/admin/image-prep', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/admin/image-prep')>();
+  return {
+    ...actual,
+    prepareImage: vi.fn(async (file: File) => ({ file, note: null })),
+  };
+});
+
 vi.mock('sonner', () => ({
   toast: {
     error: vi.fn(),
     success: vi.fn(),
+    info: vi.fn(),
   },
 }));
 
-describe('ItemForm (React Hook Form + Zod)', () => {
+describe('ItemForm (Fluxo Guiado + Embed de Vídeo + Capa Upload/URL)', () => {
   const baseItem: ItemFormData = {
     title: 'Ata de Sessão Histórica',
     slug: 'ata-de-sessao-historica',
@@ -29,18 +38,20 @@ describe('ItemForm (React Hook Form + Zod)', () => {
   };
 
   const dummyFiles: ExistingFile[] = [];
-  const dummyCollections = [
-    { id: 'col-1', title: 'Coleção Teste', groupName: 'Grupo A' },
-  ];
-  const dummyGroups = [
-    { id: 'grp-1', name: 'Movimento Institucional' },
-  ];
+  const dummyCollections = [{ id: 'col-1', title: 'Coleção Teste', groupName: 'Grupo A' }];
+  const dummyGroups = [{ id: 'grp-1', name: 'Movimento Institucional' }];
 
   beforeEach(() => {
     vi.clearAllMocks();
+    if (!global.URL.createObjectURL) {
+      global.URL.createObjectURL = vi.fn(() => 'blob:mock-cover-url');
+    }
+    if (!global.URL.revokeObjectURL) {
+      global.URL.revokeObjectURL = vi.fn();
+    }
   });
 
-  it('renderiza o formulário com atributo noValidate para desabilitar validações nativas do navegador', () => {
+  it('renderiza o formulário com atributo noValidate e inicia na aba Enviar Arquivos por padrão', () => {
     const { container } = render(
       <ItemForm
         item={baseItem}
@@ -49,29 +60,46 @@ describe('ItemForm (React Hook Form + Zod)', () => {
         canPublish={true}
         accept="image/*,application/pdf"
         maxBytes={10485760}
-      />
+      />,
     );
 
     const form = container.querySelector('form');
     expect(form).not.toBeNull();
     expect(form?.hasAttribute('novalidate')).toBe(true);
+
+    const uploadTab = screen.getByRole('tab', { name: /Enviar Arquivos/i });
+    const embedTab = screen.getByRole('tab', { name: /Vídeo por Link/i });
+    expect(uploadTab).toHaveAttribute('aria-selected', 'true');
+    expect(embedTab).toHaveAttribute('aria-selected', 'false');
   });
 
-  it('exibe mensagem de erro e bloqueia submissão quando o título estiver vazio', async () => {
-    const emptyTitleItem: ItemFormData = {
-      ...baseItem,
-      title: '',
-    };
-
+  it('inicia automaticamente na aba Vídeo por Link quando o item já possui embedUrl', () => {
     render(
       <ItemForm
-        item={emptyTitleItem}
+        item={{ ...baseItem, embedUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', type: 'VIDEO' }}
         files={dummyFiles}
         collections={dummyCollections}
         canPublish={true}
         accept="image/*,application/pdf"
         maxBytes={10485760}
-      />
+      />,
+    );
+
+    const embedTab = screen.getByRole('tab', { name: /Vídeo por Link/i });
+    expect(embedTab).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getAllByText(/Capa Automática \(YouTube\)/i).length).toBeGreaterThan(0);
+  });
+
+  it('exibe mensagem de erro e bloqueia submissão quando o título estiver vazio', async () => {
+    render(
+      <ItemForm
+        item={{ ...baseItem, title: '' }}
+        files={dummyFiles}
+        collections={dummyCollections}
+        canPublish={true}
+        accept="image/*,application/pdf"
+        maxBytes={10485760}
+      />,
     );
 
     const submitBtn = screen.getByRole('button', { name: /Criar item|Salvar alterações/i });
@@ -82,7 +110,7 @@ describe('ItemForm (React Hook Form + Zod)', () => {
     });
   });
 
-  it('exibe erro quando o link de vídeo for inválido', async () => {
+  it('exibe erro quando o link de vídeo na aba Vídeo por Link for inválido', async () => {
     render(
       <ItemForm
         item={baseItem}
@@ -91,8 +119,10 @@ describe('ItemForm (React Hook Form + Zod)', () => {
         canPublish={true}
         accept="image/*,application/pdf"
         maxBytes={10485760}
-      />
+      />,
     );
+
+    fireEvent.click(screen.getByRole('tab', { name: /Vídeo por Link/i }));
 
     const embedInput = screen.getByPlaceholderText(/informe a url do vídeo ou transmissão/i);
     fireEvent.change(embedInput, { target: { value: 'javascript:alert(1)' } });
@@ -102,9 +132,7 @@ describe('ItemForm (React Hook Form + Zod)', () => {
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
-      expect(
-        screen.getByText(/Link de vídeo inválido/i)
-      ).toBeDefined();
+      expect(screen.getByText(/Link de vídeo inválido/i)).toBeDefined();
     });
   });
 
@@ -128,7 +156,7 @@ describe('ItemForm (React Hook Form + Zod)', () => {
         canPublish={true}
         accept="image/*,application/pdf"
         maxBytes={10485760}
-      />
+      />,
     );
 
     const titleInput = screen.getByLabelText(/^Título/i) as HTMLInputElement;
@@ -161,8 +189,10 @@ describe('ItemForm (React Hook Form + Zod)', () => {
         canPublish={true}
         accept="image/*,application/pdf"
         maxBytes={10485760}
-      />
+      />,
     );
+
+    fireEvent.click(screen.getByRole('button', { name: /Personalizar URL/i }));
 
     const titleInput = screen.getByLabelText(/^Título/i) as HTMLInputElement;
     const slugInput = screen.getByLabelText(/Endereço \(slug\)/i) as HTMLInputElement;
@@ -183,6 +213,43 @@ describe('ItemForm (React Hook Form + Zod)', () => {
     });
   });
 
+  it('permite definir capa do vídeo tanto por Upload de arquivo local quanto por Link da imagem (URL)', async () => {
+    const { container } = render(
+      <ItemForm
+        item={baseItem}
+        files={dummyFiles}
+        collections={dummyCollections}
+        canPublish={true}
+        accept="image/*,application/pdf"
+        maxBytes={10485760}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('tab', { name: /Vídeo por Link/i }));
+
+    // 1. Modo Upload de arquivo local
+    const coverFileInput = container.querySelector('input[type="file"][name="capa"]') as HTMLInputElement;
+    expect(coverFileInput).not.toBeNull();
+
+    const localCover = new File(['img-bytes'], 'capa-evento.jpg', { type: 'image/jpeg' });
+    fireEvent.change(coverFileInput, { target: { files: [localCover] } });
+
+    await waitFor(() => {
+      expect(screen.getByText('capa-evento.jpg')).toBeInTheDocument();
+      expect(screen.getByText('Upload Local')).toBeInTheDocument();
+    });
+
+    // 2. Modo Link de imagem (URL)
+    fireEvent.click(screen.getByRole('button', { name: /Link de imagem \(URL\)/i }));
+    const capaUrlInput = screen.getByPlaceholderText(/informe a url da imagem de capa/i);
+    fireEvent.change(capaUrlInput, { target: { value: 'https://cdn.exemplo.com/acervos/capa-oficial.jpg' } });
+
+    await waitFor(() => {
+      expect(screen.getByText('Pré-visualização da Capa')).toBeInTheDocument();
+      expect(screen.getByText('Abrir link')).toBeInTheDocument();
+    });
+  });
+
   it('exibe erro e bloqueia submissão quando o link de capa externa for inválido', async () => {
     render(
       <ItemForm
@@ -192,8 +259,11 @@ describe('ItemForm (React Hook Form + Zod)', () => {
         canPublish={true}
         accept="image/*,application/pdf"
         maxBytes={10485760}
-      />
+      />,
     );
+
+    fireEvent.click(screen.getByRole('tab', { name: /Vídeo por Link/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Link de imagem \(URL\)/i }));
 
     const capaInput = screen.getByPlaceholderText(/informe a url da imagem de capa/i);
     fireEvent.change(capaInput, { target: { value: 'javascript:alert(1)' } });
@@ -203,13 +273,11 @@ describe('ItemForm (React Hook Form + Zod)', () => {
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
-      expect(
-        screen.getByText(/URL de capa externa inválida/i)
-      ).toBeDefined();
+      expect(screen.getByText(/URL de capa externa inválida/i)).toBeDefined();
     });
   });
 
-  it('renderiza a pré-visualização da capa externa quando uma URL de imagem válida for informada', async () => {
+  it('identifica o YouTube, exibe miniatura automática e permite alternar o teste do reprodutor 16:9', async () => {
     render(
       <ItemForm
         item={baseItem}
@@ -218,36 +286,16 @@ describe('ItemForm (React Hook Form + Zod)', () => {
         canPublish={true}
         accept="image/*,application/pdf"
         maxBytes={10485760}
-      />
+      />,
     );
 
-    const capaInput = screen.getByPlaceholderText(/informe a url da imagem de capa/i);
-    fireEvent.change(capaInput, { target: { value: 'https://cdn.exemplo.com/acervos/capa-oficial.jpg' } });
-
-    await waitFor(() => {
-      expect(screen.getByText('Pré-visualização da capa')).toBeDefined();
-      expect(screen.getByText('capa-oficial.jpg')).toBeDefined();
-      expect(screen.getByText('Abrir link')).toBeDefined();
-    });
-  });
-
-  it('identifica o YouTube e permite alternar o teste do reprodutor com link válido', async () => {
-    render(
-      <ItemForm
-        item={baseItem}
-        files={dummyFiles}
-        collections={dummyCollections}
-        canPublish={true}
-        accept="image/*,application/pdf"
-        maxBytes={10485760}
-      />
-    );
+    fireEvent.click(screen.getByRole('tab', { name: /Vídeo por Link/i }));
 
     const embedInput = screen.getByPlaceholderText(/informe a url do vídeo ou transmissão/i);
     fireEvent.change(embedInput, { target: { value: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' } });
 
     await waitFor(() => {
-      expect(screen.getAllByText('YouTube').length).toBeGreaterThan(0);
+      expect(screen.getByText(/YouTube detectado/i)).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /Testar reprodutor/i })).toBeDefined();
     });
 
@@ -262,6 +310,29 @@ describe('ItemForm (React Hook Form + Zod)', () => {
     expect(screen.queryByTitle('Pré-visualização do vídeo incorporado')).toBeNull();
   });
 
+  it('permite marcar rapidamente "Este item é um Livro?" alternando o formato para Livro', async () => {
+    render(
+      <ItemForm
+        item={baseItem}
+        files={dummyFiles}
+        collections={dummyCollections}
+        canPublish={true}
+        accept="image/*,application/pdf"
+        maxBytes={10485760}
+      />,
+    );
+
+    const bookCheckbox = screen.getByRole('checkbox', { name: /Este item é um Livro\?/i });
+    expect(bookCheckbox).not.toBeChecked();
+
+    fireEvent.click(bookCheckbox);
+
+    await waitFor(() => {
+      expect(bookCheckbox).toBeChecked();
+      expect(screen.getAllByText('Livro').length).toBeGreaterThan(0);
+    });
+  });
+
   it('renderiza o seletor de agrupamentos permitindo vincular o item a agrupamentos', () => {
     render(
       <ItemForm
@@ -272,7 +343,7 @@ describe('ItemForm (React Hook Form + Zod)', () => {
         canPublish={true}
         accept="image/*,application/pdf"
         maxBytes={10485760}
-      />
+      />,
     );
 
     expect(screen.getByText('Agrupamentos')).toBeInTheDocument();
@@ -291,7 +362,7 @@ describe('ItemForm (React Hook Form + Zod)', () => {
         canPublish={true}
         accept="image/*,application/pdf"
         maxBytes={10485760}
-      />
+      />,
     );
 
     const rightsInput = screen.getByLabelText(/Direitos autorais/i) as HTMLTextAreaElement;

@@ -133,6 +133,10 @@ export function MediaList({
   removeName,
   coverName = 'capaArquivo',
   showCover = true,
+  hideEmptyUrlPrompt = false,
+  compactToolbar = false,
+  galleryMode = false,
+  onAddFilesClick,
   captionPlaceholder = 'Informe a legenda explicativa...',
   onDropNewFiles,
   onRemovePending,
@@ -154,6 +158,14 @@ export function MediaList({
   coverName?: string | null;
   /** Controla se a funcionalidade de capa do acervo é exibida. Padrão: true. Desative para álbuns pessoais. */
   showCover?: boolean;
+  /** Quando true, não exibe a faixa "+ Adicionar por URL" quando a lista está vazia (evita duplicidade com a aba de Vídeo por Link). */
+  hideEmptyUrlPrompt?: boolean;
+  /** Quando true, oculta a barra pesada de busca/lote quando houver menos de 4 arquivos. */
+  compactToolbar?: boolean;
+  /** Quando true, renderiza grade visual compacta estilo galeria com card inline "+ Adicionar arquivo". */
+  galleryMode?: boolean;
+  /** Callback acionado ao clicar no card inline "+ Adicionar arquivo" no galleryMode. */
+  onAddFilesClick?: () => void;
   captionPlaceholder?: string;
   /** Callback disparado ao soltar arquivos do computador diretamente sobre a grade/lista do álbum. */
   onDropNewFiles?: (files: FileList | File[]) => void;
@@ -550,6 +562,9 @@ export function MediaList({
   };
 
   if (ordered.length === 0) {
+    if (hideEmptyUrlPrompt) {
+      return null;
+    }
     return (
       <div
         onDragEnter={handleOsDragEnter}
@@ -706,7 +721,53 @@ export function MediaList({
         <input key={`rem-capa-${id}`} type="hidden" name="removerCapaDocumento" value={id} />
       ))}
 
-      {/* Barra de Ferramentas Executiva: Estatísticas, Busca Rápida, Ações em Lote, Paginação e Seletor de Modo */}
+      {/* Barra de Ferramentas: Modo galeria enxuto / Modo enxuto (< 4 arquivos) / Barra Executiva Completa */}
+      {galleryMode && ordered.length < 4 && !search.trim() ? (
+        <div className="flex items-center justify-between px-0.5 text-xs text-ink-muted">
+          <span>
+            <strong className="font-semibold text-ink">{stats.total}</strong>{' '}
+            {stats.total === 1 ? 'arquivo anexado' : 'arquivos anexados'} · Arraste para ordenar
+          </span>
+        </div>
+      ) : compactToolbar && ordered.length < 4 && !search.trim() ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line-subtle bg-surface-1/60 px-3.5 py-2.5 text-xs">
+          <div className="flex flex-wrap items-center gap-2 text-ink-muted">
+            <span className="font-bold text-action">
+              {stats.total} {stats.total === 1 ? 'arquivo anexado' : 'arquivos anexados'}
+            </span>
+            <span>•</span>
+            <span>Arraste para ordenar{showCover ? ' · ★ A estrela define a capa' : ''}</span>
+          </div>
+          <div className="inline-flex h-8 items-center gap-1 rounded-lg border border-line-subtle bg-surface p-0.5 ml-auto">
+            <button
+              type="button"
+              onClick={() => setViewMode('grid')}
+              aria-label="Visualização em Grade"
+              className={`flex h-6.5 items-center gap-1 rounded-md px-2 text-xs font-semibold transition-all cursor-pointer ${
+                viewMode === 'grid'
+                  ? 'bg-raised text-ink shadow-xs border border-line/60'
+                  : 'text-ink-muted hover:text-ink'
+              }`}
+            >
+              <LayoutGrid size={12} />
+              <span>Grade</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('list')}
+              aria-label="Visualização em Lista"
+              className={`flex h-6.5 items-center gap-1 rounded-md px-2 text-xs font-semibold transition-all cursor-pointer ${
+                viewMode === 'list'
+                  ? 'bg-raised text-ink shadow-xs border border-line/60'
+                  : 'text-ink-muted hover:text-ink'
+              }`}
+            >
+              <List size={12} />
+              <span>Lista</span>
+            </button>
+          </div>
+        </div>
+      ) : (
       <div className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-3.5 sm:p-4 shadow-2xs">
         {/* Linha 1: Resumo dos Arquivos e Alternador Grade/Lista */}
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -852,6 +913,7 @@ export function MediaList({
           )}
         </div>
       </div>
+      )}
 
       {/* Renderização Responsiva com dnd-kit */}
       {isMounted ? (
@@ -886,7 +948,7 @@ export function MediaList({
           >
             {viewMode === 'grid' ? (
               <SortableContext items={paginatedItems.map((m) => m.id)} strategy={rectSortingStrategy}>
-                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                <div className={galleryMode ? 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5 items-stretch' : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4'}>
                   {paginatedItems.map((media, index) => {
                     const globalIndex = pageSize === 'all' ? index : (safeCurrentPage - 1) * effectivePageSize + index;
                     const docCover = docCovers[media.id];
@@ -903,6 +965,7 @@ export function MediaList({
                         index={globalIndex}
                         isCover={showCover && effectiveCoverId === media.id}
                         showCover={showCover}
+                        minimalCard={galleryMode}
                         isRemoved={removedIds.has(media.id)}
                         customCoverUrl={activeCoverUrl}
                         customCoverFile={docCover?.file ?? null}
@@ -927,6 +990,25 @@ export function MediaList({
                       />
                     );
                   })}
+                  {galleryMode && onAddFilesClick && (
+                    <button
+                      type="button"
+                      onClick={onAddFilesClick}
+                      className="group flex h-full min-h-[200px] w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-line bg-surface-1/40 hover:border-action/60 hover:bg-action/[0.04] p-4 text-center transition-all cursor-pointer"
+                    >
+                      <div className="flex size-11 items-center justify-center rounded-full bg-action/10 text-action group-hover:scale-110 transition-transform">
+                        <PlusIcon size={20} />
+                      </div>
+                      <div className="space-y-0.5">
+                        <span className="block text-xs font-semibold text-ink group-hover:text-action transition-colors">
+                          Adicionar arquivo
+                        </span>
+                        <span className="block text-[11px] text-ink-muted">
+                          Foto, PDF, áudio ou vídeo
+                        </span>
+                      </div>
+                    </button>
+                  )}
                 </div>
               </SortableContext>
             ) : (
@@ -990,8 +1072,7 @@ export function MediaList({
                 const previewSrc = draggedIsImg ? (dragged.thumbnailUrl ?? dragged.url) : draggedCoverUrl ?? getYoutubeThumbnail(dragged.url);
                 return (
                   <div className="pointer-events-none w-64 rounded-2xl border-2 border-action bg-raised shadow-2xl overflow-hidden ring-4 ring-action/20">
-                    <div className="flex items-center justify-between px-3 py-2 bg-surface border-b border-line-subtle">
-                      <span className="font-mono text-xs font-bold text-action">#{draggedIndex + 1}</span>
+                    <div className="flex items-center justify-end px-3 py-2 bg-surface border-b border-line-subtle">
                       <GripVertical size={15} className="text-action" />
                     </div>
                     {previewSrc && (
@@ -1104,9 +1185,10 @@ export function MediaList({
  */
 function GridCard({
   media,
-  index,
+  index: _index,
   isCover,
   showCover = true,
+  minimalCard = false,
   isRemoved,
   customCoverUrl,
   customCoverFile,
@@ -1141,6 +1223,7 @@ function GridCard({
   currentCaption: string;
   hasMetadataFields?: boolean;
   currentMetadata?: MediaExtraMetadata;
+  minimalCard?: boolean;
   onOpenCaption: () => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -1276,7 +1359,7 @@ function GridCard({
         transform: isDragging ? undefined : CSS.Translate.toString(transform),
         transition: isDragging ? undefined : transition,
       }}
-      className={`group relative flex flex-col rounded-2xl border bg-raised overflow-hidden shadow-2xs ${
+      className={`group relative flex h-full flex-col rounded-2xl border bg-raised overflow-hidden shadow-2xs ${
         isDragging
           ? 'opacity-35 border-dashed border-action bg-action/5'
           : isRemoved
@@ -1286,7 +1369,8 @@ function GridCard({
           : 'transition-colors duration-150 border-line hover:border-line-subtle hover:shadow-xs'
       }`}
     >
-      {/* 1. Header do Card (todo o cabeçalho funciona como alça de arraste rápida) */}
+      {/* 1. Header do Card (todo o cabeçalho funciona como alça de arraste rápida) — oculto em minimalCard */}
+      {!minimalCard && (
       <div
         {...attributes}
         {...listeners}
@@ -1296,10 +1380,6 @@ function GridCard({
         }`}
       >
         <div className="flex items-center gap-1.5">
-          <span className="font-mono text-xs font-bold text-ink-muted bg-surface px-1.5 py-0.5 rounded-md border border-line-subtle">
-            #{index + 1}
-          </span>
-
           {isPendingUploadId(media.id) && (
             <span className="inline-flex items-center rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide whitespace-nowrap">
               Novo
@@ -1321,9 +1401,39 @@ function GridCard({
           <GripVertical size={15} />
         </span>
       </div>
+      )}
 
       {/* 2. Área de Mídia / Imagem ou Placeholder Blueprint */}
-      <div className="relative h-44 w-full bg-sunken overflow-hidden flex items-center justify-center border-b border-line-subtle">
+      <div className={`relative w-full bg-sunken overflow-hidden flex items-center justify-center border-b border-line-subtle ${minimalCard ? 'aspect-[4/3]' : 'h-44'}`}>
+        {minimalCard && (
+          <>
+            <div className="absolute top-2 left-2 z-20 flex items-center gap-1 pointer-events-none">
+              {isPendingUploadId(media.id) && (
+                <span className="rounded-full bg-emerald-600/90 px-2 py-0.5 text-[10px] font-bold text-white">
+                  Novo
+                </span>
+              )}
+              {showCover && isCover && hasVisualCover && (
+                <span className="inline-flex items-center gap-0.5 rounded-full bg-action px-2 py-0.5 text-[10px] font-bold text-on-action">
+                  <Star size={10} className="fill-current" />
+                  <span>Capa</span>
+                </span>
+              )}
+            </div>
+            <button
+              type="button"
+              {...attributes}
+              {...listeners}
+              title="Arrastar para reordenar"
+              aria-label={`Reordenar ${media.fileName}`}
+              className={`absolute top-2 right-2 z-40 rounded-lg bg-black/55 p-1 text-white/90 hover:bg-black/75 backdrop-blur-xs touch-none select-none ${
+                isDragging ? 'cursor-grabbing' : 'cursor-grab'
+              }`}
+            >
+              <GripVertical size={14} />
+            </button>
+          </>
+        )}
         {hasVisualCover && displayImageUrl ? (
           <div className="relative h-full w-full">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1437,6 +1547,67 @@ function GridCard({
       </div>
 
       {/* 3. Informações do Arquivo e Campo de Legenda */}
+      {minimalCard ? (
+        <div className="flex flex-1 flex-col justify-between gap-2 p-2.5">
+          <div className="flex items-center justify-between gap-1.5">
+            <a
+              href={cleanFileUrl}
+              target="_blank"
+              rel="noreferrer"
+              title={media.originalName || media.fileName}
+              className="truncate text-xs font-medium text-ink hover:text-action transition-colors"
+            >
+              {media.originalName || media.fileName}
+            </a>
+            {media.sizeBytes ? (
+              <span className="text-[10px] text-ink-muted shrink-0 font-mono">
+                {formatBytes(media.sizeBytes)}
+              </span>
+            ) : null}
+          </div>
+
+          <div className="flex items-center justify-between gap-1.5 pt-0.5">
+            <button
+              type="button"
+              onClick={onOpenCaption}
+              className={`inline-flex min-w-0 flex-1 items-center gap-1 rounded-lg border px-2 py-1 text-left text-[11px] transition-colors cursor-pointer ${
+                currentCaption
+                  ? 'border-action/30 bg-action/10 text-action font-medium hover:bg-action/15'
+                  : 'border-line-subtle bg-surface text-ink-muted hover:text-ink hover:border-action/40 hover:bg-surface-2/60'
+              }`}
+              title={currentCaption || 'Adicionar legenda'}
+            >
+              <Tag size={11} className="shrink-0" />
+              <span className="truncate">{currentCaption || 'Adicionar legenda'}</span>
+            </button>
+
+            {showCover && hasVisualCover && !isCover && (
+              <button
+                type="button"
+                onClick={onSetCover}
+                title="Definir este item como capa do acervo"
+                className="shrink-0 rounded-lg p-1.5 text-ink-muted hover:text-action hover:bg-action/10 transition-colors cursor-pointer"
+              >
+                <Star size={13} />
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={onToggleRemove}
+              title={isRemoved ? 'Desfazer remoção' : 'Remover arquivo'}
+              aria-label={isRemoved ? 'Desfazer remoção' : 'Remover arquivo'}
+              className={`shrink-0 rounded-lg p-1.5 transition-colors cursor-pointer ${
+                isRemoved
+                  ? 'bg-danger-ink/10 text-danger-ink'
+                  : 'text-ink-muted hover:bg-danger-ink/10 hover:text-danger-ink'
+              }`}
+            >
+              {isRemoved ? <Undo2 size={13} /> : <Trash2 size={13} />}
+            </button>
+          </div>
+        </div>
+      ) : (
       <div className="flex flex-1 flex-col p-3 justify-between gap-2.5">
         <div>
           <div className="flex items-start justify-between gap-1.5">
@@ -1630,6 +1801,7 @@ function GridCard({
           </div>
         </div>
       </div>
+      )}
 
       {/* Input de arquivo invisível para escolha manual de capa do documento */}
       <input
@@ -1792,9 +1964,10 @@ function GridCard({
  */
 function ListRow({
   media,
-  index,
+  index: _index,
   isCover,
   showCover = true,
+  minimalCard = false,
   isRemoved,
   customCoverUrl,
   customCoverFile,
@@ -1829,6 +2002,7 @@ function ListRow({
   currentCaption: string;
   hasMetadataFields?: boolean;
   currentMetadata?: MediaExtraMetadata;
+  minimalCard?: boolean;
   onOpenCaption: () => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -1892,10 +2066,6 @@ function ListRow({
           >
             <GripVertical size={18} />
           </button>
-
-          <span className="font-mono text-xs font-bold text-ink-muted shrink-0 w-7 text-center bg-surface py-0.5 rounded border border-line-subtle">
-            #{index + 1}
-          </span>
 
           {hasVisualCover && displayImageUrl ? (
             <div className="relative shrink-0">

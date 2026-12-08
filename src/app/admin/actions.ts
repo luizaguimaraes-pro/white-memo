@@ -20,6 +20,8 @@ import {
   detectVideoPlatform,
   detectVideoMimeType,
   getYoutubeThumbnail,
+  ITEM_CUSTOM_COVER_CAPTION,
+  isDedicatedItemCoverFile,
 } from '@/lib/acervo';
 import { decodeFramingValue, stringifyMediaFraming } from '@/lib/media/framing';
 import { ensureFirstPdfCoverForItem } from '@/lib/media/pdf-thumbnail-server';
@@ -561,13 +563,27 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
     const isCuratorProtected = explicitType === MediaType.LIVRO || explicitType === MediaType.MULTIMIDIA;
 
     if (!isCuratorProtected) {
-      const currentFiles = await prisma.mediaFile.findMany({
-        where: { itemId: saved.id },
-        select: { mimeType: true, fileName: true, url: true },
-      });
+      const currentFiles = (
+        await prisma.mediaFile.findMany({
+          where: { itemId: saved.id },
+          select: { mimeType: true, fileName: true, originalName: true, caption: true, url: true },
+        })
+      ).filter((f) => !isDedicatedItemCoverFile(f));
+      const existingUrls = new Set(currentFiles.map((f) => f.url));
       const allFiles = [
+        ...(saved.embedUrl
+          ? [
+              {
+                mimeType: detectVideoMimeType(saved.embedUrl),
+                fileName: 'video-principal',
+                url: saved.embedUrl,
+              },
+            ]
+          : []),
         ...currentFiles,
-        ...stored.map((s) => ({ mimeType: s.mimeType, fileName: s.fileName, url: s.url })),
+        ...stored
+          .filter((s) => !existingUrls.has(s.url))
+          .map((s) => ({ mimeType: s.mimeType, fileName: s.fileName, url: s.url })),
       ];
       const composition = getMediaComposition(allFiles);
 
@@ -699,13 +715,25 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
 
       // Atualizar tipo apenas se curador não escolheu LIVRO ou MULTIMIDIA
       if (saved.type !== MediaType.LIVRO && saved.type !== MediaType.MULTIMIDIA) {
-        const currentFiles = await prisma.mediaFile.findMany({
-          where: { itemId: saved.id },
-          select: { mimeType: true, fileName: true, url: true },
-        });
+        const currentFiles = (
+          await prisma.mediaFile.findMany({
+            where: { itemId: saved.id },
+            select: { mimeType: true, fileName: true, originalName: true, caption: true, url: true },
+          })
+        ).filter((f) => !isDedicatedItemCoverFile(f));
+        const existingUrls = new Set(currentFiles.map((f) => f.url));
         const allFiles = [
+          ...(saved.embedUrl
+            ? [
+                {
+                  mimeType: detectVideoMimeType(saved.embedUrl),
+                  fileName: 'video-principal',
+                  url: saved.embedUrl,
+                },
+              ]
+            : []),
           ...currentFiles,
-          { mimeType: parsed.fileType, fileName: parsed.fileName, url },
+          ...(existingUrls.has(url) ? [] : [{ mimeType: parsed.fileType, fileName: parsed.fileName, url }]),
         ];
         const composition = getMediaComposition(allFiles);
         if (composition.isMixed) {
@@ -781,16 +809,63 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
       // Reavalia composição para classificar como VIDEO ou MULTIMIDIA
       const explicitType = form.get('type') as string | null;
       if (saved.type !== MediaType.LIVRO && saved.type !== MediaType.MULTIMIDIA && explicitType !== MediaType.LIVRO) {
-        const currentFiles = await prisma.mediaFile.findMany({
-          where: { itemId: saved.id },
-          select: { mimeType: true, fileName: true, url: true },
-        });
-        const composition = getMediaComposition(currentFiles);
+        const currentFiles = (
+          await prisma.mediaFile.findMany({
+            where: { itemId: saved.id },
+            select: { mimeType: true, fileName: true, originalName: true, caption: true, url: true },
+          })
+        ).filter((f) => !isDedicatedItemCoverFile(f));
+        const composition = getMediaComposition([
+          ...(saved.embedUrl
+            ? [
+                {
+                  mimeType: detectVideoMimeType(saved.embedUrl),
+                  fileName: 'video-principal',
+                  url: saved.embedUrl,
+                },
+              ]
+            : []),
+          ...currentFiles,
+        ]);
         if (composition.isMixed) {
           saved = await prisma.item.update({ where: { id: saved.id }, data: { type: MediaType.MULTIMIDIA } });
         } else if (composition.typesPresent.length === 1 && composition.typesPresent[0] !== saved.type) {
           saved = await prisma.item.update({ where: { id: saved.id }, data: { type: composition.typesPresent[0] } });
         }
+      }
+    }
+  }
+
+  // Reconcilia o tipo quando há embedUrl sem novos uploads nesta submissão (ou após remoção de anexos)
+  if (
+    stored.length === 0 &&
+    stagedEntries.length === 0 &&
+    (Boolean(saved.embedUrl) || toRemove.length > 0)
+  ) {
+    const explicitType = form.get('type') as string | null;
+    if (explicitType !== MediaType.LIVRO && explicitType !== MediaType.MULTIMIDIA) {
+      const currentFiles = (
+        await prisma.mediaFile.findMany({
+          where: { itemId: saved.id },
+          select: { mimeType: true, fileName: true, originalName: true, caption: true, url: true },
+        })
+      ).filter((f) => !isDedicatedItemCoverFile(f));
+      const composition = getMediaComposition([
+        ...(saved.embedUrl
+          ? [
+              {
+                mimeType: detectVideoMimeType(saved.embedUrl),
+                fileName: 'video-principal',
+                url: saved.embedUrl,
+              },
+            ]
+          : []),
+        ...currentFiles,
+      ]);
+      if (composition.isMixed && saved.type !== MediaType.MULTIMIDIA) {
+        saved = await prisma.item.update({ where: { id: saved.id }, data: { type: MediaType.MULTIMIDIA } });
+      } else if (!composition.isMixed && composition.typesPresent.length === 1 && composition.typesPresent[0] !== saved.type) {
+        saved = await prisma.item.update({ where: { id: saved.id }, data: { type: composition.typesPresent[0] } });
       }
     }
   }
@@ -890,9 +965,11 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
     }
   }
 
-  /* ── Capa de Imagem por URL Externa para o Item ── */
+  /* ── Capa Dedicada do Item (Upload de Arquivo Local OU Link de URL Externa) ── */
+  const incomingCoverFile = form.get('capa');
+  const hasUploadedCoverFile = incomingCoverFile instanceof File && incomingCoverFile.size > 0;
   const itemCapaUrl = text(form, 'capaUrl');
-  const removerCapaUrl = form.get('removerCapaUrl') || form.get('removerCapa');
+  const removerCapaUrl = Boolean(form.get('removerCapaUrl') || form.get('removerCapa'));
   const itemCapaFocalPointStr = form.get('capaFocalPoint') as string | null;
   const itemCapaFitMode = (form.get('capaFitMode') as 'cover' | 'contain' | null) || 'cover';
 
@@ -904,40 +981,157 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
     }
   }
 
-  if (removerCapaUrl) {
-    const filesToDelete = await prisma.mediaFile.findMany({
-      where: { itemId: saved.id, fileName: { startsWith: 'cover-' } },
-    });
-    await prisma.mediaFile.deleteMany({
-      where: { itemId: saved.id, fileName: { startsWith: 'cover-' } },
-    });
-    for (const f of filesToDelete) {
-      if (f.url.startsWith('/api/media/')) await deleteStoredFile(f.url);
-      if (f.thumbnailUrl && f.thumbnailUrl.startsWith('/api/media/')) await deleteStoredFile(f.thumbnailUrl);
+  const existingItemFilesForCover = await prisma.mediaFile.findMany({
+    where: { itemId: saved.id },
+    orderBy: { position: 'asc' },
+  });
+  const existingDedicatedCovers = existingItemFilesForCover.filter((f) => isDedicatedItemCoverFile(f));
+
+  const upsertDedicatedItemCover = async (payload: {
+    url: string;
+    thumbnailUrl: string | null;
+    fileName: string;
+    originalName: string;
+    mimeType: string;
+    sizeBytes: number;
+    checksum: string | null;
+  }): Promise<void> => {
+    const framedCoverUrl = stringifyMediaFraming(payload.url, itemFocalPoint, itemCapaFitMode);
+    const framedThumbUrl = stringifyMediaFraming(
+      payload.thumbnailUrl || payload.url,
+      itemFocalPoint,
+      itemCapaFitMode,
+    );
+
+    const primaryExistingCover = existingDedicatedCovers[0];
+    if (primaryExistingCover) {
+      if (primaryExistingCover.url !== framedCoverUrl) {
+        if (primaryExistingCover.url.startsWith('/api/media/')) {
+          await deleteStoredFile(primaryExistingCover.url);
+        }
+        if (
+          primaryExistingCover.thumbnailUrl &&
+          primaryExistingCover.thumbnailUrl !== primaryExistingCover.url &&
+          primaryExistingCover.thumbnailUrl.startsWith('/api/media/')
+        ) {
+          await deleteStoredFile(primaryExistingCover.thumbnailUrl);
+        }
+      }
+
+      await prisma.mediaFile.update({
+        where: { id: primaryExistingCover.id },
+        data: {
+          url: framedCoverUrl,
+          thumbnailUrl: framedThumbUrl,
+          fileName: payload.fileName,
+          originalName: payload.originalName,
+          mimeType: payload.mimeType,
+          sizeBytes: payload.sizeBytes,
+          checksum: payload.checksum,
+          position: 0,
+          caption: ITEM_CUSTOM_COVER_CAPTION,
+        },
+      });
+    } else {
+      await prisma.mediaFile.updateMany({
+        where: { itemId: saved.id },
+        data: { position: { increment: 1 } },
+      });
+
+      await prisma.mediaFile.create({
+        data: {
+          itemId: saved.id,
+          url: framedCoverUrl,
+          thumbnailUrl: framedThumbUrl,
+          fileName: payload.fileName,
+          originalName: payload.originalName,
+          mimeType: payload.mimeType,
+          sizeBytes: payload.sizeBytes,
+          checksum: payload.checksum,
+          position: 0,
+          caption: ITEM_CUSTOM_COVER_CAPTION,
+        },
+      });
+    }
+  };
+
+  if (hasUploadedCoverFile) {
+    const { stored: storedCover, rejected: coverRejected } = await storeFiles([incomingCoverFile], 'acervos');
+    if (coverRejected.length > 0) {
+      return { error: `Capa não aceita: ${coverRejected[0].reason}.` };
+    }
+    if (storedCover.length > 0) {
+      const uploaded = storedCover[0];
+      await upsertDedicatedItemCover({
+        url: uploaded.url,
+        thumbnailUrl: uploaded.thumbnailUrl ?? uploaded.url,
+        fileName: uploaded.fileName,
+        originalName: uploaded.originalName,
+        mimeType: uploaded.mimeType,
+        sizeBytes: uploaded.sizeBytes,
+        checksum: uploaded.checksum,
+      });
+    }
+  } else if (removerCapaUrl) {
+    if (existingDedicatedCovers.length > 0) {
+      await prisma.mediaFile.deleteMany({
+        where: { id: { in: existingDedicatedCovers.map((f) => f.id) } },
+      });
+      for (const f of existingDedicatedCovers) {
+        if (f.url.startsWith('/api/media/')) await deleteStoredFile(f.url);
+        if (f.thumbnailUrl && f.thumbnailUrl.startsWith('/api/media/')) await deleteStoredFile(f.thumbnailUrl);
+      }
     }
   } else if (itemCapaUrl) {
-    let validUrl: URL | null = null;
-    try {
-      const withProto = /^https?:\/\//i.test(itemCapaUrl) ? itemCapaUrl : `https://${itemCapaUrl}`;
-      const parsed = new URL(withProto);
-      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
-        validUrl = parsed;
+    if (itemCapaUrl.startsWith('/api/media/')) {
+      const matchingExisting = existingDedicatedCovers[0];
+      if (matchingExisting) {
+        const framedCoverUrl = stringifyMediaFraming(itemCapaUrl, itemFocalPoint, itemCapaFitMode);
+        const framedThumbUrl = stringifyMediaFraming(
+          matchingExisting.thumbnailUrl || itemCapaUrl,
+          itemFocalPoint,
+          itemCapaFitMode,
+        );
+        await prisma.mediaFile.update({
+          where: { id: matchingExisting.id },
+          data: {
+            url: framedCoverUrl,
+            thumbnailUrl: framedThumbUrl,
+            caption: ITEM_CUSTOM_COVER_CAPTION,
+          },
+        });
+      } else {
+        await upsertDedicatedItemCover({
+          url: itemCapaUrl,
+          thumbnailUrl: itemCapaUrl,
+          fileName: 'cover-external',
+          originalName: 'Capa da Imagem',
+          mimeType: 'image/jpeg',
+          sizeBytes: 0,
+          checksum: null,
+        });
       }
-    } catch {
-      validUrl = null;
-    }
+    } else {
+      let validUrl: URL | null = null;
+      try {
+        const withProto = /^https?:\/\//i.test(itemCapaUrl) ? itemCapaUrl : `https://${itemCapaUrl}`;
+        const parsedUrl = new URL(withProto);
+        if (parsedUrl.protocol === 'http:' || parsedUrl.protocol === 'https:') {
+          validUrl = parsedUrl;
+        }
+      } catch {
+        validUrl = null;
+      }
 
-    if (validUrl) {
-      let finalCoverUrl = itemCapaUrl;
-      let finalFileName = 'cover-external';
-      let finalOriginalName = 'Capa da Imagem';
-      let finalMimeType = 'image/jpeg';
-      let finalSizeBytes = 0;
-      let finalChecksum: string | null = null;
-      let finalThumbUrl: string | null = null;
+      if (validUrl) {
+        let finalCoverUrl = itemCapaUrl;
+        let finalFileName = 'cover-external';
+        let finalOriginalName = 'Capa da Imagem';
+        let finalMimeType = 'image/jpeg';
+        let finalSizeBytes = 0;
+        let finalChecksum: string | null = null;
+        let finalThumbUrl: string | null = null;
 
-      // Se não for uma mídia local, baixa para o bucket
-      if (!itemCapaUrl.startsWith('/api/media/')) {
         const downloadedFile = await downloadExternalImage(validUrl.toString());
         if (downloadedFile) {
           const { stored: storedCover } = await storeFiles([downloadedFile], 'acervos');
@@ -951,50 +1145,31 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
             finalThumbUrl = storedCover[0].thumbnailUrl ?? storedCover[0].url;
           }
         }
-      }
 
-      const framedCoverUrl = stringifyMediaFraming(finalCoverUrl, itemFocalPoint, itemCapaFitMode);
-      const framedThumbUrl = stringifyMediaFraming(finalThumbUrl || finalCoverUrl, itemFocalPoint, itemCapaFitMode);
-
-      const existingExternalCover = await prisma.mediaFile.findFirst({
-        where: { itemId: saved.id, position: 0 },
-      });
-
-      if (existingExternalCover && (existingExternalCover.fileName.startsWith('cover-') || existingExternalCover.fileName === finalFileName)) {
-        await prisma.mediaFile.update({
-          where: { id: existingExternalCover.id },
-          data: {
-            url: framedCoverUrl,
-            thumbnailUrl: framedThumbUrl,
-            fileName: finalFileName,
-            originalName: finalOriginalName,
-            mimeType: finalMimeType,
-            sizeBytes: finalSizeBytes,
-            checksum: finalChecksum,
-          },
-        });
-      } else {
-        await prisma.mediaFile.updateMany({
-          where: { itemId: saved.id },
-          data: { position: { increment: 1 } },
-        });
-
-        await prisma.mediaFile.create({
-          data: {
-            itemId: saved.id,
-            url: framedCoverUrl,
-            thumbnailUrl: framedThumbUrl,
-            fileName: finalFileName,
-            originalName: finalOriginalName,
-            mimeType: finalMimeType,
-            sizeBytes: finalSizeBytes,
-            checksum: finalChecksum,
-            position: 0,
-            caption: 'Capa',
-          },
+        await upsertDedicatedItemCover({
+          url: finalCoverUrl,
+          thumbnailUrl: finalThumbUrl,
+          fileName: finalFileName,
+          originalName: finalOriginalName,
+          mimeType: finalMimeType,
+          sizeBytes: finalSizeBytes,
+          checksum: finalChecksum,
         });
       }
     }
+  } else if (existingDedicatedCovers.length > 0 && (itemCapaFocalPointStr || itemCapaFitMode)) {
+    const currentDedicated = existingDedicatedCovers[0];
+    const framedCoverUrl = stringifyMediaFraming(currentDedicated.url, itemFocalPoint, itemCapaFitMode);
+    const framedThumbUrl = currentDedicated.thumbnailUrl
+      ? stringifyMediaFraming(currentDedicated.thumbnailUrl, itemFocalPoint, itemCapaFitMode)
+      : framedCoverUrl;
+    await prisma.mediaFile.update({
+      where: { id: currentDedicated.id },
+      data: {
+        url: framedCoverUrl,
+        thumbnailUrl: framedThumbUrl,
+      },
+    });
   }
 
   /* ── Ordem dos arquivos e Definição de Capa ── */
@@ -1029,23 +1204,30 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
     const remaining = await prisma.mediaFile.findMany({
       where: { itemId: saved.id },
       orderBy: { position: 'asc' },
-      select: { id: true },
+      select: { id: true, fileName: true, originalName: true, caption: true },
     });
     const present = new Set(remaining.map((file) => file.id));
+    const dedicatedCoverIds = remaining
+      .filter((file) => isDedicatedItemCoverFile(file))
+      .map((file) => file.id);
+    const dedicatedSet = new Set(dedicatedCoverIds);
 
-    // A ordem pedida manda, mas só sobre o que ainda existe: arquivos
-    // removidos neste mesmo envio saíram da tabela e não podem reaparecer, e
-    // os recém-enviados não estavam na tela quando a lista foi montada.
-    const sorted = [
-      ...requestedOrder.filter((id) => present.has(id)),
-      ...remaining.map((file) => file.id).filter((id) => !requestedOrder.includes(id)),
+    // A ordem pedida manda sobre os anexos da galeria, mantendo capas dedicadas fixadas na posição 0
+    // (a menos que o curador tenha escolhido explicitamente um anexo da galeria como capa principal).
+    const gallerySorted = [
+      ...requestedOrder.filter((id) => present.has(id) && !dedicatedSet.has(id)),
+      ...remaining
+        .map((file) => file.id)
+        .filter((id) => !requestedOrder.includes(id) && !dedicatedSet.has(id)),
     ];
 
-    const effectiveCoverId = newlyUploadedCoverId ?? (coverFileId && !coverFileId.startsWith('novo:') ? coverFileId : null);
-
     const ordered = effectiveCoverId
-      ? [...sorted.filter((id) => id === effectiveCoverId), ...sorted.filter((id) => id !== effectiveCoverId)]
-      : sorted;
+      ? [
+          ...gallerySorted.filter((id) => id === effectiveCoverId),
+          ...dedicatedCoverIds,
+          ...gallerySorted.filter((id) => id !== effectiveCoverId),
+        ]
+      : [...dedicatedCoverIds, ...gallerySorted];
 
     await prisma.$transaction(
       ordered.map((fileId, index) =>

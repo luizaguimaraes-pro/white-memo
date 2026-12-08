@@ -27,7 +27,7 @@ export default async function GroupsPage({ searchParams }: PageProps): Promise<R
   const q = getString(rawParams.q);
   const featured = getString(rawParams.featured);
   const hasCollections = getString(rawParams.hasCollections);
-  const sort = getString(rawParams.sort) || 'posicao';
+  const sort = getString(rawParams.sort) || 'az';
   const modo = getString(rawParams.modo) === 'grade' ? 'grade' : 'lista';
 
   const rawPage = parseInt(getString(rawParams.pagina) || getString(rawParams.page) || '1', 10);
@@ -76,13 +76,11 @@ export default async function GroupsPage({ searchParams }: PageProps): Promise<R
       ? { updatedAt: 'desc' }
       : sort === 'antigos'
       ? { updatedAt: 'asc' }
-      : sort === 'az'
-      ? { name: 'asc' }
       : sort === 'za'
       ? { name: 'desc' }
       : sort === 'colecoes'
       ? { collections: { _count: 'desc' } }
-      : { position: 'asc' };
+      : { name: 'asc' };
 
   const effectiveTake = pageSize === 'all' ? undefined : pageSize;
   const effectiveSkip = pageSize === 'all' ? undefined : (page - 1) * pageSize;

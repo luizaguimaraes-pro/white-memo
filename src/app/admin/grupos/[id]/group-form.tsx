@@ -278,17 +278,10 @@ function GroupFormFields({
         <div className="flex flex-col gap-6 lg:gap-8 min-w-0">
           <Card
             title="Organização & Exibição"
-            hint="Defina a ordem numérica e a visibilidade de destaque deste fundo na vitrine do acervo."
+            hint="Defina se este grupo aparece em destaque na vitrine do acervo."
             icon={<HiOutlineFolder className="size-4 text-action" />}
           >
-            <Field
-              label="Ordem"
-              type="number"
-              placeholder="Informe a ordem numérica de exibição"
-              {...register('position')}
-              error={errors.position?.message}
-              help="Informe a ordem numérica de apresentação deste grupo na listagem geral do acervo (valores menores aparecem antes)."
-            />
+            <input type="hidden" {...register('position')} />
             <Checkbox
               label="Exibir em destaque"
               name="featured"

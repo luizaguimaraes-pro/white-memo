@@ -228,9 +228,14 @@ export function NavigationLoadingOverlay(): React.JSX.Element {
   const [isLoading, setIsLoading] = useState(false);
   const [targetLabel, setTargetLabel] = useState('Abrindo conteúdo selecionado');
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pushStateTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const activeElementRef = useRef<HTMLElement | null>(null);
 
   const stopLoading = useRef(() => {
+    if (pushStateTimerRef.current) {
+      clearTimeout(pushStateTimerRef.current);
+      pushStateTimerRef.current = null;
+    }
     setIsLoading(false);
     if (timeoutRef.current) {
       clearTimeout(timeoutRef.current);
@@ -288,7 +293,9 @@ export function NavigationLoadingOverlay(): React.JSX.Element {
       stopLoading();
     };
 
-    // Intercepta também navegações programáticas via router.push / history.pushState
+    // Intercepta navegações programáticas via router.push / history.pushState.
+    // O App Router do Next.js 16 invoca history.pushState dentro de useInsertionEffect,
+    // portanto o disparo de estado precisa ocorrer de forma assíncrona fora dessa fase.
     const originalPushState = window.history.pushState.bind(window.history);
     window.history.pushState = function (data, unused, url) {
       if (url && typeof url === 'string') {
@@ -299,7 +306,13 @@ export function NavigationLoadingOverlay(): React.JSX.Element {
             nextUrl.origin === currentUrl.origin &&
             (nextUrl.pathname !== currentUrl.pathname || nextUrl.search !== currentUrl.search)
           ) {
-            startLoading();
+            if (pushStateTimerRef.current) {
+              clearTimeout(pushStateTimerRef.current);
+            }
+            pushStateTimerRef.current = setTimeout(() => {
+              pushStateTimerRef.current = null;
+              startLoading();
+            }, 0);
           }
         } catch {
           // ignore
@@ -316,6 +329,9 @@ export function NavigationLoadingOverlay(): React.JSX.Element {
       window.history.pushState = originalPushState;
       document.removeEventListener('click', handleDocumentClick, false);
       window.removeEventListener('popstate', handlePopState);
+      if (pushStateTimerRef.current) {
+        clearTimeout(pushStateTimerRef.current);
+      }
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current);
       }

@@ -291,6 +291,35 @@ describe('saveItem — vídeo incorporado', () => {
           url: '/api/media/capa-video.jpg',
           fileName: 'capa-video.jpg',
           position: 0,
+          caption: '$$custom_cover$$',
+        }),
+      }),
+    );
+  });
+
+  it('salva capa enviada por upload de arquivo local (campo capa) com ponto focal na posição 0', async () => {
+    const capaLocal = arquivo('capa-upload.png', 'image/png');
+    await esperandoRedirect(
+      saveItem(
+        {},
+        formulario({
+          ...ITEM_BASE,
+          type: 'VIDEO',
+          embedUrl: 'https://app.iptvmax.com/s/share?v=TYVDJ0QPL4',
+          capa: capaLocal,
+          capaFocalPoint: '30,70',
+          capaFitMode: 'cover',
+        }),
+      ),
+    );
+    expect(uploads.storeFiles).toHaveBeenCalledWith([capaLocal], 'acervos');
+    expect(db.prisma.mediaFile.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          url: expect.stringContaining('/api/media/capa-upload.png'),
+          fileName: 'capa-upload.png',
+          position: 0,
+          caption: '$$custom_cover$$',
         }),
       }),
     );

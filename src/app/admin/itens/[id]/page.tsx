@@ -10,6 +10,7 @@ import {
   inferPeriodGranularity,
   DATE_PERIOD_TYPE,
   type DatePeriodType,
+  isDedicatedItemCoverFile,
 } from '@/lib/acervo';
 import { DatePrecision } from '@/generated/prisma';
 import { StatusBadge } from '@/components/admin/ui';
@@ -67,6 +68,8 @@ export default async function ItemEditorPage({ params, searchParams }: Props) {
   const monthStart = isPeriod && periodType === DATE_PERIOD_TYPE.MES && item.dateStart ? item.dateStart.toISOString().slice(0, 7) : null;
   const monthEnd = isPeriod && periodType === DATE_PERIOD_TYPE.MES && item.dateEnd ? item.dateEnd.toISOString().slice(0, 7) : null;
 
+  const dedicatedCoverFile = item?.files.find((f) => isDedicatedItemCoverFile(f)) ?? null;
+
   const formData: ItemFormData = item
     ? {
         id: item.id,
@@ -76,7 +79,7 @@ export default async function ItemEditorPage({ params, searchParams }: Props) {
         type: item.type,
         status: item.status,
         embedUrl: item.embedUrl,
-        capaUrl: item.files.find((f) => f.fileName === 'cover-external')?.url ?? null,
+        capaUrl: dedicatedCoverFile?.url ?? null,
         // Cada precisão tem seu próprio formato de campo no formulário.
         date: {
           precision: item.datePrecision,
@@ -116,17 +119,19 @@ export default async function ItemEditorPage({ params, searchParams }: Props) {
       };
 
   const files: ExistingFile[] =
-    item?.files.map((file) => ({
-      id: file.id,
-      url: file.url,
-      thumbnailUrl: file.thumbnailUrl,
-      fileName: file.fileName,
-      originalName: file.originalName,
-      mimeType: file.mimeType,
-      sizeBytes: file.sizeBytes,
-      checksum: file.checksum,
-      caption: file.caption,
-    })) ?? [];
+    item?.files
+      .filter((file) => file.id !== dedicatedCoverFile?.id)
+      .map((file) => ({
+        id: file.id,
+        url: file.url,
+        thumbnailUrl: file.thumbnailUrl,
+        fileName: file.fileName,
+        originalName: file.originalName,
+        mimeType: file.mimeType,
+        sizeBytes: file.sizeBytes,
+        checksum: file.checksum,
+        caption: file.caption,
+      })) ?? [];
 
   return (
     <div className="container-memo py-8 sm:py-10">
