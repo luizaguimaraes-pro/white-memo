@@ -24,6 +24,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock';
 import {
   HiStar as Star,
+  HiOutlineStar as StarOutline,
   HiSquares2X2 as LayoutGrid,
   HiQueueList as List,
   HiTrash as Trash2,
@@ -1407,16 +1408,29 @@ function GridCard({
       <div className={`relative w-full bg-sunken overflow-hidden flex items-center justify-center border-b border-line-subtle ${minimalCard ? 'aspect-[4/3]' : 'h-44'}`}>
         {minimalCard && (
           <>
-            <div className="absolute top-2 left-2 z-20 flex items-center gap-1 pointer-events-none">
-              {isPendingUploadId(media.id) && (
-                <span className="rounded-full bg-emerald-600/90 px-2 py-0.5 text-[10px] font-bold text-white">
-                  Novo
-                </span>
+            <div className="absolute top-2 left-2 z-40 flex items-center gap-1.5">
+              {showCover && hasVisualCover && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onSetCover();
+                  }}
+                  title={isCover ? 'Capa atual do acervo' : 'Definir como capa do acervo'}
+                  aria-label={isCover ? 'Capa atual do acervo' : 'Definir como capa do acervo'}
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-bold shadow-sm backdrop-blur-xs transition-all cursor-pointer ${
+                    isCover
+                      ? 'bg-action text-on-action'
+                      : 'bg-black/55 text-white/90 hover:bg-black/75'
+                  }`}
+                >
+                  {isCover ? <Star size={12} className="fill-current" /> : <StarOutline size={12} />}
+                  {isCover && <span>Capa</span>}
+                </button>
               )}
-              {showCover && isCover && hasVisualCover && (
-                <span className="inline-flex items-center gap-0.5 rounded-full bg-action px-2 py-0.5 text-[10px] font-bold text-on-action">
-                  <Star size={10} className="fill-current" />
-                  <span>Capa</span>
+              {isPendingUploadId(media.id) && (
+                <span className="rounded-full bg-emerald-600/90 px-2 py-0.5 text-[10px] font-bold text-white pointer-events-none">
+                  Novo
                 </span>
               )}
             </div>
@@ -1599,27 +1613,7 @@ function GridCard({
             )}
           </div>
 
-          <div className="flex items-center justify-between gap-2 border-t border-line-subtle pt-2 text-xs">
-            {showCover && hasVisualCover ? (
-              isCover ? (
-                <span className="inline-flex items-center gap-1 font-semibold text-action">
-                  <Check size={13} />
-                  <span>Capa ativa</span>
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  onClick={onSetCover}
-                  className="inline-flex items-center gap-1 font-medium text-ink-muted hover:text-action transition-colors cursor-pointer"
-                >
-                  <Star size={13} />
-                  <span>Tornar capa</span>
-                </button>
-              )
-            ) : (
-              <span />
-            )}
-
+          <div className="flex items-center justify-end border-t border-line-subtle pt-2 text-xs">
             <button
               type="button"
               onClick={onToggleRemove}
