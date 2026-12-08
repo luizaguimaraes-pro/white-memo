@@ -1698,7 +1698,7 @@ function GridCard({
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex items-center justify-between gap-1">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-action">
-                        {hasMetadataFields ? 'Legenda e metadados' : 'Legenda'}
+                        {hasMetadataFields ? 'Legenda e dados' : 'Legenda'}
                       </span>
                       <span className="text-[10px] font-semibold text-action group-hover/cap:underline">Editar</span>
                     </div>
@@ -2264,7 +2264,7 @@ function ListRow({
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex items-center justify-between gap-1.5">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-action">
-                      {hasMetadataFields ? 'Legenda e metadados' : 'Legenda Definida'}
+                      {hasMetadataFields ? 'Legenda e dados' : 'Legenda Definida'}
                     </span>
                     <span className="text-[10px] font-semibold text-action group-hover/cap:underline">
                       {hasMetadataFields ? 'Editar dados' : 'Editar legenda'}
