@@ -948,7 +948,7 @@ export function MediaList({
           >
             {viewMode === 'grid' ? (
               <SortableContext items={paginatedItems.map((m) => m.id)} strategy={rectSortingStrategy}>
-                <div className={galleryMode ? 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5 items-stretch' : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4'}>
+                <div className={galleryMode ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 items-stretch' : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4'}>
                   {paginatedItems.map((media, index) => {
                     const globalIndex = pageSize === 'all' ? index : (safeCurrentPage - 1) * effectivePageSize + index;
                     const docCover = docCovers[media.id];
@@ -1548,62 +1548,90 @@ function GridCard({
 
       {/* 3. Informações do Arquivo e Campo de Legenda */}
       {minimalCard ? (
-        <div className="flex flex-1 flex-col justify-between gap-2 p-2.5">
-          <div className="flex items-center justify-between gap-1.5">
-            <a
-              href={cleanFileUrl}
-              target="_blank"
-              rel="noreferrer"
-              title={media.originalName || media.fileName}
-              className="truncate text-xs font-medium text-ink hover:text-action transition-colors"
-            >
-              {media.originalName || media.fileName}
-            </a>
-            {media.sizeBytes ? (
-              <span className="text-[10px] text-ink-muted shrink-0 font-mono">
-                {formatBytes(media.sizeBytes)}
-              </span>
-            ) : null}
-          </div>
+        <div className="flex flex-1 flex-col justify-between gap-2.5 p-3">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <a
+                href={cleanFileUrl}
+                target="_blank"
+                rel="noreferrer"
+                title={media.originalName || media.fileName}
+                className="truncate text-xs font-semibold text-ink hover:text-action transition-colors"
+              >
+                {media.originalName || media.fileName}
+              </a>
+              {media.sizeBytes ? (
+                <span className="text-[11px] text-ink-muted shrink-0 font-mono">
+                  {formatBytes(media.sizeBytes)}
+                </span>
+              ) : null}
+            </div>
 
-          <div className="flex items-center justify-between gap-1.5 pt-0.5">
-            <button
-              type="button"
-              onClick={onOpenCaption}
-              className={`inline-flex min-w-0 flex-1 items-center gap-1 rounded-lg border px-2 py-1 text-left text-[11px] transition-colors cursor-pointer ${
-                currentCaption
-                  ? 'border-action/30 bg-action/10 text-action font-medium hover:bg-action/15'
-                  : 'border-line-subtle bg-surface text-ink-muted hover:text-ink hover:border-action/40 hover:bg-surface-2/60'
-              }`}
-              title={currentCaption || 'Adicionar legenda'}
-            >
-              <Tag size={11} className="shrink-0" />
-              <span className="truncate">{currentCaption || 'Adicionar legenda'}</span>
-            </button>
-
-            {showCover && hasVisualCover && !isCover && (
+            {currentCaption ? (
               <button
                 type="button"
-                onClick={onSetCover}
-                title="Definir este item como capa do acervo"
-                className="shrink-0 rounded-lg p-1.5 text-ink-muted hover:text-action hover:bg-action/10 transition-colors cursor-pointer"
+                onClick={onOpenCaption}
+                className="group/cap w-full rounded-xl border border-action/25 bg-action/5 hover:bg-action/10 p-2 text-left transition-colors cursor-pointer space-y-1"
+                title="Clique para editar a legenda"
               >
-                <Star size={13} />
+                <div className="flex items-center justify-between gap-2 text-[11px]">
+                  <span className="inline-flex items-center gap-1 font-semibold text-action">
+                    <Tag size={11} className="shrink-0" />
+                    <span>Legenda</span>
+                  </span>
+                  <span className="font-semibold text-action group-hover/cap:underline">
+                    Editar legenda
+                  </span>
+                </div>
+                <p className="line-clamp-2 text-xs text-ink leading-snug">
+                  {currentCaption}
+                </p>
               </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onOpenCaption}
+                className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-line hover:border-action/60 bg-surface hover:bg-surface-2/60 px-2.5 py-2 text-xs font-medium text-ink-muted hover:text-action transition-colors cursor-pointer"
+              >
+                <Tag size={12} className="shrink-0" />
+                <span>Adicionar legenda</span>
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center justify-between gap-2 border-t border-line-subtle pt-2 text-xs">
+            {showCover && hasVisualCover ? (
+              isCover ? (
+                <span className="inline-flex items-center gap-1 font-semibold text-action">
+                  <Check size={13} />
+                  <span>Capa ativa</span>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onSetCover}
+                  className="inline-flex items-center gap-1 font-medium text-ink-muted hover:text-action transition-colors cursor-pointer"
+                >
+                  <Star size={13} />
+                  <span>Tornar capa</span>
+                </button>
+              )
+            ) : (
+              <span />
             )}
 
             <button
               type="button"
               onClick={onToggleRemove}
               title={isRemoved ? 'Desfazer remoção' : 'Remover arquivo'}
-              aria-label={isRemoved ? 'Desfazer remoção' : 'Remover arquivo'}
-              className={`shrink-0 rounded-lg p-1.5 transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 font-medium transition-colors cursor-pointer ${
                 isRemoved
-                  ? 'bg-danger-ink/10 text-danger-ink'
+                  ? 'bg-danger-ink/10 text-danger-ink font-semibold'
                   : 'text-ink-muted hover:bg-danger-ink/10 hover:text-danger-ink'
               }`}
             >
               {isRemoved ? <Undo2 size={13} /> : <Trash2 size={13} />}
+              <span>{isRemoved ? 'Desfazer' : 'Remover'}</span>
             </button>
           </div>
         </div>
