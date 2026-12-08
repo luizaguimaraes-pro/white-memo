@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useState, useRef, useTransition, useMemo } from 'react';
+import React, { Fragment, useState, useRef, useTransition, useMemo } from 'react';
 import Link from 'next/link';
 import {
   HiSquare3Stack3D,
@@ -16,9 +16,13 @@ import {
   HiOutlinePaperClip,
   HiOutlinePlay,
   HiOutlineArrowTopRightOnSquare,
-  HiOutlineTrash,
+  HiOutlineArrowUpTray,
   HiOutlineEye,
   HiOutlineEyeSlash,
+  HiOutlineLink,
+  HiOutlineBookOpen,
+  HiOutlineFolder,
+  HiOutlineChevronDown,
 } from 'react-icons/hi2';
 import { useForm, Controller, type FieldErrors } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -29,6 +33,7 @@ import { itemFormSchema, type ItemFormValues, DATE_PERIOD_TYPE, type DatePeriodT
 import { PublishStatus, MediaType, type DatePrecision } from '@/generated/prisma';
 import { slugify } from '@/lib/utils/strings';
 import { Field, TextArea, Select, Card, SubmitButton, FormError, SlugField } from '@/components/admin/ui';
+import { CoverField } from '@/components/admin/cover-field';
 import { FileDrop, type PendingUploadEntry, type FileDropExternalActions } from '@/components/admin/file-drop';
 import { MediaList } from '@/components/admin/media-list';
 import { DateField, type DateFieldValue } from '@/components/admin/date-field';
@@ -36,7 +41,15 @@ import { CollectionPicker } from '@/components/admin/collection-picker';
 import { GroupPicker } from '@/components/admin/group-picker';
 import { StatePicker } from '@/components/admin/state-picker';
 import { PeopleTagInput } from '@/components/admin/people-tag-input';
-import { MEDIA_OPTIONS, getMediaComposition, detectVideoPlatform } from '@/lib/acervo';
+import {
+  MEDIA_OPTIONS,
+  getMediaComposition,
+  getCompositeMediaLabel,
+  detectVideoPlatform,
+  detectVideoMimeType,
+  getYoutubeThumbnail,
+  isDedicatedItemCoverFile,
+} from '@/lib/acervo';
 import { DraftBanner } from '@/components/admin/draft-banner';
 import {
   draftValue,
@@ -44,6 +57,15 @@ import {
   draftMediaList,
   useFormDraft,
 } from '@/lib/admin/use-form-draft';
+import { cn } from '@/lib/utils';
+
+export const ITEM_MEDIA_SOURCE_MODE = {
+  UPLOAD: 'UPLOAD',
+  EMBED: 'EMBED',
+} as const;
+
+export type ItemMediaSourceMode =
+  (typeof ITEM_MEDIA_SOURCE_MODE)[keyof typeof ITEM_MEDIA_SOURCE_MODE];
 
 export interface ExistingFile {
   id: string;
@@ -76,6 +98,23 @@ export interface ItemFormData {
   rights?: string | null;
 }
 
+interface ItemFormFieldsProps {
+  readonly formRef: React.RefObject<HTMLFormElement | null>;
+  readonly value: (name: string, fallback: string | null | undefined) => string | null | undefined;
+  readonly item: ItemFormData;
+  readonly files: ExistingFile[];
+  readonly collections: Array<{ id: string; title: string; groupName: string | null }>;
+  readonly groups: Array<{ id: string; name: string }>;
+  readonly canPublish: boolean;
+  readonly accept: string;
+  readonly maxBytes: number;
+  readonly saved: ReturnType<typeof useFormDraft>['restored'];
+  readonly serverError: string | null;
+  readonly setServerError: (err: string | null) => void;
+  readonly isPending: boolean;
+  readonly startTransition: (callback: () => Promise<void>) => void;
+}
+
 function ItemFormFields({
   formRef,
   value,
@@ -91,43 +130,61 @@ function ItemFormFields({
   setServerError,
   isPending,
   startTransition,
-}: {
-  formRef: React.RefObject<HTMLFormElement | null>;
-  value: (name: string, fallback: string | null | undefined) => string | null | undefined;
-  item: ItemFormData;
-  files: ExistingFile[];
-  collections: Array<{ id: string; title: string; groupName: string | null }>;
-  groups: Array<{ id: string; name: string }>;
-  canPublish: boolean;
-  accept: string;
-  maxBytes: number;
-  saved: ReturnType<typeof useFormDraft>['restored'];
-  serverError: string | null;
-  setServerError: (err: string | null) => void;
-  isPending: boolean;
-  startTransition: (callback: () => Promise<void>) => void;
-}) {
+}: ItemFormFieldsProps): React.JSX.Element {
   const initialTitle = value('title', item.title) ?? '';
   const initialSlug = value('slug', item.slug) ?? '';
+  const initialEmbedUrl = value('embedUrl', item.embedUrl) ?? '';
   const isNew = !item.id;
 
-  const [isCustomSlug, setIsCustomSlug] = useState(
-    Boolean(initialSlug && initialSlug !== slugify(initialTitle))
+  const [isCustomSlug, setIsCustomSlug] = useState<boolean>(
+    Boolean(initialSlug && initialSlug !== slugify(initialTitle)),
   );
-  const [showVideoPreview, setShowVideoPreview] = useState(false);
-  const [isCoverMarkedForRemoval, setIsCoverMarkedForRemoval] = useState(false);
+  const [isSlugPanelOpen, setIsSlugPanelOpen] = useState<boolean>(
+    Boolean(initialSlug && initialSlug !== slugify(initialTitle)),
+  );
+  const [showVideoPreview, setShowVideoPreview] = useState<boolean>(false);
+  const [isCoverMarkedForRemoval, setIsCoverMarkedForRemoval] = useState<boolean>(false);
+  const [uploadedCoverFile, setUploadedCoverFile] = useState<File | null>(saved?.files.capa ?? null);
 
-  const mediaComposition = useMemo(() => getMediaComposition(files), [files]);
+  // Filtra eventual arquivo técnico de capa dedicada caso venha na lista bruta
+  const attachmentFiles = useMemo(
+    () => files.filter((f) => !isDedicatedItemCoverFile(f)),
+    [files],
+  );
 
-  const initialCapaUrl =
+  const mediaComposition = useMemo(
+    () => getMediaComposition(attachmentFiles),
+    [attachmentFiles],
+  );
+
+  const resolvedInitialCoverUrl =
     value(
       'capaUrl',
       draftValue(
         saved,
         'capaUrl',
-        item.capaUrl ?? files.find((f) => f.fileName === 'cover-external')?.url ?? ''
-      )
+        item.capaUrl ?? files.find((f) => isDedicatedItemCoverFile(f))?.url ?? '',
+      ),
     ) ?? '';
+
+  const initialExternalCapaUrl = resolvedInitialCoverUrl.startsWith('/api/media/')
+    ? ''
+    : resolvedInitialCoverUrl;
+
+  const [mediaSourceMode, setMediaSourceMode] = useState<ItemMediaSourceMode>(() =>
+    initialEmbedUrl.trim() ? ITEM_MEDIA_SOURCE_MODE.EMBED : ITEM_MEDIA_SOURCE_MODE.UPLOAD,
+  );
+
+  const [showCustomCoverInUpload, setShowCustomCoverInUpload] = useState<boolean>(() =>
+    Boolean(resolvedInitialCoverUrl || saved?.files.capa),
+  );
+
+  const [showExtrasInEmbed, setShowExtrasInEmbed] = useState<boolean>(() =>
+    attachmentFiles.length > 0,
+  );
+
+  const [showManualMediaType, setShowManualMediaType] = useState<boolean>(false);
+  const [classificationTab, setClassificationTab] = useState<'collections' | 'groups'>('collections');
 
   const [pendingFileEntries, setPendingFileEntries] = useState<PendingUploadEntry[]>([]);
   const fileDropActionsRef = useRef<FileDropExternalActions | null>(null);
@@ -163,18 +220,27 @@ function ItemFormFields({
       title: initialTitle,
       slug: initialSlug,
       description: value('description', item.description) ?? '',
-      type: (value('type', item.type ?? MediaType.DOCUMENTO) as ItemFormValues['type']) ?? MediaType.DOCUMENTO,
-      status: (value('status', item.status ?? PublishStatus.RASCUNHO) as ItemFormValues['status']) ?? PublishStatus.RASCUNHO,
-      embedUrl: value('embedUrl', item.embedUrl) ?? '',
-      capaUrl: initialCapaUrl,
+      type:
+        (value(
+          'type',
+          item.type ?? (initialEmbedUrl.trim() ? MediaType.VIDEO : MediaType.DOCUMENTO),
+        ) as ItemFormValues['type']) ?? MediaType.DOCUMENTO,
+      status:
+        (value('status', item.status ?? PublishStatus.RASCUNHO) as ItemFormValues['status']) ??
+        PublishStatus.RASCUNHO,
+      embedUrl: initialEmbedUrl,
+      capaUrl: initialExternalCapaUrl,
       locationState: value('locationState', item.locationState) ?? '',
       locationCity: value('locationCity', item.locationCity) ?? '',
       people: value('people', item.people) ?? '',
       event: value('event', item.event) ?? '',
       rights: value('rights', item.rights) ?? '',
       collectionIds: draftValues(saved, 'collectionIds', item.collectionIds ?? []),
-      datePrecision: (value('datePrecision', item.date?.precision) as ItemFormValues['datePrecision']) ?? '',
-      datePeriodType: (value('datePeriodType', item.date?.periodType) as ItemFormValues['datePeriodType']) ?? DATE_PERIOD_TYPE.ANO,
+      datePrecision:
+        (value('datePrecision', item.date?.precision) as ItemFormValues['datePrecision']) ?? '',
+      datePeriodType:
+        (value('datePeriodType', item.date?.periodType) as ItemFormValues['datePeriodType']) ??
+        DATE_PERIOD_TYPE.ANO,
       dateDay: value('dateDay', item.date?.day) ?? '',
       dateMonth: value('dateMonth', item.date?.month) ?? '',
       dateYear: value('dateYear', item.date?.year) ?? '',
@@ -190,22 +256,88 @@ function ItemFormFields({
   const slugValue = watch('slug') ?? '';
   const embedUrlValue = watch('embedUrl') ?? '';
   const capaUrlValue = watch('capaUrl') ?? '';
+  const currentType = watch('type');
+  const isBookSelected = currentType === MediaType.LIVRO;
+
   const detectedVideo = useMemo(() => detectVideoPlatform(embedUrlValue), [embedUrlValue]);
+  const autoYoutubeThumbnail = useMemo(() => getYoutubeThumbnail(embedUrlValue), [embedUrlValue]);
+
+  const uploadedCoverPreviewUrl = useMemo(
+    () => (uploadedCoverFile ? URL.createObjectURL(uploadedCoverFile) : null),
+    [uploadedCoverFile],
+  );
+
+  const effectiveVideoPoster =
+    uploadedCoverPreviewUrl ||
+    (capaUrlValue.trim() ? capaUrlValue.trim() : '') ||
+    (!isCoverMarkedForRemoval && resolvedInitialCoverUrl ? resolvedInitialCoverUrl : '') ||
+    autoYoutubeThumbnail ||
+    null;
+
+  const totalAttachmentCount = attachmentFiles.length + pendingFileEntries.length;
+
+  const compositeFilesForLabel = useMemo(() => {
+    const list: Array<{ mimeType?: string | null; fileName?: string | null; url?: string | null }> = [
+      ...attachmentFiles,
+      ...pendingMediaItems,
+    ];
+    if (embedUrlValue.trim()) {
+      list.unshift({
+        url: embedUrlValue.trim(),
+        mimeType: detectVideoMimeType(embedUrlValue.trim()),
+        fileName: 'video-principal',
+      });
+    }
+    return list;
+  }, [attachmentFiles, pendingMediaItems, embedUrlValue]);
+
+  const formattedTypeLabel = useMemo(() => {
+    if (currentType === MediaType.LIVRO) {
+      return MEDIA_OPTIONS.find((opt) => opt.value === MediaType.LIVRO)?.label ?? 'Livro';
+    }
+    if (compositeFilesForLabel.length > 0) {
+      return getCompositeMediaLabel(currentType, compositeFilesForLabel);
+    }
+    return MEDIA_OPTIONS.find((opt) => opt.value === currentType)?.label ?? currentType;
+  }, [compositeFilesForLabel, currentType]);
 
   const titleProps = register('title');
-  const capaUrlProps = register('capaUrl');
+  const embedUrlProps = register('embedUrl');
 
-  const handleRemoveExternalCover = () => {
-    setValue('capaUrl', '', { shouldValidate: true, shouldDirty: true });
-    setIsCoverMarkedForRemoval(true);
+  const handleSelectMediaMode = (nextMode: ItemMediaSourceMode): void => {
+    setMediaSourceMode(nextMode);
+    if (
+      nextMode === ITEM_MEDIA_SOURCE_MODE.EMBED &&
+      totalAttachmentCount === 0 &&
+      currentType !== MediaType.LIVRO &&
+      currentType !== MediaType.MULTIMIDIA
+    ) {
+      setValue('type', MediaType.VIDEO, { shouldDirty: true });
+    }
   };
 
-  const onSubmit = async () => {
+  const handleToggleBook = (checked: boolean): void => {
+    if (checked) {
+      setValue('type', MediaType.LIVRO, { shouldDirty: true, shouldValidate: true });
+      return;
+    }
+    if (embedUrlValue.trim()) {
+      setValue('type', MediaType.VIDEO, { shouldDirty: true, shouldValidate: true });
+      return;
+    }
+    if (mediaComposition.typesPresent.length === 1) {
+      setValue('type', mediaComposition.typesPresent[0], { shouldDirty: true, shouldValidate: true });
+      return;
+    }
+    setValue('type', MediaType.DOCUMENTO, { shouldDirty: true, shouldValidate: true });
+  };
+
+  const onSubmit = async (): Promise<void> => {
     if (!formRef.current) return;
     setServerError(null);
     const formData = new FormData(formRef.current);
     formData.set('slug', slugValue);
-    if (isCoverMarkedForRemoval && !capaUrlValue) {
+    if (isCoverMarkedForRemoval && !capaUrlValue && !uploadedCoverFile) {
       formData.set('removerCapaUrl', '1');
     }
 
@@ -236,9 +368,19 @@ function ItemFormFields({
     });
   };
 
-  const onError = (formErrors: FieldErrors<ItemFormValues>) => {
+  const onError = (formErrors: FieldErrors<ItemFormValues>): void => {
+    if (formErrors.slug) {
+      setIsSlugPanelOpen(true);
+    }
+    if (formErrors.embedUrl) {
+      setMediaSourceMode(ITEM_MEDIA_SOURCE_MODE.EMBED);
+    }
+    if (formErrors.capaUrl && mediaSourceMode === ITEM_MEDIA_SOURCE_MODE.UPLOAD) {
+      setShowCustomCoverInUpload(true);
+    }
     const errorValues = Object.values(formErrors);
-    const firstErrorMessage = (errorValues[0]?.message as string) || 'Por favor, revise os campos destacados em vermelho.';
+    const firstErrorMessage =
+      (errorValues[0]?.message as string) || 'Por favor, revise os campos destacados em vermelho.';
     toast.error(firstErrorMessage);
   };
 
@@ -255,6 +397,10 @@ function ItemFormFields({
     dayEnd: value('dateDayEnd', item.date?.dayEnd) ?? null,
   };
 
+  const isEmbedMode = mediaSourceMode === ITEM_MEDIA_SOURCE_MODE.EMBED;
+  const shouldDisplayCoverBlock = isEmbedMode || showCustomCoverInUpload;
+  const shouldDisplayAttachmentsBlock = !isEmbedMode || showExtrasInEmbed;
+
   return (
     <form
       ref={formRef}
@@ -264,128 +410,172 @@ function ItemFormFields({
     >
       {item.id && <input type="hidden" name="id" value={item.id} />}
 
-      <div className="grid gap-6 lg:gap-8 lg:grid-cols-[minmax(0,1.75fr)_minmax(330px,1fr)]">
-        <div className="flex flex-col gap-6 lg:gap-8">
+      <div className="grid gap-6 lg:gap-8 lg:grid-cols-12 items-start">
+        {/* ── BLOCO 1 (TOPO FULL-WIDTH): Mídia e Capa (padrão visual V1) ── */}
+        <div className="lg:col-span-12">
           <Card
-            title="Arquivos & Mídia do Acervo"
-            hint="Defina a imagem de capa e ajuste a área de foco visual clicando em 'Área de foco'. Arraste para reordenar os anexos."
+            title="Mídia e Capa"
             icon={<HiOutlinePhoto className="size-4 text-action" />}
             badge={
               <div className="flex items-center gap-2">
-                {files.length > 0 ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-pill bg-action/10 px-2.5 py-0.5 text-[11px] font-semibold text-action border border-action/20">
-                    <span>{files.length} {files.length === 1 ? 'arquivo' : 'arquivos'}</span>
-                    {mediaComposition.summaryText && (
-                      <span className="hidden sm:inline font-normal text-ink-muted">
-                        ({mediaComposition.summaryText})
-                      </span>
-                    )}
-                  </span>
-                ) : (
-                  <span className="rounded-pill bg-surface-2 px-2.5 py-0.5 text-[11px] font-medium text-ink-muted">
-                    Nenhum arquivo local
+                {totalAttachmentCount > 0 && (
+                  <span className="inline-flex items-center gap-1 rounded-pill bg-action/10 px-2.5 py-0.5 text-[11px] font-semibold text-action border border-action/20">
+                    {totalAttachmentCount} {totalAttachmentCount === 1 ? 'arquivo' : 'arquivos'}
                   </span>
                 )}
                 {detectedVideo && (
-                  <span className="hidden sm:inline-flex items-center gap-1 rounded-pill bg-surface-2 px-2 py-0.5 text-[11px] font-semibold text-ink-2 border border-line-subtle">
-                    <HiOutlineFilm className="size-3 text-action" />
+                  <span className="inline-flex items-center gap-1 rounded-pill bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+                    <HiOutlinePlay className="size-3" />
                     <span>{detectedVideo.label}</span>
                   </span>
                 )}
               </div>
             }
           >
-            {/* ── Subseção: Arquivos Digitais (Uploads Locais) ── */}
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ink-muted">
-                  <HiOutlinePaperClip className="size-4 text-action" />
-                  <span>Arquivos Anexos (Uploads)</span>
-                </div>
-                <span className="text-xs text-ink-muted font-medium">
-                  {files.length} {files.length === 1 ? 'item carregado' : 'itens carregados'}
-                </span>
+            {/* Chave Seletora Visual em Cards: Enviar Arquivos vs Vídeo por Link */}
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-bold text-ink">O que você deseja adicionar?</p>
+                {!isEmbedMode && Boolean(embedUrlValue.trim()) && (
+                  <button
+                    type="button"
+                    onClick={() => handleSelectMediaMode(ITEM_MEDIA_SOURCE_MODE.EMBED)}
+                    className="text-xs font-semibold text-action hover:underline cursor-pointer"
+                  >
+                    Ver vídeo por link configurado →
+                  </button>
+                )}
               </div>
 
-              <MediaList
-                items={files}
-                pendingItems={pendingMediaItems}
-                orderName="ordemArquivos"
-                captionPrefix="legenda:"
-                removeName="removerArquivo"
-                coverName="capaArquivo"
-                captionPlaceholder="Informe a legenda do arquivo"
-                onDropNewFiles={(dropped) => fileDropActionsRef.current?.addFiles(dropped)}
-                onRemovePending={(tempId) => fileDropActionsRef.current?.removeFileByTempId(tempId)}
-                onUpdatePendingCaption={(tempId, cap) => fileDropActionsRef.current?.updateCaptionByTempId(tempId, cap)}
-                onUpdatePendingFraming={(tempId, fp, fm) => fileDropActionsRef.current?.updateFramingByTempId(tempId, fp, fm)}
-              />
-              <FileDrop
-                name="arquivos"
-                accept={accept}
-                maxBytes={maxBytes}
-                captionName="captions"
-                hasExistingFiles={files.length > 0}
-                initialFiles={draftMediaList(saved, 'arquivos')}
-                hideQueueList
-                onPendingEntriesChange={setPendingFileEntries}
-                onRegisterActions={(actions) => {
-                  fileDropActionsRef.current = actions;
-                }}
-              />
+              <div
+                role="tablist"
+                aria-label="Origem da mídia principal"
+                className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={!isEmbedMode}
+                  onClick={() => handleSelectMediaMode(ITEM_MEDIA_SOURCE_MODE.UPLOAD)}
+                  className={cn(
+                    'flex items-start gap-3 rounded-2xl border p-3.5 text-left transition-all cursor-pointer',
+                    !isEmbedMode
+                      ? 'border-action bg-action/[0.06] ring-2 ring-action/20 shadow-xs'
+                      : 'border-line-subtle bg-surface-1/40 hover:border-line hover:bg-surface-1/80',
+                  )}
+                >
+                  <span
+                    className={cn(
+                      'flex size-10 items-center justify-center rounded-xl shrink-0 transition-colors',
+                      !isEmbedMode
+                        ? 'bg-action text-on-action shadow-2xs'
+                        : 'bg-surface-2 text-ink-muted',
+                    )}
+                  >
+                    <HiOutlineArrowUpTray className="size-5" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-bold text-ink">Enviar Arquivos</span>
+                    <span className="block text-xs text-ink-muted mt-0.5 leading-snug">
+                      Fotos, PDFs, livros, áudios ou vídeos (.mp4) do computador.
+                    </span>
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={isEmbedMode}
+                  onClick={() => handleSelectMediaMode(ITEM_MEDIA_SOURCE_MODE.EMBED)}
+                  className={cn(
+                    'flex items-start gap-3 rounded-2xl border p-3.5 text-left transition-all cursor-pointer',
+                    isEmbedMode
+                      ? 'border-action bg-action/[0.06] ring-2 ring-action/20 shadow-xs'
+                      : 'border-line-subtle bg-surface-1/40 hover:border-line hover:bg-surface-1/80',
+                  )}
+                >
+                  <span
+                    className={cn(
+                      'flex size-10 items-center justify-center rounded-xl shrink-0 transition-colors',
+                      isEmbedMode
+                        ? 'bg-action text-on-action shadow-2xs'
+                        : 'bg-surface-2 text-ink-muted',
+                    )}
+                  >
+                    <HiOutlineFilm className="size-5" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-bold text-ink">Vídeo por Link</span>
+                    <span className="block text-xs text-ink-muted mt-0.5 leading-snug">
+                      YouTube, Vimeo, IPTVMax ou Facebook direto no player.
+                    </span>
+                  </span>
+                </button>
+              </div>
             </div>
 
-            {/* ── Subseção: Mídia Incorporada & Capa Externa ── */}
-            <div className="rounded-lg border border-line-subtle bg-surface-1/50 p-4 transition-all hover:border-line space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ink-muted">
-                  <HiOutlineFilm className="size-4 text-action" />
-                  <span>Mídia Incorporada & Capa Externa</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  {detectedVideo && (
-                    <span className="inline-flex items-center gap-1 rounded-pill bg-action/10 px-2 py-0.5 text-[11px] font-semibold text-action border border-action/20">
-                      <HiOutlinePlay className="size-3" />
-                      <span>{detectedVideo.label}</span>
-                    </span>
-                  )}
-                  {capaUrlValue && !errors.capaUrl && (
-                    <span className="inline-flex items-center gap-1 rounded-pill bg-surface-2 px-2 py-0.5 text-[11px] font-semibold text-ink-2 border border-line-subtle">
-                      <HiOutlinePhoto className="size-3 text-action" />
-                      <span>Capa Externa</span>
-                    </span>
-                  )}
-                </div>
-              </div>
+            {/* ── GRID LADO A LADO NO MODO VÍDEO: Player 16:9 (esquerda) + Capa do Vídeo (direita) ── */}
+            <div className={cn(isEmbedMode ? 'grid gap-6 lg:grid-cols-12 items-start' : 'flex flex-col gap-4')}>
+              <div className={cn(isEmbedMode ? 'lg:col-span-7 space-y-4' : 'space-y-4')}>
+                <div className={cn('space-y-4', !isEmbedMode && 'hidden')}>
+                  <div className="rounded-2xl border border-line bg-surface-1/40 p-4 sm:p-5 space-y-4">
+                <Field
+                  label="Link de vídeo (URL)"
+                  icon={<HiOutlineFilm className="size-4" />}
+                  badge={
+                    detectedVideo ? (
+                      <span className="inline-flex items-center gap-1.5 rounded-pill bg-action/10 px-2.5 py-0.5 text-[11px] font-semibold text-action border border-action/20">
+                        <span className="size-1.5 rounded-full bg-action animate-pulse" />
+                        <span>{detectedVideo.label} detectado</span>
+                      </span>
+                    ) : undefined
+                  }
+                  {...embedUrlProps}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                    embedUrlProps.onChange(e);
+                    const raw = e.target.value.trim();
+                    if (
+                      raw &&
+                      totalAttachmentCount === 0 &&
+                      currentType !== MediaType.LIVRO &&
+                      currentType !== MediaType.MULTIMIDIA
+                    ) {
+                      setValue('type', MediaType.VIDEO, { shouldDirty: true });
+                    }
+                  }}
+                  error={errors.embedUrl?.message}
+                  valid={Boolean(embedUrlValue) && !errors.embedUrl && Boolean(detectedVideo)}
+                  placeholder="Informe a URL do vídeo ou transmissão (ex: YouTube, Vimeo ou IPTVMax)"
+                />
 
-              <p className="text-xs text-ink-muted leading-relaxed">
-                Conecte transmissões e vídeos hospedados externamente (YouTube, Vimeo, IPTVMax) e forneça opcionalmente um link direto de imagem para a capa principal do registro.
-              </p>
+                {/* Palco 16:9 Premium do Vídeo Incorporado */}
+                {detectedVideo?.embedUrl && !errors.embedUrl ? (
+                  <div className="overflow-hidden rounded-2xl border border-line bg-raised shadow-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-subtle bg-surface-2/60 px-4 py-2.5 text-xs">
+                      <span className="inline-flex items-center gap-2 font-semibold text-ink">
+                        <HiOutlinePlay className="size-4 text-action" />
+                        <span>Reprodutor {detectedVideo.label}</span>
+                      </span>
 
-              <div className="grid gap-4 sm:grid-cols-2 items-start">
-                <div className="space-y-2">
-                  <Field
-                    label="Link de vídeo (URL)"
-                    icon={<HiOutlineFilm className="size-4" />}
-                    {...register('embedUrl')}
-                    error={errors.embedUrl?.message}
-                    valid={Boolean(embedUrlValue) && !errors.embedUrl && Boolean(detectedVideo)}
-                    placeholder="Informe a URL do vídeo ou transmissão"
-                    help="Informe o endereço de reprodução ou incorporação de vídeo externo (compatível com YouTube, Vimeo, IPTVMax)."
-                  />
+                      <div className="flex items-center gap-3">
+                        <a
+                          href={
+                            embedUrlValue.startsWith('http')
+                              ? embedUrlValue
+                              : `https://${embedUrlValue}`
+                          }
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted hover:text-action transition-colors"
+                        >
+                          <span>Abrir original</span>
+                          <HiOutlineArrowTopRightOnSquare className="size-3.5" />
+                        </a>
 
-                  {/* Player de teste / Pré-visualização */}
-                  {detectedVideo?.embedUrl && !errors.embedUrl && (
-                    <div className="rounded-md border border-line-subtle bg-surface-2/60 p-2.5">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="flex items-center gap-1.5 font-medium text-ink-2">
-                          <HiOutlinePlay className="size-3.5 text-action" />
-                          <span>Reprodutor {detectedVideo.label}</span>
-                        </span>
                         <button
                           type="button"
                           onClick={() => setShowVideoPreview((prev) => !prev)}
-                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-action hover:underline"
+                          className="inline-flex items-center gap-1 rounded-lg bg-action/10 px-2.5 py-1 text-xs font-semibold text-action hover:bg-action/20 transition-colors cursor-pointer"
                         >
                           {showVideoPreview ? (
                             <>
@@ -400,258 +590,199 @@ function ItemFormFields({
                           )}
                         </button>
                       </div>
+                    </div>
 
-                      {showVideoPreview && (
-                        <div className="mt-2 overflow-hidden rounded border border-line-subtle aspect-video bg-black">
-                          <iframe
-                            src={detectedVideo.embedUrl}
-                            title="Pré-visualização do vídeo incorporado"
-                            className="size-full border-0"
-                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                            allowFullScreen
-                          />
-                        </div>
+                    <div className="relative aspect-video w-full bg-neutral-950 overflow-hidden">
+                      {showVideoPreview ? (
+                        <iframe
+                          src={detectedVideo.embedUrl}
+                          title="Pré-visualização do vídeo incorporado"
+                          className="size-full border-0"
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                          allowFullScreen
+                        />
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setShowVideoPreview(true)}
+                          className="group relative flex size-full flex-col items-center justify-center text-white cursor-pointer focus:outline-none"
+                        >
+                          {effectiveVideoPoster ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={effectiveVideoPoster}
+                              alt="Capa do vídeo"
+                              className="absolute inset-0 size-full object-cover opacity-80 transition-transform duration-500 group-hover:scale-105"
+                            />
+                          ) : (
+                            <div className="absolute inset-0 bg-gradient-to-br from-neutral-900 via-neutral-950 to-neutral-900" />
+                          )}
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-black/30" />
+
+                          <div className="relative z-10 flex flex-col items-center gap-2.5 px-4 text-center">
+                            <span className="flex size-14 items-center justify-center rounded-full border border-white/30 bg-action/90 text-white shadow-xl backdrop-blur-md transition-transform duration-200 group-hover:scale-110">
+                              <HiOutlinePlay className="size-7 translate-x-0.5 fill-current" />
+                            </span>
+                            <span className="rounded-pill bg-black/60 px-3 py-1 text-xs font-semibold text-white/95 backdrop-blur-xs border border-white/15">
+                              Clique para testar o vídeo ({detectedVideo.label})
+                            </span>
+                          </div>
+                        </button>
                       )}
                     </div>
-                  )}
-                </div>
-
-                <div className="space-y-2">
-                  <Field
-                    label="Link da imagem de capa (URL)"
-                    icon={<HiOutlinePhoto className="size-4" />}
-                    {...capaUrlProps}
-                    onChange={(e) => {
-                      capaUrlProps.onChange(e);
-                      setIsCoverMarkedForRemoval(false);
-                    }}
-                    error={errors.capaUrl?.message}
-                    valid={Boolean(capaUrlValue) && !errors.capaUrl}
-                    placeholder="Informe a URL da imagem de capa"
-                    help="Informe o link público HTTPS da imagem que servirá como capa de exibição deste registro no acervo."
-                  />
-
-                  {/* Pré-visualização da Capa Externa */}
-                  {capaUrlValue && !errors.capaUrl && (
-                    <div className="rounded-md border border-line-subtle bg-surface-2/60 p-2.5">
-                      <div className="flex items-center justify-between text-xs mb-2">
-                        <span className="flex items-center gap-1.5 font-medium text-ink-2">
-                          <HiOutlinePhoto className="size-3.5 text-action" />
-                          <span>Pré-visualização da capa</span>
-                        </span>
-                        <div className="flex items-center gap-2">
-                          <a
-                            href={capaUrlValue.startsWith('http') ? capaUrlValue : `https://${capaUrlValue}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-action hover:underline"
-                          >
-                            <HiOutlineArrowTopRightOnSquare className="size-3.5" />
-                            <span>Abrir link</span>
-                          </a>
-                          <button
-                            type="button"
-                            onClick={handleRemoveExternalCover}
-                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-danger-ink hover:underline"
-                            title="Remover capa externa"
-                          >
-                            <HiOutlineTrash className="size-3.5" />
-                            <span>Remover</span>
-                          </button>
-                        </div>
-                      </div>
-
-                      <div className="relative flex items-center gap-3 overflow-hidden rounded border border-line-subtle bg-surface-1 p-1.5">
-                        <div className="relative h-14 w-24 shrink-0 overflow-hidden rounded bg-surface-2">
-                          <img
-                            src={capaUrlValue.startsWith('http') ? capaUrlValue : `https://${capaUrlValue}`}
-                            alt="Pré-visualização da capa externa"
-                            className="size-full object-cover"
-                            onError={(e) => {
-                              (e.currentTarget as HTMLElement).style.display = 'none';
-                              const fallback = e.currentTarget.parentElement?.querySelector('.cover-fallback');
-                              if (fallback) (fallback as HTMLElement).style.display = 'flex';
-                            }}
-                          />
-                          <div className="cover-fallback absolute inset-0 hidden items-center justify-center bg-surface-2 text-ink-muted text-[10px] p-1 text-center">
-                            Falha na imagem
-                          </div>
-                        </div>
-                        <div className="min-w-0 flex-1 text-[11px]">
-                          <p className="truncate font-medium text-ink">
-                            {capaUrlValue.split('/').pop() || 'capa-externa'}
-                          </p>
-                          <p className="text-ink-muted">Capa ativa do item via link externo</p>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {isCoverMarkedForRemoval && (
-                    <input type="hidden" name="removerCapaUrl" value="1" />
-                  )}
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-3 rounded-xl border border-dashed border-line bg-page/60 px-4 py-3.5 text-xs text-ink-muted">
+                    <HiOutlinePlay className="size-5 text-action shrink-0" />
+                    <span>
+                      Cole o link acima para visualizar automaticamente o player 16:9 e validar o vídeo antes de salvar.
+                    </span>
+                  </div>
+                )}
+                  </div>
                 </div>
               </div>
-            </div>
-          </Card>
 
-          <Card
-            title="Identificação Principal"
-            hint="Título oficial, identificador permanente na URL e descrição detalhada do registro histórico."
-            icon={<HiOutlineIdentification className="size-4 text-action" />}
-          >
-            <div className="space-y-4">
-              <Field
-                label="Título"
-                required
-                icon={<HiOutlineDocumentText className="size-4" />}
-                badge={
-                  <span className="text-xs font-mono text-ink-muted">
-                    {(watch('title') ?? '').length}/255
-                  </span>
-                }
-                {...titleProps}
-                onChange={(e) => {
-                  titleProps.onChange(e);
-                  const val = e.target.value;
-                  if (!isCustomSlug) {
-                    setValue('slug', slugify(val), { shouldValidate: true });
-                  }
-                }}
-                error={errors.title?.message}
-                placeholder="Informe o título oficial do item"
-                help="Informe o nome oficial e identificador principal do item exibido nas páginas públicas e no catálogo."
-              />
-
-              <SlugField
-                prefix="/item/"
-                value={slugValue}
-                onChange={(e) => setValue('slug', e.target.value, { shouldValidate: true })}
-                isManual={isCustomSlug}
-                onManualChange={(manual) => {
-                  setIsCustomSlug(manual);
-                  if (!manual) {
-                    setValue('slug', slugify(getValues('title')), { shouldValidate: true });
-                  }
-                }}
-                error={errors.slug?.message}
-                placeholder="Informe o identificador exclusivo gerado automaticamente"
-                manualPlaceholder="Informe o identificador exclusivo do item"
-                help="Informe o identificador permanente na URL para acesso direto a este registro no acervo."
-              />
-
-              <TextArea
-                label="Descrição"
-                rows={6}
-                badge={
-                  <span className="text-xs font-mono text-ink-muted">
-                    {(watch('description') ?? '').length}/5000
-                  </span>
-                }
-                placeholder="Informe a descrição detalhada do item"
-                {...register('description')}
-                error={errors.description?.message}
-                help="Informe o resumo e a contextualização histórica que orientará os pesquisadores e cidadãos visitantes."
-              />
-            </div>
-          </Card>
-
-          <Card
-            title="Contexto do Registro"
-            hint="Quem, onde e em que ocasião. Metadados estruturados que viabilizam a navegação facetada, filtros geográficos e a busca contextual no acervo."
-            icon={<HiOutlineSparkles className="size-4 text-action" />}
-          >
-            <div className="space-y-4">
-              {/* Localização Geográfica */}
-              <div className="rounded-lg border border-line-subtle bg-surface-1/50 p-4 transition-all hover:border-line">
-                <div className="mb-3 flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ink-muted">
-                    <HiOutlineMapPin className="size-4 text-action" />
-                    <span>Localização Geográfica</span>
-                  </div>
-                  {watch('locationState') && (
-                    <span className="rounded-pill bg-action/10 px-2.5 py-0.5 text-[11px] font-semibold text-action">
-                      {watch('locationState')}
-                      {watch('locationCity') ? ` • ${watch('locationCity')}` : ''}
+              {/* Coluna da Capa (ao lado direito no modo Vídeo, ou recolhida abaixo no modo Upload) */}
+              <div className={cn(isEmbedMode ? 'lg:col-span-5' : 'order-2 space-y-3')}>
+                {!isEmbedMode && (
+                  <button
+                    type="button"
+                    onClick={() => setShowCustomCoverInUpload((prev) => !prev)}
+                    className="flex w-full items-center justify-between gap-3 rounded-xl border border-line-subtle bg-surface-1/50 px-4 py-3 text-left text-xs font-semibold text-ink-2 hover:bg-surface-2/60 transition-colors cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2">
+                      <HiOutlinePhoto className="size-4 text-action shrink-0" />
+                      <span>
+                        {resolvedInitialCoverUrl || uploadedCoverFile || capaUrlValue.trim()
+                          ? 'Capa personalizada configurada (Upload ou URL)'
+                          : 'Definir capa separada por Upload ou URL (opcional — útil para áudios e vídeos MP4)'}
+                      </span>
                     </span>
-                  )}
-                </div>
+                    <HiOutlineChevronDown
+                      className={cn(
+                        'size-4 text-ink-muted transition-transform',
+                        showCustomCoverInUpload && 'rotate-180',
+                      )}
+                    />
+                  </button>
+                )}
 
-                <div className="grid gap-4 sm:grid-cols-2 items-start">
-                  <Controller
-                    name="locationState"
-                    control={control}
-                    render={({ field }) => (
-                      <StatePicker
-                        selected={field.value ?? null}
-                        onValueChange={field.onChange}
-                        error={errors.locationState?.message}
-                        placeholder="Informe seu estado"
-                        help="Informe a Unidade Federativa correspondente à origem ou produção do documento."
-                      />
-                    )}
+                <div className={cn(!shouldDisplayCoverBlock && 'hidden')}>
+                  <CoverField
+                    name="capa"
+                    compact
+                    currentUrl={resolvedInitialCoverUrl || null}
+                    accept="image/*"
+                    maxBytes={maxBytes}
+                    initialFile={saved?.files.capa ?? null}
+                    autoPreviewUrl={isEmbedMode ? autoYoutubeThumbnail : null}
+                    autoPreviewLabel="Capa Automática (YouTube)"
+                    title={isEmbedMode ? 'Capa do Vídeo' : 'Capa Personalizada do Item'}
+                    description={
+                      isEmbedMode
+                        ? 'Envie uma imagem do computador ou informe um link (URL).'
+                        : 'Envie uma imagem de capa do computador ou informe um link externo (URL).'
+                    }
+                    emptyHint={
+                      isEmbedMode
+                        ? 'Nenhuma capa personalizada enviada.'
+                        : 'Nenhuma capa separada definida.'
+                    }
+                    urlPlaceholder="Informe a URL da imagem de capa (https://...)"
+                    urlError={errors.capaUrl?.message}
+                    onUrlChange={(nextUrl) => {
+                      setValue('capaUrl', nextUrl, { shouldValidate: true, shouldDirty: true });
+                      if (nextUrl.trim()) {
+                        setIsCoverMarkedForRemoval(false);
+                      }
+                    }}
+                    onFileChange={(nextFile) => {
+                      setUploadedCoverFile(nextFile);
+                      if (nextFile) {
+                        setIsCoverMarkedForRemoval(false);
+                      }
+                    }}
+                    onRemoveChange={(removed) => {
+                      setIsCoverMarkedForRemoval(removed);
+                    }}
                   />
+                </div>
+              </div>
 
-                  <Field
-                    label="Cidade"
-                    icon={<HiOutlineBuildingOffice2 className="size-4" />}
-                    {...register('locationCity')}
-                    error={errors.locationCity?.message}
-                    placeholder="Informe sua cidade"
-                    help={
-                      watch('locationState')
-                        ? 'Informe o município onde o documento ou registro histórico foi produzido.'
-                        : 'Sem estado selecionado, a cidade não é gravada no acervo.'
+              {/* ── SEÇÃO UNIFICADA DE UPLOAD / ANEXOS (Largura total 12 cols em ambos os modos) ── */}
+              <div className={cn(isEmbedMode ? 'lg:col-span-12 space-y-4 pt-2 border-t border-line-subtle' : 'order-1 space-y-4')}>
+                {isEmbedMode && (
+                  <button
+                    type="button"
+                    onClick={() => setShowExtrasInEmbed((prev) => !prev)}
+                    className="flex w-full items-center justify-between gap-3 rounded-xl border border-line-subtle bg-surface-1/50 px-4 py-3 text-left text-xs font-semibold text-ink-2 hover:bg-surface-2/60 transition-colors cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2">
+                      <HiOutlinePaperClip className="size-4 text-action shrink-0" />
+                      <span>
+                        Anexar fotos ou documentos extras deste evento (opcional)
+                        {totalAttachmentCount > 0 ? ` • ${totalAttachmentCount} anexado(s)` : ''}
+                      </span>
+                    </span>
+                    <HiOutlineChevronDown
+                      className={cn(
+                        'size-4 text-ink-muted transition-transform',
+                        showExtrasInEmbed && 'rotate-180',
+                      )}
+                    />
+                  </button>
+                )}
+
+                <div className={cn('space-y-4', !shouldDisplayAttachmentsBlock && 'hidden')}>
+                  <MediaList
+                    items={attachmentFiles}
+                    pendingItems={pendingMediaItems}
+                    orderName="ordemArquivos"
+                    captionPrefix="legenda:"
+                    removeName="removerArquivo"
+                    coverName="capaArquivo"
+                    showCover={!isEmbedMode}
+                    hideEmptyUrlPrompt
+                    compactToolbar
+                    galleryMode
+                    onAddFilesClick={() => fileDropActionsRef.current?.openPicker()}
+                    captionPlaceholder="Legenda deste arquivo (opcional)"
+                    onDropNewFiles={(dropped) => fileDropActionsRef.current?.addFiles(dropped)}
+                    onRemovePending={(tempId) => fileDropActionsRef.current?.removeFileByTempId(tempId)}
+                    onUpdatePendingCaption={(tempId, cap) =>
+                      fileDropActionsRef.current?.updateCaptionByTempId(tempId, cap)
+                    }
+                    onUpdatePendingFraming={(tempId, fp, fm) =>
+                      fileDropActionsRef.current?.updateFramingByTempId(tempId, fp, fm)
                     }
                   />
+
+                  <FileDrop
+                    name="arquivos"
+                    accept={accept}
+                    maxBytes={maxBytes}
+                    captionName="captions"
+                    hasExistingFiles={attachmentFiles.length > 0}
+                    initialFiles={draftMediaList(saved, 'arquivos')}
+                    hideQueueList
+                    compact
+                    hideDropzone={totalAttachmentCount > 0}
+                    disableAutoCover={isEmbedMode}
+                    onPendingEntriesChange={setPendingFileEntries}
+                    onRegisterActions={(actions) => {
+                      fileDropActionsRef.current = actions;
+                    }}
+                  />
                 </div>
-              </div>
-
-              {/* Pessoas e Protagonistas */}
-              <div className="rounded-lg border border-line-subtle bg-surface-1/50 p-4 transition-all hover:border-line">
-                <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ink-muted">
-                  <HiOutlineUsers className="size-4 text-action" />
-                  <span>Pessoas e Protagonistas</span>
-                </div>
-
-                <Controller
-                  name="people"
-                  control={control}
-                  render={({ field }) => (
-                    <PeopleTagInput
-                      name="people"
-                      value={field.value ?? ''}
-                      onChange={field.onChange}
-                      error={errors.people?.message}
-                      placeholder="Informe o nome da pessoa e pressione Enter"
-                      help="Informe os nomes das personalidades, autoridades ou participantes citados no registro. Pressione Enter para adicionar cada um."
-                    />
-                  )}
-                />
-              </div>
-
-              {/* Evento e Ocasião */}
-              <div className="rounded-lg border border-line-subtle bg-surface-1/50 p-4 transition-all hover:border-line">
-                <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ink-muted">
-                  <HiOutlineCalendarDays className="size-4 text-action" />
-                  <span>Evento e Ocasião</span>
-                </div>
-
-                <Field
-                  label="Evento relacionado"
-                  icon={<HiOutlineCalendarDays className="size-4" />}
-                  {...register('event')}
-                  error={errors.event?.message}
-                  placeholder="Informe o evento relacionado"
-                  help="Informe o evento, cerimônia, encontro ou comemoração histórica associada a este documento."
-                />
               </div>
             </div>
           </Card>
         </div>
 
-        <div className="flex flex-col gap-8">
-          <Card title="Publicação">
+        {/* ── BLOCO 3 (DIREITA 4 COLUNAS): Publicação e Classificação (padronizado à direita) ── */}
+        <div className="flex flex-col gap-6 lg:col-span-4 order-2 lg:sticky lg:top-6">
+          <Card title="Publicação e Formato">
             <Controller
               name="status"
               control={control}
@@ -674,95 +805,305 @@ function ItemFormFields({
                   ]}
                   help={
                     canPublish
-                      ? 'Informe a situação de publicação. Apenas registros na situação "Publicado" ficam visíveis para os cidadãos no acervo público.'
-                      : 'Informe a etapa de tramitação. Seu papel permite catalogar e enviar para revisão da curadoria.'
+                      ? 'Itens "Publicados" ficam visíveis imediatamente no site.'
+                      : 'Salve como rascunho ou envie para revisão da curadoria.'
                   }
                 />
               )}
             />
+
+            {/* Atalho amigável de Livro igual à V1 */}
+            <label className="flex items-start gap-3 rounded-xl border border-line-subtle bg-surface-1/50 p-3.5 cursor-pointer hover:border-line transition-colors">
+              <input
+                type="checkbox"
+                checked={isBookSelected}
+                onChange={(e) => handleToggleBook(e.target.checked)}
+                className="mt-0.5 size-4 rounded border-line text-action accent-action focus:ring-action cursor-pointer shrink-0"
+              />
+              <span className="min-w-0">
+                <span className="flex items-center gap-1.5 text-sm font-semibold text-ink">
+                  <HiOutlineBookOpen className="size-4 text-action shrink-0" />
+                  <span>Este item é um Livro?</span>
+                </span>
+                <span className="block text-xs text-ink-muted mt-0.5 leading-relaxed">
+                  Ativa o leitor digital folheável (modo livro).
+                </span>
+              </span>
+            </label>
 
             {mediaComposition.isMixed && (
               <div
                 data-testid="mixed-media-notice"
-                className="rounded-lg border border-action/25 bg-action/5 p-3 text-xs leading-relaxed space-y-1.5 animate-in fade-in-50 duration-200"
+                className="rounded-xl border border-action/25 bg-action/5 p-3 text-xs leading-relaxed space-y-1"
               >
                 <div className="flex items-center gap-1.5 font-semibold text-ink">
                   <HiSquare3Stack3D size={14} className="text-action shrink-0" />
-                  <span>Mídias mistas detectadas no acervo</span>
+                  <span>Mídias mistas detectadas ({mediaComposition.summaryText})</span>
                 </div>
-                <p className="text-ink-muted">
-                  Este item possui formatos variados: <strong className="text-ink font-medium">{mediaComposition.summaryText}</strong>.
-                </p>
-                <p className="text-ink-muted text-[11px]">
-                  Você pode classificá-lo como <strong className="text-ink font-medium">Multimídia</strong> para acervos compostos ou eleger o tipo principal de destaque (ex.: <strong className="text-ink font-medium">Livro</strong> ou <strong className="text-ink font-medium">Documento</strong>).
-                </p>
               </div>
             )}
 
-            <Controller
-              name="type"
-              control={control}
-              render={({ field }) => (
-                <Select
-                  label="Tipo de mídia"
-                  name={field.name}
-                  value={field.value}
-                  onValueChange={field.onChange}
-                  error={errors.type?.message}
-                  options={MEDIA_OPTIONS}
-                  help={
-                    mediaComposition.isMixed
-                      ? 'Informe a classificação principal. Para registros com formatos mistos, selecione "Multimídia" ou o suporte principal.'
-                      : 'Informe a tipologia de mídia predominante para habilitar a experiência de visualização ideal no leitor do acervo.'
-                  }
+            {/* Tipo de mídia detectado automaticamente, com opção discreta de ajuste manual */}
+            <div className="rounded-xl border border-line-subtle/80 bg-surface-1/30 px-3.5 py-2.5">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="text-ink-muted">
+                  Formato: <strong className="text-ink">{formattedTypeLabel}</strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowManualMediaType((prev) => !prev)}
+                  className="font-semibold text-action hover:underline cursor-pointer"
+                >
+                  {showManualMediaType ? 'Ocultar' : 'Alterar tipo'}
+                </button>
+              </div>
+
+              <div className={cn('mt-3 pt-2.5 border-t border-line-subtle', !showManualMediaType && 'hidden')}>
+                <Controller
+                  name="type"
+                  control={control}
+                  render={({ field }) => (
+                    <Select
+                      label="Tipo de mídia"
+                      name={field.name}
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      error={errors.type?.message}
+                      options={MEDIA_OPTIONS}
+                    />
+                  )}
                 />
-              )}
-            />
+              </div>
+            </div>
           </Card>
 
-          <Card title="Coleções">
-            <CollectionPicker
-              collections={collections}
-              selected={draftValues(saved, 'collectionIds', item.collectionIds ?? [])}
-            />
-          </Card>
+          <Card
+            title="Classificação no Acervo"
+            icon={<HiOutlineFolder className="size-4 text-action" />}
+          >
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 rounded-xl border border-line-subtle bg-surface-2 p-1 gap-1">
+                <button
+                  type="button"
+                  onClick={() => setClassificationTab('collections')}
+                  className={cn(
+                    'rounded-lg px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer',
+                    classificationTab === 'collections'
+                      ? 'bg-action text-on-action shadow-xs'
+                      : 'text-ink-muted hover:text-ink',
+                  )}
+                >
+                  Coleções
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setClassificationTab('groups')}
+                  className={cn(
+                    'rounded-lg px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer',
+                    classificationTab === 'groups'
+                      ? 'bg-action text-on-action shadow-xs'
+                      : 'text-ink-muted hover:text-ink',
+                  )}
+                >
+                  Agrupamentos
+                </button>
+              </div>
 
-          <Card title="Agrupamentos">
-            <GroupPicker
-              groups={groups}
-              selected={draftValues(saved, 'groupIds', item.groupIds ?? [])}
-            />
-          </Card>
+              <div className={cn('space-y-2', classificationTab !== 'collections' && 'hidden')}>
+                <CollectionPicker
+                  collections={collections}
+                  selected={draftValues(saved, 'collectionIds', item.collectionIds ?? [])}
+                />
+              </div>
 
-          <Card title="Datação">
-            <DateField
-              value={dateValue}
-              errors={{
-                datePrecision: errors.datePrecision?.message,
-                datePeriodType: errors.datePeriodType?.message,
-                dateDay: errors.dateDay?.message,
-                dateMonth: errors.dateMonth?.message,
-                dateYear: errors.dateYear?.message,
-                dateYearStart: errors.dateYearStart?.message,
-                dateYearEnd: errors.dateYearEnd?.message,
-                dateMonthStart: errors.dateMonthStart?.message,
-                dateMonthEnd: errors.dateMonthEnd?.message,
-                dateDayStart: errors.dateDayStart?.message,
-                dateDayEnd: errors.dateDayEnd?.message,
-              }}
-            />
+              <div className={cn('space-y-2', classificationTab !== 'groups' && 'hidden')}>
+                <GroupPicker
+                  groups={groups}
+                  selected={draftValues(saved, 'groupIds', item.groupIds ?? [])}
+                />
+              </div>
+            </div>
           </Card>
+        </div>
 
-          <Card title="Direitos">
-            <TextArea
-              label="Direitos autorais"
-              rows={3}
-              placeholder="Informe os direitos autorais"
-              {...register('rights')}
-              error={errors.rights?.message}
-              help="Informe os termos de direitos autorais, cessão de imagem, autoria ou licença jurídica aplicável a este registro."
-            />
-          </Card>
+        {/* ── BLOCO 2 (ESQUERDA 8 COLUNAS): Ficha Única Limpa (Identificação + Data/Local + Contexto) ── */}
+        <div className="lg:col-span-8 order-1">
+          <section className="overflow-hidden rounded-2xl border border-line bg-raised shadow-2xs">
+            {/* Seção A: Identificação */}
+            <div className="border-b border-line-subtle p-5 sm:p-7 space-y-4">
+              <div className="flex items-center gap-2 text-sm font-bold text-ink">
+                <HiOutlineIdentification className="size-4 text-action" />
+                <h2>Identificação</h2>
+              </div>
+
+              <div className="space-y-2">
+                <Field
+                  label="Título"
+                  required
+                  icon={<HiOutlineDocumentText className="size-4" />}
+                  badge={
+                    <span className="text-xs font-mono text-ink-muted">
+                      {(watch('title') ?? '').length}/255
+                    </span>
+                  }
+                  {...titleProps}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                    titleProps.onChange(e);
+                    const val = e.target.value;
+                    if (!isCustomSlug) {
+                      setValue('slug', slugify(val), { shouldValidate: true });
+                    }
+                  }}
+                  error={errors.title?.message}
+                  placeholder="Ex: Discurso na Câmara dos Deputados"
+                />
+
+                {/* Endereço URL discreto — só abre se a cliente quiser personalizar */}
+                <div className="rounded-xl border border-line-subtle/80 bg-surface-1/40 px-3 py-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="inline-flex items-center gap-1.5 text-ink-muted min-w-0">
+                      <HiOutlineLink className="size-3.5 text-action shrink-0" />
+                      <span>Endereço no site:</span>
+                      <code className="truncate font-mono text-ink-2">
+                        /item/{slugValue || 'gerado-automaticamente'}
+                      </code>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setIsSlugPanelOpen((prev) => !prev)}
+                      className="text-xs font-semibold text-action hover:underline cursor-pointer shrink-0"
+                    >
+                      {isSlugPanelOpen ? 'Ocultar' : 'Personalizar URL'}
+                    </button>
+                  </div>
+
+                  <div className={cn('mt-3 pt-3 border-t border-line-subtle', !isSlugPanelOpen && 'hidden')}>
+                    <SlugField
+                      prefix="/item/"
+                      value={slugValue}
+                      onChange={(e) => setValue('slug', e.target.value, { shouldValidate: true })}
+                      isManual={isCustomSlug}
+                      onManualChange={(manual) => {
+                        setIsCustomSlug(manual);
+                        if (!manual) {
+                          setValue('slug', slugify(getValues('title')), { shouldValidate: true });
+                        }
+                      }}
+                      error={errors.slug?.message}
+                      placeholder="Gerado automaticamente a partir do título"
+                      manualPlaceholder="Ex: discurso-camara-1988"
+                      help=""
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <TextArea
+                label="Descrição"
+                rows={4}
+                badge={
+                  <span className="text-xs font-mono text-ink-muted">
+                    {(watch('description') ?? '').length}/5000
+                  </span>
+                }
+                placeholder="Descreva o contexto histórico, conteúdo ou resumo deste item..."
+                {...register('description')}
+                error={errors.description?.message}
+              />
+            </div>
+
+            {/* Seção B: Data e Localização */}
+            <div className="border-b border-line-subtle bg-surface-1/30 p-5 sm:p-7 space-y-5">
+              <div className="flex items-center gap-2 text-sm font-bold text-ink">
+                <HiOutlineCalendarDays className="size-4 text-action" />
+                <h2>Data e Localização (Opcional)</h2>
+              </div>
+
+              <div className="grid gap-6 md:grid-cols-2 items-start">
+                <DateField
+                  compact
+                  value={dateValue}
+                  errors={{
+                    datePrecision: errors.datePrecision?.message,
+                    datePeriodType: errors.datePeriodType?.message,
+                    dateDay: errors.dateDay?.message,
+                    dateMonth: errors.dateMonth?.message,
+                    dateYear: errors.dateYear?.message,
+                    dateYearStart: errors.dateYearStart?.message,
+                    dateYearEnd: errors.dateYearEnd?.message,
+                    dateMonthStart: errors.dateMonthStart?.message,
+                    dateMonthEnd: errors.dateMonthEnd?.message,
+                    dateDayStart: errors.dateDayStart?.message,
+                    dateDayEnd: errors.dateDayEnd?.message,
+                  }}
+                />
+
+                <div className="space-y-3">
+                  <Controller
+                    name="locationState"
+                    control={control}
+                    render={({ field }) => (
+                      <StatePicker
+                        selected={field.value ?? null}
+                        onValueChange={field.onChange}
+                        error={errors.locationState?.message}
+                        placeholder="Selecione o estado (UF)"
+                      />
+                    )}
+                  />
+
+                  <Field
+                    label="Cidade"
+                    icon={<HiOutlineBuildingOffice2 className="size-4" />}
+                    {...register('locationCity')}
+                    error={errors.locationCity?.message}
+                    placeholder="Ex: Brasília"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Seção C: Pessoas, Evento e Direitos */}
+            <div className="p-5 sm:p-7 space-y-5">
+              <div className="flex items-center gap-2 text-sm font-bold text-ink">
+                <HiOutlineSparkles className="size-4 text-action" />
+                <h2>Pessoas, Evento e Direitos (Opcional)</h2>
+              </div>
+
+              <div className="grid gap-5 md:grid-cols-2 items-start">
+                <Controller
+                  name="people"
+                  control={control}
+                  render={({ field }) => (
+                    <PeopleTagInput
+                      name="people"
+                      value={field.value ?? ''}
+                      onChange={field.onChange}
+                      error={errors.people?.message}
+                      placeholder="Digite o nome e pressione Enter"
+                      help="Pressione Enter após digitar cada nome."
+                    />
+                  )}
+                />
+
+                <Field
+                  label="Evento relacionado"
+                  icon={<HiOutlineCalendarDays className="size-4" />}
+                  {...register('event')}
+                  error={errors.event?.message}
+                  placeholder="Ex: Congresso Nacional de 1988"
+                />
+              </div>
+
+              <TextArea
+                label="Direitos autorais"
+                rows={2}
+                placeholder="Ex: Domínio Público / Acervo Institucional"
+                {...register('rights')}
+                error={errors.rights?.message}
+              />
+            </div>
+          </section>
         </div>
       </div>
 
@@ -792,6 +1133,16 @@ function ItemFormFields({
   );
 }
 
+export interface ItemFormProps {
+  readonly item: ItemFormData;
+  readonly files: ExistingFile[];
+  readonly collections: Array<{ id: string; title: string; groupName: string | null }>;
+  readonly groups?: Array<{ id: string; name: string }>;
+  readonly canPublish: boolean;
+  readonly accept: string;
+  readonly maxBytes: number;
+}
+
 export function ItemForm({
   item,
   files,
@@ -800,15 +1151,7 @@ export function ItemForm({
   canPublish,
   accept,
   maxBytes,
-}: {
-  item: ItemFormData;
-  files: ExistingFile[];
-  collections: Array<{ id: string; title: string; groupName: string | null }>;
-  groups?: Array<{ id: string; name: string }>;
-  canPublish: boolean;
-  accept: string;
-  maxBytes: number;
-}) {
+}: ItemFormProps): React.JSX.Element {
   const formRef = useRef<HTMLFormElement>(null);
   const [serverError, setServerError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -816,12 +1159,12 @@ export function ItemForm({
   const draft = useFormDraft({
     key: `item:${item.id ?? 'novo'}`,
     formRef,
-    fileFields: ['arquivos'],
+    fileFields: ['arquivos', 'capa'],
     actionState: { error: serverError ?? undefined },
   });
 
   const saved = draft.restored;
-  const value = (name: string, fallback: string | null | undefined) =>
+  const value = (name: string, fallback: string | null | undefined): string | null | undefined =>
     draftValue(saved, name, fallback);
 
   return (
@@ -861,7 +1204,7 @@ export function ItemForm({
   );
 }
 
-function DangerZone({ id }: { id: string }) {
+function DangerZone({ id }: { readonly id: string }): React.JSX.Element {
   return (
     <div className="mt-8 mb-28">
       <form

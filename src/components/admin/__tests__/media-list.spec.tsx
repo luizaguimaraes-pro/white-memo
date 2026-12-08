@@ -92,12 +92,13 @@ describe('MediaList Component', () => {
 
     // Clica para alternar para Lista
     fireEvent.click(btnLista);
-    expect(screen.getByText('#1')).toBeInTheDocument();
-    expect(screen.getByText('#2')).toBeInTheDocument();
+    expect(document.querySelector('ul')).toBeInTheDocument();
+    expect(screen.getByText('foto1.jpg')).toBeInTheDocument();
 
     // Clica para voltar para Grade
     fireEvent.click(btnGrade);
-    expect(screen.getByText('#1')).toBeInTheDocument();
+    expect(document.querySelector('ul')).not.toBeInTheDocument();
+    expect(screen.getByText('foto1.jpg')).toBeInTheDocument();
   });
 
   it('permite selecionar todos os itens para remoção em massa', () => {

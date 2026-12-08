@@ -70,6 +70,7 @@ export const itemFormSchema = z
       .refine(
         (val) => {
           if (!val) return true;
+          if (val.startsWith('/api/media/')) return true;
           try {
             const withProto = /^https?:\/\//i.test(val) ? val : `https://${val}`;
             const parsed = new URL(withProto);

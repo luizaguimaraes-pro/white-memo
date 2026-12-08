@@ -770,9 +770,16 @@ export function getMediaComposition(
  */
 export function getCompositeMediaLabel(
   baseType: MediaType,
-  files?: ReadonlyArray<{ mimeType?: string | null; fileName?: string | null; url?: string | null }> | null,
+  files?: ReadonlyArray<{
+    mimeType?: string | null;
+    fileName?: string | null;
+    originalName?: string | null;
+    caption?: string | null;
+    url?: string | null;
+  }> | null,
 ): string {
-  if (!files || files.length === 0) {
+  const contentFiles = (files ?? []).filter((f) => !isDedicatedItemCoverFile(f));
+  if (contentFiles.length === 0) {
     return MEDIA_LABEL[baseType] || 'Documento';
   }
 
@@ -787,7 +794,7 @@ export function getCompositeMediaLabel(
   let vidCount = 0;
   let audCount = 0;
 
-  for (const f of files) {
+  for (const f of contentFiles) {
     const resolved = resolveMediaType(f.mimeType, f.fileName || f.url);
     if (resolved === MediaType.IMAGEM) imgCount++;
     else if (resolved === MediaType.DOCUMENTO) docCount++;
@@ -801,7 +808,10 @@ export function getCompositeMediaLabel(
 
   // Se houver mais de 1 imagem, ou se houver imagem junto com documento/vídeo/áudio,
   // ou se o tipo base for IMAGEM:
-  if (imgCount > 1 || (imgCount === 1 && (docCount > 0 || baseType === MediaType.IMAGEM))) {
+  if (
+    imgCount > 1 ||
+    (imgCount === 1 && (docCount > 0 || vidCount > 0 || audCount > 0 || baseType === MediaType.IMAGEM))
+  ) {
     types.add(MediaType.IMAGEM);
   }
 
@@ -832,6 +842,33 @@ export function getCompositeMediaLabel(
   return sorted.map((t) => MEDIA_LABEL[t]).join(' / ');
 }
 
+export const ITEM_CUSTOM_COVER_CAPTION = '$$custom_cover$$' as const;
+
+/**
+ * Identifica se um registro MediaFile representa exclusivamente a capa dedicada
+ * do item (enviada por upload de capa ou URL externa), e não um anexo comum da galeria.
+ */
+export function isDedicatedItemCoverFile(file: {
+  readonly fileName?: string | null;
+  readonly originalName?: string | null;
+  readonly caption?: string | null;
+}): boolean {
+  if (
+    file.caption === ITEM_CUSTOM_COVER_CAPTION ||
+    file.fileName === ITEM_CUSTOM_COVER_CAPTION ||
+    file.originalName === ITEM_CUSTOM_COVER_CAPTION
+  ) {
+    return true;
+  }
+  if (file.fileName?.startsWith('cover-')) {
+    return true;
+  }
+  if (file.caption === 'Capa' && file.originalName === 'Capa da Imagem') {
+    return true;
+  }
+  return false;
+}
+
 /**
  * Determina a melhor URL de capa para um item a partir de sua lista de arquivos.
  * Prioriza miniaturas (thumbnailUrl) e arquivos de imagem direta, evitando URLs
@@ -839,39 +876,70 @@ export function getCompositeMediaLabel(
  */
 export function getItemCoverUrl(
   item: {
+    embedUrl?: string | null;
     files?: Array<{
       url?: string | null;
       thumbnailUrl?: string | null;
       mimeType?: string | null;
       fileName?: string | null;
+      originalName?: string | null;
+      caption?: string | null;
     }> | null;
   } | null | undefined
 ): string | undefined {
-  if (!item?.files || item.files.length === 0) return undefined;
+  if (!item) return undefined;
+  const files = item.files ?? [];
+
+  // 0. Capa dedicada explícita do item/vídeo ($$custom_cover$$ ou cover-*) tem prioridade máxima
+  const dedicatedCover = files.find((f) => isDedicatedItemCoverFile(f));
+  if (dedicatedCover) {
+    if (dedicatedCover.thumbnailUrl && dedicatedCover.thumbnailUrl.trim()) {
+      return dedicatedCover.thumbnailUrl;
+    }
+    if (dedicatedCover.url && dedicatedCover.url.trim()) {
+      return dedicatedCover.url;
+    }
+  }
+
+  // Se a mídia principal do item é um vídeo externo (embedUrl) e não há capa dedicada,
+  // usa apenas a miniatura automática do próprio vídeo (ex.: YouTube), sem roubar fotos anexas extras.
+  if (item.embedUrl && item.embedUrl.trim()) {
+    return getYoutubeThumbnail(item.embedUrl) ?? undefined;
+  }
+
+  if (files.length === 0) return undefined;
+
+  // Se o 1º arquivo do item for um vídeo sem capa dedicada (thumbnailUrl), não rouba fotos secundárias
+  const first = files[0];
+  if (first && resolveMediaType(first.mimeType, first.fileName || first.url) === MediaType.VIDEO) {
+    if (first.thumbnailUrl && first.thumbnailUrl.trim()) {
+      return first.thumbnailUrl;
+    }
+    return getYoutubeThumbnail(first.url) ?? undefined;
+  }
 
   // 1. Arquivo com thumbnailUrl válido que seja imagem
-  for (const f of item.files) {
+  for (const f of files) {
     if (f.thumbnailUrl && isImageMedia(undefined, f.thumbnailUrl)) {
       return f.thumbnailUrl;
     }
   }
 
   // 2. Arquivo que seja imagem direta
-  for (const f of item.files) {
+  for (const f of files) {
     if (f.url && isImageMedia(f.mimeType, f.fileName || f.url)) {
       return f.url;
     }
   }
 
   // 3. Qualquer thumbnailUrl preenchido
-  for (const f of item.files) {
+  for (const f of files) {
     if (f.thumbnailUrl && f.thumbnailUrl.trim()) {
       return f.thumbnailUrl;
     }
   }
 
   // 4. Se o primeiro arquivo for imagem direta
-  const first = item.files[0];
   if (first?.url && isImageMedia(first.mimeType, first.fileName || first.url)) {
     return first.url;
   }

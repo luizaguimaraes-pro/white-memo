@@ -30,7 +30,14 @@ import { MediaBadge } from '@/components/acervo/media-badge';
 import { AdminRow, RowThumb } from '@/components/admin/admin-row';
 import { ClientPagination } from '@/components/admin/client-pagination';
 import { getMediaIcon } from '@/components/acervo/media-icons';
-import { isImageMedia, getMediaThumbBadge, MEDIA_LABEL } from '@/lib/acervo';
+import {
+  isImageMedia,
+  getMediaThumbBadge,
+  MEDIA_LABEL,
+  getItemCoverUrl,
+  isDedicatedItemCoverFile,
+  detectVideoMimeType,
+} from '@/lib/acervo';
 import { parseMediaFraming } from '@/lib/media/framing';
 import {
   newLabel,
@@ -111,6 +118,7 @@ export interface ItemListItem {
   readonly description?: string | null;
   readonly type: MediaType;
   readonly status: PublishStatus;
+  readonly embedUrl?: string | null;
   readonly createdAt?: Date | string;
   readonly updatedAt: Date | string;
   readonly collections: ReadonlyArray<{
@@ -128,6 +136,9 @@ export interface ItemListItem {
     readonly thumbnailUrl?: string | null;
     readonly url: string;
     readonly mimeType?: string | null;
+    readonly fileName?: string | null;
+    readonly originalName?: string | null;
+    readonly caption?: string | null;
   }>;
 }
 
@@ -569,9 +580,23 @@ export function ItemsClient({
         /* Visualização em Grade (Cards Editoriais) */
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
           {initialItems.map((item) => {
-            const cover = item.files.find((f) => f.thumbnailUrl) ?? item.files[0];
-            const isImage = cover ? isImageMedia(cover.mimeType, cover.url) : false;
-            const coverUrl = cover?.thumbnailUrl || (isImage ? cover?.url : null);
+            const coverUrl =
+              getItemCoverUrl({
+                embedUrl: item.embedUrl,
+                files: [...item.files],
+              }) ?? null;
+            const badgeFiles = [
+              ...(item.embedUrl
+                ? [
+                    {
+                      url: item.embedUrl,
+                      mimeType: detectVideoMimeType(item.embedUrl),
+                      fileName: 'video-principal',
+                    },
+                  ]
+                : []),
+              ...item.files.filter((f) => !isDedicatedItemCoverFile(f)),
+            ];
             const { cleanUrl, style: framingStyle } = parseMediaFraming(coverUrl);
             const MediaIcon = getMediaIcon(item.type);
             const directGroup = item.groups?.[0]?.group.name;
@@ -608,7 +633,7 @@ export function ItemsClient({
                     {/* Selos de Status e Mídia */}
                     <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2 pointer-events-none">
                       <StatusBadge status={item.status} />
-                      <MediaBadge type={item.type} files={item.files} />
+                      <MediaBadge type={item.type} files={badgeFiles} />
                     </div>
                   </div>
 
@@ -686,9 +711,25 @@ export function ItemsClient({
         /* Visualização em Lista (AdminRow Aprimorada) */
         <div className="flex flex-col gap-3">
           {initialItems.map((item) => {
-            const cover = item.files.find((f) => f.thumbnailUrl) ?? item.files[0];
-            const isImage = cover ? isImageMedia(cover.mimeType, cover.url) : false;
-            const coverUrl = cover?.thumbnailUrl || (isImage ? cover?.url : null);
+            const coverUrl =
+              getItemCoverUrl({
+                embedUrl: item.embedUrl,
+                files: [...item.files],
+              }) ?? null;
+            const badgeFiles = [
+              ...(item.embedUrl
+                ? [
+                    {
+                      url: item.embedUrl,
+                      mimeType: detectVideoMimeType(item.embedUrl),
+                      fileName: 'video-principal',
+                    },
+                  ]
+                : []),
+              ...item.files.filter((f) => !isDedicatedItemCoverFile(f)),
+            ];
+            const primaryContentFile = item.files.find((f) => !isDedicatedItemCoverFile(f));
+            const MediaIcon = getMediaIcon(item.type);
             const directGroup = item.groups?.[0]?.group.name;
             const collectionTitle =
               item.collections[0]?.collection.title ??
@@ -705,16 +746,18 @@ export function ItemsClient({
                 badges={
                   <>
                     <StatusBadge status={item.status} />
-                    <MediaBadge type={item.type} files={item.files} />
+                    <MediaBadge type={item.type} files={badgeFiles} />
                   </>
                 }
                 thumb={
                   <RowThumb
                     url={coverUrl}
                     fallback={
-                      cover ? (
+                      item.embedUrl ? (
+                        <MediaIcon size={16} />
+                      ) : primaryContentFile ? (
                         <span className="text-[10px] font-bold uppercase tracking-wider">
-                          {getMediaThumbBadge(cover.mimeType, cover.url)}
+                          {getMediaThumbBadge(primaryContentFile.mimeType, primaryContentFile.url)}
                         </span>
                       ) : (
                         <LuImage size={16} />

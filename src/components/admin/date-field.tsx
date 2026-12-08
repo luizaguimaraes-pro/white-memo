@@ -45,6 +45,7 @@ export interface DateFieldErrors {
 export interface DateFieldProps {
   readonly value: DateFieldValue;
   readonly errors?: DateFieldErrors;
+  readonly compact?: boolean;
 }
 
 /**
@@ -58,6 +59,7 @@ export interface DateFieldProps {
 export function DateField({
   value,
   errors,
+  compact = false,
 }: DateFieldProps): React.JSX.Element {
   const [precision, setPrecision] = useState<string>(value.precision ?? '');
   const [periodType, setPeriodType] = useState<DatePeriodType>(() => {
@@ -87,20 +89,20 @@ export function DateField({
             <HiOutlineExclamationTriangle size={14} className="shrink-0" />
             {errors.datePrecision}
           </span>
-        ) : (
+        ) : !compact ? (
           <span className="text-xs text-ink-muted leading-relaxed">
             Informe a precisão temporal conhecida do registro para exibir os campos de datação adequados.
           </span>
-        )}
+        ) : null}
       </label>
 
       {precision === DatePrecision.DIA && (
         <Wrapper
           label="Dia exato"
           error={errors?.dateDay}
-          help="Informe o dia, mês e ano em que o documento foi produzido ou registrado."
+          help={compact ? undefined : 'Informe o dia, mês e ano em que o documento foi produzido ou registrado.'}
         >
-          <DatePicker name="dateDay" defaultValue={value.day ?? undefined} placeholder="Informe a data exata" />
+          <DatePicker name="dateDay" defaultValue={value.day ?? undefined} placeholder="Selecione a data" />
         </Wrapper>
       )}
 
@@ -108,9 +110,9 @@ export function DateField({
         <Wrapper
           label="Mês e ano"
           error={errors?.dateMonth}
-          help="Informe o mês e o ano de referência do registro histórico."
+          help={compact ? undefined : 'Informe o mês e o ano de referência do registro histórico.'}
         >
-          <MonthPicker name="dateMonth" defaultValue={value.month ?? ''} placeholder="Informe o mês e ano" />
+          <MonthPicker name="dateMonth" defaultValue={value.month ?? ''} placeholder="Ex: 03/1988" />
         </Wrapper>
       )}
 
@@ -118,13 +120,13 @@ export function DateField({
         <Wrapper
           label="Ano de referência"
           error={errors?.dateYear}
-          help="Informe o ano com 4 dígitos em que o item histórico foi elaborado."
+          help={compact ? undefined : 'Informe o ano com 4 dígitos em que o item histórico foi elaborado.'}
         >
           <NumberInput
             name="dateYear"
             min={1000}
             max={2999}
-            placeholder="Informe o ano com 4 dígitos"
+            placeholder="Ex: 1988"
             defaultValue={value.year ?? ''}
           />
         </Wrapper>
@@ -148,11 +150,11 @@ export function DateField({
                 <HiOutlineExclamationTriangle size={14} className="shrink-0" />
                 {errors.datePeriodType}
               </span>
-            ) : (
+            ) : !compact ? (
               <span className="text-xs text-ink-muted leading-relaxed">
                 Informe a unidade temporal para o intervalo histórico (anos, meses ou dias).
               </span>
-            )}
+            ) : null}
           </label>
 
           {periodType === DATE_PERIOD_TYPE.ANO && (
@@ -160,26 +162,26 @@ export function DateField({
               <Wrapper
                 label="De"
                 error={errors?.dateYearStart}
-                help="Informe o ano de início do intervalo histórico."
+                help={compact ? undefined : 'Informe o ano de início do intervalo histórico.'}
               >
                 <NumberInput
                   name="dateYearStart"
                   min={1000}
                   max={2999}
-                  placeholder="Informe o ano inicial"
+                  placeholder="Ex: 1980"
                   defaultValue={value.year ?? ''}
                 />
               </Wrapper>
               <Wrapper
                 label="Até"
                 error={errors?.dateYearEnd}
-                help="Informe o ano de término do intervalo histórico."
+                help={compact ? undefined : 'Informe o ano de término do intervalo histórico.'}
               >
                 <NumberInput
                   name="dateYearEnd"
                   min={1000}
                   max={2999}
-                  placeholder="Informe o ano final"
+                  placeholder="Ex: 1989"
                   defaultValue={value.yearEnd ?? ''}
                 />
               </Wrapper>
@@ -191,23 +193,23 @@ export function DateField({
               <Wrapper
                 label="De"
                 error={errors?.dateMonthStart}
-                help="Informe o mês e ano inicial."
+                help={compact ? undefined : 'Informe o mês e ano inicial.'}
               >
                 <MonthPicker
                   name="dateMonthStart"
                   defaultValue={value.monthStart ?? value.month ?? ''}
-                  placeholder="Informe o mês inicial"
+                  placeholder="Ex: 01/1988"
                 />
               </Wrapper>
               <Wrapper
                 label="Até"
                 error={errors?.dateMonthEnd}
-                help="Informe o mês e ano de conclusão."
+                help={compact ? undefined : 'Informe o mês e ano de conclusão.'}
               >
                 <MonthPicker
                   name="dateMonthEnd"
                   defaultValue={value.monthEnd ?? ''}
-                  placeholder="Informe o mês final"
+                  placeholder="Ex: 12/1988"
                 />
               </Wrapper>
             </div>
@@ -218,23 +220,23 @@ export function DateField({
               <Wrapper
                 label="De"
                 error={errors?.dateDayStart}
-                help="Informe a data inicial exata."
+                help={compact ? undefined : 'Informe a data inicial exata.'}
               >
                 <DatePicker
                   name="dateDayStart"
                   defaultValue={value.dayStart ?? value.day ?? undefined}
-                  placeholder="Informe a data inicial"
+                  placeholder="Data inicial"
                 />
               </Wrapper>
               <Wrapper
                 label="Até"
                 error={errors?.dateDayEnd}
-                help="Informe a data final exata."
+                help={compact ? undefined : 'Informe a data final exata.'}
               >
                 <DatePicker
                   name="dateDayEnd"
                   defaultValue={value.dayEnd ?? undefined}
-                  placeholder="Informe a data final"
+                  placeholder="Data final"
                 />
               </Wrapper>
             </div>

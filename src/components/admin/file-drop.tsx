@@ -141,6 +141,7 @@ export interface FileDropExternalActions {
   readonly removeFileByTempId: (tempId: string) => void;
   readonly updateCaptionByTempId: (tempId: string, caption: string) => void;
   readonly updateFramingByTempId: (tempId: string, focalPoint: { x: number; y: number }, fitMode: FitMode) => void;
+  readonly openPicker: () => void;
 }
 
 export interface FileDropProps {
@@ -152,6 +153,12 @@ export interface FileDropProps {
   readonly coverName?: string;
   /** Quando true, oculta a fila separada abaixo do dropzone para unificar diretamente no MediaList. */
   readonly hideQueueList?: boolean;
+  /** Modo enxuto sem os 4 blocos grandes de especificações técnicas (ideal para formulários simplificados). */
+  readonly compact?: boolean;
+  /** Quando true, não seleciona automaticamente o 1º arquivo de imagem como capaArquivo. */
+  readonly disableAutoCover?: boolean;
+  /** Quando true, oculta a caixa visual de dropzone (mantendo inputs no DOM para envio do formulário). */
+  readonly hideDropzone?: boolean;
   readonly onPendingEntriesChange?: (entries: PendingUploadEntry[]) => void;
   readonly onRegisterActions?: (actions: FileDropExternalActions) => void;
   /** Arquivos com legendas restaurados do rascunho. */
@@ -190,6 +197,9 @@ export function FileDrop({
   hasExistingFiles = false,
   coverName = 'capaArquivo',
   hideQueueList = false,
+  compact = false,
+  disableAutoCover = false,
+  hideDropzone = false,
   onPendingEntriesChange,
   onRegisterActions,
   initialFiles,
@@ -424,12 +434,10 @@ export function FileDrop({
 
     setFiles((prev) => {
       const updated = [...prev, ...newFiles];
-      if (selectedCoverIndex === null && !hasExistingFiles) {
-        const firstImgIdx = updated.findIndex(
-          (f) => isImageMedia(f.file.type, f.file.name) || !!f.coverPreviewUrl,
-        );
-        if (firstImgIdx !== -1) {
-          setSelectedCoverIndex(firstImgIdx);
+      if (!disableAutoCover && selectedCoverIndex === null && !hasExistingFiles) {
+        const firstFile = updated[0];
+        if (firstFile && (isImageMedia(firstFile.file.type, firstFile.file.name) || !!firstFile.coverPreviewUrl)) {
+          setSelectedCoverIndex(0);
         }
       }
       return updated;
@@ -638,6 +646,9 @@ export function FileDrop({
         const internalId = tempIdToInternalIdRef.current.get(tempId);
         if (internalId) handleSaveFraming(internalId, focalPoint, fitMode);
       },
+      openPicker: () => {
+        inputRef.current?.click();
+      },
     });
   });
 
@@ -773,7 +784,7 @@ export function FileDrop({
       })()}
 
       {/* Identificador da capa selecionada para novo arquivo (indexado) */}
-      {selectedCoverIndex !== null && (
+      {!disableAutoCover && selectedCoverIndex !== null && (
         <input type="hidden" name={coverName} value={`novo:${selectedCoverIndex}`} />
       )}
 
@@ -820,7 +831,8 @@ export function FileDrop({
           'group relative flex flex-col items-center justify-center text-center rounded-2xl border-2 border-dashed p-5 sm:p-7 md:p-9 transition-all duration-200 cursor-pointer select-none',
           dragging
             ? 'border-action bg-action/[0.06] ring-4 ring-action/20 scale-[1.01] shadow-md'
-            : 'border-line-subtle bg-surface-1/40 hover:border-action/50 hover:bg-surface-1/80 hover:shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action'
+            : 'border-line-subtle bg-surface-1/40 hover:border-action/50 hover:bg-surface-1/80 hover:shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action',
+          hideDropzone && 'hidden'
         )}
       >
         <div
@@ -861,56 +873,62 @@ export function FileDrop({
         )}
 
         {/* ── Especificações de Formatos, Cotas e Segurança (Totalmente Responsivo) ── */}
-        <div className="@container mt-6 w-full max-w-2xl pt-5 border-t border-line-subtle/80 pointer-events-none">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4 @[320px]:grid-cols-2 @[580px]:grid-cols-4 gap-2 sm:gap-2.5 text-left">
-            {uploadSpecifications.map((spec) => {
-              const Icon = spec.icon;
-              return (
-                <div
-                  key={spec.id}
-                  className="rounded-xl border border-line-subtle bg-surface-2/60 p-2.5 sm:p-3 flex flex-col justify-between transition-colors group-hover:border-line group-hover:bg-surface-2/80 min-w-0"
-                >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 text-xs font-semibold text-ink min-w-0">
-                      <div className="p-1 rounded-md bg-action/10 text-action shrink-0">
-                        <Icon className="size-3.5" />
+        {compact ? (
+          <p className="mt-4 text-[11px] text-ink-muted pointer-events-none">
+            Formatos aceitos: Fotos (JPG, PNG, WebP) · Documentos e Livros (PDF) · Áudios (MP3, WAV) · Vídeos locais (MP4, MOV)
+          </p>
+        ) : (
+          <div className="@container mt-6 w-full max-w-2xl pt-5 border-t border-line-subtle/80 pointer-events-none">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4 @[320px]:grid-cols-2 @[580px]:grid-cols-4 gap-2 sm:gap-2.5 text-left">
+              {uploadSpecifications.map((spec) => {
+                const Icon = spec.icon;
+                return (
+                  <div
+                    key={spec.id}
+                    className="rounded-xl border border-line-subtle bg-surface-2/60 p-2.5 sm:p-3 flex flex-col justify-between transition-colors group-hover:border-line group-hover:bg-surface-2/80 min-w-0"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-ink min-w-0">
+                        <div className="p-1 rounded-md bg-action/10 text-action shrink-0">
+                          <Icon className="size-3.5" />
+                        </div>
+                        <span className="truncate">{spec.title}</span>
                       </div>
-                      <span className="truncate">{spec.title}</span>
+                      <p className="mt-1 text-[11px] text-ink-muted font-mono leading-tight truncate">
+                        {spec.formats}
+                      </p>
                     </div>
-                    <p className="mt-1 text-[11px] text-ink-muted font-mono leading-tight truncate">
-                      {spec.formats}
-                    </p>
+                    <div className="mt-2 flex items-center">
+                      <span
+                        className={cn(
+                          'rounded-md px-1.5 py-0.5 text-[10px] whitespace-nowrap border',
+                          spec.isHeavyMedia
+                            ? 'bg-action/10 font-semibold text-action border-action/20'
+                            : 'bg-surface-1 font-medium text-ink-muted border-line-subtle'
+                        )}
+                      >
+                        {spec.maxLimit}
+                      </span>
+                    </div>
                   </div>
-                  <div className="mt-2 flex items-center">
-                    <span
-                      className={cn(
-                        'rounded-md px-1.5 py-0.5 text-[10px] whitespace-nowrap border',
-                        spec.isHeavyMedia
-                          ? 'bg-action/10 font-semibold text-action border-action/20'
-                          : 'bg-surface-1 font-medium text-ink-muted border-line-subtle'
-                      )}
-                    >
-                      {spec.maxLimit}
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
 
-          {/* Barra de Segurança e Validação */}
-          <div className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-[11px] text-ink-muted text-center">
-            <span className="inline-flex items-center gap-1.5 font-medium">
-              <HiOutlineShieldCheck className="size-3.5 text-action shrink-0" />
-              <span>Proteção ativa contra arquivos executáveis e scripts</span>
-            </span>
-            <span className="hidden @[480px]:inline text-line-subtle">•</span>
-            <span className="inline-flex items-center gap-1.5 font-medium">
-              <HiOutlineCheckCircle className="size-3.5 text-action shrink-0" />
-              <span>Uploads resilientes em partes (Multipart S3)</span>
-            </span>
+            {/* Barra de Segurança e Validação */}
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-[11px] text-ink-muted text-center">
+              <span className="inline-flex items-center gap-1.5 font-medium">
+                <HiOutlineShieldCheck className="size-3.5 text-action shrink-0" />
+                <span>Proteção ativa contra arquivos executáveis e scripts</span>
+              </span>
+              <span className="hidden @[480px]:inline text-line-subtle">•</span>
+              <span className="inline-flex items-center gap-1.5 font-medium">
+                <HiOutlineCheckCircle className="size-3.5 text-action shrink-0" />
+                <span>Uploads resilientes em partes (Multipart S3)</span>
+              </span>
+            </div>
           </div>
-        </div>
+        )}
 
         <input
           ref={inputRef}

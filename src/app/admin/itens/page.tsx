@@ -122,9 +122,16 @@ export default async function ItemsPage({ searchParams }: PageProps): Promise<Re
           },
         },
         files: {
-          take: 1,
+          take: 25,
           orderBy: { position: 'asc' },
-          select: { thumbnailUrl: true, url: true, mimeType: true },
+          select: {
+            thumbnailUrl: true,
+            url: true,
+            mimeType: true,
+            fileName: true,
+            originalName: true,
+            caption: true,
+          },
         },
       },
     }),

@@ -11,7 +11,7 @@ import { DownloadManager } from '@/components/acervo/download-manager';
 import { MediaViewer } from '@/components/acervo/media-viewer';
 import { ItemDetailLayout } from '@/components/acervo/item-detail-layout';
 import { MediaViewMode } from '@/components/book-reader/types';
-import { formatItemDate, formatLocation, toEmbedUrl, isImageMedia, getYoutubeThumbnail, detectVideoMimeType, isExternalVideoUrl, isDirectVideoUrl, getItemCoverUrl } from '@/lib/acervo';
+import { formatItemDate, formatLocation, toEmbedUrl, isImageMedia, getYoutubeThumbnail, detectVideoMimeType, isExternalVideoUrl, isDirectVideoUrl, getItemCoverUrl, isDedicatedItemCoverFile } from '@/lib/acervo';
 import { getCurrentUser } from '@/lib/auth';
 import { ContributionForm } from '@/components/public/contribution-form';
 import { ItemStructuredData } from '@/components/seo';
@@ -133,21 +133,39 @@ export default async function ItemPage({ params, searchParams }: ItemPageProps) 
     !embed &&
     (item.type === MediaType.VIDEO || isDirectVideoUrl(item.embedUrl));
 
-  const allFiles = item.files.filter(
-    (f) =>
-      f.caption !== '$$custom_cover$$' &&
-      f.fileName !== '$$custom_cover$$' &&
-      f.originalName !== '$$custom_cover$$',
-  );
+  const hasNonCoverFiles =
+    Boolean(embed || hasNativeEmbedVideo) ||
+    item.files.some((f) => !isDedicatedItemCoverFile(f));
+
+  const allFiles = item.files.filter((f) => {
+    if (
+      f.caption === '$$custom_cover$$' &&
+      f.fileName !== '$$custom_cover$$'
+    ) {
+      return false;
+    }
+    if (
+      f.caption === '$$custom_cover$$' ||
+      f.fileName === '$$custom_cover$$' ||
+      f.originalName === '$$custom_cover$$'
+    ) {
+      return false;
+    }
+    if (hasNonCoverFiles && isDedicatedItemCoverFile(f)) {
+      return false;
+    }
+    return true;
+  });
   if (
     (embed || hasNativeEmbedVideo) &&
     !allFiles.some((f) => f.url === item.embedUrl || (embed && toEmbedUrl(f.url) === embed))
   ) {
-    const siblingThumb = allFiles.find((f) => f.thumbnailUrl || isImageMedia(f.mimeType, f.fileName || f.url));
+    const dedicatedCover = item.files.find((f) => isDedicatedItemCoverFile(f));
     const fallbackThumb =
+      dedicatedCover?.thumbnailUrl ||
+      dedicatedCover?.url ||
       getYoutubeThumbnail(item.embedUrl) ||
-      siblingThumb?.thumbnailUrl ||
-      (siblingThumb ? siblingThumb.url : null);
+      null;
 
     allFiles.unshift({
       id: 'legacy-embed',
