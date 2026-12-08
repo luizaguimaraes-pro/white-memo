@@ -1669,18 +1669,17 @@ function GridCard({
         {/* Trigger de Legenda Amplo e Profissional */}
         <div className="relative">
           {(() => {
-            const metaBadges = hasMetadataFields
-              ? [
-                  currentMetadata?.event ? `Evento: ${currentMetadata.event}` : null,
-                  currentMetadata?.dateText ? `Data: ${currentMetadata.dateText}` : null,
-                  currentMetadata?.locationCity || currentMetadata?.locationState
-                    ? [currentMetadata?.locationCity, currentMetadata?.locationState].filter(Boolean).join(', ')
-                    : null,
-                  currentMetadata?.peopleText ? `Pessoas` : null,
-                  currentMetadata?.rights ? `Direitos` : null,
-                ].filter(Boolean) as string[]
-              : [];
-            const hasFilledInfo = Boolean(currentCaption || metaBadges.length > 0);
+            const hasFilledMetadata =
+              hasMetadataFields &&
+              Boolean(
+                currentMetadata?.event ||
+                  currentMetadata?.dateText ||
+                  currentMetadata?.locationCity ||
+                  currentMetadata?.locationState ||
+                  currentMetadata?.peopleText ||
+                  currentMetadata?.rights
+              );
+            const hasFilledInfo = Boolean(currentCaption || hasFilledMetadata);
             if (hasFilledInfo) {
               return (
                 <button
@@ -1707,23 +1706,6 @@ function GridCard({
                       <p className="line-clamp-2 text-xs font-medium text-ink leading-relaxed">
                         "{currentCaption}"
                       </p>
-                    )}
-                    {metaBadges.length > 0 && (
-                      <div className="flex flex-wrap gap-1 pt-0.5">
-                        {metaBadges.slice(0, 3).map((badge) => (
-                          <span
-                            key={badge}
-                            className="inline-block max-w-full truncate rounded bg-page px-1.5 py-0.5 text-[10px] font-medium text-ink-2 border border-line-subtle"
-                          >
-                            {badge}
-                          </span>
-                        ))}
-                        {metaBadges.length > 3 && (
-                          <span className="inline-block rounded bg-page px-1.5 py-0.5 text-[10px] font-semibold text-ink-muted border border-line-subtle">
-                            +{metaBadges.length - 3}
-                          </span>
-                        )}
-                      </div>
                     )}
                   </div>
                 </button>
