@@ -27,7 +27,7 @@ export default async function GroupsPage({ searchParams }: PageProps): Promise<R
   const q = getString(rawParams.q);
   const featured = getString(rawParams.featured);
   const hasCollections = getString(rawParams.hasCollections);
-  const sort = getString(rawParams.sort) || 'az';
+  const sort = getString(rawParams.sort) || 'recentes';
   const modo = getString(rawParams.modo) === 'grade' ? 'grade' : 'lista';
 
   const rawPage = parseInt(getString(rawParams.pagina) || getString(rawParams.page) || '1', 10);
@@ -70,17 +70,17 @@ export default async function GroupsPage({ searchParams }: PageProps): Promise<R
 
   const where: Prisma.GroupWhereInput = andConditions.length > 0 ? { AND: andConditions } : {};
 
-  // Ordenação Prisma `orderBy`
+  // Ordenação Prisma `orderBy` (ordena por criação por padrão)
   const orderBy: Prisma.GroupOrderByWithRelationInput =
-    sort === 'recentes'
-      ? { updatedAt: 'desc' }
-      : sort === 'antigos'
-      ? { updatedAt: 'asc' }
+    sort === 'antigos'
+      ? { createdAt: 'asc' }
+      : sort === 'az'
+      ? { name: 'asc' }
       : sort === 'za'
       ? { name: 'desc' }
       : sort === 'colecoes'
       ? { collections: { _count: 'desc' } }
-      : { name: 'asc' };
+      : { createdAt: 'desc' };
 
   const effectiveTake = pageSize === 'all' ? undefined : pageSize;
   const effectiveSkip = pageSize === 'all' ? undefined : (page - 1) * pageSize;

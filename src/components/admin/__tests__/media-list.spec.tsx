@@ -513,8 +513,8 @@ describe('MediaList Component', () => {
       />
     );
 
-    // Abre modal de legenda e metadados
-    const trigger = screen.getByRole('button', { name: /Legenda e metadados/i });
+    // Abre modal de legenda e dados
+    const trigger = screen.getByRole('button', { name: /Legenda e dados/i });
     fireEvent.click(trigger);
 
     fireEvent.change(screen.getByLabelText('Evento'), { target: { value: 'Seminário Nacional' } });

@@ -91,7 +91,7 @@ describe('GroupsPage (Server Component)', () => {
     );
   });
 
-  it('utiliza ordenação alfabética como padrão quando nenhum sort for fornecido', async () => {
+  it('utiliza ordenação por criação (mais recentes) como padrão quando nenhum sort for fornecido', async () => {
     await GroupsPage({
       searchParams: Promise.resolve({}),
     });
@@ -100,7 +100,7 @@ describe('GroupsPage (Server Component)', () => {
     expect(prisma.group.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {},
-        orderBy: { name: 'asc' },
+        orderBy: { createdAt: 'desc' },
         skip: 0,
         take: 24,
       })

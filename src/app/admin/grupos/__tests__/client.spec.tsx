@@ -74,7 +74,7 @@ const defaultProps: GroupsClientProps = {
   pageSize: 24,
   currentFeatured: '',
   currentHasCollections: '',
-  currentSort: 'posicao',
+  currentSort: 'recentes',
   currentQuery: '',
   currentViewMode: 'lista',
   stats: mockStats,

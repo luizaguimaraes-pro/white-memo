@@ -101,7 +101,7 @@ describe('CollectionsPage (Server Component)', () => {
     );
   });
 
-  it('utiliza ordenação por catálogo como padrão quando nenhum sort for fornecido', async () => {
+  it('utiliza ordenação por criação (mais recentes) como padrão quando nenhum sort for fornecido', async () => {
     await CollectionsPage({
       searchParams: Promise.resolve({}),
     });
@@ -110,7 +110,7 @@ describe('CollectionsPage (Server Component)', () => {
     expect(prisma.collection.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {},
-        orderBy: [{ group: { position: 'asc' } }, { position: 'asc' }],
+        orderBy: { createdAt: 'desc' },
         skip: 0,
         take: 24,
       })
