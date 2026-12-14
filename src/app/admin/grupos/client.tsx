@@ -81,7 +81,7 @@ export function GroupsClient({
   pageSize,
   currentFeatured = '',
   currentHasCollections = '',
-  currentSort = 'az',
+  currentSort = 'recentes',
   currentQuery = '',
   currentViewMode = 'lista',
   stats,
@@ -179,7 +179,7 @@ export function GroupsClient({
   const hasActiveFilters = Boolean(
     currentFeatured ||
       currentHasCollections ||
-      (currentSort && currentSort !== 'az') ||
+      (currentSort && currentSort !== 'recentes') ||
       currentQuery ||
       currentPage > 1 ||
       pageSize !== 24
@@ -479,17 +479,17 @@ export function GroupsClient({
 
           {/* Select de Ordenação */}
           <Select
-            value={currentSort || 'az'}
-            onValueChange={(val) => updateFilters({ sort: val === 'az' ? null : val })}
+            value={currentSort || 'recentes'}
+            onValueChange={(val) => updateFilters({ sort: val === 'recentes' ? null : val })}
           >
             <SelectTrigger className="w-full sm:w-[175px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
               <SelectValue placeholder="Ordenar por" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="az">Nome (A–Z)</SelectItem>
-              <SelectItem value="za">Nome (Z–A)</SelectItem>
               <SelectItem value="recentes">Mais recentes</SelectItem>
               <SelectItem value="antigos">Mais antigos</SelectItem>
+              <SelectItem value="az">Nome (A–Z)</SelectItem>
+              <SelectItem value="za">Nome (Z–A)</SelectItem>
               <SelectItem value="colecoes">Mais coleções</SelectItem>
             </SelectContent>
           </Select>

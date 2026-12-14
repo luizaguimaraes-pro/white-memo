@@ -70,7 +70,7 @@ const defaultProps: CollectionsClientProps = {
   currentGroupId: '',
   currentFeatured: '',
   currentKind: '',
-  currentSort: 'posicao',
+  currentSort: 'recentes',
   currentQuery: '',
   currentViewMode: 'lista',
   stats: mockStats,

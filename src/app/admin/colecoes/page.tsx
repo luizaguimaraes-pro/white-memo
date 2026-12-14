@@ -37,7 +37,7 @@ export default async function CollectionsPage({ searchParams }: PageProps): Prom
     Object.values(CollectionKind).includes(rawKind as CollectionKind) ? rawKind : ''
   ) as CollectionKind | '';
 
-  const sort = getString(rawParams.sort) || 'posicao';
+  const sort = getString(rawParams.sort) || 'recentes';
   const modo = getString(rawParams.modo) === 'grade' ? 'grade' : 'lista';
 
   const rawPage = parseInt(getString(rawParams.pagina) || getString(rawParams.page) || '1', 10);
@@ -75,16 +75,13 @@ export default async function CollectionsPage({ searchParams }: PageProps): Prom
     where.kind = kindParam;
   }
 
-  // Ordenação Prisma `orderBy`
-  let orderBy: Prisma.CollectionOrderByWithRelationInput | Prisma.CollectionOrderByWithRelationInput[] = [
-    { group: { position: 'asc' } },
-    { position: 'asc' },
-  ];
+  // Ordenação Prisma `orderBy` (ordena por criação por padrão)
+  let orderBy: Prisma.CollectionOrderByWithRelationInput | Prisma.CollectionOrderByWithRelationInput[] = {
+    createdAt: 'desc',
+  };
 
-  if (sort === 'recentes') {
-    orderBy = { updatedAt: 'desc' };
-  } else if (sort === 'antigos') {
-    orderBy = { updatedAt: 'asc' };
+  if (sort === 'antigos') {
+    orderBy = { createdAt: 'asc' };
   } else if (sort === 'az') {
     orderBy = { title: 'asc' };
   } else if (sort === 'za') {

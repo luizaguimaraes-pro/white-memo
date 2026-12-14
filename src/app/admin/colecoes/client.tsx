@@ -132,7 +132,7 @@ export function CollectionsClient({
   currentGroupId = '',
   currentFeatured = '',
   currentKind = '',
-  currentSort = 'posicao',
+  currentSort = 'recentes',
   currentQuery = '',
   currentViewMode = 'lista',
   stats,
@@ -233,7 +233,7 @@ export function CollectionsClient({
       currentGroupId ||
       currentFeatured ||
       currentKind ||
-      (currentSort && currentSort !== 'posicao') ||
+      (currentSort && currentSort !== 'recentes') ||
       currentQuery ||
       currentPage > 1 ||
       pageSize !== 24
@@ -508,14 +508,13 @@ export function CollectionsClient({
 
           {/* Select de Ordenação */}
           <Select
-            value={currentSort || 'posicao'}
-            onValueChange={(val) => updateFilters({ sort: val === 'posicao' ? null : val })}
+            value={currentSort || 'recentes'}
+            onValueChange={(val) => updateFilters({ sort: val === 'recentes' ? null : val })}
           >
             <SelectTrigger className="w-full sm:w-[175px] rounded-lg border-line-subtle bg-surface text-ink hover:border-line focus:ring-1 focus:ring-action/20">
               <SelectValue placeholder="Ordenar por" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="posicao">Ordem do catálogo</SelectItem>
               <SelectItem value="recentes">Mais recentes</SelectItem>
               <SelectItem value="antigos">Mais antigas</SelectItem>
               <SelectItem value="az">Título (A–Z)</SelectItem>
