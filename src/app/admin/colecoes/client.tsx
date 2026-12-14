@@ -26,8 +26,6 @@ import { deleteCollection } from '@/app/admin/actions';
 import { DeleteForm, StatusBadge } from '@/components/admin/ui';
 import { AdminRow, FeaturedBadge, RowThumb } from '@/components/admin/admin-row';
 import { ClientPagination } from '@/components/admin/client-pagination';
-import { ReorderButton } from '@/components/admin/reorder-button';
-import { getCollectionsForReorder, reorderCollections } from '@/app/admin/actions';
 import { parseMediaFraming } from '@/lib/media/framing';
 import { stripHtml } from '@/lib/utils/strings';
 import {
@@ -258,7 +256,7 @@ export function CollectionsClient({
         </div>
       )}
 
-      {/* 1. Header com Título, Subtítulo, Reordenar e Novo */}
+      {/* 1. Header com Título, Subtítulo e Novo */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="bg-gradient-to-r from-ink to-ink-muted bg-clip-text text-2xl font-extrabold tracking-tight break-words text-transparent sm:text-3xl">
@@ -272,20 +270,13 @@ export function CollectionsClient({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <ReorderButton
-            label={vocabulary.collection.many.toLowerCase()}
-            fetchItems={getCollectionsForReorder}
-            onSave={reorderCollections}
-          />
-          <Link
-            href="/admin/colecoes/nova"
-            className="flex items-center gap-2 rounded-pill bg-action px-5 py-2.5 text-sm font-semibold text-on-action shadow-md shadow-action/20 transition-all hover:-translate-y-0.5 hover:bg-action-hover hover:shadow-lg cursor-pointer"
-          >
-            <LuPlus size={16} />
-            {newLabel(vocabulary.collection)}
-          </Link>
-        </div>
+        <Link
+          href="/admin/colecoes/nova"
+          className="flex items-center gap-2 rounded-pill bg-action px-5 py-2.5 text-sm font-semibold text-on-action shadow-md shadow-action/20 transition-all hover:-translate-y-0.5 hover:bg-action-hover hover:shadow-lg cursor-pointer"
+        >
+          <LuPlus size={16} />
+          {newLabel(vocabulary.collection)}
+        </Link>
       </div>
 
       {/* 2. KPI Summary Cards com Contadores em Tempo Real */}

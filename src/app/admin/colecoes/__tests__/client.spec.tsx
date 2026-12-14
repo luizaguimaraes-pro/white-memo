@@ -17,8 +17,6 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('@/app/admin/actions', () => ({
   deleteCollection: vi.fn(),
-  getCollectionsForReorder: vi.fn().mockResolvedValue([]),
-  reorderCollections: vi.fn().mockResolvedValue(undefined),
 }));
 
 const mockStats = {
@@ -94,6 +92,7 @@ describe('CollectionsClient', () => {
 
     expect(screen.getByText('Coleções')).toBeInTheDocument();
     expect(screen.getByText(/2 coleções registradas/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /reordenar coleções/i })).not.toBeInTheDocument();
 
     // KPI Cards
     expect(screen.getByText('7')).toBeInTheDocument(); // Total
