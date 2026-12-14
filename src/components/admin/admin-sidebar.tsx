@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -109,6 +109,8 @@ function getInitials(name?: string): string {
   return ((parts[0][0] || '') + (parts[parts.length - 1][0] || '')).toUpperCase();
 }
 
+const emptySidebarSubscribe = () => () => {};
+
 export function AdminSidebar({
   vocabulary,
   user,
@@ -121,27 +123,33 @@ export function AdminSidebar({
 }: AdminSidebarProps) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
-  const [isReady, setIsReady] = useState(false);
+  const isReady = useSyncExternalStore(emptySidebarSubscribe, () => true, () => false);
 
   // Inicializa estado persistido no cliente evitando mismatch de hidratação
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(AdminSidebarStorageKey.Collapsed);
-      if (saved !== null) {
-        setCollapsed(saved === 'true');
+    const timer = setTimeout(() => {
+      try {
+        const saved = localStorage.getItem(AdminSidebarStorageKey.Collapsed);
+        if (saved !== null) {
+          setCollapsed(saved === 'true');
+        }
+      } catch {
+        // Ignora erro em ambientes restritos de armazenamento
       }
-    } catch {
-      // Ignora erro em ambientes restritos de armazenamento
-    }
-    setIsReady(true);
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [prevPathname, setPrevPathname] = useState(pathname);
 
   // Fecha o menu móvel ao navegar
-  useEffect(() => {
-    setMobileOpen(false);
-  }, [pathname]);
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname);
+    if (mobileOpen) {
+      setMobileOpen(false);
+    }
+  }
 
   const toggleCollapse = useCallback(() => {
     setCollapsed((prev) => {

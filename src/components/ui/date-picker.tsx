@@ -134,13 +134,15 @@ export function DatePicker({
   }
 
   // Sincronizar defaultValue quando mudar externamente em modo descontrolado
-  React.useEffect(() => {
+  const [prevDefaultValue, setPrevDefaultValue] = React.useState(defaultValue);
+  if (defaultValue !== prevDefaultValue) {
+    setPrevDefaultValue(defaultValue);
     if (!isControlled && defaultValue !== undefined) {
       const parsed = parseInitialDate(defaultValue);
       setUncontrolledDate(parsed);
       setInputValue(formatDateToInput(parsed));
     }
-  }, [defaultValue, isControlled]);
+  }
 
   // Tratar digitação do usuário
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {

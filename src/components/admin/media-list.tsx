@@ -175,10 +175,12 @@ export function MediaList({
   onUpdatePendingFraming?: (tempId: string, focalPoint: { x: number; y: number }, fitMode: 'cover' | 'contain') => void;
 }) {
   const [ordered, setOrdered] = useState<StoredMedia[]>(() => [...items, ...pendingItems]);
+  const [prevPendingItems, setPrevPendingItems] = useState<StoredMedia[]>(pendingItems);
   const [isOsDraggingOver, setIsOsDraggingOver] = useState(false);
   const osDragCounterRef = useRef(0);
 
-  useEffect(() => {
+  if (pendingItems !== prevPendingItems) {
+    setPrevPendingItems(pendingItems);
     setOrdered((prev) => {
       const pendingById = new Map(pendingItems.map((p) => [p.id, p]));
       const kept = prev
@@ -191,7 +193,7 @@ export function MediaList({
       }
       return [...kept, ...newlyAdded];
     });
-  }, [pendingItems]);
+  }
   const firstVisualItem = items.find(
     (m) =>
       isImageMedia(m.mimeType, m.originalName || m.fileName || m.url) ||
@@ -232,24 +234,11 @@ export function MediaList({
       return;
     }
 
-    const tempId = `external:${Date.now()}`;
-    const detected = detectVideoPlatform(entry.url);
-    const autoYtThumb = (entry.url.includes('youtube') || entry.url.includes('youtu.be')) ? getYoutubeThumbnail(entry.url) : null;
-    const newMedia: StoredMedia = {
-      id: tempId,
-      url: entry.url,
-      thumbnailUrl: entry.thumbnailUrl ?? autoYtThumb,
-      fileName: `video-${Date.now()}`,
-      originalName: entry.caption || `Vídeo (${detected?.label ?? 'Externo'})`,
-      mimeType: entry.mimeType ?? 'video/youtube',
-      sizeBytes: null,
-      checksum: null,
-      caption: entry.caption ?? null,
-    };
+    const newMedia = buildExternalStoredMedia(entry);
 
     setOrdered((prev) => [...prev, newMedia]);
     if (entry.caption) {
-      setCaptions((prev) => ({ ...prev, [tempId]: entry.caption! }));
+      setCaptions((prev) => ({ ...prev, [newMedia.id]: entry.caption! }));
     }
   }
 
@@ -1704,7 +1693,7 @@ function GridCard({
                     </div>
                     {currentCaption && (
                       <p className="line-clamp-2 text-xs font-medium text-ink leading-relaxed">
-                        "{currentCaption}"
+                        &ldquo;{currentCaption}&rdquo;
                       </p>
                     )}
                   </div>
@@ -2272,7 +2261,7 @@ function ListRow({
                   </div>
                   {currentCaption && (
                     <p className="line-clamp-2 text-xs font-medium text-ink leading-relaxed">
-                      "{currentCaption}"
+                      &ldquo;{currentCaption}&rdquo;
                     </p>
                   )}
                   {metaBadges.length > 0 && (
@@ -2356,4 +2345,24 @@ function MediaPreview({
       />
     </div>
   );
+}
+
+function buildExternalStoredMedia(entry: ExternalMediaEntry): StoredMedia {
+  const now = Date.now();
+  const detected = detectVideoPlatform(entry.url);
+  const autoYtThumb =
+    entry.url.includes('youtube') || entry.url.includes('youtu.be')
+      ? getYoutubeThumbnail(entry.url)
+      : null;
+  return {
+    id: `external:${now}`,
+    url: entry.url,
+    thumbnailUrl: entry.thumbnailUrl ?? autoYtThumb,
+    fileName: `video-${now}`,
+    originalName: entry.caption || `Vídeo (${detected?.label ?? 'Externo'})`,
+    mimeType: entry.mimeType ?? 'video/youtube',
+    sizeBytes: null,
+    checksum: null,
+    caption: entry.caption ?? null,
+  };
 }

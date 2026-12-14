@@ -40,8 +40,20 @@ import {
 const utc = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
 
 /** O último argumento passado a um método mockado do Prisma. */
-const ultimoArgumento = (fn: { mock: { calls: unknown[][] } }): Record<string, any> =>
-  (fn.mock.calls.at(-1)?.[0] as Record<string, any>) ?? {};
+interface MockPrismaArgs {
+  where: {
+    collectionId?: string;
+    item: { type?: unknown; status?: unknown };
+    slug?: unknown;
+    status?: unknown;
+    roles?: unknown;
+    [key: string]: unknown;
+  };
+  [key: string]: unknown;
+}
+
+const ultimoArgumento = (fn: { mock: { calls: unknown[][] } }): MockPrismaArgs =>
+  (fn.mock.calls.at(-1)?.[0] as MockPrismaArgs) ?? {};
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -190,7 +202,10 @@ describe('grupo e coleção', () => {
   it('a página do item carrega arquivos, coleções, pessoas, evento e etiquetas', async () => {
     db.prisma.item.findUnique.mockResolvedValue(null);
     await getItem('ata-1964');
-    const include = ultimoArgumento(db.prisma.item.findUnique).include as Record<string, any>;
+    const include = ultimoArgumento(db.prisma.item.findUnique).include as Record<
+      string,
+      Record<string, unknown>
+    >;
     expect(Object.keys(include).sort()).toEqual(['collections', 'event', 'files', 'groups', 'people', 'tags']);
     expect(include.collections.where).toEqual({ collection: { status: PublishStatus.PUBLICADO } });
     expect(include.people.where).toEqual({ person: { status: PublishStatus.PUBLICADO } });

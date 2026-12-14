@@ -345,11 +345,7 @@ export function FileDrop({
   }
 
   // Instância singleton do UploadEngine (persiste entre re-renders)
-  const engineRef = useRef<UploadEngine | null>(null);
-  if (!engineRef.current) {
-    engineRef.current = new UploadEngine();
-  }
-  const engine = engineRef.current;
+  const [engine] = useState(() => new UploadEngine());
 
   // Subscrever ao progresso do engine
   useEffect(() => {
@@ -676,21 +672,23 @@ export function FileDrop({
   }
 
   const activeFramingChosen = files.find((f) => f.id === activeFramingId);
-  const [activeFramingUrl, setActiveFramingUrl] = useState<string | null>(null);
+  const [loadedFraming, setLoadedFraming] = useState<{ id: string; url: string } | null>(null);
+
+  const activeFramingUrl = !activeFramingChosen
+    ? null
+    : activeFramingChosen.coverPreviewUrl
+      ? activeFramingChosen.coverPreviewUrl
+      : activeFramingChosen.file.type.startsWith('image/') &&
+          loadedFraming?.id === activeFramingChosen.id
+        ? loadedFraming.url
+        : null;
 
   useEffect(() => {
-    if (!activeFramingChosen) {
-      setActiveFramingUrl(null);
-      return;
-    }
-
-    if (activeFramingChosen.coverPreviewUrl) {
-      setActiveFramingUrl(activeFramingChosen.coverPreviewUrl);
-      return;
-    }
-
-    if (!activeFramingChosen.file.type.startsWith('image/')) {
-      setActiveFramingUrl(null);
+    if (
+      !activeFramingChosen ||
+      activeFramingChosen.coverPreviewUrl ||
+      !activeFramingChosen.file.type.startsWith('image/')
+    ) {
       return;
     }
 
@@ -698,7 +696,7 @@ export function FileDrop({
     const reader = new FileReader();
     reader.onload = () => {
       if (active && typeof reader.result === 'string') {
-        setActiveFramingUrl(reader.result);
+        setLoadedFraming({ id: activeFramingChosen.id, url: reader.result });
       }
     };
     reader.readAsDataURL(activeFramingChosen.file);
@@ -1382,50 +1380,52 @@ function Preview({
   }, [file, isVideo, fileKey]);
 
   // URL do vídeo sob demanda ao abrir o modal
-  const [videoModalUrl, setVideoModalUrl] = useState<string | null>(null);
+  const [videoBlobUrl, setVideoBlobUrl] = useState<string | null>(null);
+  const videoModalUrl =
+    !isOpen || !isVideo
+      ? null
+      : file.size > 0
+        ? videoBlobUrl
+        : fileKey
+          ? `/api/media/${fileKey}`
+          : null;
 
   useEffect(() => {
-    if (!isOpen || !isVideo) {
-      if (videoModalUrl && videoModalUrl.startsWith('blob:')) {
-        URL.revokeObjectURL(videoModalUrl);
-      }
-      setVideoModalUrl(null);
+    if (!isOpen || !isVideo || file.size <= 0) {
       return;
     }
 
-    if (file.size > 0) {
-      const url = URL.createObjectURL(file);
-      setVideoModalUrl(url);
-      return () => {
-        URL.revokeObjectURL(url);
-      };
-    } else if (fileKey) {
-      setVideoModalUrl(`/api/media/${fileKey}`);
-    }
-  }, [isOpen, isVideo, file, fileKey]);
+    const url = URL.createObjectURL(file);
+    const timer = setTimeout(() => setVideoBlobUrl(url), 0);
+    return () => {
+      clearTimeout(timer);
+      URL.revokeObjectURL(url);
+    };
+  }, [isOpen, isVideo, file]);
 
   // URL do documento PDF sob demanda ao abrir o modal
-  const [pdfModalUrl, setPdfModalUrl] = useState<string | null>(null);
+  const [pdfBlobUrl, setPdfBlobUrl] = useState<string | null>(null);
+  const pdfModalUrl =
+    !isOpen || !isPdf
+      ? null
+      : file.size > 0
+        ? pdfBlobUrl
+        : fileKey
+          ? `/api/media/${fileKey}`
+          : null;
 
   useEffect(() => {
-    if (!isOpen || !isPdf) {
-      if (pdfModalUrl && pdfModalUrl.startsWith('blob:')) {
-        URL.revokeObjectURL(pdfModalUrl);
-      }
-      setPdfModalUrl(null);
+    if (!isOpen || !isPdf || file.size <= 0) {
       return;
     }
 
-    if (file.size > 0) {
-      const url = URL.createObjectURL(file);
-      setPdfModalUrl(url);
-      return () => {
-        URL.revokeObjectURL(url);
-      };
-    } else if (fileKey) {
-      setPdfModalUrl(`/api/media/${fileKey}`);
-    }
-  }, [isOpen, isPdf, file, fileKey]);
+    const url = URL.createObjectURL(file);
+    const timer = setTimeout(() => setPdfBlobUrl(url), 0);
+    return () => {
+      clearTimeout(timer);
+      URL.revokeObjectURL(url);
+    };
+  }, [isOpen, isPdf, file]);
 
   // Fechar com tecla ESC
   useEffect(() => {

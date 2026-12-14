@@ -60,7 +60,7 @@ function getParamKey(prefix: string | undefined, key: 'page' | 'size' | 'mode' |
   }
 }
 
-function tryGetRouter(): ReturnType<typeof useRouter> | null {
+function useOptionalRouter(): ReturnType<typeof useRouter> | null {
   try {
     return useRouter();
   } catch {
@@ -68,7 +68,7 @@ function tryGetRouter(): ReturnType<typeof useRouter> | null {
   }
 }
 
-function tryGetPathname(): string {
+function useOptionalPathname(): string {
   try {
     return usePathname() ?? '';
   } catch {
@@ -76,7 +76,7 @@ function tryGetPathname(): string {
   }
 }
 
-function tryGetSearchParams(): ReturnType<typeof useSearchParams> | null {
+function useOptionalSearchParams(): ReturnType<typeof useSearchParams> | null {
   try {
     return useSearchParams();
   } catch {
@@ -85,9 +85,9 @@ function tryGetSearchParams(): ReturnType<typeof useSearchParams> | null {
 }
 
 function useSafeNavigation() {
-  const router = tryGetRouter();
-  const pathname = tryGetPathname();
-  const searchParams = tryGetSearchParams();
+  const router = useOptionalRouter();
+  const pathname = useOptionalPathname();
+  const searchParams = useOptionalSearchParams();
 
   return { router, pathname, searchParams };
 }
@@ -408,15 +408,20 @@ export function useUrlPagination({
   ]);
 
   // Clamp automático se totalItems for conhecido e a página atual exceder o totalPages disponível
+  const clampedMaxPages =
+    totalItems !== undefined && totalItems > 0 && pageSize !== 'all'
+      ? Math.max(1, Math.ceil(totalItems / pageSize))
+      : null;
+
+  if (clampedMaxPages !== null && page > clampedMaxPages) {
+    setPageState(clampedMaxPages);
+  }
+
   useEffect(() => {
-    if (totalItems !== undefined && totalItems > 0 && pageSize !== 'all') {
-      const maxPages = Math.max(1, Math.ceil(totalItems / pageSize));
-      if (page > maxPages) {
-        setPageState(maxPages);
-        updateUrl({ page: maxPages });
-      }
+    if (clampedMaxPages !== null && page > clampedMaxPages) {
+      updateUrl({ page: clampedMaxPages });
     }
-  }, [totalItems, pageSize, page, updateUrl]);
+  }, [clampedMaxPages, page, updateUrl]);
 
   return {
     page,

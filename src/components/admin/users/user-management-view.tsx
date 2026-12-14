@@ -207,7 +207,10 @@ export function UserManagementView({
 
   // ─── Sincronização Reversa: Atualizações da URL refletem no estado local ────────
   // Suporta navegação voltar/avançar (popstate) nativa do navegador
-  useEffect(() => {
+  const searchParamsKey = searchParams.toString();
+  const [prevSearchParamsKey, setPrevSearchParamsKey] = useState(searchParamsKey);
+  if (searchParamsKey !== prevSearchParamsKey) {
+    setPrevSearchParamsKey(searchParamsKey);
     const urlQ = searchParams.get("q") ?? "";
     const rRole = searchParams.get("role") as Role;
     const urlRole: Role | "ALL" = rRole && Object.values(Role).includes(rRole) ? rRole : "ALL";
@@ -222,7 +225,7 @@ export function UserManagementView({
     setRoleFilter((prev) => (prev !== urlRole ? urlRole : prev));
     setStatusFilter((prev) => (prev !== urlStatus ? urlStatus : prev));
     setPage((prev) => (prev !== urlPage ? urlPage : prev));
-  }, [searchParams]);
+  }
 
   // ─── Debounce de 300ms para Atualização da URL na Busca Textual ──────────────
   const isFirstMount = useRef(true);

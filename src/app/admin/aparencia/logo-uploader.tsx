@@ -58,13 +58,15 @@ function LogoInspectionModal({
 }: LogoInspectionModalProps) {
   useBodyScrollLock(isOpen);
   const [zoom, setZoom] = useState<number>(100);
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
   const [bgMode, setBgMode] = useState<BackgroundMode>('transparent');
 
-  useEffect(() => {
+  if (isOpen !== prevIsOpen) {
+    setPrevIsOpen(isOpen);
     if (isOpen) {
       setZoom(100);
     }
-  }, [isOpen]);
+  }
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {

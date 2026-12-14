@@ -139,19 +139,23 @@ export function ContributionsClient({
   const router = useRouter();
   const searchParams = useSearchParams();
   const [contributions, setContributions] = useState<ContributionData[]>(initialData);
+  const [prevInitialData, setPrevInitialData] = useState<ContributionData[]>(initialData);
   const [loadingAction, setLoadingAction] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const [viewTarget, setViewTarget] = useState<ContributionData | null>(null);
   const [searchQuery, setSearchQuery] = useState(currentQuery);
+  const [prevCurrentQuery, setPrevCurrentQuery] = useState(currentQuery);
   const [viewMode, setViewMode] = useState<"table" | "cards">("table");
 
-  useEffect(() => {
+  if (initialData !== prevInitialData) {
+    setPrevInitialData(initialData);
     setContributions(initialData);
-  }, [initialData]);
+  }
 
-  useEffect(() => {
+  if (currentQuery !== prevCurrentQuery) {
+    setPrevCurrentQuery(currentQuery);
     setSearchQuery(currentQuery);
-  }, [currentQuery]);
+  }
 
   const updateFilters = (key: string, value: string) => {
     const params = new URLSearchParams(searchParams.toString());

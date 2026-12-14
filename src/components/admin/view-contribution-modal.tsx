@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { createElement, useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
   HiXMark,
@@ -91,7 +91,7 @@ export function ViewContributionModal({
   const authorName = contribution.user?.name || contribution.authorName || 'Anônimo';
   const authorEmail = contribution.user?.email || contribution.authorEmail;
   const isRegisteredUser = !!contribution.user;
-  const MediaIcon = getMediaIcon(contribution.item?.type);
+  const mediaIconType = getMediaIcon(contribution.item?.type);
   const thumbnail = contribution.item?.files?.[0]?.thumbnailUrl || contribution.item?.files?.[0]?.url;
   const createdDate = new Date(contribution.createdAt);
 
@@ -169,7 +169,7 @@ export function ViewContributionModal({
                     />
                   ) : (
                     <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-surface border border-line-subtle text-ink-muted">
-                      <MediaIcon size={20} />
+                      {createElement(mediaIconType, { size: 20 })}
                     </div>
                   )}
                   <div className="min-w-0">

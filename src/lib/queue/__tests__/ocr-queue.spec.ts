@@ -35,8 +35,12 @@ describe('OCR Queue Module', () => {
   describe('enqueueOcrJob', () => {
     it('deve criar um novo job PENDENTE quando não houver job prévio para a mídia', async () => {
       vi.mocked(prisma.ocrJob.findFirst).mockResolvedValue(null);
-      vi.mocked(prisma.ocrJob.create).mockResolvedValue({ id: 'job-123' } as any);
-      vi.mocked(prisma.mediaFile.update).mockResolvedValue({} as any);
+      vi.mocked(prisma.ocrJob.create).mockResolvedValue(
+        { id: 'job-123' } as unknown as Awaited<ReturnType<typeof prisma.ocrJob.create>>,
+      );
+      vi.mocked(prisma.mediaFile.update).mockResolvedValue(
+        {} as unknown as Awaited<ReturnType<typeof prisma.mediaFile.update>>,
+      );
 
       const jobId = await enqueueOcrJob('media-abc');
 
@@ -58,9 +62,13 @@ describe('OCR Queue Module', () => {
       vi.mocked(prisma.ocrJob.findFirst).mockResolvedValue({
         id: 'job-failed',
         status: JobStatus.FALHA,
-      } as any);
-      vi.mocked(prisma.ocrJob.update).mockResolvedValue({} as any);
-      vi.mocked(prisma.mediaFile.update).mockResolvedValue({} as any);
+      } as unknown as Awaited<ReturnType<typeof prisma.ocrJob.findFirst>>);
+      vi.mocked(prisma.ocrJob.update).mockResolvedValue(
+        {} as unknown as Awaited<ReturnType<typeof prisma.ocrJob.update>>,
+      );
+      vi.mocked(prisma.mediaFile.update).mockResolvedValue(
+        {} as unknown as Awaited<ReturnType<typeof prisma.mediaFile.update>>,
+      );
 
       const jobId = await enqueueOcrJob('media-failed');
 
@@ -81,7 +89,7 @@ describe('OCR Queue Module', () => {
       vi.mocked(prisma.$transaction).mockImplementation(async (callback) => {
         const tx = {
           $queryRaw: vi.fn().mockResolvedValue([]),
-        } as any;
+        } as unknown as Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
         return callback(tx);
       });
 
@@ -113,7 +121,7 @@ describe('OCR Queue Module', () => {
           mediaFile: {
             update: vi.fn().mockResolvedValue({}),
           },
-        } as any;
+        } as unknown as Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
         return callback(tx);
       });
 
@@ -134,7 +142,7 @@ describe('OCR Queue Module', () => {
           mediaFile: {
             update: vi.fn().mockResolvedValue({}),
           },
-        } as any;
+        } as unknown as Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
         return callback(tx);
       });
 
@@ -153,7 +161,7 @@ describe('OCR Queue Module', () => {
         maxAttempts: 3,
       };
 
-      let capturedUpdateData: any = null;
+      let capturedUpdateData: { status?: JobStatus; runAt?: Date; error?: string } | null = null;
 
       vi.mocked(prisma.$transaction).mockImplementation(async (callback) => {
         const tx = {
@@ -167,15 +175,15 @@ describe('OCR Queue Module', () => {
           mediaFile: {
             update: vi.fn().mockResolvedValue({}),
           },
-        } as any;
+        } as unknown as Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
         return callback(tx);
       });
 
       await failOcrJob('job-retry', 'Erro de conexão no download');
 
-      expect(capturedUpdateData.status).toBe(JobStatus.PENDENTE);
-      expect(capturedUpdateData.runAt).toBeInstanceOf(Date);
-      expect(capturedUpdateData.error).toContain('Erro de conexão');
+      expect(capturedUpdateData!.status).toBe(JobStatus.PENDENTE);
+      expect(capturedUpdateData!.runAt).toBeInstanceOf(Date);
+      expect(capturedUpdateData!.error).toContain('Erro de conexão');
     });
 
     it('deve marcar job como FALHA definitiva quando atingir o limite de tentativas', async () => {
@@ -186,8 +194,8 @@ describe('OCR Queue Module', () => {
         maxAttempts: 3,
       };
 
-      let capturedJobStatus: any = null;
-      let capturedMediaStatus: any = null;
+      let capturedJobStatus: JobStatus | null = null;
+      let capturedMediaStatus: OcrStatus | null = null;
 
       vi.mocked(prisma.$transaction).mockImplementation(async (callback) => {
         const tx = {
@@ -204,7 +212,7 @@ describe('OCR Queue Module', () => {
               return Promise.resolve({});
             }),
           },
-        } as any;
+        } as unknown as Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
         return callback(tx);
       });
 
@@ -239,11 +247,11 @@ describe('OCR Queue Module', () => {
   describe('getQueueStats', () => {
     it('deve agregar contadores da fila por status', async () => {
       vi.mocked(prisma.ocrJob.groupBy).mockResolvedValue([
-        { status: JobStatus.PENDENTE, _count: { _all: 5 } } as any,
-        { status: JobStatus.PROCESSANDO, _count: { _all: 2 } } as any,
-        { status: JobStatus.CONCLUIDO, _count: { _all: 40 } } as any,
-        { status: JobStatus.FALHA, _count: { _all: 1 } } as any,
-      ]);
+        { status: JobStatus.PENDENTE, _count: { _all: 5 } },
+        { status: JobStatus.PROCESSANDO, _count: { _all: 2 } },
+        { status: JobStatus.CONCLUIDO, _count: { _all: 40 } },
+        { status: JobStatus.FALHA, _count: { _all: 1 } },
+      ] as unknown as Awaited<ReturnType<typeof prisma.ocrJob.groupBy>>);
 
       const stats = await getQueueStats();
 

@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useState, useEffect, useId, useRef } from 'react';
+import { useState, useEffect, useId, useRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock';
 import {
@@ -39,41 +39,48 @@ export interface ExternalMediaDialogProps {
   readonly initialMedia?: ExternalMediaEntry | null;
 }
 
+const emptySubscribe = () => () => {};
+
 export function ExternalMediaDialog({
   isOpen,
   onClose,
   onSave,
   initialMedia,
 }: ExternalMediaDialogProps): React.JSX.Element | null {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
   useBodyScrollLock(isOpen);
 
   const [url, setUrl] = useState('');
   const [caption, setCaption] = useState('');
   const [customThumbnailUrl, setCustomThumbnailUrl] = useState('');
   const [showPreview, setShowPreview] = useState(false);
+  const [prevWasOpen, setPrevWasOpen] = useState(isOpen);
+  const [prevInitialMedia, setPrevInitialMedia] = useState(initialMedia);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const urlInputId = useId();
   const captionInputId = useId();
   const thumbInputId = useId();
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  if (isOpen && (!prevWasOpen || initialMedia !== prevInitialMedia)) {
+    setPrevWasOpen(true);
+    setPrevInitialMedia(initialMedia);
+    setUrl(initialMedia?.url ?? '');
+    setCaption(initialMedia?.caption ?? '');
+    setCustomThumbnailUrl(initialMedia?.thumbnailUrl ?? '');
+    setShowPreview(Boolean(initialMedia?.url));
+  } else if (!isOpen && prevWasOpen) {
+    setPrevWasOpen(false);
+  }
 
   useEffect(() => {
     if (isOpen) {
-      setUrl(initialMedia?.url ?? '');
-      setCaption(initialMedia?.caption ?? '');
-      setCustomThumbnailUrl(initialMedia?.thumbnailUrl ?? '');
-      setShowPreview(Boolean(initialMedia?.url));
       const timer = setTimeout(() => {
         inputRef.current?.focus();
       }, 80);
       return () => clearTimeout(timer);
     }
-  }, [isOpen, initialMedia]);
+  }, [isOpen]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {

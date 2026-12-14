@@ -243,13 +243,14 @@ export function MediaViewer({
   );
 
   const firstFileId = files[0]?.id;
-  useEffect(() => {
+  const syncKey = `${initialFileId ?? ''}:${firstFileId ?? ''}`;
+  const [prevSyncKey, setPrevSyncKey] = useState(syncKey);
+  if (syncKey !== prevSyncKey) {
+    setPrevSyncKey(syncKey);
     setCurrentIndex(
       resolveDefaultFileIndex(files, mediaBreakdown, initialFileId, mediaType, propViewMode),
     );
-    // Sincroniza quando o item ou parâmetro inicial mudar externamente
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialFileId, firstFileId]);
+  }
 
   // Referências e controle do Carrossel de Miniaturas
   const carouselRef = useRef<HTMLDivElement>(null);
@@ -413,12 +414,12 @@ export function MediaViewer({
   }, []);
 
   // Se o dispositivo for mobile (< 768px) ou allowBookMode for false, recua para Modo Padrão (PDF normal)
+  if ((!allowBookMode || !isBookDeviceSupported) && internalViewMode === MediaViewMode.BOOK) {
+    setInternalViewMode(MediaViewMode.STANDARD);
+  }
+
   useEffect(() => {
-    if (!allowBookMode && internalViewMode === MediaViewMode.BOOK) {
-      setInternalViewMode(MediaViewMode.STANDARD);
-      onViewModeChange?.(MediaViewMode.STANDARD);
-    } else if (!isBookDeviceSupported && internalViewMode === MediaViewMode.BOOK) {
-      setInternalViewMode(MediaViewMode.STANDARD);
+    if ((!allowBookMode || !isBookDeviceSupported) && internalViewMode === MediaViewMode.BOOK) {
       onViewModeChange?.(MediaViewMode.STANDARD);
     }
   }, [allowBookMode, isBookDeviceSupported, internalViewMode, onViewModeChange]);

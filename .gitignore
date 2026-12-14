@@ -109,3 +109,4 @@ pentest-*.md
 # segredos criptografados (SOPS)
 !.env*.enc
 !**/.env*.enc
+graft/

@@ -115,9 +115,9 @@ describe('PersonPage - Álbum com Barra de Pesquisa', () => {
       collections: [],
       albumImages: [],
       showItems: false,
-      items: mockItems.slice(0, 12) as any,
-      _count: { items: 18 } as any,
-    } as any);
+      items: mockItems.slice(0, 12) as unknown as NonNullable<Awaited<ReturnType<typeof getPerson>>>['items'],
+      _count: { items: 18 } as unknown as NonNullable<Awaited<ReturnType<typeof getPerson>>>['_count'],
+    } as unknown as Awaited<ReturnType<typeof getPerson>>);
 
     const page = await PersonPage({
       params: Promise.resolve({ slug: 'personalidade-teste' }),
@@ -154,9 +154,9 @@ describe('PersonPage - Álbum com Barra de Pesquisa', () => {
       collections: [],
       albumImages: [],
       showItems: true,
-      items: mockItems.slice(0, 12) as any,
-      _count: { items: 18 } as any,
-    } as any);
+      items: mockItems.slice(0, 12) as unknown as NonNullable<Awaited<ReturnType<typeof getPerson>>>['items'],
+      _count: { items: 18 } as unknown as NonNullable<Awaited<ReturnType<typeof getPerson>>>['_count'],
+    } as unknown as Awaited<ReturnType<typeof getPerson>>);
 
     const page = await PersonPage({
       params: Promise.resolve({ slug: 'personalidade-teste' }),
@@ -188,7 +188,7 @@ describe('PersonPage - Álbum com Barra de Pesquisa', () => {
       albumImages: [],
       showItems: false,
       items: [],
-    } as any);
+    } as unknown as Awaited<ReturnType<typeof getPerson>>);
 
     const page = await PersonPage({
       params: Promise.resolve({ slug: 'personalidade-teste' }),
@@ -218,7 +218,7 @@ describe('PersonPage - Álbum com Barra de Pesquisa', () => {
       albumImages: [],
       showItems: false,
       items: [],
-    } as any);
+    } as unknown as Awaited<ReturnType<typeof getPerson>>);
 
     const page = await PersonPage({
       params: Promise.resolve({ slug: 'personalidade-teste' }),
@@ -247,7 +247,7 @@ describe('PersonPage - Álbum com Barra de Pesquisa', () => {
       albumImages: [],
       showItems: false,
       items: [],
-    } as any);
+    } as unknown as Awaited<ReturnType<typeof getPerson>>);
 
     const page = await PersonPage({
       params: Promise.resolve({ slug: 'personalidade-teste' }),
@@ -271,7 +271,7 @@ describe('PersonPage - Álbum com Barra de Pesquisa', () => {
       roles: [],
       collections: [],
       albumImages: [],
-    } as any);
+    } as unknown as Awaited<ReturnType<typeof getPerson>>);
 
     const meta = await generateMetadata({
       params: Promise.resolve({ slug: 'personalidade-rascunho' }),

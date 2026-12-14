@@ -62,12 +62,14 @@ const CAROUSEL_SLIDE_CSS = `
 
 function isSlideElement(child: React.ReactNode): boolean {
   if (!React.isValidElement(child)) return false;
+  const childType = child.type as { $$isSlide?: boolean; name?: string };
+  const childProps = child.props as { perView?: unknown; className?: string };
   return (
     child.type === Slide ||
-    (child.type as any)?.$$isSlide === true ||
-    (child.type as any)?.name === 'Slide' ||
-    (child.props as SlideProps)?.perView !== undefined ||
-    Boolean((child.props as any)?.className?.includes('embla-slide'))
+    childType?.$$isSlide === true ||
+    childType?.name === 'Slide' ||
+    childProps?.perView !== undefined ||
+    Boolean(childProps?.className?.includes('embla-slide'))
   );
 }
 
@@ -111,10 +113,16 @@ export function Carousel({
 
   useEffect(() => {
     if (!emblaApi) return;
-    onSelect();
+    const timer = setTimeout(() => onSelect(), 0);
     emblaApi.on('reInit', onSelect);
     emblaApi.on('select', onSelect);
     emblaApi.on('resize', onSelect);
+    return () => {
+      clearTimeout(timer);
+      emblaApi.off('reInit', onSelect);
+      emblaApi.off('select', onSelect);
+      emblaApi.off('resize', onSelect);
+    };
   }, [emblaApi, onSelect]);
 
   // Suporte a ResizeObserver para atualizar em mudanças de tamanho de janela
@@ -260,4 +268,4 @@ export function Slide({ children, perView = 4, className = '' }: SlideProps): Re
     </div>
   );
 }
-(Slide as any).$$isSlide = true;
+(Slide as { $$isSlide?: boolean }).$$isSlide = true;

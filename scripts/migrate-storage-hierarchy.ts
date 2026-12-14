@@ -56,8 +56,9 @@ async function moveS3Object(sourceKey: string, targetKey: string): Promise<boole
     );
 
     return true;
-  } catch (err: any) {
-    console.error(`  [Erro] Falha ao mover objeto de ${sourceKey} para ${targetKey}:`, err.message);
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error(`  [Erro] Falha ao mover objeto de ${sourceKey} para ${targetKey}:`, msg);
     return false;
   }
 }

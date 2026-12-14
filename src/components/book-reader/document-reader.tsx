@@ -90,32 +90,29 @@ export function DocumentReader({
   );
 
   // Clampa currentPage se totalPages for menor que a página atual (ex: troca de arquivo)
-  useEffect(() => {
-    if (totalPages > 0 && currentPage > totalPages) {
-      setCurrentPage(totalPages);
-      setPageInputValue(String(totalPages));
-    }
-  }, [totalPages, currentPage]);
+  if (totalPages > 0 && currentPage > totalPages) {
+    setCurrentPage(totalPages);
+    setPageInputValue(String(totalPages));
+  }
 
   // Sincroniza página apenas quando initialPage mudar externamente
-  const prevInitialPageRef = useRef(initialPage);
-  useEffect(() => {
-    if (initialPage !== prevInitialPageRef.current) {
-      prevInitialPageRef.current = initialPage;
-      if (initialPage >= 1 && totalPages > 0) {
-        const clamped = Math.min(initialPage, totalPages);
-        setCurrentPage(clamped);
-        setPageInputValue(String(clamped));
-      }
+  const [prevInitialPage, setPrevInitialPage] = useState(initialPage);
+  if (initialPage !== prevInitialPage) {
+    setPrevInitialPage(initialPage);
+    if (initialPage >= 1 && totalPages > 0) {
+      const clamped = Math.min(initialPage, totalPages);
+      setCurrentPage(clamped);
+      setPageInputValue(String(clamped));
     }
-  }, [initialPage, totalPages]);
+  }
+
+  if (!pdfUrl && pdfDocument !== null) {
+    setPdfDocument(null);
+  }
 
   // Carrega documento PDF para renderização vetorial + OCR nativo
   useEffect(() => {
-    if (!pdfUrl) {
-      setPdfDocument(null);
-      return;
-    }
+    if (!pdfUrl) return;
     let isCancelled = false;
     getSharedPDFDocument(pdfUrl)
       .then((doc) => {

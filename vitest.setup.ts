@@ -17,40 +17,52 @@ process.env.LOG_LEVEL = 'error';
 
 // Matchers de DOM só existem quando o arquivo pediu o ambiente jsdom.
 if (typeof document !== 'undefined') {
-  if (typeof (globalThis as any).ResizeObserver === 'undefined') {
+  const globalWithRO = globalThis as typeof globalThis & {
+    ResizeObserver?: typeof ResizeObserver;
+  };
+  if (typeof globalWithRO.ResizeObserver === 'undefined') {
     class ResizeObserverMock {
       observe() {}
       unobserve() {}
       disconnect() {}
     }
-    (globalThis as any).ResizeObserver = ResizeObserverMock;
+    globalWithRO.ResizeObserver = ResizeObserverMock;
     if (typeof window !== 'undefined') {
-      (window as any).ResizeObserver = ResizeObserverMock;
+      (window as Window & { ResizeObserver?: typeof ResizeObserver }).ResizeObserver =
+        ResizeObserverMock;
     }
   }
 
-  if (typeof (globalThis as any).IntersectionObserver === 'undefined') {
+  const globalWithIO = globalThis as typeof globalThis & {
+    IntersectionObserver?: typeof IntersectionObserver;
+  };
+  if (typeof globalWithIO.IntersectionObserver === 'undefined') {
     class IntersectionObserverMock {
       observe() {}
       unobserve() {}
       disconnect() {}
     }
-    (globalThis as any).IntersectionObserver = IntersectionObserverMock;
+    globalWithIO.IntersectionObserver =
+      IntersectionObserverMock as unknown as typeof IntersectionObserver;
     if (typeof window !== 'undefined') {
-      (window as any).IntersectionObserver = IntersectionObserverMock;
+      (window as Window & { IntersectionObserver?: typeof IntersectionObserver }).IntersectionObserver =
+        IntersectionObserverMock as unknown as typeof IntersectionObserver;
     }
   }
 
   if (typeof window !== 'undefined' && !window.matchMedia) {
-    (window as any).matchMedia = (query: string) => ({
-      matches: false,
-      media: query,
-      onchange: null,
-      addListener: () => {},
-      removeListener: () => {},
-      addEventListener: () => {},
-      removeEventListener: () => {},
-      dispatchEvent: () => false,
+    Object.defineProperty(window, 'matchMedia', {
+      writable: true,
+      value: (query: string) => ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addListener: () => {},
+        removeListener: () => {},
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        dispatchEvent: () => false,
+      }),
     });
   }
 
