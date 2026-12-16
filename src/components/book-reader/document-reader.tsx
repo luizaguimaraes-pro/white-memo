@@ -18,7 +18,7 @@ import {
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { cn } from '@/lib/utils';
 import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock';
-import type { PDFPage } from './pdf-to-images';
+import type { PDFPage } from './types';
 import { PDFPageCanvas } from './pdf-page-canvas';
 import { getSharedPDFDocument } from './pdf-loader';
 import { logger } from '@/lib/logger';

@@ -25,6 +25,9 @@ export interface CachedPageRaw {
   readonly thumbBlob: Blob;
   readonly width: number;
   readonly height: number;
+  /** URLs já criadas pelo chamador para estes blobs (evita duplicar object URLs na memória). */
+  readonly dataUrl?: string;
+  readonly thumbUrl?: string;
 }
 
 export interface CachedDocumentResult {
@@ -323,8 +326,8 @@ export async function saveCachedPage(
 
   // 1. Atualiza L1 instantaneamente (0ms)
   const existingL1 = getL1(cleanUrl);
-  const dataUrl = URL.createObjectURL(page.dataBlob);
-  const thumbUrl = URL.createObjectURL(page.thumbBlob);
+  const dataUrl = page.dataUrl ?? URL.createObjectURL(page.dataBlob);
+  const thumbUrl = page.thumbUrl ?? URL.createObjectURL(page.thumbBlob);
   const newCachedPage: CachedPage = {
     pageNumber: page.pageNumber,
     dataUrl,

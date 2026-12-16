@@ -9,25 +9,29 @@ import React, {
   useRef,
   useMemo,
 } from 'react';
-import dynamic from 'next/dynamic';
-import type { PDFPage } from './pdf-to-images';
 import { cn } from '@/lib/utils';
 import { BookReaderToolbar } from './book-reader-toolbar';
+import { BookErrorScreen, BookOpeningScreen } from './book-status-screens';
 import { playPaperSound } from './sound';
+import { useImagePreloader } from './use-image-preloader';
+import { usePdfBookPages } from './use-pdf-book-pages';
 import { LuX as X, LuFileText as FileText } from 'react-icons/lu';
 import { MediaType } from '@/generated/prisma';
-import { BookLayoutMode, LeafDirection, GridDensity, PageSide } from './types';
-
-const PDFToImages = dynamic(
-  () => import('./pdf-to-images').then((m) => ({ default: m.PDFToImages })),
-  { ssr: false },
-);
+import {
+  BookLayoutMode,
+  LeafDirection,
+  GridDensity,
+  PageSide,
+  PDFRenderStatus,
+  type PDFPage,
+} from './types';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // BookPage — formato normalizado de página editorial
 // ─────────────────────────────────────────────────────────────────────────────
 interface BookPage {
   readonly id: string;
+  readonly pageNumber: number;
   readonly src: string;
   readonly thumbSrc?: string;
   readonly alt?: string;
@@ -59,10 +63,32 @@ export interface BookReaderProps {
 }
 
 const TURN_MS = 650;
+/** Página única não tem folha 3D: troca curta para não parecer lenta. */
+const SINGLE_TURN_MS = 200;
+/** Aceleração de papel real: sai devagar da lombada, acelera no meio e assenta suave. */
+const TURN_EASING = 'cubic-bezier(0.645, 0.045, 0.355, 1)';
 const MIN_ZOOM = 0.5;
 const MAX_ZOOM = 3.0;
 const ZOOM_STEP = 0.25;
 const DOUBLE_CLICK_ZOOM = 2.0;
+/** A partir deste zoom as páginas visíveis ganham versão em altíssima resolução. */
+const HI_RES_ZOOM = 1.4;
+/** Spreads vizinhos pré-renderizados/decodificados, em ordem de probabilidade de leitura. */
+const LOOKAHEAD_SPREAD_OFFSETS = [1, -1, 2, 3, -2] as const;
+const SWIPE_MIN_PX = 50;
+const SWIPE_MAX_MS = 600;
+
+function toBookPage(p: PDFPage): BookPage {
+  return {
+    id: `pdf-p${p.pageNumber}`,
+    pageNumber: p.pageNumber,
+    src: p.dataUrl,
+    thumbSrc: p.thumbUrl,
+    alt: `Página ${p.pageNumber}`,
+    width: p.width,
+    height: p.height,
+  };
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // PageSkeleton — placeholder editorial elegante com tokens semânticos anti-flicker
@@ -155,6 +181,9 @@ const PageImg = React.memo(
           imageRendering: 'high-quality' as React.CSSProperties['imageRendering'],
           WebkitFontSmoothing: 'antialiased',
         }}
+        // Página visível: prioridade máxima de rede; troca prévia→nítida sem bloquear a thread.
+        fetchPriority="high"
+        decoding="async"
         draggable={false}
       />
     );
@@ -178,6 +207,21 @@ interface AnimatedLeafProps {
   readonly isCoverTransition?: boolean;
 }
 
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
+/**
+ * Coreografia da folha (todas as camadas compartilham duração e curva para ficarem em sincronia):
+ * - folha: gira 180° com leve torção no meio do giro (canto "descolando" do papel);
+ * - frente: escurece ao se afastar da luz; verso: chega escuro e clareia ao assentar;
+ * - sombra projetada: escurece a página revelada perto da lombada enquanto a folha está erguida;
+ * - sombra de pouso: cai sobre a página oposta no fim do giro.
+ */
 function AnimatedLeaf({
   direction,
   frontSrc,
@@ -185,34 +229,60 @@ function AnimatedLeaf({
   durationMs = TURN_MS,
   isCoverTransition = false,
 }: AnimatedLeafProps): React.JSX.Element {
-  const ref = useRef<HTMLDivElement>(null);
+  const leafRef = useRef<HTMLDivElement>(null);
+  const frontShadeRef = useRef<HTMLDivElement>(null);
+  const backShadeRef = useRef<HTMLDivElement>(null);
+  const castShadowRef = useRef<HTMLDivElement>(null);
+  const landingShadowRef = useRef<HTMLDivElement>(null);
   const isForward = direction === LeafDirection.FORWARD;
 
   useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
+    const leaf = leafRef.current;
+    if (!leaf) return;
+    const sign = isForward ? -1 : 1;
 
-    const easing = 'cubic-bezier(0.645, 0.045, 0.355, 1.000)';
-
-    // Web Animations API: execução nativa no compositor da GPU sem race conditions
-    if (typeof el.animate === 'function') {
-      const keyframes = isForward
-        ? [{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(-180deg)' }]
-        : [{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(180deg)' }];
-
-      const anim = el.animate(keyframes, {
-        duration: durationMs,
-        easing,
-        fill: 'forwards',
-      });
-
-      return () => {
-        anim.cancel();
-      };
-    } else {
-      // Fallback para testes em jsdom
-      el.style.transform = isForward ? 'rotateY(-180deg)' : 'rotateY(180deg)';
+    // Fallback para ambientes sem Web Animations API (jsdom)
+    if (typeof leaf.animate !== 'function') {
+      leaf.style.transform = `rotateY(${sign * 180}deg)`;
+      return;
     }
+
+    const timing: KeyframeAnimationOptions = {
+      duration: prefersReducedMotion() ? 1 : durationMs,
+      easing: TURN_EASING,
+      fill: 'forwards',
+    };
+
+    const animations: Animation[] = [
+      leaf.animate(
+        [
+          { transform: 'rotateY(0deg) skewY(0deg)' },
+          { transform: `rotateY(${sign * 90}deg) skewY(${sign * 2}deg)`, offset: 0.5 },
+          { transform: `rotateY(${sign * 180}deg) skewY(0deg)` },
+        ],
+        timing,
+      ),
+    ];
+
+    const fade = (el: HTMLDivElement | null, frames: Keyframe[]): void => {
+      if (el) animations.push(el.animate(frames, timing));
+    };
+    fade(frontShadeRef.current, [{ opacity: 0 }, { opacity: 0.55, offset: 0.5 }, { opacity: 0.55 }]);
+    fade(backShadeRef.current, [{ opacity: 0.55 }, { opacity: 0.55, offset: 0.5 }, { opacity: 0 }]);
+    fade(castShadowRef.current, [
+      { opacity: 0 },
+      { opacity: 1, offset: 0.3 },
+      { opacity: 0.5, offset: 0.55 },
+      { opacity: 0 },
+    ]);
+    fade(landingShadowRef.current, [
+      { opacity: 0 },
+      { opacity: 0, offset: 0.5 },
+      { opacity: 0.9, offset: 0.85 },
+      { opacity: 0 },
+    ]);
+
+    return () => animations.forEach((a) => a.cancel());
   }, [isForward, durationMs]);
 
   const faceStyle: React.CSSProperties = {
@@ -222,6 +292,16 @@ function AnimatedLeaf({
     inset: 0,
     overflow: 'hidden',
     background: 'var(--t-surface-raised, white)',
+  };
+
+  // Gradientes partem da lombada (lado da dobra) para a borda externa
+  const hingeSide = isForward ? 'to right' : 'to left';
+  const outerSide = isForward ? 'to left' : 'to right';
+  const shadeLayer: React.CSSProperties = {
+    position: 'absolute',
+    inset: 0,
+    pointerEvents: 'none',
+    opacity: 0,
   };
 
   const frontObjectPos = isCoverTransition
@@ -236,84 +316,122 @@ function AnimatedLeaf({
       ? 'object-right'
       : 'object-left';
 
-  return (
-    <div
-      ref={ref}
-      style={{
-        width: '100%',
-        height: '100%',
-        transformStyle: 'preserve-3d',
-        WebkitTransformStyle: 'preserve-3d',
-        transformOrigin: isForward ? 'left center' : 'right center',
-        WebkitTransformOrigin: isForward ? 'left center' : 'right center',
-        transform: 'rotateY(0deg)',
-      }}
-    >
-      {/* Frente */}
-      <div
-        style={{
-          ...faceStyle,
-          borderRadius: isForward ? '0 2px 2px 0' : '2px 0 0 2px',
-        }}
-      >
-        {frontSrc ? (
-          <img
-            src={frontSrc}
-            alt=""
-            className={cn(
-              'h-full w-full block m-0 p-0 border-0 object-cover pointer-events-none select-none',
-              frontObjectPos,
-            )}
-            style={{
-              objectFit: 'cover',
-              objectPosition: isCoverTransition
-                ? 'center center'
-                : isForward
-                  ? 'left center'
-                  : 'right center',
-              imageRendering: 'high-quality' as React.CSSProperties['imageRendering'],
-              WebkitFontSmoothing: 'antialiased',
-            }}
-            draggable={false}
-          />
-        ) : (
-          <div className="h-full w-full bg-raised flex items-center justify-center border border-line-subtle" />
-        )}
-      </div>
+  const imgStyle = (position: string): React.CSSProperties => ({
+    objectFit: 'cover',
+    objectPosition: position,
+    imageRendering: 'high-quality' as React.CSSProperties['imageRendering'],
+    WebkitFontSmoothing: 'antialiased',
+  });
 
-      {/* Verso */}
+  return (
+    <>
+      {/* Sombra projetada sobre a página revelada (mesma metade da folha) */}
+      {!isCoverTransition && (
+        <div
+          ref={castShadowRef}
+          aria-hidden
+          style={{
+            ...shadeLayer,
+            background: `linear-gradient(${hingeSide}, rgba(0,0,0,0.38), rgba(0,0,0,0.12) 35%, transparent 70%)`,
+          }}
+        />
+      )}
+
+      {/* Sombra de pouso sobre a página oposta */}
+      {!isCoverTransition && (
+        <div
+          ref={landingShadowRef}
+          aria-hidden
+          style={{
+            ...shadeLayer,
+            left: isForward ? '-100%' : '100%',
+            right: isForward ? '100%' : '-100%',
+            background: `linear-gradient(${outerSide}, rgba(0,0,0,0.3), transparent 55%)`,
+          }}
+        />
+      )}
+
       <div
+        ref={leafRef}
         style={{
-          ...faceStyle,
-          transform: 'rotateY(180deg)',
-          borderRadius: isForward ? '2px 0 0 2px' : '0 2px 2px 0',
+          position: 'absolute',
+          inset: 0,
+          transformStyle: 'preserve-3d',
+          WebkitTransformStyle: 'preserve-3d',
+          transformOrigin: isForward ? 'left center' : 'right center',
+          WebkitTransformOrigin: isForward ? 'left center' : 'right center',
+          transform: 'rotateY(0deg)',
+          willChange: 'transform',
         }}
       >
-        {backSrc ? (
-          <img
-            src={backSrc}
-            alt=""
-            className={cn(
-              'h-full w-full block m-0 p-0 border-0 object-cover pointer-events-none select-none',
-              backObjectPos,
-            )}
+        {/* Frente */}
+        <div
+          style={{
+            ...faceStyle,
+            borderRadius: isForward ? '0 2px 2px 0' : '2px 0 0 2px',
+          }}
+        >
+          {frontSrc ? (
+            <img
+              src={frontSrc}
+              alt=""
+              className={cn(
+                'h-full w-full block m-0 p-0 border-0 object-cover pointer-events-none select-none',
+                frontObjectPos,
+              )}
+              style={imgStyle(
+                isCoverTransition ? 'center center' : isForward ? 'left center' : 'right center',
+              )}
+              draggable={false}
+            />
+          ) : (
+            <div className="h-full w-full bg-raised flex items-center justify-center border border-line-subtle" />
+          )}
+          <div
+            ref={frontShadeRef}
+            aria-hidden
             style={{
-              objectFit: 'cover',
-              objectPosition: isCoverTransition
-                ? 'center center'
-                : isForward
-                  ? 'right center'
-                  : 'left center',
-              imageRendering: 'high-quality' as React.CSSProperties['imageRendering'],
-              WebkitFontSmoothing: 'antialiased',
+              ...shadeLayer,
+              background: `linear-gradient(${hingeSide}, rgba(0,0,0,0.08), rgba(0,0,0,0.45))`,
             }}
-            draggable={false}
           />
-        ) : (
-          <div className="h-full w-full bg-raised flex items-center justify-center border border-line-subtle" />
-        )}
+        </div>
+
+        {/* Verso */}
+        <div
+          style={{
+            ...faceStyle,
+            transform: 'rotateY(180deg)',
+            borderRadius: isForward ? '2px 0 0 2px' : '0 2px 2px 0',
+          }}
+        >
+          {backSrc ? (
+            <img
+              src={backSrc}
+              alt=""
+              className={cn(
+                'h-full w-full block m-0 p-0 border-0 object-cover pointer-events-none select-none',
+                backObjectPos,
+              )}
+              style={imgStyle(
+                isCoverTransition ? 'center center' : isForward ? 'right center' : 'left center',
+              )}
+              draggable={false}
+            />
+          ) : (
+            <div className="h-full w-full bg-raised flex items-center justify-center border border-line-subtle" />
+          )}
+          <div
+            ref={backShadeRef}
+            aria-hidden
+            style={{
+              ...shadeLayer,
+              background: `linear-gradient(${outerSide}, rgba(0,0,0,0.4), rgba(255,255,255,0.06) 60%, transparent)`,
+            }}
+          />
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 
@@ -495,6 +613,7 @@ function PageGrid({
                         WebkitFontSmoothing: 'antialiased',
                       }}
                       loading="lazy"
+                      decoding="async"
                       draggable={false}
                     />
                   ) : (
@@ -541,62 +660,33 @@ export function BookReader({
   onPageChange,
   onClose,
 }: BookReaderProps): React.JSX.Element {
-  // ── Converte PDFPage[] → BookPage[] (estabilidade referencial) ──
-  const [pages, setPages] = useState<BookPage[]>(() =>
-    initialPages.map((p) => ({
-      id: `pdf-p${p.pageNumber}`,
-      src: p.dataUrl,
-      thumbSrc: p.thumbUrl,
-      alt: `Página ${p.pageNumber}`,
-      width: p.width,
-      height: p.height,
-    })),
+  // ── Fonte das páginas: imagens já prontas (initialPages) OU PDF renderizado sob demanda ──
+  const pdfSourceUrl = pdfUrl && initialPages.length === 0 ? pdfUrl : null;
+  const { snapshot: pdfBook, requestPages } = usePdfBookPages(pdfSourceUrl);
+
+  const pages = useMemo<BookPage[]>(() => {
+    if (!pdfSourceUrl) return initialPages.map(toBookPage);
+    return Array.from(pdfBook.pages.values(), (asset) =>
+      toBookPage({
+        pageNumber: asset.pageNumber,
+        dataUrl: asset.src,
+        thumbUrl: asset.thumbSrc,
+        width: asset.width,
+        height: asset.height,
+      }),
+    );
+  }, [pdfSourceUrl, initialPages, pdfBook.pages]);
+
+  // Mapa por número de página: lookup O(1) com páginas esparsas (renderização fora de ordem)
+  const pageMap = useMemo(
+    () => new Map<number, BookPage>(pages.map((p) => [p.pageNumber, p])),
+    [pages],
   );
-  const [pdfAllDone, setPdfAllDone] = useState(!pdfUrl);
-  const [pdfHasFirstPages, setPdfHasFirstPages] = useState(
-    !pdfUrl || initialPages.length > 0,
-  );
 
-  // Total conhecido antes de renderizar (sem pular no slider)
-  const [expectedTotal, setExpectedTotal] = useState(initialPages.length);
-
-  // Sincroniza quando initialPages muda (streaming do media-viewer)
-  const [prevInitialPages, setPrevInitialPages] = useState(initialPages);
-  if (initialPages !== prevInitialPages) {
-    setPrevInitialPages(initialPages);
-    if (initialPages.length > 0) {
-      setPages((prev) => {
-        const prevMap = new Map(prev.map((p) => [p.id, p]));
-        return initialPages.map((p) => {
-          const id = `pdf-p${p.pageNumber}`;
-          const existing = prevMap.get(id);
-          if (existing && existing.src === p.dataUrl) return existing; // mesma ref
-          return {
-            id,
-            src: p.dataUrl,
-            thumbSrc: p.thumbUrl,
-            alt: `Página ${p.pageNumber}`,
-            width: p.width,
-            height: p.height,
-          };
-        });
-      });
-      setPdfHasFirstPages(true);
-      setExpectedTotal((prev) => Math.max(prev, initialPages.length));
-    }
-  }
-
-  // Mapa indexado por número de página para lookup O(1) e suporte a páginas esparsas/prioritárias
-  const pageMap = useMemo(() => {
-    const map = new Map<number, BookPage>();
-    for (const p of pages) {
-      const match = p.id.match(/\d+$/);
-      if (match) {
-        map.set(parseInt(match[0], 10), p);
-      }
-    }
-    return map;
-  }, [pages]);
+  const isPdfOpening =
+    pdfSourceUrl !== null && pdfBook.totalPages === 0 && pdfBook.status !== PDFRenderStatus.ERROR;
+  const hasPdfError =
+    pdfSourceUrl !== null && pdfBook.status === PDFRenderStatus.ERROR && pdfBook.totalPages === 0;
 
   const [isMobile, setIsMobile] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -614,8 +704,8 @@ export function BookReader({
     return BookLayoutMode.DOUBLE;
   });
 
-  // Total real (esperado do PDF) vs carregado até agora
-  const knownTotal = expectedTotal > 0 ? expectedTotal : pages.length;
+  // Total real do documento (conhecido assim que o PDF abre, antes de qualquer renderização)
+  const knownTotal = pdfSourceUrl ? pdfBook.totalPages : initialPages.length;
 
   // ── Spreads (Capa, Miolo e Contracapa) ─────────────────────────────────
   const useSingleMode = isMobile || userLayoutChoice === BookLayoutMode.SINGLE;
@@ -659,16 +749,12 @@ export function BookReader({
     const sample =
       (activeLeft?.width && activeLeft?.height ? activeLeft : undefined) ||
       (activeRight?.width && activeRight?.height ? activeRight : undefined) ||
-      initialPages.find((p) => p.width && p.height) ||
       pages.find((p) => p.width && p.height);
-    if (sample && sample.width && sample.height && sample.height > 0) {
-      const ratio = sample.width / sample.height;
-      if (ratio >= 0.4 && ratio <= 1.6) {
-        return ratio;
-      }
-    }
+    const ratio =
+      sample?.width && sample.height ? sample.width / sample.height : pdfBook.pageAspect;
+    if (ratio && ratio >= 0.4 && ratio <= 1.6) return ratio;
     return 0.7071; // Proporção editorial padrão (1 / √2)
-  }, [useSingleMode, currentSpread, pageMap, initialPages, pages]);
+  }, [useSingleMode, currentSpread, pageMap, pages, pdfBook.pageAspect]);
 
   const spreadAspectRatio = useMemo(() => {
     return (pageAspectRatio * 2).toFixed(4);
@@ -807,37 +893,6 @@ export function BookReader({
     return () => window.removeEventListener('resize', check);
   }, [defaultZoom]);
 
-  // ── PDF callbacks (quando BookReader processa PDF internamente) ──────
-  const handleTotalPages = useCallback((total: number) => {
-    setExpectedTotal(total);
-  }, []);
-
-  const handlePDFPages = useCallback(
-    (pdfPages: PDFPage[], allDone: boolean) => {
-      setPages((prev) => {
-        // Reutiliza o mesmo objeto BookPage quando o src não mudou.
-        // Garante estabilidade de referência para React.memo do PageImg.
-        const prevMap = new Map(prev.map((p) => [p.id, p]));
-        return pdfPages.map((p) => {
-          const id = `pdf-p${p.pageNumber}`;
-          const existing = prevMap.get(id);
-          if (existing && existing.src === p.dataUrl) return existing; // mesma ref
-          return {
-            id,
-            src: p.dataUrl,
-            thumbSrc: p.thumbUrl,
-            alt: `Página ${p.pageNumber}`,
-            width: p.width,
-            height: p.height,
-          };
-        });
-      });
-      setPdfHasFirstPages(true);
-      if (allDone) setPdfAllDone(true);
-    },
-    [],
-  );
-
   const getSpread = useCallback(
     (
       idx: number,
@@ -912,6 +967,15 @@ export function BookReader({
     [pageMap, useSingleMode, knownTotal, totalSpreads],
   );
 
+  const spreadPageNumbers = useCallback(
+    (idx: number): number[] => {
+      if (idx < 0 || idx >= totalSpreads) return [];
+      const s = getSpread(idx);
+      return [s.leftPageNum, s.rightPageNum].filter((n): n is number => n !== undefined);
+    },
+    [getSpread, totalSpreads],
+  );
+
   // ── Navegação Editorial (suporte a Capa e Contracapa) ──────────────
   const goTo = useCallback(
     (target: number, dir: LeafDirection) => {
@@ -945,6 +1009,7 @@ export function BookReader({
 
       turnTimersRef.current.forEach(clearTimeout);
       turnTimersRef.current = [];
+      const turnMs = useSingleMode ? SINGLE_TURN_MS : TURN_MS;
 
       const t1 = setTimeout(() => {
         // Passo 1: Altera a página base enquanto a folha animada AINDA a cobre!
@@ -954,20 +1019,20 @@ export function BookReader({
           : target === 0
             ? 0
             : target === totalSpreads - 1
-              ? pages.length - 1
+              ? knownTotal - 1
               : 1 + (target - 1) * 2;
         onPageChangeRef.current?.(pageIdx);
-      }, TURN_MS + 20);
+      }, turnMs + 20);
 
       const t2 = setTimeout(() => {
         // Passo 2: Remove a folha de cobertura quando a página real já assumiu
         setLeafVisible(false);
         setLeaf(null);
-      }, TURN_MS + 60);
+      }, turnMs + 60);
 
       turnTimersRef.current.push(t1, t2);
     },
-    [leafVisible, totalSpreads, currentSpread, getSpread, useSingleMode, pages.length],
+    [leafVisible, totalSpreads, currentSpread, getSpread, useSingleMode, knownTotal],
   );
 
   const goNext = useCallback(
@@ -986,7 +1051,7 @@ export function BookReader({
         ? pageIdx
         : pageIdx === 0
           ? 0
-          : pageIdx >= pages.length - 1 && pages.length % 2 === 0
+          : pageIdx >= knownTotal - 1 && knownTotal % 2 === 0
             ? totalSpreads - 1
             : Math.floor((pageIdx - 1) / 2) + 1;
       const dir = target > currentSpread ? LeafDirection.FORWARD : LeafDirection.BACKWARD;
@@ -996,8 +1061,40 @@ export function BookReader({
         goTo(target, dir);
       }
     },
-    [useSingleMode, pages.length, totalSpreads, currentSpread, goTo],
+    [useSingleMode, knownTotal, totalSpreads, currentSpread, goTo],
   );
+
+  // ── Demanda de páginas: o que está na tela renderiza primeiro, vizinhos em seguida ──
+  const visiblePageNumbers = useMemo(
+    () => [
+      ...spreadPageNumbers(currentSpread),
+      ...(leaf ? spreadPageNumbers(leaf.targetSpread) : []),
+    ],
+    [spreadPageNumbers, currentSpread, leaf],
+  );
+  const aheadPageNumbers = useMemo(
+    () => LOOKAHEAD_SPREAD_OFFSETS.flatMap((d) => spreadPageNumbers(currentSpread + d)),
+    [spreadPageNumbers, currentSpread],
+  );
+  const wantsHiRes = zoom >= HI_RES_ZOOM;
+  const visibleKey = visiblePageNumbers.join(',');
+  const aheadKey = aheadPageNumbers.join(',');
+
+  useEffect(() => {
+    requestPages({ visible: visiblePageNumbers, ahead: aheadPageNumbers, hiRes: wantsHiRes });
+    // As chaves textuais evitam re-requisições quando só a identidade dos arrays muda.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requestPages, visibleKey, aheadKey, wantsHiRes]);
+
+  // Baixa (livros de imagem) e decodifica (ambos) os spreads vizinhos antes da virada
+  const preloadSrcs = useMemo(
+    () =>
+      aheadPageNumbers
+        .map((n) => pageMap.get(n)?.src)
+        .filter((src): src is string => Boolean(src)),
+    [aheadPageNumbers, pageMap],
+  );
+  useImagePreloader(preloadSrcs);
 
   // ── Toggle Layout Mode ────────────────────────────────────────────────
   const toggleLayoutMode = useCallback(() => {
@@ -1161,12 +1258,18 @@ export function BookReader({
     }
   }, [isDragging]);
 
-  // Arrastar (Pan) via Touch quando estiver com zoom > 1
+  // Touch: com zoom > 1 arrasta (pan); sem zoom, deslizar na horizontal vira a página
+  const swipeStartRef = useRef<{ x: number; y: number; t: number } | null>(null);
+
   const handleStageTouchStart = useCallback(
     (e: React.TouchEvent<HTMLDivElement>) => {
-      if (zoom <= 1.0 || e.touches.length !== 1) return;
+      if (e.touches.length !== 1) return;
       const touch = e.touches[0];
       if (!touch) return;
+      if (zoom <= 1.0) {
+        swipeStartRef.current = { x: touch.clientX, y: touch.clientY, t: Date.now() };
+        return;
+      }
       setIsDragging(true);
       dragStartRef.current = {
         x: touch.clientX,
@@ -1196,12 +1299,28 @@ export function BookReader({
     [isDragging, zoom, clampPan],
   );
 
-  const handleStageTouchEnd = useCallback(() => {
-    if (isDragging) {
-      setIsDragging(false);
-      dragStartRef.current = null;
-    }
-  }, [isDragging]);
+  const handleStageTouchEnd = useCallback(
+    (e: React.TouchEvent<HTMLDivElement>) => {
+      if (isDragging) {
+        setIsDragging(false);
+        dragStartRef.current = null;
+      }
+      const start = swipeStartRef.current;
+      swipeStartRef.current = null;
+      const touch = e.changedTouches[0];
+      if (!start || !touch || zoom > 1.0 || isGridOpen) return;
+      const dx = touch.clientX - start.x;
+      const dy = touch.clientY - start.y;
+      const isSwipe =
+        Date.now() - start.t <= SWIPE_MAX_MS &&
+        Math.abs(dx) >= SWIPE_MIN_PX &&
+        Math.abs(dx) > Math.abs(dy) * 1.5;
+      if (!isSwipe) return;
+      if (dx < 0) goNext();
+      else goPrev();
+    },
+    [isDragging, zoom, isGridOpen, goNext, goPrev],
+  );
 
   // Zoom via Roda do Mouse (Wheel) ou Pinch no ponto exato do cursor
   useEffect(() => {
@@ -1286,6 +1405,18 @@ export function BookReader({
   const isBackCoverForward = !useSingleMode && leafVisible && leaf?.targetSpread === totalSpreads - 1 && leaf?.direction === LeafDirection.FORWARD;
   const isBackCoverBackward = !useSingleMode && currentSpread === totalSpreads - 1 && leafVisible && leaf?.direction === LeafDirection.BACKWARD;
 
+  // Livro fechado ou abrindo/fechando: sem fundo, sem sombra de bloco e sem lombada
+  const isClosedState =
+    spread.isCover ||
+    spread.isBackCover ||
+    isCoverForward ||
+    isCoverBackward ||
+    isBackCoverForward ||
+    isBackCoverBackward;
+
+  const singleTurnShift =
+    useSingleMode && leafVisible && leaf ? (leaf.direction === LeafDirection.FORWARD ? -24 : 24) : 0;
+
   let bookTranslate = 'translateX(0%)';
   if (!useSingleMode) {
     if (leafVisible && leaf) {
@@ -1306,8 +1437,6 @@ export function BookReader({
       }
     }
   }
-
-  const loadedCount = pages.length;
 
   // ── Page label (Issuu-style) ──
   const pageLabel = useMemo(() => {
@@ -1365,31 +1494,25 @@ export function BookReader({
           }}
         />
 
-        {/* PDF loader interno (apenas quando pdfUrl é passado diretamente SEM initialPages já providenciadas) */}
-        {pdfUrl && initialPages.length === 0 && (
-          <div
-            className={cn(
-              'absolute inset-0 z-20 flex items-center justify-center bg-sunken transition-opacity duration-700',
-              pdfHasFirstPages || pdfAllDone
-                ? 'pointer-events-none opacity-0'
-                : 'opacity-100',
-            )}
-          >
-            <PDFToImages
-              url={pdfUrl}
-              scale={3.5}
-              onPagesReady={handlePDFPages}
-              onTotalPages={handleTotalPages}
-            />
+        {/* Abertura do PDF: some assim que o total de páginas é conhecido (páginas chegam sob demanda) */}
+        {isPdfOpening && (
+          <div className="absolute inset-0 z-20 flex items-center justify-center bg-sunken">
+            <BookOpeningScreen />
           </div>
         )}
 
-        {pages.length === 0 && pdfAllDone && (
+        {hasPdfError && pdfSourceUrl && (
+          <div className="absolute inset-0 z-20 flex items-center justify-center bg-sunken">
+            <BookErrorScreen url={pdfSourceUrl} message={pdfBook.error} />
+          </div>
+        )}
+
+        {knownTotal === 0 && !isPdfOpening && !hasPdfError && (
           <p className="text-sm text-ink-muted">Nenhuma página encontrada</p>
         )}
 
         {/* MOBILE / SINGLE — paginação página única */}
-        {pages.length > 0 && useSingleMode && (
+        {knownTotal > 0 && useSingleMode && (
           <div
             className="relative flex h-full w-full items-center justify-center py-3 sm:py-4 px-2 sm:px-14"
             style={{ height: bookH }}
@@ -1401,7 +1524,7 @@ export function BookReader({
             />
 
             {/* Página principal */}
-            {(pageMap.get(currentSpread + 1) || pages[currentSpread] || knownTotal > 0) && (
+            {knownTotal > 0 && (
               <div
                 onDoubleClick={handleDoubleClick}
                 className={cn(
@@ -1409,7 +1532,6 @@ export function BookReader({
                   isFullscreen
                     ? 'rounded-none bg-raised shadow-2xl'
                     : 'rounded-card shadow-2xl bg-raised',
-                  leafVisible && 'scale-95 opacity-60',
                 )}
                 style={{
                   width: fittedSingleDims ? fittedSingleDims.width : undefined,
@@ -1421,17 +1543,17 @@ export function BookReader({
                   aspectRatio: fittedSingleDims ? undefined : singleAspectRatio,
                   maxWidth: '100%',
                   maxHeight: '100%',
-                  transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
+                  // Troca de página: a atual desliza levemente no sentido da leitura e esmaece
+                  transform: `translate3d(${pan.x + singleTurnShift}px, ${pan.y}px, 0) scale(${zoom})`,
                   transformOrigin: 'center center',
+                  opacity: leafVisible ? 0 : 1,
                   transition: isDragging
                     ? 'none'
-                    : leafVisible
-                      ? 'all 0.2s ease'
-                      : 'transform 0.25s cubic-bezier(0.2,0,0,1)',
+                    : `transform ${SINGLE_TURN_MS}ms cubic-bezier(0.2,0,0,1), opacity ${SINGLE_TURN_MS}ms ease`,
                 }}
               >
                 <PageImg
-                  page={pageMap.get(currentSpread + 1) ?? pages[currentSpread] ?? null}
+                  page={pageMap.get(currentSpread + 1) ?? null}
                   isMobile={isMobile}
                   isFullscreen={isFullscreen}
                   expectedPageNumber={currentSpread + 1}
@@ -1477,7 +1599,7 @@ export function BookReader({
         )}
 
         {/* DESKTOP — spread duplo com animação 3D */}
-        {pages.length > 0 && !useSingleMode && (
+        {knownTotal > 0 && !useSingleMode && (
           <div
             className="book-no-select relative flex items-center justify-center py-6 px-8 md:px-14 lg:px-16"
             style={{ height: bookH, width: '100%', maxWidth: '100%' }}
@@ -1513,30 +1635,15 @@ export function BookReader({
                   transform: bookTranslate,
                   transition: `transform ${TURN_MS}ms cubic-bezier(0.645, 0.045, 0.355, 1)`,
                   borderRadius:
-                    spread.isCover ||
-                    spread.isBackCover ||
-                    isCoverForward ||
-                    isCoverBackward ||
-                    isBackCoverForward ||
-                    isBackCoverBackward
+                    isClosedState
                       ? '0'
                       : '4px',
                   boxShadow:
-                    spread.isCover ||
-                    spread.isBackCover ||
-                    isCoverForward ||
-                    isCoverBackward ||
-                    isBackCoverForward ||
-                    isBackCoverBackward
+                    isClosedState
                       ? 'none'
                       : '0 16px 40px -4px rgba(0, 0, 0, 0.28), 0 4px 12px rgba(0, 0, 0, 0.12)',
                   background:
-                    spread.isCover ||
-                    spread.isBackCover ||
-                    isCoverForward ||
-                    isCoverBackward ||
-                    isBackCoverForward ||
-                    isBackCoverBackward
+                    isClosedState
                       ? 'transparent'
                       : 'var(--t-surface-raised, #fffef8)',
                 }}
@@ -1605,6 +1712,19 @@ export function BookReader({
                     expectedPageNumber={layoutRightNum}
                   />
                 </div>
+
+                {/* Lombada: sombra da dobra central que dá volume ao livro aberto */}
+                {!isClosedState && (
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-y-0 left-1/2 z-20 -translate-x-1/2"
+                    style={{
+                      width: '9%',
+                      background:
+                        'linear-gradient(to right, transparent, rgba(0,0,0,0.06) 30%, rgba(0,0,0,0.2) 49%, rgba(255,255,255,0.08) 50.5%, rgba(0,0,0,0.12) 52%, rgba(0,0,0,0.05) 70%, transparent)',
+                    }}
+                  />
+                )}
 
                 {/* ── TURNING LEAF — Folha em Transição 3D ── */}
                 {leafVisible && leaf && (
@@ -1684,7 +1804,7 @@ export function BookReader({
       </div>
 
       {/* ── Toolbar ── */}
-      {pages.length > 0 && (
+      {knownTotal > 0 && (
         <BookReaderToolbar
           currentPage={
             useSingleMode
@@ -1696,7 +1816,6 @@ export function BookReader({
                   : Math.min(Math.max(0, currentSpread * 2 - 1), Math.max(0, knownTotal - 1))
           }
           totalPages={knownTotal}
-          loadedPages={loadedCount}
           isFullscreen={isFullscreen}
           isGridOpen={isGridOpen}
           zoom={zoom}
