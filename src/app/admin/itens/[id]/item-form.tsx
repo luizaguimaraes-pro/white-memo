@@ -5,6 +5,7 @@ import Link from 'next/link';
 import {
   HiSquare3Stack3D,
   HiOutlineMapPin,
+  HiOutlineGlobeAlt,
   HiOutlineBuildingOffice2,
   HiOutlineUsers,
   HiOutlineCalendarDays,
@@ -50,6 +51,9 @@ import {
   getYoutubeThumbnail,
   resolveDedicatedItemCoverFile,
   filterNonDedicatedCoverFiles,
+  PAISES_COMUNS,
+  isBrazilCountry,
+  isBrazilianUF,
 } from '@/lib/acervo';
 import { DraftBanner } from '@/components/admin/draft-banner';
 import {
@@ -94,6 +98,7 @@ export interface ItemFormData {
   groupIds?: string[];
   people?: string;
   event?: string | null;
+  locationCountry?: string | null;
   locationState?: string | null;
   locationCity?: string | null;
   rights?: string | null;
@@ -245,6 +250,7 @@ function ItemFormFields({
         PublishStatus.RASCUNHO,
       embedUrl: initialEmbedUrl,
       capaUrl: initialExternalCapaUrl,
+      locationCountry: value('locationCountry', item.locationCountry) ?? '',
       locationState: value('locationState', item.locationState) ?? '',
       locationCity: value('locationCity', item.locationCity) ?? '',
       people: value('people', item.people) ?? '',
@@ -1054,26 +1060,69 @@ function ItemFormFields({
                 />
 
                 <div className="space-y-3">
-                  <Controller
-                    name="locationState"
-                    control={control}
-                    render={({ field }) => (
-                      <StatePicker
-                        selected={field.value ?? null}
-                        onValueChange={field.onChange}
-                        error={errors.locationState?.message}
-                        placeholder="Selecione o estado (UF)"
-                      />
-                    )}
-                  />
+                  {(() => {
+                    const currentCountry = (watch('locationCountry') ?? '').trim();
+                    const isForeignCountry = Boolean(currentCountry) && !isBrazilCountry(currentCountry);
+                    const locationCountryProps = register('locationCountry');
+                    return (
+                      <>
+                        <Field
+                          label="País (opcional)"
+                          icon={<HiOutlineGlobeAlt className="size-4" />}
+                          list="item-location-countries"
+                          {...locationCountryProps}
+                          onChange={(e) => {
+                            locationCountryProps.onChange(e);
+                            const nextCountry = e.target.value.trim();
+                            const nextIsForeign = Boolean(nextCountry) && !isBrazilCountry(nextCountry);
+                            const currentState = (watch('locationState') ?? '').trim();
+                            if (nextIsForeign && currentState && isBrazilianUF(currentState)) {
+                              setValue('locationState', '', { shouldDirty: true });
+                            }
+                          }}
+                          error={errors.locationCountry?.message}
+                          placeholder="Ex: Brasil, China, Portugal"
+                        />
+                        <datalist id="item-location-countries">
+                          {PAISES_COMUNS.map((pais) => (
+                            <option key={pais} value={pais} />
+                          ))}
+                        </datalist>
 
-                  <Field
-                    label="Cidade"
-                    icon={<HiOutlineBuildingOffice2 className="size-4" />}
-                    {...register('locationCity')}
-                    error={errors.locationCity?.message}
-                    placeholder="Ex: Brasília"
-                  />
+                        {isForeignCountry ? (
+                          <Field
+                            label="Estado / Província (opcional)"
+                            icon={<HiOutlineMapPin className="size-4" />}
+                            {...register('locationState')}
+                            error={errors.locationState?.message}
+                            placeholder="Ex: Guangdong, Califórnia (opcional)"
+                          />
+                        ) : (
+                          <Controller
+                            name="locationState"
+                            control={control}
+                            render={({ field }) => (
+                              <StatePicker
+                                label="Estado (opcional)"
+                                selected={field.value ?? null}
+                                onValueChange={field.onChange}
+                                error={errors.locationState?.message}
+                                placeholder="Selecione o estado (opcional)"
+                              />
+                            )}
+                          />
+                        )}
+
+                        <Field
+                          label="Cidade (opcional)"
+                          icon={<HiOutlineBuildingOffice2 className="size-4" />}
+                          {...register('locationCity')}
+                          error={errors.locationCity?.message}
+                          placeholder={isForeignCountry ? 'Ex: Pequim, Lisboa' : 'Ex: Brasília'}
+                        />
+                      </>
+                    );
+                  })()}
                 </div>
               </div>
             </div>

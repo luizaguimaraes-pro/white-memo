@@ -507,8 +507,9 @@ describe('MediaList Component', () => {
 
     fireEvent.change(screen.getByLabelText('Evento'), { target: { value: 'Seminário Nacional' } });
     fireEvent.change(screen.getByLabelText('Data'), { target: { value: '1998' } });
-    fireEvent.change(screen.getByLabelText('Estado (UF)'), { target: { value: 'DF' } });
-    fireEvent.change(screen.getByLabelText('Cidade'), { target: { value: 'Brasília' } });
+    fireEvent.change(screen.getByLabelText('País (opcional)'), { target: { value: 'Brasil' } });
+    fireEvent.change(screen.getByLabelText(/Estado \(UF/i), { target: { value: 'DF' } });
+    fireEvent.change(screen.getByLabelText(/Cidade/i), { target: { value: 'Brasília' } });
     fireEvent.change(screen.getByLabelText('Pessoas'), { target: { value: 'Ana Paula' } });
     fireEvent.change(screen.getByLabelText('Direitos autorais'), { target: { value: 'Acervo Público' } });
 
@@ -518,6 +519,7 @@ describe('MediaList Component', () => {
     expect(metaInput).not.toBeNull();
     expect(JSON.parse(metaInput.value)).toEqual({
       event: 'Seminário Nacional',
+      locationCountry: 'Brasil',
       locationState: 'DF',
       locationCity: 'Brasília',
       dateText: '1998',

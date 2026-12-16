@@ -126,7 +126,7 @@ export default async function ItemPage({ params, searchParams }: ItemPageProps) 
   const collectionIds = item.collections.map((link) => link.collection.id);
   const related = await getRelatedItems(item.id, collectionIds);
   const dateLabel = formatItemDate(item.datePrecision, item.dateStart, item.dateEnd);
-  const location = formatLocation(item.locationState, item.locationCity);
+  const location = formatLocation(item.locationState, item.locationCity, item.locationCountry);
   const embed = toEmbedUrl(item.embedUrl);
   const hasNativeEmbedVideo =
     Boolean(item.embedUrl) &&

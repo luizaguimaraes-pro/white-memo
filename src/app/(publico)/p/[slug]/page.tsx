@@ -143,6 +143,7 @@ export default async function PersonPage({ params, searchParams }: PersonPagePro
         const searchable = [
           image.caption,
           image.event,
+          image.locationCountry,
           image.locationCity,
           image.locationState,
           image.dateText,

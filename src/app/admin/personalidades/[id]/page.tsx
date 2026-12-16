@@ -70,6 +70,7 @@ export default async function PersonEditorPage({ params, searchParams }: Props) 
           checksum: img.checksum,
           caption: img.caption,
           event: img.event,
+          locationCountry: img.locationCountry,
           locationState: img.locationState,
           locationCity: img.locationCity,
           dateText: img.dateText,

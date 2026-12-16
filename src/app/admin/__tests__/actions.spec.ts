@@ -542,12 +542,33 @@ describe('saveItem — localização', () => {
     await esperandoRedirect(
       saveItem({}, formulario({ ...ITEM_BASE, locationState: 'PE', locationCity: 'Recife' })),
     );
-    expect(gravadoEm(db.prisma.item)).toMatchObject({ locationState: 'PE', locationCity: 'Recife' });
+    expect(gravadoEm(db.prisma.item)).toMatchObject({
+      locationCountry: null,
+      locationState: 'PE',
+      locationCity: 'Recife',
+    });
   });
 
-  it('cidade sem estado não localiza nada — some junto', async () => {
+  it('preserva cidade mesmo quando o estado é omitido (estado opcional)', async () => {
     await esperandoRedirect(saveItem({}, formulario({ ...ITEM_BASE, locationCity: 'Recife' })));
-    expect(gravadoEm(db.prisma.item)).toMatchObject({ locationState: null, locationCity: null });
+    expect(gravadoEm(db.prisma.item)).toMatchObject({
+      locationCountry: null,
+      locationState: null,
+      locationCity: 'Recife',
+    });
+  });
+
+  it('grava país internacional (ex.: China) com ou sem cidade e estado, incluindo no índice de busca', async () => {
+    await esperandoRedirect(
+      saveItem({}, formulario({ ...ITEM_BASE, locationCountry: 'China', locationCity: 'Pequim' })),
+    );
+    expect(gravadoEm(db.prisma.item)).toMatchObject({
+      locationCountry: 'China',
+      locationState: null,
+      locationCity: 'Pequim',
+    });
+    expect(gravadoEm(db.prisma.item).searchText).toContain('China');
+    expect(gravadoEm(db.prisma.item).searchText).toContain('Pequim');
   });
 });
 
@@ -1294,6 +1315,7 @@ describe('savePerson', () => {
           'albumLegenda:a1': 'Foto histórica',
           'albumMeta:a1': JSON.stringify({
             event: 'Congresso Nacional',
+            locationCountry: 'Brasil',
             locationState: 'DF',
             locationCity: 'Brasília',
             dateText: '1998',
@@ -1309,6 +1331,7 @@ describe('savePerson', () => {
       data: {
         caption: 'Foto histórica',
         event: 'Congresso Nacional',
+        locationCountry: 'Brasil',
         locationState: 'DF',
         locationCity: 'Brasília',
         dateText: '1998',

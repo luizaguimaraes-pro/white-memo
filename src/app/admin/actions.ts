@@ -385,9 +385,9 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
     embedUrl,
     ...parseDate(form),
     rights: rights ?? null,
+    locationCountry: text(form, 'locationCountry'),
     locationState: text(form, 'locationState'),
-    // Cidade sem estado não localiza nada — some junto.
-    locationCity: text(form, 'locationState') ? text(form, 'locationCity') : null,
+    locationCity: text(form, 'locationCity'),
     eventId: event?.id ?? null,
     peopleText: rawPeople,
     status,
@@ -395,7 +395,13 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
   };
 
   // Pessoas, evento e localização entram no índice de busca
-  const searchText = [...peopleNames, eventName, data.locationCity, data.locationState]
+  const searchText = [
+    ...peopleNames,
+    eventName,
+    data.locationCity,
+    data.locationState,
+    data.locationCountry,
+  ]
     .filter(Boolean)
     .join(' ');
 
@@ -1670,6 +1676,7 @@ export async function savePerson(_state: FormState, form: FormData): Promise<For
   const albumFramings = new Map<string, { focalPoint: { x: number; y: number }; fitMode: 'cover' | 'contain' }>();
   type ParsedAlbumMeta = {
     event: string | null;
+    locationCountry: string | null;
     locationState: string | null;
     locationCity: string | null;
     dateText: string | null;
@@ -1694,7 +1701,8 @@ export async function savePerson(_state: FormState, form: FormData): Promise<For
         if (raw && typeof raw === 'object') {
           albumMetaByKey.set(targetKey, {
             event: cleanMetaStr(raw.event, 300),
-            locationState: cleanMetaStr(raw.locationState, 10),
+            locationCountry: cleanMetaStr(raw.locationCountry, 100),
+            locationState: cleanMetaStr(raw.locationState, 100),
             locationCity: cleanMetaStr(raw.locationCity, 200),
             dateText: cleanMetaStr(raw.dateText, 120),
             peopleText: cleanMetaStr(raw.peopleText, 1000),
@@ -1722,6 +1730,7 @@ export async function savePerson(_state: FormState, form: FormData): Promise<For
       const updateData: {
         caption?: string | null;
         event?: string | null;
+        locationCountry?: string | null;
         locationState?: string | null;
         locationCity?: string | null;
         dateText?: string | null;
@@ -1734,6 +1743,7 @@ export async function savePerson(_state: FormState, form: FormData): Promise<For
       const meta = albumMetaByKey.get(imageId);
       if (meta) {
         updateData.event = meta.event;
+        updateData.locationCountry = meta.locationCountry;
         updateData.locationState = meta.locationState;
         updateData.locationCity = meta.locationCity;
         updateData.dateText = meta.dateText;
@@ -1806,6 +1816,7 @@ export async function savePerson(_state: FormState, form: FormData): Promise<For
           ...(newMeta
             ? {
                 event: newMeta.event,
+                locationCountry: newMeta.locationCountry,
                 locationState: newMeta.locationState,
                 locationCity: newMeta.locationCity,
                 dateText: newMeta.dateText,

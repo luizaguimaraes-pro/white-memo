@@ -59,6 +59,7 @@ import {
   isExternalVideoUrl,
   detectVideoPlatform,
   getYoutubeThumbnail,
+  formatLocation,
 } from '@/lib/acervo';
 import { ExternalMediaDialog, type ExternalMediaEntry } from '@/components/admin/external-media-dialog';
 import { MediaType } from '@/generated/prisma';
@@ -81,6 +82,7 @@ export interface StoredMedia {
   checksum?: string | null;
   caption: string | null;
   event?: string | null;
+  locationCountry?: string | null;
   locationState?: string | null;
   locationCity?: string | null;
   dateText?: string | null;
@@ -283,6 +285,7 @@ export function MediaList({
     items.forEach((item) => {
       if (
         item.event ||
+        item.locationCountry ||
         item.locationState ||
         item.locationCity ||
         item.dateText ||
@@ -291,6 +294,7 @@ export function MediaList({
       ) {
         map[item.id] = {
           event: item.event ?? null,
+          locationCountry: item.locationCountry ?? null,
           locationState: item.locationState ?? null,
           locationCity: item.locationCity ?? null,
           dateText: item.dateText ?? null,
@@ -678,6 +682,7 @@ export function MediaList({
         ordered.map((media) => {
           const meta = metadataById[media.id] ?? {
             event: media.event ?? null,
+            locationCountry: media.locationCountry ?? null,
             locationState: media.locationState ?? null,
             locationCity: media.locationCity ?? null,
             dateText: media.dateText ?? null,
@@ -1121,6 +1126,7 @@ export function MediaList({
           initialMetadata={
             metadataById[activeCaptionMedia.id] ?? {
               event: activeCaptionMedia.event ?? null,
+              locationCountry: activeCaptionMedia.locationCountry ?? null,
               locationState: activeCaptionMedia.locationState ?? null,
               locationCity: activeCaptionMedia.locationCity ?? null,
               dateText: activeCaptionMedia.dateText ?? null,
@@ -1634,6 +1640,7 @@ function GridCard({
               Boolean(
                 currentMetadata?.event ||
                   currentMetadata?.dateText ||
+                  currentMetadata?.locationCountry ||
                   currentMetadata?.locationCity ||
                   currentMetadata?.locationState ||
                   currentMetadata?.peopleText ||
@@ -2199,9 +2206,11 @@ function ListRow({
             ? [
                 currentMetadata?.event ? `Evento: ${currentMetadata.event}` : null,
                 currentMetadata?.dateText ? `Data: ${currentMetadata.dateText}` : null,
-                currentMetadata?.locationCity || currentMetadata?.locationState
-                  ? [currentMetadata?.locationCity, currentMetadata?.locationState].filter(Boolean).join(', ')
-                  : null,
+                formatLocation(
+                  currentMetadata?.locationState ?? null,
+                  currentMetadata?.locationCity ?? null,
+                  currentMetadata?.locationCountry ?? null,
+                ),
                 currentMetadata?.peopleText ? `Pessoas: ${currentMetadata.peopleText}` : null,
                 currentMetadata?.rights ? `Direitos: ${currentMetadata.rights}` : null,
               ].filter(Boolean) as string[]

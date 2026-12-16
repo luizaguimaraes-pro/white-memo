@@ -252,10 +252,67 @@ export function isBrazilianUF(val: string): val is BrazilianUF {
   return (BRAZILIAN_UFS as readonly string[]).includes(val);
 }
 
-/** "Recife, PE" · "PE" · null — a cidade sozinha nunca aparece sem o estado. */
-export function formatLocation(state: string | null, city: string | null): string | null {
-  if (!state) return null;
-  return city ? `${city}, ${state}` : state;
+/** Lista de sugestões de países comuns para preenchimento rápido de localização internacional. */
+export const PAISES_COMUNS = [
+  'Brasil',
+  'Argentina',
+  'Uruguai',
+  'Paraguai',
+  'Chile',
+  'Peru',
+  'Colômbia',
+  'Bolívia',
+  'Equador',
+  'Venezuela',
+  'Cuba',
+  'México',
+  'Estados Unidos',
+  'Canadá',
+  'Portugal',
+  'Espanha',
+  'França',
+  'Itália',
+  'Alemanha',
+  'Reino Unido',
+  'Rússia',
+  'China',
+  'Japão',
+  'Índia',
+  'África do Sul',
+  'Angola',
+  'Moçambique',
+  'Cabo Verde',
+] as const;
+
+export function isBrazilCountry(country?: string | null): boolean {
+  const clean = country?.trim();
+  if (!clean) return false;
+  return clean.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase() === 'brasil';
+}
+
+/**
+ * Formata a localização combinando cidade, estado/província e país (todos opcionais).
+ * - Para Brasil (ou país omitido): "Brasília, DF" · "DF" · "Brasília" · "Brasil"
+ * - Para outros países: "Pequim, China" · "China" · "Nova York, NY, Estados Unidos"
+ */
+export function formatLocation(
+  state: string | null | undefined,
+  city: string | null | undefined,
+  country?: string | null,
+): string | null {
+  const cleanCity = city?.trim() || null;
+  const cleanState = state?.trim() || null;
+  const cleanCountry = country?.trim() || null;
+
+  if (!cleanCountry || isBrazilCountry(cleanCountry)) {
+    if (cleanCity && cleanState) return `${cleanCity}, ${cleanState}`;
+    if (cleanCity) return cleanCity;
+    if (cleanState) return cleanState;
+    return cleanCountry;
+  }
+
+  const parts = [cleanCity, cleanState, cleanCountry].filter(Boolean);
+  return parts.length > 0 ? parts.join(', ') : null;
 }
 
 /**

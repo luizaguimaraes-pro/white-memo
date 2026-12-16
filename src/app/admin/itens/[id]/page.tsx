@@ -97,6 +97,7 @@ export default async function ItemEditorPage({ params, searchParams }: Props) {
         groupIds: item.groups.map((link) => link.groupId),
         people: item.peopleText ?? item.people.map((link) => link.person.name).join(', '),
         event: item.event?.name ?? null,
+        locationCountry: item.locationCountry,
         locationState: item.locationState,
         locationCity: item.locationCity,
         rights: item.rights,

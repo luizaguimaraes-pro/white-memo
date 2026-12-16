@@ -158,17 +158,32 @@ describe('inferPeriodGranularity', () => {
 });
 
 describe('formatLocation', () => {
-  it('devolve null sem estado, mesmo com cidade preenchida', () => {
-    expect(formatLocation(null, 'Recife')).toBeNull();
+  it('devolve null quando país, estado e cidade estão vazios', () => {
     expect(formatLocation(null, null)).toBeNull();
+    expect(formatLocation(null, null, null)).toBeNull();
+    expect(formatLocation('', '  ', '')).toBeNull();
+  });
+
+  it('permite cidade sem estado (estado opcional)', () => {
+    expect(formatLocation(null, 'Recife')).toBe('Recife');
+    expect(formatLocation(null, 'Recife', 'Brasil')).toBe('Recife');
   });
 
   it('devolve só a UF quando não há cidade', () => {
     expect(formatLocation('PE', null)).toBe('PE');
+    expect(formatLocation('PE', null, 'Brasil')).toBe('PE');
   });
 
-  it('junta cidade e UF', () => {
+  it('junta cidade e UF para Brasil ou país omitido', () => {
     expect(formatLocation('PE', 'Recife')).toBe('Recife, PE');
+    expect(formatLocation('PE', 'Recife', 'Brasil')).toBe('Recife, PE');
+  });
+
+  it('formata localizações internacionais com ou sem estado/cidade', () => {
+    expect(formatLocation(null, null, 'China')).toBe('China');
+    expect(formatLocation(null, 'Pequim', 'China')).toBe('Pequim, China');
+    expect(formatLocation('Guangdong', 'Cantão', 'China')).toBe('Cantão, Guangdong, China');
+    expect(formatLocation(null, null, 'Brasil')).toBe('Brasil');
   });
 });
 
