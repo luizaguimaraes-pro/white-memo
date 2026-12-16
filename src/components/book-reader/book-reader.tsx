@@ -101,38 +101,19 @@ interface PageSkeletonProps {
 function PageSkeleton({ pageNumber }: PageSkeletonProps): React.JSX.Element {
   return (
     <div
-      className={cn(
-        'relative flex h-full w-full select-none flex-col items-center justify-center p-8 bg-surface-raised overflow-hidden border-0',
-      )}
+      role="img"
+      aria-label={pageNumber ? `Carregando página ${pageNumber}` : 'Carregando página'}
+      className="relative h-full w-full select-none overflow-hidden bg-neutral-800"
     >
-      {/* Shimmer pulse effect */}
-      <div className="absolute inset-0 bg-gradient-to-r from-transparent via-line-subtle/15 to-transparent animate-pulse" />
-
-      {/* Simulated page header */}
-      <div className="absolute top-6 flex w-full justify-between px-8 text-2xs font-mono text-ink-muted/40">
-        <span className="h-2 w-16 rounded-xs bg-line-subtle/30" />
-        <span className="h-2 w-8 rounded-xs bg-line-subtle/30" />
-      </div>
-
-      {/* Central loading indicator */}
-      <div className="relative z-10 flex flex-col items-center gap-3">
-        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-line-subtle/25 text-action animate-pulse">
-          <FileText size={22} className="opacity-80" />
-        </div>
-        {pageNumber && (
-          <span className="rounded-pill bg-line-subtle/40 px-2.5 py-0.5 font-mono text-xs font-semibold text-ink-muted">
-            Pág. {pageNumber}
-          </span>
-        )}
-        <span className="text-2xs font-medium text-ink-muted/70">Carregando visualização…</span>
-      </div>
-
-      {/* Simulated content text lines */}
-      <div className="absolute bottom-8 flex w-full flex-col gap-2.5 px-10 opacity-30">
-        <div className="h-2 w-full rounded-xs bg-line-subtle/40" />
-        <div className="h-2 w-5/6 rounded-xs bg-line-subtle/40" />
-        <div className="h-2 w-4/6 rounded-xs bg-line-subtle/40" />
-      </div>
+      {/* Brilho diagonal na borda direita: folha "esperando" a imagem chegar */}
+      <div
+        aria-hidden
+        className="absolute inset-y-0 right-0 w-1/3 animate-pulse"
+        style={{
+          background:
+            'linear-gradient(75deg, transparent 45%, rgba(255,255,255,0.08) 70%, rgba(255,255,255,0.42) 100%)',
+        }}
+      />
     </div>
   );
 }
@@ -1440,7 +1421,7 @@ export function BookReader({
 
   // ── Page label (Issuu-style) ──
   const pageLabel = useMemo(() => {
-    if (knownTotal === 0) return '0 / 0';
+    if (knownTotal === 0) return '– / –';
     if (useSingleMode) {
       const safeCurrent = Math.min(currentSpread + 1, knownTotal);
       return `${safeCurrent} / ${knownTotal}`;
@@ -1576,9 +1557,9 @@ export function BookReader({
             <button
               type="button"
               onClick={goPrev}
-              disabled={currentSpread === 0 || leafVisible}
+              disabled={currentSpread === 0}
               aria-label="Página anterior"
-              className="absolute top-1/2 left-1.5 sm:left-3 z-40 flex h-10 w-10 sm:h-12 sm:w-12 -translate-y-1/2 items-center justify-center rounded-full border border-gray-200/90 bg-white/95 text-gray-800 shadow-xl backdrop-blur-md transition-all hover:scale-110 hover:bg-white hover:text-action active:scale-95 disabled:pointer-events-none disabled:opacity-0 cursor-pointer"
+              className="absolute top-1/2 left-1.5 sm:left-3 z-40 flex h-10 w-10 sm:h-12 sm:w-12 -translate-y-1/2 items-center justify-center rounded-full border border-gray-200/90 bg-white/95 text-gray-800 shadow-xl backdrop-blur-md transition-all hover:scale-110 hover:bg-white hover:text-action active:scale-95 disabled:pointer-events-none disabled:opacity-30 cursor-pointer"
             >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <polyline points="15 18 9 12 15 6" />
@@ -1587,9 +1568,9 @@ export function BookReader({
             <button
               type="button"
               onClick={goNext}
-              disabled={currentSpread >= totalSpreads - 1 || leafVisible}
+              disabled={currentSpread >= totalSpreads - 1}
               aria-label="Próxima página"
-              className="absolute top-1/2 right-1.5 sm:right-3 z-40 flex h-10 w-10 sm:h-12 sm:w-12 -translate-y-1/2 items-center justify-center rounded-full border border-gray-200/90 bg-white/95 text-gray-800 shadow-xl backdrop-blur-md transition-all hover:scale-110 hover:bg-white hover:text-action active:scale-95 disabled:pointer-events-none disabled:opacity-0 cursor-pointer"
+              className="absolute top-1/2 right-1.5 sm:right-3 z-40 flex h-10 w-10 sm:h-12 sm:w-12 -translate-y-1/2 items-center justify-center rounded-full border border-gray-200/90 bg-white/95 text-gray-800 shadow-xl backdrop-blur-md transition-all hover:scale-110 hover:bg-white hover:text-action active:scale-95 disabled:pointer-events-none disabled:opacity-30 cursor-pointer"
             >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <polyline points="9 18 15 12 9 6" />
@@ -1760,8 +1741,8 @@ export function BookReader({
             <button
               type="button"
               onClick={goPrev}
-              disabled={currentSpread === 0 || leafVisible}
-              className="absolute top-1/2 left-1.5 md:left-4 lg:left-6 z-50 flex h-20 w-10 md:h-28 md:w-12 lg:h-32 lg:w-14 -translate-y-1/2 items-center justify-center rounded-2xl border border-gray-200/90 bg-white/95 text-gray-800 shadow-xl backdrop-blur-md transition-all hover:scale-105 hover:bg-white hover:text-action hover:shadow-2xl hover:border-action/40 active:scale-95 disabled:pointer-events-none disabled:opacity-0 cursor-pointer"
+              disabled={currentSpread === 0}
+              className="absolute top-1/2 left-1.5 md:left-4 lg:left-6 z-50 flex h-20 w-10 md:h-28 md:w-12 lg:h-32 lg:w-14 -translate-y-1/2 items-center justify-center rounded-2xl border border-gray-200/90 bg-white/95 text-gray-800 shadow-xl backdrop-blur-md transition-all hover:scale-105 hover:bg-white hover:text-action hover:shadow-2xl hover:border-action/40 active:scale-95 disabled:pointer-events-none disabled:opacity-30 cursor-pointer"
               aria-label="Página anterior"
             >
               <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -1771,8 +1752,8 @@ export function BookReader({
             <button
               type="button"
               onClick={goNext}
-              disabled={currentSpread >= totalSpreads - 1 || leafVisible}
-              className="absolute top-1/2 right-1.5 md:right-4 lg:right-6 z-50 flex h-20 w-10 md:h-28 md:w-12 lg:h-32 lg:w-14 -translate-y-1/2 items-center justify-center rounded-2xl border border-gray-200/90 bg-white/95 text-gray-800 shadow-xl backdrop-blur-md transition-all hover:scale-105 hover:bg-white hover:text-action hover:shadow-2xl hover:border-action/40 active:scale-95 disabled:pointer-events-none disabled:opacity-0 cursor-pointer"
+              disabled={currentSpread >= totalSpreads - 1}
+              className="absolute top-1/2 right-1.5 md:right-4 lg:right-6 z-50 flex h-20 w-10 md:h-28 md:w-12 lg:h-32 lg:w-14 -translate-y-1/2 items-center justify-center rounded-2xl border border-gray-200/90 bg-white/95 text-gray-800 shadow-xl backdrop-blur-md transition-all hover:scale-105 hover:bg-white hover:text-action hover:shadow-2xl hover:border-action/40 active:scale-95 disabled:pointer-events-none disabled:opacity-30 cursor-pointer"
               aria-label="Próxima página"
             >
               <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -1804,7 +1785,7 @@ export function BookReader({
       </div>
 
       {/* ── Toolbar ── */}
-      {knownTotal > 0 && (
+      {!hasPdfError && (
         <BookReaderToolbar
           currentPage={
             useSingleMode
