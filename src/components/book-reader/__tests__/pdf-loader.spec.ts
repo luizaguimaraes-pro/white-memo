@@ -3,14 +3,25 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { getSharedPDFDocument, clearSharedPDFDocumentCache } from '../pdf-loader';
 
 vi.mock('pdfjs-dist', () => {
+  class PDFDataRangeTransport {
+    constructor(
+      public length: number,
+      public initialData: Uint8Array,
+    ) {}
+    requestDataRange(_begin: number, _end: number): void {}
+    onDataRange = vi.fn();
+  }
   return {
     version: '4.10.38',
     GlobalWorkerOptions: { workerSrc: '' },
-    getDocument: vi.fn(({ url, disableRange, disableStream, disableAutoFetch }) => {
+    PDFDataRangeTransport,
+    getDocument: vi.fn(({ url, range, rangeChunkSize, disableRange, disableStream, disableAutoFetch }) => {
       return {
         promise: Promise.resolve({
           numPages: 10,
           url,
+          range,
+          rangeChunkSize,
           disableRange,
           disableStream,
           disableAutoFetch,
@@ -21,10 +32,37 @@ vi.mock('pdfjs-dist', () => {
   };
 });
 
+/** Servidor sem suporte a Range: responde 200 ao pedido parcial. */
+function stubFetchWithoutRange() {
+  const cancel = vi.fn();
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => ({ status: 200, headers: new Headers(), body: { cancel } })),
+  );
+  return cancel;
+}
+
+/** Servidor com Range: 206 + Content-Range com o tamanho total. */
+function stubFetchWithRange(total: number) {
+  const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
+    const range = new Headers(init?.headers).get('Range') ?? '';
+    const [start, end] = range.replace('bytes=', '').split('-').map(Number);
+    return {
+      status: 206,
+      headers: new Headers({ 'Content-Range': `bytes ${start}-${end}/${total}` }),
+      body: { cancel: vi.fn() },
+      arrayBuffer: async () => new ArrayBuffer(end - start + 1),
+    };
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
+
 describe('getSharedPDFDocument (Deduplicação e Eliminação de Chamadas Repetidas)', () => {
   beforeEach(() => {
     clearSharedPDFDocumentCache();
     vi.clearAllMocks();
+    stubFetchWithoutRange();
   });
 
   it('retorna a mesma Promise para chamadas concorrentes da mesma URL (deduplicação)', async () => {
@@ -71,5 +109,58 @@ describe('getSharedPDFDocument (Deduplicação e Eliminação de Chamadas Repeti
     const p2 = getSharedPDFDocument(url);
 
     expect(p1).not.toBe(p2);
+  });
+
+  it('sem suporte a Range, cancela o pedido parcial e abre por URL', async () => {
+    const cancel = stubFetchWithoutRange();
+    const doc = (await getSharedPDFDocument('https://exemplo.com/sem-range.pdf')) as unknown as {
+      url?: string;
+      range?: unknown;
+    };
+
+    expect(cancel).toHaveBeenCalled();
+    expect(doc.url).toBe('https://exemplo.com/sem-range.pdf');
+    expect(doc.range).toBeUndefined();
+  });
+});
+
+describe('getSharedPDFDocument (Range sob demanda para PDFs grandes)', () => {
+  beforeEach(() => {
+    clearSharedPDFDocumentCache();
+    vi.clearAllMocks();
+  });
+
+  it('usa o tamanho do Content-Range e não baixa o arquivo inteiro', async () => {
+    const fetchMock = stubFetchWithRange(177_324_237);
+    const doc = (await getSharedPDFDocument('https://exemplo.com/livro.pdf')) as unknown as {
+      url?: string;
+      range: { length: number; initialData: Uint8Array };
+      rangeChunkSize: number;
+    };
+
+    expect(doc.url).toBeUndefined();
+    expect(doc.range.length).toBe(177_324_237);
+    expect(doc.range.initialData.byteLength).toBe(256 * 1024);
+    expect(doc.rangeChunkSize).toBe(512 * 1024);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('entrega ao pdf.js os trechos pedidos sob demanda', async () => {
+    const fetchMock = stubFetchWithRange(10_000_000);
+    const doc = (await getSharedPDFDocument('https://exemplo.com/trechos.pdf')) as unknown as {
+      range: {
+        requestDataRange: (b: number, e: number) => void;
+        onDataRange: ReturnType<typeof vi.fn>;
+      };
+    };
+
+    doc.range.requestDataRange(1_000_000, 1_524_288);
+    await vi.waitFor(() => expect(doc.range.onDataRange).toHaveBeenCalled());
+
+    const [begin, chunk] = doc.range.onDataRange.mock.calls[0];
+    expect(begin).toBe(1_000_000);
+    expect((chunk as Uint8Array).byteLength).toBe(524_288);
+    const ranges = fetchMock.mock.calls.map(([, init]) => new Headers(init?.headers).get('Range'));
+    expect(ranges).toContain('bytes=1000000-1524287');
   });
 });
