@@ -125,9 +125,11 @@ function SyncedDocCoverInput({ name, file }: { name: string; file: File }) {
   return <input ref={inputRef} type="file" name={name} className="sr-only" tabIndex={-1} aria-hidden="true" readOnly />;
 }
 
+const EMPTY_PENDING_ITEMS: StoredMedia[] = [];
+
 export function MediaList({
   items,
-  pendingItems = [],
+  pendingItems = EMPTY_PENDING_ITEMS,
   orderName,
   captionPrefix,
   metadataPrefix,
@@ -179,7 +181,10 @@ export function MediaList({
   const [isOsDraggingOver, setIsOsDraggingOver] = useState(false);
   const osDragCounterRef = useRef(0);
 
-  if (pendingItems !== prevPendingItems) {
+  if (
+    pendingItems !== prevPendingItems &&
+    !(pendingItems.length === 0 && prevPendingItems.length === 0)
+  ) {
     setPrevPendingItems(pendingItems);
     setOrdered((prev) => {
       const pendingById = new Map(pendingItems.map((p) => [p.id, p]));
@@ -916,7 +921,11 @@ export function MediaList({
               <SortableContext items={filteredItems.map((m) => m.id)} strategy={rectSortingStrategy}>
                 <div
                   data-testid="media-list-scroll"
-                  className="max-h-[680px] overflow-y-auto overscroll-contain pr-1.5 pb-1 scrollbar-thin"
+                  className={
+                    filteredItems.length > 16
+                      ? 'max-h-[760px] overflow-y-auto overscroll-contain pr-1.5 pb-1 scrollbar-thin'
+                      : undefined
+                  }
                 >
                   <div className={galleryMode ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 items-stretch' : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4'}>
                     {filteredItems.map((media, index) => {
@@ -986,7 +995,11 @@ export function MediaList({
               <SortableContext items={filteredItems.map((m) => m.id)} strategy={verticalListSortingStrategy}>
                 <div
                   data-testid="media-list-scroll"
-                  className="max-h-[680px] overflow-y-auto overscroll-contain pr-1.5 pb-1 scrollbar-thin"
+                  className={
+                    filteredItems.length > 16
+                      ? 'max-h-[760px] overflow-y-auto overscroll-contain pr-1.5 pb-1 scrollbar-thin'
+                      : undefined
+                  }
                 >
                   <ul className="flex flex-col gap-2.5">
                     {filteredItems.map((media, index) => {

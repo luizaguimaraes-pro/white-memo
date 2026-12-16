@@ -258,7 +258,7 @@ describe('MediaList Component', () => {
     );
 
     // O primeiro item já possui a legenda 'Primeira página'
-    const captionPreview = screen.getByText(/"Primeira página"/i);
+    const captionPreview = screen.getByText(/["“]Primeira página["”]/i);
     expect(captionPreview).toBeInTheDocument();
 
     // Clica no trigger de legenda
@@ -278,7 +278,7 @@ describe('MediaList Component', () => {
 
     // O modal deve fechar e a nova legenda deve ser refletida no card e no hidden input
     expect(screen.queryByText('Definir Legenda do Documento')).toBeNull();
-    expect(screen.getByText(/"Registro fotográfico da fachada principal"/i)).toBeInTheDocument();
+    expect(screen.getByText(/["“]Registro fotográfico da fachada principal["”]/i)).toBeInTheDocument();
 
     const hiddenInput = container.querySelector('input[name="legenda:media-1"]') as HTMLInputElement;
     expect(hiddenInput).toBeInTheDocument();
@@ -335,7 +335,7 @@ describe('MediaList Component', () => {
     expect(screen.getByText('foto-15.jpg')).toBeInTheDocument();
     expect(screen.getByText('foto-25.jpg')).toBeInTheDocument();
 
-    // Deve estar dentro de um container rolável
+    // Deve estar dentro de um container rolável quando há mais de 16 itens
     const scrollContainer = screen.getByTestId('media-list-scroll');
     expect(scrollContainer.className).toContain('overflow-y-auto');
 
@@ -343,6 +343,31 @@ describe('MediaList Component', () => {
     expect(container.querySelectorAll('input[name^="legenda:"]').length).toBe(25);
     const orderInput = container.querySelector('input[name="ordemArquivos"]') as HTMLInputElement;
     expect(orderInput.value.split(',').length).toBe(25);
+  });
+
+  it('não aplica barra de rolagem interna quando há 16 itens ou menos', () => {
+    const sixteenItems: StoredMedia[] = Array.from({ length: 16 }, (_, i) => ({
+      id: `file-${i + 1}`,
+      url: `https://example.com/file-${i + 1}.jpg`,
+      thumbnailUrl: null,
+      fileName: `foto-${i + 1}.jpg`,
+      mimeType: 'image/jpeg',
+      sizeBytes: 1024 * 50,
+      checksum: `sha${i + 1}`,
+      caption: null,
+    }));
+
+    render(
+      <MediaList
+        items={sixteenItems}
+        orderName="ordemArquivos"
+        captionPrefix="legenda:"
+        removeName="removerArquivo"
+      />
+    );
+
+    const scrollContainer = screen.getByTestId('media-list-scroll');
+    expect(scrollContainer.className).not.toContain('overflow-y-auto');
   });
 
   it('permite adicionar vídeo externo por URL e serializa no input hidden externalMediaJson', () => {

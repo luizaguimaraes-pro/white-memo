@@ -1021,7 +1021,11 @@ export function FileDrop({
           <SortableContext items={files.map((f) => f.id)} strategy={verticalListSortingStrategy}>
             <ul
               data-testid="file-drop-scroll"
-              className="flex flex-col gap-2 max-h-[540px] overflow-y-auto overscroll-contain pr-1.5 pb-1 scrollbar-thin"
+              className={
+                files.length > 16
+                  ? 'flex flex-col gap-2 max-h-[540px] overflow-y-auto overscroll-contain pr-1.5 pb-1 scrollbar-thin'
+                  : 'flex flex-col gap-2'
+              }
             >
               {files.map((chosen, index) => (
                 <SortableFile
