@@ -35,8 +35,6 @@ import {
   HiArrowUturnLeft as Undo2,
   HiArrowTopRightOnSquare as ExternalLink,
   HiTag as Tag,
-  HiChevronLeft as ChevronLeft,
-  HiChevronRight as ChevronRight,
   HiMagnifyingGlass as Search,
   HiXMark as XMark,
   HiVideoCamera as VideoCamera,
@@ -69,8 +67,6 @@ import { generatePdfThumbnailFile } from '@/lib/media/pdf-thumbnail';
 import { MediaFramingModal } from '@/components/admin/media-framing-modal';
 import { MediaCaptionDialog, type MediaExtraMetadata } from '@/components/admin/media-caption-dialog';
 import { MediaPlaceholder } from '@/components/admin/media-placeholder';
-import { ClientPagination } from '@/components/admin/client-pagination';
-import { useUrlPagination } from '@/hooks/use-url-pagination';
 
 export interface StoredMedia {
   id: string;
@@ -487,22 +483,8 @@ export function MediaList({
 
   const mediaListContainerRef = useRef<HTMLDivElement>(null);
 
-  // Sincronização avançada de Estado na URL para Curadoria Profissional
-  const {
-    page: currentPage,
-    pageSize,
-    viewMode,
-    search,
-    setPage: setCurrentPage,
-    setPageSize,
-    setViewMode,
-    setSearch,
-  } = useUrlPagination({
-    defaultPage: 1,
-    defaultPageSize: 12,
-    defaultViewMode: 'grid',
-    totalItems: ordered.length,
-  });
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [search, setSearch] = useState('');
 
   // Filtro de busca textual em tempo real nas mídias (por nome do arquivo ou legenda)
   const filteredItems = useMemo(() => {
@@ -516,16 +498,10 @@ export function MediaList({
     });
   }, [ordered, search, captions]);
 
-  const totalItems = filteredItems.length;
-  const effectivePageSize = pageSize === 'all' ? totalItems : pageSize;
-  const totalPages = pageSize === 'all' ? 1 : Math.max(1, Math.ceil(totalItems / effectivePageSize));
-  const safeCurrentPage = Math.min(Math.max(1, currentPage), totalPages);
-
-  const paginatedItems = useMemo(() => {
-    if (pageSize === 'all') return filteredItems;
-    const startIndex = (safeCurrentPage - 1) * effectivePageSize;
-    return filteredItems.slice(startIndex, startIndex + effectivePageSize);
-  }, [filteredItems, safeCurrentPage, effectivePageSize, pageSize]);
+  const orderIndexById = useMemo(
+    () => new Map(ordered.map((m, idx) => [m.id, idx])),
+    [ordered]
+  );
 
   const handleOsDragEnter = (e: React.DragEvent) => {
     if (!onDropNewFiles || !e.dataTransfer?.types?.includes('Files')) return;
@@ -885,33 +861,6 @@ export function MediaList({
               <span>+ Adicionar por URL</span>
             </button>
           </div>
-
-          {/* Mini Paginação no Topo (alinhada à direita na Linha 3 quando houver múltiplas páginas) */}
-          {totalPages > 1 && (
-            <div className="inline-flex h-8.5 items-center gap-1.5 rounded-xl border border-line-subtle bg-surface px-2 shadow-2xs ml-auto shrink-0">
-              <button
-                type="button"
-                onClick={() => setCurrentPage(Math.max(1, safeCurrentPage - 1))}
-                disabled={safeCurrentPage <= 1}
-                aria-label="Página anterior"
-                className="flex size-6 items-center justify-center rounded-lg border border-line/60 bg-raised text-ink hover:bg-surface-2-hover disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-all active:scale-95 shadow-2xs"
-              >
-                <ChevronLeft size={13} />
-              </button>
-              <span className="px-1 text-xs font-semibold text-ink whitespace-nowrap select-none">
-                Pág. {safeCurrentPage}/{totalPages}
-              </span>
-              <button
-                type="button"
-                onClick={() => setCurrentPage(Math.min(totalPages, safeCurrentPage + 1))}
-                disabled={safeCurrentPage >= totalPages}
-                aria-label="Próxima página"
-                className="flex size-6 items-center justify-center rounded-lg border border-line/60 bg-raised text-ink hover:bg-surface-2-hover disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-all active:scale-95 shadow-2xs"
-              >
-                <ChevronRight size={13} />
-              </button>
-            </div>
-          )}
         </div>
       </div>
       )}
@@ -948,10 +897,14 @@ export function MediaList({
             onDragEnd={onDragEnd}
           >
             {viewMode === 'grid' ? (
-              <SortableContext items={paginatedItems.map((m) => m.id)} strategy={rectSortingStrategy}>
-                <div className={galleryMode ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 items-stretch' : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4'}>
-                  {paginatedItems.map((media, index) => {
-                    const globalIndex = pageSize === 'all' ? index : (safeCurrentPage - 1) * effectivePageSize + index;
+              <SortableContext items={filteredItems.map((m) => m.id)} strategy={rectSortingStrategy}>
+                <div
+                  data-testid="media-list-scroll"
+                  className="max-h-[680px] overflow-y-auto overscroll-contain pr-1.5 pb-1 scrollbar-thin"
+                >
+                  <div className={galleryMode ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 items-stretch' : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4'}>
+                    {filteredItems.map((media, index) => {
+                      const globalIndex = orderIndexById.get(media.id) ?? index;
                     const docCover = docCovers[media.id];
                     const activeCoverUrl = docCover
                       ? docCover.previewUrl
@@ -1010,13 +963,18 @@ export function MediaList({
                       </div>
                     </button>
                   )}
+                  </div>
                 </div>
               </SortableContext>
             ) : (
-              <SortableContext items={paginatedItems.map((m) => m.id)} strategy={verticalListSortingStrategy}>
-                <ul className="flex flex-col gap-2.5">
-                  {paginatedItems.map((media, index) => {
-                    const globalIndex = pageSize === 'all' ? index : (safeCurrentPage - 1) * effectivePageSize + index;
+              <SortableContext items={filteredItems.map((m) => m.id)} strategy={verticalListSortingStrategy}>
+                <div
+                  data-testid="media-list-scroll"
+                  className="max-h-[680px] overflow-y-auto overscroll-contain pr-1.5 pb-1 scrollbar-thin"
+                >
+                  <ul className="flex flex-col gap-2.5">
+                    {filteredItems.map((media, index) => {
+                      const globalIndex = orderIndexById.get(media.id) ?? index;
                     const docCover = docCovers[media.id];
                     const activeCoverUrl = docCover
                       ? docCover.previewUrl
@@ -1055,7 +1013,8 @@ export function MediaList({
                       />
                     );
                   })}
-                </ul>
+                  </ul>
+                </div>
               </SortableContext>
             )}
             <DragOverlay dropAnimation={null}>
@@ -1097,7 +1056,7 @@ export function MediaList({
         )
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {paginatedItems.map((media, index) => (
+          {filteredItems.slice(0, 12).map((media) => (
             <div key={media.id} className="rounded-2xl border border-line bg-raised p-4 h-64 animate-pulse">
               <div className="h-40 bg-sunken rounded-xl mb-3" />
               <div className="h-4 bg-line-subtle rounded w-3/4 mb-2" />
@@ -1105,27 +1064,6 @@ export function MediaList({
             </div>
           ))}
         </div>
-      )}
-
-      {/* Paginação do Lote de Mídias */}
-      {totalItems > 12 && (
-        <ClientPagination
-          currentPage={safeCurrentPage}
-          totalPages={totalPages}
-          totalItems={totalItems}
-          pageSize={pageSize}
-          onPageChange={(page) => {
-            setCurrentPage(page);
-            if (typeof mediaListContainerRef.current?.scrollIntoView === 'function') {
-              mediaListContainerRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            }
-          }}
-          onPageSizeChange={(size) => {
-            setPageSize(size);
-          }}
-          itemLabelSingular="arquivo"
-          itemLabelPlural="arquivos"
-        />
       )}
 
       {/* Modal de Ajuste de Área de Foco */}

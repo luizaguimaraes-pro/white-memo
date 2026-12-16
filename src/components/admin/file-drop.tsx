@@ -61,7 +61,6 @@ import { MediaPlaceholder } from '@/components/admin/media-placeholder';
 import { VideoPlayer } from '@/components/ui/video-player';
 import { getPendingStagedUploads, deleteStagedUpload } from '@/app/actions/media/get-pending-staged-uploads';
 import { toast } from 'sonner';
-import { ClientPagination } from '@/components/admin/client-pagination';
 
 export const UPLOAD_STATUS = {
   PENDING: 'pending',
@@ -709,19 +708,6 @@ export function FileDrop({
   }, [activeFramingChosen]);
 
   const fileDropContainerRef = useRef<HTMLDivElement>(null);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState<number | 'all'>(12);
-
-  const totalItems = files.length;
-  const effectivePageSize = pageSize === 'all' ? totalItems : pageSize;
-  const totalPages = pageSize === 'all' ? 1 : Math.max(1, Math.ceil(totalItems / effectivePageSize));
-  const safeCurrentPage = Math.min(Math.max(1, currentPage), totalPages);
-
-  const paginatedFiles = useMemo(() => {
-    if (pageSize === 'all') return files;
-    const startIndex = (safeCurrentPage - 1) * effectivePageSize;
-    return files.slice(startIndex, startIndex + effectivePageSize);
-  }, [files, safeCurrentPage, effectivePageSize, pageSize]);
 
   return (
     <div ref={fileDropContainerRef} className="flex flex-col gap-4">
@@ -954,53 +940,31 @@ export function FileDrop({
           onDragCancel={() => document.documentElement.removeAttribute('data-dragging')}
           onDragEnd={handleDragEnd}
         >
-          <SortableContext items={paginatedFiles.map((f) => f.id)} strategy={verticalListSortingStrategy}>
-            <ul className="flex flex-col gap-2">
-              {paginatedFiles.map((chosen, index) => {
-                const globalIndex = pageSize === 'all' ? index : (safeCurrentPage - 1) * effectivePageSize + index;
-                return (
-                  <SortableFile
-                    key={chosen.id}
-                    id={chosen.id}
-                    index={globalIndex}
-                    chosen={chosen}
-                    isCover={selectedCoverIndex === globalIndex}
-                    onSetCover={() => setSelectedCoverIndex(globalIndex)}
-                    onSetDocumentCover={(f) => handleSetDocumentCover(chosen.id, f)}
-                    onRemoveDocumentCover={() => handleRemoveDocumentCover(chosen.id)}
-                    onOpenFraming={() => setActiveFramingId(chosen.id)}
-                    captionName={captionName}
-                    onCaptionChange={(c) => setCaption(chosen.id, c)}
-                    onRemove={() => remove(chosen.id)}
-                    onRetry={() => engine.retry(chosen.id)}
-                  />
-                );
-              })}
+          <SortableContext items={files.map((f) => f.id)} strategy={verticalListSortingStrategy}>
+            <ul
+              data-testid="file-drop-scroll"
+              className="flex flex-col gap-2 max-h-[540px] overflow-y-auto overscroll-contain pr-1.5 pb-1 scrollbar-thin"
+            >
+              {files.map((chosen, index) => (
+                <SortableFile
+                  key={chosen.id}
+                  id={chosen.id}
+                  index={index}
+                  chosen={chosen}
+                  isCover={selectedCoverIndex === index}
+                  onSetCover={() => setSelectedCoverIndex(index)}
+                  onSetDocumentCover={(f) => handleSetDocumentCover(chosen.id, f)}
+                  onRemoveDocumentCover={() => handleRemoveDocumentCover(chosen.id)}
+                  onOpenFraming={() => setActiveFramingId(chosen.id)}
+                  captionName={captionName}
+                  onCaptionChange={(c) => setCaption(chosen.id, c)}
+                  onRemove={() => remove(chosen.id)}
+                  onRetry={() => engine.retry(chosen.id)}
+                />
+              ))}
             </ul>
           </SortableContext>
         </DndContext>
-      )}
-
-      {/* Paginação de Novos Arquivos Selecionados */}
-      {!hideQueueList && totalItems > 12 && (
-        <ClientPagination
-          currentPage={safeCurrentPage}
-          totalPages={totalPages}
-          totalItems={totalItems}
-          pageSize={pageSize}
-          onPageChange={(page) => {
-            setCurrentPage(page);
-            if (typeof fileDropContainerRef.current?.scrollIntoView === 'function') {
-              fileDropContainerRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            }
-          }}
-          onPageSizeChange={(size) => {
-            setPageSize(size);
-            setCurrentPage(1);
-          }}
-          itemLabelSingular="novo arquivo"
-          itemLabelPlural="novos arquivos"
-        />
       )}
 
       {/* Modal de Ajuste de Área de Foco para novos arquivos */}

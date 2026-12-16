@@ -211,4 +211,35 @@ describe('FileDrop Component', () => {
     expect(toast.info).not.toHaveBeenCalled();
     expect(toast.success).not.toHaveBeenCalled();
   });
+
+  it('exibe mais de 12 arquivos anexados em lista contínua com barra de rolagem e sem paginação', () => {
+    render(
+      <FileDrop
+        name="arquivos"
+        captionName="legendas"
+        maxBytes={25 * 1024 * 1024}
+      />
+    );
+
+    const dropzone = screen.getByRole('button', {
+      name: /Área de envio de arquivos/i,
+    });
+
+    const files = Array.from({ length: 18 }, (_, i) =>
+      new File([`conteudo-${i + 1}`], `foto-${i + 1}.jpg`, { type: 'image/jpeg' })
+    );
+
+    fireEvent.drop(dropzone, {
+      dataTransfer: {
+        files,
+      },
+    });
+
+    expect(screen.getByText('foto-1.jpg')).toBeDefined();
+    expect(screen.getByText('foto-18.jpg')).toBeDefined();
+    expect(screen.queryByRole('button', { name: /ir para a página 2/i })).toBeNull();
+
+    const scrollList = screen.getByTestId('file-drop-scroll');
+    expect(scrollList.className).toContain('overflow-y-auto');
+  });
 });
