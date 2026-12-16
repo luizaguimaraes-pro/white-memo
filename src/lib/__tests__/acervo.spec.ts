@@ -23,6 +23,10 @@ import {
   isExternalVideoUrl,
   detectVideoMimeType,
   EXTERNAL_VIDEO_MIME,
+  getItemCoverUrl,
+  resolveDedicatedItemCoverFile,
+  filterNonDedicatedCoverFiles,
+  ITEM_CUSTOM_COVER_CAPTION,
 } from '@/lib/acervo';
 import { type PublishStatus, MediaType, type DatePrecision } from '@/generated/prisma';
 
@@ -424,5 +428,116 @@ describe('acervo — utilitários de vídeo externo e miniaturas', () => {
     expect(detectVideoMimeType('https://app.iptvmax.com/s/share?v=TYVDJ0QPL4')).toBe(
       EXTERNAL_VIDEO_MIME.IPTVMAX,
     );
+  });
+});
+
+describe('acervo — capas dedicadas e legadas de vídeos incorporados', () => {
+  it('reconhece imagem única legada (sem $$custom_cover$$) como capa de vídeo incorporado', () => {
+    const legacyVideo = {
+      embedUrl: 'https://app.iptvmax.com/s/embed?v=ABC123',
+      files: [
+        {
+          id: 'f1',
+          url: '/api/media/legacy/webp/capa-video.webp',
+          thumbnailUrl: '/api/media/legacy/webp/capa-video.webp',
+          mimeType: 'image/webp',
+          fileName: 'video-legado.jpg',
+          caption: null,
+        },
+      ],
+    };
+
+    expect(resolveDedicatedItemCoverFile(legacyVideo)?.id).toBe('f1');
+    expect(getItemCoverUrl(legacyVideo)).toBe('/api/media/legacy/webp/capa-video.webp');
+    expect(filterNonDedicatedCoverFiles(legacyVideo)).toEqual([]);
+  });
+
+  it('reconhece capa legada sem legenda na posição 0 mesmo quando o vídeo possui fotos extras legendadas', () => {
+    const legacyEventVideo = {
+      embedUrl: 'https://app.iptvmax.com/s/embed?v=DZFXULH304',
+      files: [
+        {
+          id: 'cover-pos0',
+          url: '/api/media/assets/item/capa.webp',
+          thumbnailUrl: '/api/media/assets/item/capa.webp',
+          mimeType: 'image/webp',
+          fileName: 'capa.webp',
+          caption: null,
+        },
+        {
+          id: 'photo-1',
+          url: '/api/media/assets/item/foto1.jpg',
+          thumbnailUrl: '/api/media/assets/item/thumbs/foto1.webp',
+          mimeType: 'image/jpeg',
+          fileName: 'foto1.jpg',
+          caption: 'Abertura do seminário',
+        },
+      ],
+    };
+
+    expect(resolveDedicatedItemCoverFile(legacyEventVideo)?.id).toBe('cover-pos0');
+    expect(getItemCoverUrl(legacyEventVideo)).toBe('/api/media/assets/item/capa.webp');
+    expect(filterNonDedicatedCoverFiles(legacyEventVideo).map((f) => f.id)).toEqual(['photo-1']);
+  });
+
+  it('prioriza capa dedicada explícita ($$custom_cover$$) sobre quaisquer outros anexos', () => {
+    const item = {
+      embedUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      files: [
+        {
+          id: 'anexo-1',
+          url: '/api/media/foto1.jpg',
+          thumbnailUrl: '/api/media/thumbs/foto1.webp',
+          mimeType: 'image/jpeg',
+          fileName: 'foto1.jpg',
+          caption: null,
+        },
+        {
+          id: 'capa-explicita',
+          url: '/api/media/capa-oficial.webp',
+          thumbnailUrl: '/api/media/thumbs/capa-oficial.webp',
+          mimeType: 'image/webp',
+          fileName: 'capa-oficial.webp',
+          caption: ITEM_CUSTOM_COVER_CAPTION,
+        },
+      ],
+    };
+
+    expect(resolveDedicatedItemCoverFile(item)?.id).toBe('capa-explicita');
+    expect(getItemCoverUrl(item)).toBe('/api/media/thumbs/capa-oficial.webp');
+    expect(filterNonDedicatedCoverFiles(item).map((f) => f.id)).toEqual(['anexo-1']);
+  });
+
+  it('mantém miniatura automática do YouTube quando há apenas fotos extras sem legenda anexadas', () => {
+    const ytWithExtras = {
+      embedUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      files: [
+        {
+          id: 'extra-1',
+          url: '/api/media/extra1.jpg',
+          thumbnailUrl: '/api/media/thumbs/extra1.webp',
+          mimeType: 'image/jpeg',
+          fileName: 'extra1.jpg',
+          caption: null,
+        },
+        {
+          id: 'extra-2',
+          url: '/api/media/extra2.jpg',
+          thumbnailUrl: '/api/media/thumbs/extra2.webp',
+          mimeType: 'image/jpeg',
+          fileName: 'extra2.jpg',
+          caption: null,
+        },
+      ],
+    };
+
+    expect(resolveDedicatedItemCoverFile(ytWithExtras)).toBeNull();
+    expect(getItemCoverUrl(ytWithExtras)).toBe('https://img.youtube.com/vi/dQw4w9WgXcQ/hqdefault.jpg');
+    expect(filterNonDedicatedCoverFiles(ytWithExtras).map((f) => f.id)).toEqual(['extra-1', 'extra-2']);
+  });
+
+  it('reconhece extensão .heic e .heif em isImageMedia', () => {
+    expect(isImageMedia('image/heic', 'IMG_0001.HEIC')).toBe(true);
+    expect(isImageMedia('', 'IMG_0002.heif')).toBe(true);
   });
 });

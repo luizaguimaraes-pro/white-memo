@@ -60,6 +60,7 @@ import { MediaFramingModal } from '@/components/admin/media-framing-modal';
 import { MediaPlaceholder } from '@/components/admin/media-placeholder';
 import { VideoPlayer } from '@/components/ui/video-player';
 import { getPendingStagedUploads, deleteStagedUpload } from '@/app/actions/media/get-pending-staged-uploads';
+import { prepareImage, ImagePrepError, isHeicFile, PREPARABLE_ACCEPT } from '@/lib/admin/image-prep';
 import { toast } from 'sonner';
 
 export const UPLOAD_STATUS = {
@@ -205,8 +206,8 @@ export function FileDrop({
 }: FileDropProps): React.JSX.Element {
   const inputRef = useRef<HTMLInputElement>(null);
   const computedAccept = useMemo(() => {
-    if (accept) return accept;
-    return `${ALLOWED_MEDIA_MIME_TYPES.join(',')},${ALLOWED_MEDIA_EXTENSIONS.join(',')}`;
+    const base = accept ?? `${ALLOWED_MEDIA_MIME_TYPES.join(',')},${ALLOWED_MEDIA_EXTENSIONS.join(',')}`;
+    return base.toLowerCase().includes('.heic') ? base : `${base},${PREPARABLE_ACCEPT}`;
   }, [accept]);
 
   const uploadSpecifications: readonly UploadSpecification[] = useMemo(
@@ -221,7 +222,7 @@ export function FileDrop({
       {
         id: UPLOAD_CATEGORY_SPEC.FOTOGRAFIAS,
         title: 'Fotografias',
-        formats: 'JPG, PNG, WEBP',
+        formats: 'JPG, PNG, WEBP, HEIC',
         maxLimit: `Até ${Math.round(maxBytes / 1024 / 1024)} MB`,
         icon: HiOutlinePhoto,
       },
@@ -390,18 +391,92 @@ export function FileDrop({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [engine]);
 
+  const appendValidatedFiles = useCallback(
+    (readyFiles: File[], customSuccessMessage?: string) => {
+      if (readyFiles.length === 0) return;
+
+      const newFiles: Chosen[] = readyFiles.map((file) => ({
+        id: `arquivo-${nextId.current++}`,
+        file,
+        caption: '',
+        progress: 0,
+        status: 'pending',
+        focalPoint: { x: 50, y: 50 },
+        fitMode: 'cover',
+      }));
+
+      setFiles((prev) => {
+        const updated = [...prev, ...newFiles];
+        if (!disableAutoCover && selectedCoverIndex === null && !hasExistingFiles) {
+          const firstFile = updated[0];
+          if (firstFile && (isImageMedia(firstFile.file.type, firstFile.file.name) || !!firstFile.coverPreviewUrl)) {
+            setSelectedCoverIndex(0);
+          }
+        }
+        return updated;
+      });
+
+      toast.success(
+        customSuccessMessage ??
+          `${newFiles.length} ${newFiles.length === 1 ? 'arquivo anexado com sucesso' : 'arquivos anexados com sucesso'}.`,
+      );
+
+      newFiles.forEach((f) => {
+        uploadFile(f.id, f.file);
+
+        const isPdfFile =
+          f.file.type === 'application/pdf' || f.file.name.toLowerCase().endsWith('.pdf');
+        if (isPdfFile && f.file.size > 0) {
+          void generatePdfThumbnailFile(f.file, f.file.name).then((thumb) => {
+            if (!thumb) return;
+            setFiles((prev) => {
+              const idx = prev.findIndex((item) => item.id === f.id);
+              if (idx === -1 || prev[idx].coverFile) return prev;
+              const next = [...prev];
+              next[idx] = {
+                ...next[idx],
+                coverFile: thumb.file,
+                coverPreviewUrl: thumb.previewUrl,
+              };
+              if (!hasExistingFiles) {
+                setSelectedCoverIndex((curr) => (curr === null ? idx : curr));
+              }
+              return next;
+            });
+          });
+        }
+      });
+    },
+    [disableAutoCover, hasExistingFiles, selectedCoverIndex, uploadFile],
+  );
+
   function add(incoming: FileList | File[] | null) {
     if (!incoming) return;
     const incomingArray = Array.isArray(incoming) ? incoming : Array.from(incoming);
     if (incomingArray.length === 0) return;
 
     const existing = new Set(files.map((c) => `${c.file.name}:${c.file.size}`));
-    const newFiles: Chosen[] = [];
+    const readyFiles: File[] = [];
+    const heicQueue: File[] = [];
     let duplicateCount = 0;
 
     for (const file of incomingArray) {
       if (existing.has(`${file.name}:${file.size}`)) {
         duplicateCount++;
+        continue;
+      }
+
+      if (isHeicFile(file)) {
+        const validation = validateMediaFile(
+          file,
+          Math.max(maxBytes, 100 * 1024 * 1024),
+          MAX_VIDEO_BYTES,
+        );
+        if (!validation.valid) {
+          toast.error(validation.message, { duration: 6000 });
+          continue;
+        }
+        heicQueue.push(file);
         continue;
       }
 
@@ -411,65 +486,50 @@ export function FileDrop({
         continue;
       }
 
-      const id = `arquivo-${nextId.current++}`;
-      newFiles.push({
-        id,
-        file,
-        caption: '',
-        progress: 0,
-        status: 'pending',
-        focalPoint: { x: 50, y: 50 },
-        fitMode: 'cover',
-      });
+      readyFiles.push(file);
     }
 
     if (duplicateCount > 0) {
       toast.info(
-        `${duplicateCount} ${duplicateCount === 1 ? 'arquivo já adicionado à lista' : 'arquivos já adicionados à lista'}.`
+        `${duplicateCount} ${duplicateCount === 1 ? 'arquivo já adicionado à lista' : 'arquivos já adicionados à lista'}.`,
       );
     }
 
-    if (newFiles.length === 0) return;
+    if (readyFiles.length > 0) {
+      appendValidatedFiles(readyFiles);
+    }
 
-    setFiles((prev) => {
-      const updated = [...prev, ...newFiles];
-      if (!disableAutoCover && selectedCoverIndex === null && !hasExistingFiles) {
-        const firstFile = updated[0];
-        if (firstFile && (isImageMedia(firstFile.file.type, firstFile.file.name) || !!firstFile.coverPreviewUrl)) {
-          setSelectedCoverIndex(0);
+    if (heicQueue.length > 0) {
+      const loadingId = toast.loading(
+        heicQueue.length === 1
+          ? `Convertendo "${heicQueue[0].name}" (HEIC → JPEG)...`
+          : `Convertendo ${heicQueue.length} fotos HEIC para JPEG...`,
+      );
+      void (async () => {
+        const convertedFiles: File[] = [];
+        for (const heicFile of heicQueue) {
+          try {
+            const prepared = await prepareImage(heicFile, { maxBytes });
+            convertedFiles.push(prepared.file);
+          } catch (err) {
+            const msg =
+              err instanceof ImagePrepError
+                ? err.message
+                : `Não foi possível converter "${heicFile.name}" (HEIC). Exporte como JPEG e tente novamente.`;
+            toast.error(msg, { duration: 6000 });
+          }
         }
-      }
-      return updated;
-    });
-
-    toast.success(
-      `${newFiles.length} ${newFiles.length === 1 ? 'arquivo anexado com sucesso' : 'arquivos anexados com sucesso'}.`
-    );
-    newFiles.forEach((f) => {
-      uploadFile(f.id, f.file);
-
-      const isPdfFile =
-        f.file.type === 'application/pdf' || f.file.name.toLowerCase().endsWith('.pdf');
-      if (isPdfFile && f.file.size > 0) {
-        void generatePdfThumbnailFile(f.file, f.file.name).then((thumb) => {
-          if (!thumb) return;
-          setFiles((prev) => {
-            const idx = prev.findIndex((item) => item.id === f.id);
-            if (idx === -1 || prev[idx].coverFile) return prev;
-            const next = [...prev];
-            next[idx] = {
-              ...next[idx],
-              coverFile: thumb.file,
-              coverPreviewUrl: thumb.previewUrl,
-            };
-            if (!hasExistingFiles) {
-              setSelectedCoverIndex((curr) => (curr === null ? idx : curr));
-            }
-            return next;
-          });
-        });
-      }
-    });
+        toast.dismiss(loadingId);
+        if (convertedFiles.length > 0) {
+          appendValidatedFiles(
+            convertedFiles,
+            convertedFiles.length === 1
+              ? 'Foto HEIC convertida para JPEG e anexada com sucesso.'
+              : `${convertedFiles.length} fotos HEIC convertidas para JPEG e anexadas com sucesso.`,
+          );
+        }
+      })();
+    }
   }
 
   const handlePaste = useCallback(
@@ -545,12 +605,32 @@ export function FileDrop({
   }
 
   function handleSetDocumentCover(id: string, coverFile: File) {
-    const coverPreviewUrl = URL.createObjectURL(coverFile);
-    updateFile(id, { coverFile, coverPreviewUrl });
-    const idx = files.findIndex((f) => f.id === id);
-    if (idx !== -1) {
-      setSelectedCoverIndex(idx);
+    const applyCover = (readyCover: File) => {
+      const coverPreviewUrl = URL.createObjectURL(readyCover);
+      updateFile(id, { coverFile: readyCover, coverPreviewUrl });
+      const idx = files.findIndex((f) => f.id === id);
+      if (idx !== -1) {
+        setSelectedCoverIndex(idx);
+      }
+    };
+
+    if (isHeicFile(coverFile)) {
+      const toastId = toast.loading('Convertendo capa HEIC para JPEG...');
+      void prepareImage(coverFile, { maxBytes })
+        .then((prepared) => {
+          toast.dismiss(toastId);
+          applyCover(prepared.file);
+        })
+        .catch((err) => {
+          toast.error(
+            err instanceof ImagePrepError ? err.message : 'Não foi possível converter a capa HEIC.',
+            { id: toastId },
+          );
+        });
+      return;
     }
+
+    applyCover(coverFile);
   }
 
   function handleRemoveDocumentCover(id: string) {
@@ -861,7 +941,7 @@ export function FileDrop({
         {/* ── Especificações de Formatos, Cotas e Segurança (Totalmente Responsivo) ── */}
         {compact ? (
           <p className="mt-4 text-[11px] text-ink-muted pointer-events-none">
-            Formatos aceitos: Fotos (JPG, PNG, WebP) · Documentos e Livros (PDF) · Áudios (MP3, WAV) · Vídeos locais (MP4, MOV)
+            Formatos aceitos: Fotos (JPG, PNG, WebP, HEIC) · Documentos e Livros (PDF) · Áudios (MP3, WAV) · Vídeos locais (MP4, MOV)
           </p>
         ) : (
           <div className="@container mt-6 w-full max-w-2xl pt-5 border-t border-line-subtle/80 pointer-events-none">
@@ -1230,10 +1310,11 @@ function SortableFile({
           ref={coverInputRef}
           type="file"
           name={`capaNovoArquivo:${index}`}
-          accept="image/jpeg,image/png,image/webp,image/avif"
+          accept={`image/jpeg,image/png,image/webp,image/avif,${PREPARABLE_ACCEPT}`}
           onChange={(e) => {
             const f = e.target.files?.[0];
             if (f) onSetDocumentCover(f);
+            e.currentTarget.value = '';
           }}
           className="sr-only"
         />

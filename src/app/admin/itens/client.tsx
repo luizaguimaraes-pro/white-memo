@@ -35,7 +35,7 @@ import {
   getMediaThumbBadge,
   MEDIA_LABEL,
   getItemCoverUrl,
-  isDedicatedItemCoverFile,
+  filterNonDedicatedCoverFiles,
   detectVideoMimeType,
 } from '@/lib/acervo';
 import { parseMediaFraming } from '@/lib/media/framing';
@@ -585,6 +585,7 @@ export function ItemsClient({
                 embedUrl: item.embedUrl,
                 files: [...item.files],
               }) ?? null;
+            const contentFiles = filterNonDedicatedCoverFiles(item);
             const badgeFiles = [
               ...(item.embedUrl
                 ? [
@@ -595,7 +596,7 @@ export function ItemsClient({
                     },
                   ]
                 : []),
-              ...item.files.filter((f) => !isDedicatedItemCoverFile(f)),
+              ...contentFiles,
             ];
             const { cleanUrl, style: framingStyle } = parseMediaFraming(coverUrl);
             const MediaIcon = getMediaIcon(item.type);
@@ -716,6 +717,7 @@ export function ItemsClient({
                 embedUrl: item.embedUrl,
                 files: [...item.files],
               }) ?? null;
+            const contentFiles = filterNonDedicatedCoverFiles(item);
             const badgeFiles = [
               ...(item.embedUrl
                 ? [
@@ -726,9 +728,9 @@ export function ItemsClient({
                     },
                   ]
                 : []),
-              ...item.files.filter((f) => !isDedicatedItemCoverFile(f)),
+              ...contentFiles,
             ];
-            const primaryContentFile = item.files.find((f) => !isDedicatedItemCoverFile(f));
+            const primaryContentFile = contentFiles[0];
             const MediaIcon = getMediaIcon(item.type);
             const directGroup = item.groups?.[0]?.group.name;
             const collectionTitle =

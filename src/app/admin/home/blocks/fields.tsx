@@ -17,6 +17,7 @@ import {
   LuX as CloseIcon,
 } from 'react-icons/lu';
 import { toast } from 'sonner';
+import { prepareImage, ImagePrepError, isHeicFile, PREPARABLE_ACCEPT } from '@/lib/admin/image-prep';
 import type { SectionBadgeIcon, SectionBadgeVariant } from '@/lib/brand/contract';
 import { RichTextEditor } from '@/components/admin/rich-text-editor';
 import {
@@ -412,13 +413,20 @@ export function ImageUploadField({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const rawFile = e.target.files?.[0];
+    if (!rawFile) return;
 
     setUploading(true);
-    const toastId = toast.loading(`Enviando imagem para pasta ${mediaScope}/${subCategory}...`);
+    const toastId = toast.loading(
+      isHeicFile(rawFile)
+        ? 'Convertendo foto HEIC para JPEG e enviando...'
+        : `Enviando imagem para pasta ${mediaScope}/${subCategory}...`,
+    );
 
     try {
+      const file = isHeicFile(rawFile)
+        ? (await prepareImage(rawFile, { maxBytes: 25 * 1024 * 1024 })).file
+        : rawFile;
       let res: { success: boolean; url?: string; fileName?: string };
       if (uploadImage) {
         res = await uploadImage(file, subCategory);
@@ -438,7 +446,14 @@ export function ImageUploadField({
         toast.error('Erro ao enviar imagem', { id: toastId });
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Erro ao enviar imagem', { id: toastId });
+      toast.error(
+        err instanceof ImagePrepError
+          ? err.message
+          : err instanceof Error
+            ? err.message
+            : 'Erro ao enviar imagem',
+        { id: toastId },
+      );
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -622,7 +637,7 @@ export function ImageUploadField({
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/*"
+        accept={`image/*,${PREPARABLE_ACCEPT}`}
         onChange={handleFileChange}
         className="hidden"
       />

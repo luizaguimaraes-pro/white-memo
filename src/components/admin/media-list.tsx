@@ -67,6 +67,8 @@ import { generatePdfThumbnailFile } from '@/lib/media/pdf-thumbnail';
 import { MediaFramingModal } from '@/components/admin/media-framing-modal';
 import { MediaCaptionDialog, type MediaExtraMetadata } from '@/components/admin/media-caption-dialog';
 import { MediaPlaceholder } from '@/components/admin/media-placeholder';
+import { prepareImage, ImagePrepError, isHeicFile, PREPARABLE_ACCEPT } from '@/lib/admin/image-prep';
+import { toast } from 'sonner';
 
 export interface StoredMedia {
   id: string;
@@ -384,16 +386,36 @@ export function MediaList({
   }
 
   function handleSetDocumentCover(mediaId: string, file: File) {
-    const previewUrl = URL.createObjectURL(file);
-    setDocCovers((prev) => ({
-      ...prev,
-      [mediaId]: { file, previewUrl },
-    }));
-    setRemovedDocCoverIds((prev) => {
-      const next = new Set(prev);
-      next.delete(mediaId);
-      return next;
-    });
+    const applyCover = (readyCover: File) => {
+      const previewUrl = URL.createObjectURL(readyCover);
+      setDocCovers((prev) => ({
+        ...prev,
+        [mediaId]: { file: readyCover, previewUrl },
+      }));
+      setRemovedDocCoverIds((prev) => {
+        const next = new Set(prev);
+        next.delete(mediaId);
+        return next;
+      });
+    };
+
+    if (isHeicFile(file)) {
+      const toastId = toast.loading('Convertendo capa HEIC para JPEG...');
+      void prepareImage(file, { maxBytes: 25 * 1024 * 1024 })
+        .then((prepared) => {
+          toast.dismiss(toastId);
+          applyCover(prepared.file);
+        })
+        .catch((err) => {
+          toast.error(
+            err instanceof ImagePrepError ? err.message : 'Não foi possível converter a capa HEIC.',
+            { id: toastId },
+          );
+        });
+      return;
+    }
+
+    applyCover(file);
   }
 
   // Se o 1º arquivo do acervo for um PDF sem capa, extrai automaticamente a 1ª página sem mudar a ordem.
@@ -1750,10 +1772,11 @@ function GridCard({
         ref={fileInputRef}
         type="file"
         name={`capaDocumento:${media.id}`}
-        accept="image/jpeg,image/png,image/webp,image/avif"
+        accept={`image/jpeg,image/png,image/webp,image/avif,${PREPARABLE_ACCEPT}`}
         onChange={(e) => {
           const f = e.target.files?.[0];
           if (f) onSetDocumentCover(f);
+          e.currentTarget.value = '';
         }}
         className="sr-only"
       />
@@ -2259,10 +2282,11 @@ function ListRow({
         ref={fileInputRef}
         type="file"
         name={`capaDocumento:${media.id}`}
-        accept="image/jpeg,image/png,image/webp,image/avif"
+        accept={`image/jpeg,image/png,image/webp,image/avif,${PREPARABLE_ACCEPT}`}
         onChange={(e) => {
           const f = e.target.files?.[0];
           if (f) onSetDocumentCover(f);
+          e.currentTarget.value = '';
         }}
         className="sr-only"
       />

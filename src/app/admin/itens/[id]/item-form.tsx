@@ -48,7 +48,8 @@ import {
   detectVideoPlatform,
   detectVideoMimeType,
   getYoutubeThumbnail,
-  isDedicatedItemCoverFile,
+  resolveDedicatedItemCoverFile,
+  filterNonDedicatedCoverFiles,
 } from '@/lib/acervo';
 import { DraftBanner } from '@/components/admin/draft-banner';
 import {
@@ -146,10 +147,21 @@ function ItemFormFields({
   const [isCoverMarkedForRemoval, setIsCoverMarkedForRemoval] = useState<boolean>(false);
   const [uploadedCoverFile, setUploadedCoverFile] = useState<File | null>(saved?.files.capa ?? null);
 
-  // Filtra eventual arquivo técnico de capa dedicada caso venha na lista bruta
+  // Filtra eventual arquivo técnico de capa dedicada (ou capa legada de vídeo) caso venha na lista bruta
+  const fallbackDedicatedCover = useMemo(
+    () =>
+      item.capaUrl
+        ? null
+        : resolveDedicatedItemCoverFile({ embedUrl: item.embedUrl, files }),
+    [item.capaUrl, item.embedUrl, files],
+  );
+
   const attachmentFiles = useMemo(
-    () => files.filter((f) => !isDedicatedItemCoverFile(f)),
-    [files],
+    () =>
+      item.capaUrl
+        ? files.filter((f) => f.id !== fallbackDedicatedCover?.id)
+        : filterNonDedicatedCoverFiles({ embedUrl: item.embedUrl, files }),
+    [item.capaUrl, item.embedUrl, files, fallbackDedicatedCover],
   );
 
   const mediaComposition = useMemo(
@@ -163,13 +175,16 @@ function ItemFormFields({
       draftValue(
         saved,
         'capaUrl',
-        item.capaUrl ?? files.find((f) => isDedicatedItemCoverFile(f))?.url ?? '',
+        item.capaUrl ?? fallbackDedicatedCover?.url ?? '',
       ),
     ) ?? '';
 
-  const initialExternalCapaUrl = resolvedInitialCoverUrl.startsWith('/api/media/')
-    ? ''
-    : resolvedInitialCoverUrl;
+  const initialExternalCapaUrl =
+    resolvedInitialCoverUrl.startsWith('/api/media/') ||
+    resolvedInitialCoverUrl.startsWith('/api/uploads/') ||
+    resolvedInitialCoverUrl.startsWith('/uploads/')
+      ? ''
+      : resolvedInitialCoverUrl;
 
   const [mediaSourceMode, setMediaSourceMode] = useState<ItemMediaSourceMode>(() =>
     initialEmbedUrl.trim() ? ITEM_MEDIA_SOURCE_MODE.EMBED : ITEM_MEDIA_SOURCE_MODE.UPLOAD,

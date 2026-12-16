@@ -7,6 +7,10 @@ export const ALLOWED_MEDIA_MIME_TYPES = [
   'image/png',
   'image/webp',
   'image/avif',
+  'image/heic',
+  'image/heif',
+  'image/heic-sequence',
+  'image/heif-sequence',
   'image/gif',
   'image/tiff',
   'image/svg+xml',
@@ -59,6 +63,8 @@ export const ALLOWED_MEDIA_EXTENSIONS = [
   '.png',
   '.webp',
   '.avif',
+  '.heic',
+  '.heif',
   '.gif',
   '.svg',
   '.tiff',
@@ -227,7 +233,7 @@ export function validateMediaFile(
     return {
       valid: false,
       reason: 'UNSUPPORTED_FORMAT',
-      message: `O formato "${primaryExt}" de "${file.name}" não é suportado. Formatos aceitos: Documentos (PDF, DOCX), Imagens (JPG, PNG, WEBP), Áudios (MP3, WAV) e Vídeos (MP4, MKV).`,
+      message: `O formato "${primaryExt}" de "${file.name}" não é suportado. Formatos aceitos: Documentos (PDF, DOCX), Imagens (JPG, PNG, WEBP, HEIC), Áudios (MP3, WAV) e Vídeos (MP4, MKV).`,
     };
   }
 
@@ -241,7 +247,7 @@ export function validateMediaFile(
 
   const isImage =
     Boolean(file.type && file.type.startsWith('image/')) ||
-    ['.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif', '.svg', '.tiff', '.tif'].includes(primaryExt);
+    ['.jpg', '.jpeg', '.png', '.webp', '.avif', '.heic', '.heif', '.gif', '.svg', '.tiff', '.tif'].includes(primaryExt);
 
   let category: MediaCategory = MediaType.DOCUMENTO;
   if (isVideo) category = MediaType.VIDEO;

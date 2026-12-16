@@ -47,6 +47,21 @@ describe('Media Schema & File Validation (Zero Trust)', () => {
     if (resWebp.valid) {
       expect(resWebp.category).toBe(MediaType.IMAGEM);
     }
+
+    const heicFile = { name: 'IMG_4021.HEIC', size: 2 * 1024 * 1024, type: 'image/heic' };
+    const resHeic = validateMediaFile(heicFile, MAX_BYTES, MAX_VIDEO_BYTES);
+    expect(resHeic.valid).toBe(true);
+    if (resHeic.valid) {
+      expect(resHeic.category).toBe(MediaType.IMAGEM);
+      expect(resHeic.isVideo).toBe(false);
+    }
+
+    const heicNoMime = { name: 'IMG_4022.heic', size: 1024 * 1024, type: '' };
+    const resHeicNoMime = validateMediaFile(heicNoMime, MAX_BYTES, MAX_VIDEO_BYTES);
+    expect(resHeicNoMime.valid).toBe(true);
+    if (resHeicNoMime.valid) {
+      expect(resHeicNoMime.category).toBe(MediaType.IMAGEM);
+    }
   });
 
   it('deve aceitar áudios e gravações dentro do limite', () => {

@@ -11,7 +11,7 @@ import { DownloadManager } from '@/components/acervo/download-manager';
 import { MediaViewer } from '@/components/acervo/media-viewer';
 import { ItemDetailLayout } from '@/components/acervo/item-detail-layout';
 import { MediaViewMode } from '@/components/book-reader/types';
-import { formatItemDate, formatLocation, toEmbedUrl, isImageMedia, getYoutubeThumbnail, detectVideoMimeType, isExternalVideoUrl, isDirectVideoUrl, getItemCoverUrl, isDedicatedItemCoverFile } from '@/lib/acervo';
+import { formatItemDate, formatLocation, toEmbedUrl, isImageMedia, getYoutubeThumbnail, detectVideoMimeType, isExternalVideoUrl, isDirectVideoUrl, getItemCoverUrl, isDedicatedItemCoverFile, resolveDedicatedItemCoverFile } from '@/lib/acervo';
 import { getCurrentUser } from '@/lib/auth';
 import { ContributionForm } from '@/components/public/contribution-form';
 import { ItemStructuredData } from '@/components/seo';
@@ -133,9 +133,11 @@ export default async function ItemPage({ params, searchParams }: ItemPageProps) 
     !embed &&
     (item.type === MediaType.VIDEO || isDirectVideoUrl(item.embedUrl));
 
+  const dedicatedCover = resolveDedicatedItemCoverFile(item);
+
   const hasNonCoverFiles =
     Boolean(embed || hasNativeEmbedVideo) ||
-    item.files.some((f) => !isDedicatedItemCoverFile(f));
+    item.files.some((f) => !isDedicatedItemCoverFile(f) && f.id !== dedicatedCover?.id);
 
   const allFiles = item.files.filter((f) => {
     if (
@@ -151,7 +153,7 @@ export default async function ItemPage({ params, searchParams }: ItemPageProps) 
     ) {
       return false;
     }
-    if (hasNonCoverFiles && isDedicatedItemCoverFile(f)) {
+    if (hasNonCoverFiles && (isDedicatedItemCoverFile(f) || f.id === dedicatedCover?.id)) {
       return false;
     }
     return true;
@@ -160,7 +162,6 @@ export default async function ItemPage({ params, searchParams }: ItemPageProps) 
     (embed || hasNativeEmbedVideo) &&
     !allFiles.some((f) => f.url === item.embedUrl || (embed && toEmbedUrl(f.url) === embed))
   ) {
-    const dedicatedCover = item.files.find((f) => isDedicatedItemCoverFile(f));
     const fallbackThumb =
       dedicatedCover?.thumbnailUrl ||
       dedicatedCover?.url ||
