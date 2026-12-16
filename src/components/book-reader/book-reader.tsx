@@ -561,27 +561,30 @@ export function BookReader({
   const [expectedTotal, setExpectedTotal] = useState(initialPages.length);
 
   // Sincroniza quando initialPages muda (streaming do media-viewer)
-  useEffect(() => {
-    if (initialPages.length === 0) return;
-    setPages((prev) => {
-      const prevMap = new Map(prev.map((p) => [p.id, p]));
-      return initialPages.map((p) => {
-        const id = `pdf-p${p.pageNumber}`;
-        const existing = prevMap.get(id);
-        if (existing && existing.src === p.dataUrl) return existing; // mesma ref
-        return {
-          id,
-          src: p.dataUrl,
-          thumbSrc: p.thumbUrl,
-          alt: `Página ${p.pageNumber}`,
-          width: p.width,
-          height: p.height,
-        };
+  const [prevInitialPages, setPrevInitialPages] = useState(initialPages);
+  if (initialPages !== prevInitialPages) {
+    setPrevInitialPages(initialPages);
+    if (initialPages.length > 0) {
+      setPages((prev) => {
+        const prevMap = new Map(prev.map((p) => [p.id, p]));
+        return initialPages.map((p) => {
+          const id = `pdf-p${p.pageNumber}`;
+          const existing = prevMap.get(id);
+          if (existing && existing.src === p.dataUrl) return existing; // mesma ref
+          return {
+            id,
+            src: p.dataUrl,
+            thumbSrc: p.thumbUrl,
+            alt: `Página ${p.pageNumber}`,
+            width: p.width,
+            height: p.height,
+          };
+        });
       });
-    });
-    setPdfHasFirstPages(true);
-    setExpectedTotal((prev) => Math.max(prev, initialPages.length));
-  }, [initialPages]);
+      setPdfHasFirstPages(true);
+      setExpectedTotal((prev) => Math.max(prev, initialPages.length));
+    }
+  }
 
   // Mapa indexado por número de página para lookup O(1) e suporte a páginas esparsas/prioritárias
   const pageMap = useMemo(() => {
@@ -750,22 +753,23 @@ export function BookReader({
   }, [initialPage, targetSpread]);
 
   // Garante que currentSpread nunca aponte para um spread inexistente (ex: initialPage > total de páginas)
-  useEffect(() => {
-    if (totalSpreads > 0 && currentSpread >= totalSpreads) {
-      setCurrentSpread(Math.max(0, totalSpreads - 1));
-    }
-  }, [totalSpreads, currentSpread]);
+  if (totalSpreads > 0 && currentSpread >= totalSpreads) {
+    setCurrentSpread(Math.max(0, totalSpreads - 1));
+  }
 
   // Se initialPage foi solicitado além do total de páginas reais (ex: pág 204 num livro de 45 págs),
   // ajusta para o spread da última página do documento
-  useEffect(() => {
+  const [prevClampKey, setPrevClampKey] = useState('');
+  const clampKey = `${knownTotal}:${initialPage ?? ''}:${useSingleMode}:${totalSpreads}`;
+  if (clampKey !== prevClampKey) {
+    setPrevClampKey(clampKey);
     if (knownTotal > 0 && initialPage && initialPage > knownTotal) {
       const lastSpread = useSingleMode
         ? knownTotal - 1
         : Math.floor(knownTotal / 2);
       setCurrentSpread(Math.min(lastSpread, Math.max(0, totalSpreads - 1)));
     }
-  }, [knownTotal, initialPage, useSingleMode, totalSpreads]);
+  }
 
   // Zoom & Pan livre (permite dar zoom e arrastar para qualquer ponto do PDF)
   const [zoom, setZoom] = useState(defaultZoom);
@@ -779,7 +783,9 @@ export function BookReader({
   const [leafVisible, setLeafVisible] = useState(false);
 
   const onPageChangeRef = useRef(onPageChange);
-  onPageChangeRef.current = onPageChange;
+  useEffect(() => {
+    onPageChangeRef.current = onPageChange;
+  }, [onPageChange]);
 
   const turnTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => {

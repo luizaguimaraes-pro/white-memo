@@ -41,14 +41,19 @@ async function fetchInstancesData(): Promise<ReadonlyArray<InstanceRowData>> {
   }
 }
 
+function currentTimeMs(): number {
+  return Date.now();
+}
+
 export default async function InstanciasPage() {
   const instances = await fetchInstancesData();
+  const nowMs = currentTimeMs();
 
   const heartbeatWindowMs = env.HEARTBEAT_WINDOW_MINUTES * 60 * 1000;
   const onlineCount = instances.filter(
     (i) =>
       i.lastHeartbeatAt &&
-      Date.now() - new Date(i.lastHeartbeatAt).getTime() < heartbeatWindowMs
+      nowMs - new Date(i.lastHeartbeatAt).getTime() < heartbeatWindowMs
   ).length;
 
   return (
@@ -108,7 +113,7 @@ export default async function InstanciasPage() {
                 instances.map((inst) => {
                   const isOnline =
                     inst.lastHeartbeatAt &&
-                    Date.now() - new Date(inst.lastHeartbeatAt).getTime() < 15 * 60 * 1000;
+                    nowMs - new Date(inst.lastHeartbeatAt).getTime() < 15 * 60 * 1000;
                   const latestTelemetry = inst.telemetrySnapshots[0];
                   const storageGb = latestTelemetry
                     ? (Number(latestTelemetry.storageBytes) / (1024 * 1024 * 1024)).toFixed(2)

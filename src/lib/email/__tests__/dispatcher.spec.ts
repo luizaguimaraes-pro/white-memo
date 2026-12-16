@@ -279,7 +279,7 @@ describe('Email Dispatcher Subsystem', () => {
           fromName: 'White Memo',
           fromEmail: 'noreply@whitememo.local',
           user: 'contato@abipem.org.br',
-        } as any,
+        } as Parameters<typeof resolveEmailIdentity>[0]['config'],
         tenant: {
           institution: {
             name: 'ABIPEM - CENTRO DE MEMÓRIA',
@@ -304,7 +304,7 @@ describe('Email Dispatcher Subsystem', () => {
         config: {
           fromName: 'Secretaria Geral',
           fromEmail: 'secretaria@proempresa.com.br',
-        } as any,
+        } as Parameters<typeof resolveEmailIdentity>[0]['config'],
         tenant: {
           institution: {
             name: 'Pró Empresa',

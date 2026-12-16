@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import Link from 'next/link';
 import { render, screen, fireEvent } from '@testing-library/react';
 import {
   NavigationLoadingOverlay,
@@ -25,7 +26,7 @@ describe('NavigationLoadingOverlay', () => {
       <div>
         <NavigationLoadingOverlay />
         <article data-testid="card-exemplo">
-          <a href="/c/colecao-historica">Coleção Histórica</a>
+          <Link href="/c/colecao-historica">Coleção Histórica</Link>
         </article>
       </div>,
     );
@@ -43,7 +44,7 @@ describe('NavigationLoadingOverlay', () => {
     const { rerender } = render(
       <div>
         <NavigationLoadingOverlay />
-        <a href="/g/congressos">Congressos</a>
+        <Link href="/g/congressos">Congressos</Link>
       </div>,
     );
 
@@ -55,7 +56,7 @@ describe('NavigationLoadingOverlay', () => {
     rerender(
       <div>
         <NavigationLoadingOverlay />
-        <a href="/g/congressos">Congressos</a>
+        <Link href="/g/congressos">Congressos</Link>
       </div>,
     );
 
@@ -68,8 +69,8 @@ describe('NavigationLoadingOverlay', () => {
         <NavigationLoadingOverlay />
         <a href="https://externo.org.br">Link Externo</a>
         <a href="/c/nova-aba" target="_blank">Nova Aba</a>
-        <a href="/#campanhas">Âncora Local</a>
-        <a href="/c/ctrl-click">Ctrl Click</a>
+        <Link href="/#campanhas">Âncora Local</Link>
+        <Link href="/c/ctrl-click">Ctrl Click</Link>
       </div>,
     );
 

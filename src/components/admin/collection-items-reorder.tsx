@@ -280,13 +280,15 @@ export function CollectionItemsReorder({
 }: CollectionItemsReorderProps) {
   const [savedOrder, setSavedOrder] = useState<CollectionReorderItem[]>(initialItems);
   const [items, setItems] = useState<CollectionReorderItem[]>(initialItems);
+  const [prevInitialItems, setPrevInitialItems] = useState<CollectionReorderItem[]>(initialItems);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  useEffect(() => {
+  if (initialItems !== prevInitialItems) {
+    setPrevInitialItems(initialItems);
     setSavedOrder(initialItems);
     setItems(initialItems);
-  }, [initialItems]);
+  }
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),

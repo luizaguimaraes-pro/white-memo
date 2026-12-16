@@ -66,10 +66,14 @@ export function usePageLock(scope: string, enabled = true): PageLockState {
     mountedRef.current = true;
     if (!enabled || !scope) return;
 
-    void pingLock();
+    const initialTimer = setTimeout(() => {
+      void pingLock();
+    }, 0);
 
     const interval = setInterval(() => {
+      const initialTimer = setTimeout(() => {
       void pingLock();
+    }, 0);
     }, 30_000);
 
     const handleBeforeUnload = () => {
@@ -78,6 +82,7 @@ export function usePageLock(scope: string, enabled = true): PageLockState {
     window.addEventListener('beforeunload', handleBeforeUnload);
 
     return () => {
+      clearTimeout(initialTimer);
       mountedRef.current = false;
       clearInterval(interval);
       window.removeEventListener('beforeunload', handleBeforeUnload);

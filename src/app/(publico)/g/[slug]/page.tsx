@@ -293,16 +293,16 @@ export default async function GroupPage({ params, searchParams }: Props) {
 
   const { group, children, collections, directItems, total, pages } = result;
   const downloadableCollections = [
-    ...collections.map((c: any) => ({
+    ...collections.map((c) => ({
       id: c.id,
       title: c.title,
       coverUrl: c.coverUrl,
-      items: (c.items || []).map(({ item }: any) => ({
+      items: (c.items || []).map(({ item }) => ({
         id: item.id,
         title: item.title,
         type: item.type,
         coverUrl: getItemCoverUrl(item),
-        files: (item.files || []).map((f: any, idx: number) => ({
+        files: (item.files || []).map((f, idx: number) => ({
           id: f.id || `${item.id}-${idx}`,
           url: f.url,
           fileName: f.fileName || `${item.title}-${idx + 1}`,
@@ -319,12 +319,12 @@ export default async function GroupPage({ params, searchParams }: Props) {
             id: `direct-${group.id}`,
             title: `${group.name} (Itens avulsos)`,
             coverUrl: null,
-            items: directItems.map((item: any) => ({
+            items: directItems.map((item) => ({
               id: item.id,
               title: item.title,
               type: item.type,
               coverUrl: getItemCoverUrl(item),
-              files: (item.files || []).map((f: any, idx: number) => ({
+              files: (item.files || []).map((f, idx: number) => ({
                 id: f.id || `${item.id}-${idx}`,
                 url: f.url,
                 fileName: f.fileName || `${item.title}-${idx + 1}`,
@@ -345,19 +345,19 @@ export default async function GroupPage({ params, searchParams }: Props) {
     | { kind: 'item'; key: string; position: number; data: (typeof directItems)[number] };
 
   const allCards: CardItem[] = [
-    ...children.map((child: any) => ({
+    ...children.map((child) => ({
       kind: 'group' as const,
       key: `group-${child.id}`,
       position: child.position ?? 0,
       data: child,
     })),
-    ...collections.map((collection: any) => ({
+    ...collections.map((collection) => ({
       kind: 'collection' as const,
       key: `collection-${collection.id}`,
       position: collection.position ?? 0,
       data: collection,
     })),
-    ...directItems.map((item: any) => ({
+    ...directItems.map((item) => ({
       kind: 'item' as const,
       key: `item-${item.id}`,
       position: item.position ?? 0,

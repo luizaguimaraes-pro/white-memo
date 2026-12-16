@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { useState, useTransition } from 'react';
+import Link from 'next/link';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
@@ -674,9 +675,9 @@ function EnvironmentSettingsFormInner({
           <p className="text-xs font-medium text-ink-2 flex items-center gap-1.5 pt-1">
             <HiOutlineInformationCircle className="size-4 shrink-0 text-action" />
             Para parametrização de servidores de correio eletrônico e mensageria institucional, utilize a seção dedicada em{' '}
-            <a href="/admin/email" className="font-bold text-action hover:underline">
+            <Link href="/admin/email" className="font-bold text-action hover:underline">
               Servidor de E-mail
-            </a>.
+            </Link>.
           </p>
         </div>
 

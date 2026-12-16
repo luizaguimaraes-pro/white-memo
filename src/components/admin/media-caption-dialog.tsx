@@ -98,26 +98,40 @@ export function MediaCaptionDialog({
   const [rights, setRights] = useState<string>(initialMetadata?.rights ?? '');
   const [copiedHash, setCopiedHash] = useState(false);
   const [isPreviewPopupOpen, setIsPreviewPopupOpen] = useState(false);
+  const [prevWasOpen, setPrevWasOpen] = useState(isOpen);
+  const [prevInitialCaption, setPrevInitialCaption] = useState(initialCaption);
+  const [prevInitialMetadata, setPrevInitialMetadata] = useState(initialMetadata);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  if (
+    isOpen &&
+    (!prevWasOpen || initialCaption !== prevInitialCaption || initialMetadata !== prevInitialMetadata)
+  ) {
+    setPrevWasOpen(true);
+    setPrevInitialCaption(initialCaption);
+    setPrevInitialMetadata(initialMetadata);
+    setCaption(initialCaption ?? '');
+    setEventName(initialMetadata?.event ?? '');
+    setLocationCountry(initialMetadata?.locationCountry ?? '');
+    setLocationState(initialMetadata?.locationState ?? '');
+    setLocationCity(initialMetadata?.locationCity ?? '');
+    setDateText(initialMetadata?.dateText ?? '');
+    setPeopleText(initialMetadata?.peopleText ?? '');
+    setRights(initialMetadata?.rights ?? '');
+    setCopiedHash(false);
+    setIsPreviewPopupOpen(false);
+  } else if (!isOpen && prevWasOpen) {
+    setPrevWasOpen(false);
+  }
 
   useEffect(() => {
     if (isOpen) {
-      setCaption(initialCaption ?? '');
-      setEventName(initialMetadata?.event ?? '');
-      setLocationCountry(initialMetadata?.locationCountry ?? '');
-      setLocationState(initialMetadata?.locationState ?? '');
-      setLocationCity(initialMetadata?.locationCity ?? '');
-      setDateText(initialMetadata?.dateText ?? '');
-      setPeopleText(initialMetadata?.peopleText ?? '');
-      setRights(initialMetadata?.rights ?? '');
-      setCopiedHash(false);
-      setIsPreviewPopupOpen(false);
       const timer = setTimeout(() => {
         textareaRef.current?.focus();
       }, 80);
       return () => clearTimeout(timer);
     }
-  }, [isOpen, initialCaption, initialMetadata]);
+  }, [isOpen]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -592,7 +606,7 @@ export function MediaCaptionDialog({
                 <div className="rounded-lg border border-line bg-page p-3.5 shadow-xs space-y-2">
                   {caption.trim().length > 0 ? (
                     <p className="text-xs sm:text-sm text-ink leading-relaxed font-serif italic">
-                      "{caption.trim()}"
+                      &ldquo;{caption.trim()}&rdquo;
                     </p>
                   ) : (
                     <p className="text-xs text-ink-muted italic">

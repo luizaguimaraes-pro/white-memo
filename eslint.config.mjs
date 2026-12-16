@@ -14,6 +14,10 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Cliente Prisma gerado — código de máquina, não revisável por lint.
     "src/generated/**",
+    "control-plane/src/generated/**",
+    "control-plane/.next/**",
+    // Worker PDF.js minificado copiado no postinstall.
+    "public/pdf.worker.min.mjs",
   ]),
 ]);
 

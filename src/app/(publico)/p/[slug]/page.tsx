@@ -523,7 +523,10 @@ export default async function PersonPage({ params, searchParams }: PersonPagePro
           />
           <div className="grid gap-4 sm:gap-5 lg:gap-6 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
             {person.collections.map(({ collection }) => {
-              const fallbackCover = getItemCoverUrl((collection as any).items?.[0]?.item);
+              const fallbackCover = getItemCoverUrl(
+                (collection as { items?: Array<{ item?: Parameters<typeof getItemCoverUrl>[0] }> })
+                  .items?.[0]?.item
+              );
               return (
                 <CollectionCard
                   key={collection.id}

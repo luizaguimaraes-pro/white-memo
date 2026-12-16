@@ -56,7 +56,8 @@ async function main() {
             continue;
         }
 
-        const buffer = Buffer.from(await (getRes.Body as any).transformToByteArray());
+        const body = getRes.Body as { transformToByteArray(): Promise<Uint8Array> };
+        const buffer = Buffer.from(await body.transformToByteArray());
         const checksum = createHash("sha256").update(buffer).digest("hex");
 
         const parts = key.split("/");
@@ -140,8 +141,9 @@ async function main() {
                     where: { url: masterUrl },
                     data: { thumbnailUrl: thumbUrl },
                 });
-            } catch (sharpError: any) {
-                console.warn(`    ⚠️ Falha ao gerar thumbnail para ${key}:`, sharpError.message);
+            } catch (sharpError: unknown) {
+                const msg = sharpError instanceof Error ? sharpError.message : String(sharpError);
+                console.warn(`    ⚠️ Falha ao gerar thumbnail para ${key}:`, msg);
             }
         }
     }

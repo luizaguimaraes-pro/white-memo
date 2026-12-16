@@ -13,6 +13,8 @@ export interface ModalProps {
   readonly maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl';
 }
 
+const emptySubscribe = () => () => {};
+
 export function Modal({
   isOpen,
   onClose,
@@ -21,11 +23,11 @@ export function Modal({
   children,
   maxWidth = 'lg',
 }: ModalProps): React.JSX.Element | null {
-  const [mounted, setMounted] = React.useState(false);
-
-  React.useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = React.useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
 
   React.useEffect(() => {
     if (!isOpen) return;

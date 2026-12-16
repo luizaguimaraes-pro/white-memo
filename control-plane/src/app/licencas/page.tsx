@@ -58,6 +58,10 @@ async function fetchLicensesData(): Promise<{
   }
 }
 
+function currentTimeMs(): number {
+  return Date.now();
+}
+
 export default async function LicencasPage() {
   const { licenses, clientsList } = await fetchLicensesData();
 
@@ -116,7 +120,7 @@ export default async function LicencasPage() {
               ) : (
                 licenses.map((lic) => {
                   const storageGb = lic.maxStorageGb;
-                  const isExpired = new Date(lic.validUntil).getTime() < Date.now();
+                  const isExpired = new Date(lic.validUntil).getTime() < currentTimeMs();
                   const isActive = lic.status === 'ACTIVE' && !isExpired;
 
                   return (

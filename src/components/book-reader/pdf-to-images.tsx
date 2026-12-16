@@ -27,7 +27,15 @@ interface PDFToImagesProps {
   onError?: (error: string) => void;
 }
 
-function getEffectiveViewBox(page: any): number[] | undefined {
+interface PdfPageWithBoxes {
+  _pageDict?: { get?: (key: string) => unknown };
+  trimBox?: unknown;
+  cropBox?: unknown;
+  view?: unknown;
+  getViewport: (opts: { scale: number; viewBox?: number[] }) => ReturnType<import('pdfjs-dist').PDFPageProxy['getViewport']>;
+}
+
+function getEffectiveViewBox(page: PdfPageWithBoxes): number[] | undefined {
   try {
     const pageDict = page._pageDict;
     const rawTrimBox =
@@ -227,7 +235,7 @@ export function PDFToImages({
         // Mirar em 2000px na maior dimensão da página útil (TrimBox) garante altíssima nitidez
         // e elimina as margens de corte de gráfica que causavam a divisão branca central.
         const unscaledViewport = effectiveViewBox
-          ? (page as any).getViewport({ scale: 1.0, viewBox: effectiveViewBox })
+          ? (page as unknown as PdfPageWithBoxes).getViewport({ scale: 1.0, viewBox: effectiveViewBox })
           : page.getViewport({ scale: 1.0 });
 
         const maxIntrinsic = Math.max(unscaledViewport.width, unscaledViewport.height);
@@ -236,7 +244,7 @@ export function PDFToImages({
         currentScale = Math.min(currentScale, 3.0);
 
         const viewport = effectiveViewBox
-          ? (page as any).getViewport({ scale: currentScale, viewBox: effectiveViewBox })
+          ? (page as unknown as PdfPageWithBoxes).getViewport({ scale: currentScale, viewBox: effectiveViewBox })
           : page.getViewport({ scale: currentScale });
 
         // Otimização: reaproveita o mesmo canvas

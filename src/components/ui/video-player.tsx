@@ -6,6 +6,7 @@ import {
   useEffect,
   useCallback,
   useMemo,
+  useSyncExternalStore,
   type MouseEvent,
   type KeyboardEvent,
   type PointerEvent,
@@ -69,6 +70,8 @@ function formatTime(seconds: number): string {
   return `${mStr}:${sStr}`;
 }
 
+const emptyPiPSubscribe = () => () => {};
+
 export function VideoPlayer({
   src,
   poster,
@@ -112,14 +115,20 @@ export function VideoPlayer({
   const [hoverPositionPercent, setHoverPositionPercent] = useState<number | null>(null);
   const [isSpeedMenuOpen, setIsSpeedMenuOpen] = useState(false);
   const [isVolumeHovered, setIsVolumeHovered] = useState(false);
-  const [supportsPiP, setSupportsPiP] = useState(false);
+  const supportsPiP = useSyncExternalStore(
+    emptyPiPSubscribe,
+    () => typeof document !== 'undefined' && 'pictureInPictureEnabled' in document && Boolean(document.pictureInPictureEnabled),
+    () => false
+  );
 
   // HUD & Feedback Central
   const [hudMessage, setHudMessage] = useState<string | null>(null);
   const [centerFeedback, setCenterFeedback] = useState<'play' | 'pause' | 'backward' | 'forward' | null>(null);
 
   // Reseta estado e recarrega vídeo caso o `src` mude (ex: troca de item ou galeria)
-  useEffect(() => {
+  const [prevSrc, setPrevSrc] = useState(src);
+  if (src !== prevSrc) {
+    setPrevSrc(src);
     setIsPlaying(false);
     setCurrentTime(0);
     setDuration(0);
@@ -127,7 +136,9 @@ export function VideoPlayer({
     setError(null);
     setIsBuffering(false);
     setHasStarted(false);
+  }
 
+  useEffect(() => {
     const video = videoRef.current;
     if (video) {
       try {
@@ -142,13 +153,6 @@ export function VideoPlayer({
       }
     }
   }, [src, autoPlay]);
-
-  // Detecta suporte a Picture-in-Picture
-  useEffect(() => {
-    if (typeof document !== 'undefined' && 'pictureInPictureEnabled' in document) {
-      setSupportsPiP(Boolean(document.pictureInPictureEnabled));
-    }
-  }, []);
 
   // Mostra HUD temporário
   const showHud = useCallback((message: string) => {
@@ -195,10 +199,12 @@ export function VideoPlayer({
   // Atualiza timeout ao alterar estados críticos
   useEffect(() => {
     if (!isPlaying || isScrubbing || isSpeedMenuOpen) {
-      setShowControls(true);
       if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current);
+      const timer = setTimeout(() => setShowControls(true), 0);
+      return () => clearTimeout(timer);
     } else {
-      resetControlsTimeout();
+      const timer = setTimeout(() => resetControlsTimeout(), 0);
+      return () => clearTimeout(timer);
     }
   }, [isPlaying, isScrubbing, isSpeedMenuOpen, resetControlsTimeout]);
 

@@ -65,8 +65,9 @@ async function moveObject(sourceKey: string, targetKey: string): Promise<boolean
 
     console.log(`  📦 Movido: ${sourceKey} -> ${targetKey}`);
     return true;
-  } catch (err: any) {
-    console.error(`  ❌ Erro ao mover ${sourceKey} para ${targetKey}:`, err.message);
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error(`  ❌ Erro ao mover ${sourceKey} para ${targetKey}:`, msg);
     return false;
   }
 }
@@ -81,7 +82,17 @@ async function reorganizeBrandLogos(): Promise<Set<string>> {
 
   if (!setting || typeof setting.value !== 'object') return referencedKeys;
 
-  const config = setting.value as any;
+  const config = setting.value as {
+    brand?: {
+      favicon?: string;
+      logo?: {
+        mark?: { src?: string };
+        header?: { src?: string };
+        headerDark?: { src?: string };
+        secondary?: { src?: string };
+      };
+    };
+  };
   let modified = false;
 
   const brand = config.brand || {};

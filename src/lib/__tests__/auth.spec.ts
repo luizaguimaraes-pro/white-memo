@@ -141,7 +141,7 @@ describe('createSession / destroySession', () => {
 
   it('não marca secure fora de produção — o cookie tem de valer em http local', async () => {
     await createSession('u1');
-    expect((jar.set.mock.calls[0] as unknown as any[])[2]).toMatchObject({ secure: false });
+    expect((jar.set.mock.calls[0] as unknown as unknown[])[2]).toMatchObject({ secure: false });
   });
 
   it('destroy apaga o cookie de sessão', async () => {

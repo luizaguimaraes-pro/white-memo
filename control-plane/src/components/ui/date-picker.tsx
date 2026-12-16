@@ -19,7 +19,8 @@ export interface DatePickerProps
 
 export const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
   ({ label, id, name, required, error, help, badge, className, disabled, ...props }, ref) => {
-    const inputId = id ?? name ?? React.useId();
+    const generatedId = React.useId();
+    const inputId = id ?? name ?? generatedId;
     const inputRef = React.useRef<HTMLInputElement | null>(null);
 
     const handleIconClick = () => {

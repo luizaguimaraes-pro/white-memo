@@ -113,14 +113,18 @@ export const footerBlock: BlockDefinition<'footer'> = {
 
     const getSocialLink = (label: string) => {
       const social = contact.social || [];
-      const item = social.find((s: any) => s.label.toLowerCase() === label.toLowerCase());
+      const item = social.find(
+        (s: { label: string; href: string }) => s.label.toLowerCase() === label.toLowerCase()
+      );
       return item?.href || '';
     };
 
     const updateSocial = (label: string, href: string) => {
-      let currentSocial = contact.social || [];
+      const currentSocial = contact.social || [];
       if (href.trim()) {
-        const existingIndex = currentSocial.findIndex((s: any) => s.label.toLowerCase() === label.toLowerCase());
+        const existingIndex = currentSocial.findIndex(
+          (s: { label: string; href: string }) => s.label.toLowerCase() === label.toLowerCase()
+        );
         if (existingIndex >= 0) {
           const updated = [...currentSocial];
           updated[existingIndex] = { label, href: href.trim() };
@@ -129,7 +133,14 @@ export const footerBlock: BlockDefinition<'footer'> = {
           onChange({ contact: { ...contact, social: [...currentSocial, { label, href: href.trim() }] } });
         }
       } else {
-        onChange({ contact: { ...contact, social: currentSocial.filter((s: any) => s.label.toLowerCase() !== label.toLowerCase()) } });
+        onChange({
+          contact: {
+            ...contact,
+            social: currentSocial.filter(
+              (s: { label: string; href: string }) => s.label.toLowerCase() !== label.toLowerCase()
+            ),
+          },
+        });
       }
     };
 
