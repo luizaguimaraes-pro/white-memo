@@ -15,6 +15,7 @@ export interface ItemStructuredDataProps {
     readonly publishedAt?: Date | null;
     readonly createdAt?: Date | null;
     readonly updatedAt?: Date | null;
+    readonly locationCountry?: string | null;
     readonly locationState?: string | null;
     readonly locationCity?: string | null;
     readonly peopleText?: string | null;
@@ -73,7 +74,11 @@ export function ItemStructuredData({ item, config, baseUrl: explicitBaseUrl }: I
     (rawInstitutionUrl && rawInstitutionUrl.startsWith('http') ? rawInstitutionUrl : fallbackUrl);
   const canonicalUrl = `${baseUrl}/item/${encodeURIComponent(item.slug)}`;
 
-  const location = formatLocation(item.locationState ?? null, item.locationCity ?? null);
+  const location = formatLocation(
+    item.locationState ?? null,
+    item.locationCity ?? null,
+    item.locationCountry ?? null,
+  );
   const primaryCollection = item.collections?.[0]?.collection;
   const primaryGroup = primaryCollection?.group;
 

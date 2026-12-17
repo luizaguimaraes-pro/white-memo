@@ -145,7 +145,12 @@ export function UserModal({
   const isNameValid = name.trim().length >= 2;
   const isEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 
-  useEffect(() => {
+  const [prevUser, setPrevUser] = useState(user);
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+
+  if ((isOpen && !prevIsOpen) || (isOpen && user !== prevUser)) {
+    setPrevIsOpen(true);
+    setPrevUser(user);
     if (user) {
       setName(user.name || "");
       setEmail(user.email || "");
@@ -174,7 +179,9 @@ export function UserModal({
     setFieldErrors({});
     setServerError(null);
     setShowPassword(false);
-  }, [user, isOpen]);
+  } else if (!isOpen && prevIsOpen) {
+    setPrevIsOpen(false);
+  }
 
   if (!isOpen) return null;
 

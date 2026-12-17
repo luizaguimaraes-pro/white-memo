@@ -78,12 +78,15 @@ export async function GET(
     if (rangeResult.type === "range") {
       const { start, end, chunkSize } = rangeResult.range;
       const fileStream = createReadStream(fullPath, { start, end });
-      const webStream = (fileStream as any).toWeb ? (fileStream as any).toWeb() : createReadStream(fullPath, { start, end });
+      const streamWithToWeb = fileStream as unknown as { toWeb?: () => BodyInit };
+      const webStream: BodyInit = streamWithToWeb.toWeb
+        ? streamWithToWeb.toWeb()
+        : (createReadStream(fullPath, { start, end }) as unknown as BodyInit);
 
       headers["Content-Range"] = `bytes ${start}-${end}/${stat.size}`;
       headers["Content-Length"] = chunkSize.toString();
 
-      return new NextResponse(webStream as any, {
+      return new NextResponse(webStream, {
         status: 206,
         headers,
       });
@@ -91,9 +94,12 @@ export async function GET(
 
     headers["Content-Length"] = stat.size.toString();
     const fileStream = createReadStream(fullPath);
-    const webStream = (fileStream as any).toWeb ? (fileStream as any).toWeb() : createReadStream(fullPath);
+    const streamWithToWeb = fileStream as unknown as { toWeb?: () => BodyInit };
+    const webStream: BodyInit = streamWithToWeb.toWeb
+      ? streamWithToWeb.toWeb()
+      : (createReadStream(fullPath) as unknown as BodyInit);
 
-    return new NextResponse(webStream as any, {
+    return new NextResponse(webStream, {
       status: 200,
       headers,
     });

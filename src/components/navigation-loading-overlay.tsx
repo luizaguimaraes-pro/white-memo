@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 
 const SAFETY_TIMEOUT_MS = 12000;
@@ -231,7 +231,7 @@ export function NavigationLoadingOverlay(): React.JSX.Element {
   const pushStateTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const activeElementRef = useRef<HTMLElement | null>(null);
 
-  const stopLoading = useRef(() => {
+  const stopLoading = useCallback(() => {
     if (pushStateTimerRef.current) {
       clearTimeout(pushStateTimerRef.current);
       pushStateTimerRef.current = null;
@@ -245,25 +245,28 @@ export function NavigationLoadingOverlay(): React.JSX.Element {
       activeElementRef.current.removeAttribute('data-navigating');
       activeElementRef.current = null;
     }
-  }).current;
+  }, []);
 
-  const startLoading = useRef((clickedEl?: HTMLElement | null, label?: string) => {
-    if (activeElementRef.current && activeElementRef.current !== clickedEl) {
-      activeElementRef.current.removeAttribute('data-navigating');
-    }
-    if (clickedEl) {
-      clickedEl.setAttribute('data-navigating', 'true');
-      activeElementRef.current = clickedEl;
-    }
-    setTargetLabel(label || 'Abrindo conteúdo selecionado');
-    setIsLoading(true);
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
-    }
-    timeoutRef.current = setTimeout(() => {
-      stopLoading();
-    }, SAFETY_TIMEOUT_MS);
-  }).current;
+  const startLoading = useCallback(
+    (clickedEl?: HTMLElement | null, label?: string) => {
+      if (activeElementRef.current && activeElementRef.current !== clickedEl) {
+        activeElementRef.current.removeAttribute('data-navigating');
+      }
+      if (clickedEl) {
+        clickedEl.setAttribute('data-navigating', 'true');
+        activeElementRef.current = clickedEl;
+      }
+      setTargetLabel(label || 'Abrindo conteúdo selecionado');
+      setIsLoading(true);
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+      timeoutRef.current = setTimeout(() => {
+        stopLoading();
+      }, SAFETY_TIMEOUT_MS);
+    },
+    [stopLoading],
+  );
 
   useEffect(() => {
     const handleDocumentClick = (event: MouseEvent) => {

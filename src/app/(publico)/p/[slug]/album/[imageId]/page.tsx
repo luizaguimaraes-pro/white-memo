@@ -116,10 +116,11 @@ export default async function AlbumImagePage({ params }: AlbumImagePageProps) {
 
   const itemTitle = `Fotografia de ${person.name}`;
 
-  const locationLabel =
-    formatLocation(currentImage.locationState, currentImage.locationCity) ||
-    currentImage.locationCity?.trim() ||
-    null;
+  const locationLabel = formatLocation(
+    currentImage.locationState,
+    currentImage.locationCity,
+    currentImage.locationCountry,
+  );
 
   const peopleNames = (currentImage.peopleText ?? '')
     .split(',')

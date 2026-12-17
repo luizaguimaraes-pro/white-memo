@@ -44,6 +44,8 @@ export function StatePicker({
   const [isOpen, setIsOpen] = useState(false);
   const [filter, setFilter] = useState('');
   const [value, setValue] = useState(selected ?? '');
+  const [prevSelected, setPrevSelected] = useState(selected);
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -51,20 +53,28 @@ export function StatePicker({
   const listboxId = useId();
 
   // Sincroniza quando a prop selected muda
-  useEffect(() => {
+  if (selected !== prevSelected) {
+    setPrevSelected(selected);
     if (selected !== undefined) {
       setValue(selected ?? '');
     }
-  }, [selected]);
+  }
+
+  // Limpa filtro ao fechar
+  if (isOpen !== prevIsOpen) {
+    setPrevIsOpen(isOpen);
+    if (!isOpen) {
+      setFilter('');
+    }
+  }
 
   // Foco automático no input de busca ao abrir
   useEffect(() => {
     if (isOpen) {
-      setTimeout(() => {
+      const timer = setTimeout(() => {
         searchInputRef.current?.focus();
       }, 50);
-    } else {
-      setFilter('');
+      return () => clearTimeout(timer);
     }
   }, [isOpen]);
 

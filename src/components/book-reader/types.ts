@@ -58,3 +58,27 @@ export const PDFRenderStatus = {
   ERROR: 'error',
 } as const;
 export type PDFRenderStatus = (typeof PDFRenderStatus)[keyof typeof PDFRenderStatus];
+
+/**
+ * Níveis de qualidade de rasterização de uma página de PDF (do mais barato ao mais nítido).
+ * - PREVIEW: prévia leve exibida em milissegundos enquanto a versão nítida é gerada.
+ * - FULL: versão de leitura, persistida no cache (memória + IndexedDB).
+ * - ZOOM: versão de altíssima resolução gerada só para páginas visíveis com zoom ampliado.
+ */
+export const RenderTier = {
+  PREVIEW: 1,
+  FULL: 2,
+  ZOOM: 3,
+} as const;
+export type RenderTier = (typeof RenderTier)[keyof typeof RenderTier];
+
+/**
+ * Página já convertida em imagem, pronta para o leitor (contrato entre fontes de páginas e leitores).
+ */
+export interface PDFPage {
+  pageNumber: number;
+  dataUrl: string;
+  thumbUrl: string;
+  width: number;
+  height: number;
+}

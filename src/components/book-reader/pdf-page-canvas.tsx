@@ -60,12 +60,15 @@ export function PDFPageCanvas({
   }, [pageWidth, pageHeight, maxWidth, maxHeight, zoom]);
 
   const [pageDims, setPageDims] = useState<{ width: number; height: number }>(targetDims);
+  const [prevTargetDims, setPrevTargetDims] = useState(targetDims);
   const [isRendering, setIsRendering] = useState(true);
+  const [hasRendered, setHasRendered] = useState(false);
   const hasRenderedRef = useRef(false);
 
-  useEffect(() => {
+  if (targetDims !== prevTargetDims) {
+    setPrevTargetDims(targetDims);
     setPageDims(targetDims);
-  }, [targetDims]);
+  }
 
   // Renderização sincronizada de Canvas + TextLayer
   useEffect(() => {
@@ -289,6 +292,7 @@ export function PDFPageCanvas({
 
         if (!isCancelled) {
           hasRenderedRef.current = true;
+          setHasRendered(true);
           setIsRendering(false);
           onRenderSuccess?.();
         }
@@ -333,7 +337,7 @@ export function PDFPageCanvas({
       }}
     >
       {/* Imagem de preview instantânea ocupando 100% do espaço exato sem animação apenas até a 1ª pintura */}
-      {placeholderUrl && !hasRenderedRef.current && (
+      {placeholderUrl && !hasRendered && (
         <img
           src={placeholderUrl}
           alt=""

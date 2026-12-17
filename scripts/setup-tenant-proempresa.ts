@@ -116,19 +116,21 @@ const PROEMPRESA_CONFIG: MemoriaConfig = {
   },
 };
 
+type SystemSettingValue = Parameters<typeof prisma.systemSetting.upsert>[0]['create']['value'];
+
 async function main() {
   console.log('🏛️  Configurando identidade institucional e seções da Home da Pró-Empresa...');
 
   await prisma.systemSetting.upsert({
     where: { key: 'tenant_config' },
-    update: { value: PROEMPRESA_CONFIG as any },
-    create: { key: 'tenant_config', value: PROEMPRESA_CONFIG as any },
+    update: { value: PROEMPRESA_CONFIG as unknown as SystemSettingValue },
+    create: { key: 'tenant_config', value: PROEMPRESA_CONFIG as unknown as SystemSettingValue },
   });
 
   await prisma.systemSetting.upsert({
     where: { key: 'home_sections' },
-    update: { value: PROEMPRESA_CONFIG.home as any },
-    create: { key: 'home_sections', value: PROEMPRESA_CONFIG.home as any },
+    update: { value: PROEMPRESA_CONFIG.home as unknown as SystemSettingValue },
+    create: { key: 'home_sections', value: PROEMPRESA_CONFIG.home as unknown as SystemSettingValue },
   });
 
   console.log('✅ tenant_config e home_sections da Pró-Empresa salvos com sucesso no banco de dados!');

@@ -111,9 +111,11 @@ export function GroupsClient({
     };
   }, []);
 
-  useEffect(() => {
+  const [prevCurrentViewMode, setPrevCurrentViewMode] = useState(currentViewMode);
+  if (currentViewMode !== prevCurrentViewMode) {
+    setPrevCurrentViewMode(currentViewMode);
     setViewMode(currentViewMode);
-  }, [currentViewMode]);
+  }
 
   const updateFilters = (updates: Record<string, string | null>, replace = false) => {
     const params = new URLSearchParams(searchParams?.toString() ?? '');

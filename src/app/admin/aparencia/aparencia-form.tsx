@@ -124,11 +124,12 @@ export function AparenciaForm({ initialConfig, vocabulary }: AparenciaFormProps)
     },
   });
 
-  const onSubmit = () => {
-    if (!formRef.current) return;
+  const onSubmit = (_data: TenantFormValues, event?: React.BaseSyntheticEvent) => {
+    const form = event?.target as HTMLFormElement | null;
+    if (!form) return;
     setServerError(null);
 
-    const formData = new FormData(formRef.current);
+    const formData = new FormData(form);
 
     startTransition(async () => {
       try {

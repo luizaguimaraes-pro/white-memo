@@ -63,12 +63,15 @@ export function MediaFramingModal({
   const initX = initialFocalPoint.x;
   const initY = initialFocalPoint.y;
 
-  useEffect(() => {
-    if (isOpen) {
-      setFocalPoint({ x: initX, y: initY });
-      setFitMode(initialFitMode);
-    }
-  }, [isOpen, initX, initY, initialFitMode]);
+  const [prevSyncKey, setPrevSyncKey] = useState<string | null>(null);
+  const syncKey = isOpen ? `${initX}:${initY}:${initialFitMode}` : null;
+  if (syncKey !== null && syncKey !== prevSyncKey) {
+    setPrevSyncKey(syncKey);
+    setFocalPoint({ x: initX, y: initY });
+    setFitMode(initialFitMode);
+  } else if (syncKey === null && prevSyncKey !== null) {
+    setPrevSyncKey(null);
+  }
 
   if (!isOpen) return null;
 

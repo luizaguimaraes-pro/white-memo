@@ -84,9 +84,14 @@ export const itemFormSchema = z
       .or(z.literal(''))
       .optional()
       .nullable(),
+    locationCountry: z
+      .string()
+      .max(100, 'O país deve ter no máximo 100 caracteres.')
+      .optional()
+      .nullable(),
     locationState: z
       .string()
-      .max(2, 'Sigla de estado inválida.')
+      .max(100, 'O estado/província deve ter no máximo 100 caracteres.')
       .optional()
       .nullable(),
     locationCity: z

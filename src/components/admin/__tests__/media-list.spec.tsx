@@ -258,7 +258,7 @@ describe('MediaList Component', () => {
     );
 
     // O primeiro item já possui a legenda 'Primeira página'
-    const captionPreview = screen.getByText(/"Primeira página"/i);
+    const captionPreview = screen.getByText(/["“]Primeira página["”]/i);
     expect(captionPreview).toBeInTheDocument();
 
     // Clica no trigger de legenda
@@ -278,7 +278,7 @@ describe('MediaList Component', () => {
 
     // O modal deve fechar e a nova legenda deve ser refletida no card e no hidden input
     expect(screen.queryByText('Definir Legenda do Documento')).toBeNull();
-    expect(screen.getByText(/"Registro fotográfico da fachada principal"/i)).toBeInTheDocument();
+    expect(screen.getByText(/["“]Registro fotográfico da fachada principal["”]/i)).toBeInTheDocument();
 
     const hiddenInput = container.querySelector('input[name="legenda:media-1"]') as HTMLInputElement;
     expect(hiddenInput).toBeInTheDocument();
@@ -304,7 +304,7 @@ describe('MediaList Component', () => {
     expect(screen.getByText(/SHA: abc123sh/i)).toBeInTheDocument();
   });
 
-  it('pagina os itens quando há mais de 12 arquivos preservando todos os hidden inputs de legendas', () => {
+  it('exibe todos os itens continuamente com barra de rolagem sem paginação preservando todos os hidden inputs', () => {
     // Cria um lote com 25 itens simulando grande acervo
     const manyItems: StoredMedia[] = Array.from({ length: 25 }, (_, i) => ({
       id: `file-${i + 1}`,
@@ -326,35 +326,48 @@ describe('MediaList Component', () => {
       />
     );
 
-    // Deve exibir paginação: Exibindo 1–12 de 25 arquivos e Pág. 1 de 3
-    expect(screen.getByText(/1–12/i)).toBeInTheDocument();
-    expect(screen.getAllByText(/25/i).length).toBeGreaterThan(0);
-    expect(screen.getByText(/pág\. 1\/3/i)).toBeInTheDocument();
+    // Não deve exibir controles de paginação
+    expect(screen.queryByText(/pág\./i)).toBeNull();
+    expect(screen.queryByRole('button', { name: /ir para a página 2/i })).toBeNull();
 
-    // Na primeira página, a foto 1 deve estar visível, mas a foto 15 não
+    // Todos os 25 itens devem estar visíveis simultaneamente para permitir reordenação livre
     expect(screen.getByText('foto-1.jpg')).toBeInTheDocument();
-    expect(screen.queryByText('foto-15.jpg')).toBeNull();
+    expect(screen.getByText('foto-15.jpg')).toBeInTheDocument();
+    expect(screen.getByText('foto-25.jpg')).toBeInTheDocument();
+
+    // Deve estar dentro de um container rolável quando há mais de 16 itens
+    const scrollContainer = screen.getByTestId('media-list-scroll');
+    expect(scrollContainer.className).toContain('overflow-y-auto');
 
     // CRUCIAL: TODOS os 25 hidden inputs de legenda e ordem devem estar no DOM!
     expect(container.querySelectorAll('input[name^="legenda:"]').length).toBe(25);
     const orderInput = container.querySelector('input[name="ordemArquivos"]') as HTMLInputElement;
     expect(orderInput.value.split(',').length).toBe(25);
+  });
 
-    // Clica para ir para a página 2
-    const page2Buttons = screen.getAllByRole('button', { name: /ir para a página 2/i });
-    fireEvent.click(page2Buttons[0]);
+  it('não aplica barra de rolagem interna quando há 16 itens ou menos', () => {
+    const sixteenItems: StoredMedia[] = Array.from({ length: 16 }, (_, i) => ({
+      id: `file-${i + 1}`,
+      url: `https://example.com/file-${i + 1}.jpg`,
+      thumbnailUrl: null,
+      fileName: `foto-${i + 1}.jpg`,
+      mimeType: 'image/jpeg',
+      sizeBytes: 1024 * 50,
+      checksum: `sha${i + 1}`,
+      caption: null,
+    }));
 
-    // Agora a foto 13 deve estar visível e foto 1 não
-    expect(screen.getByText('foto-13.jpg')).toBeInTheDocument();
-    expect(screen.queryByText('foto-1.jpg')).toBeNull();
+    render(
+      <MediaList
+        items={sixteenItems}
+        orderName="ordemArquivos"
+        captionPrefix="legenda:"
+        removeName="removerArquivo"
+      />
+    );
 
-    // Altera para 'Todos'
-    const btnAll = screen.getByRole('button', { name: 'Todos' });
-    fireEvent.click(btnAll);
-
-    // Agora tanto a foto 1 quanto a foto 25 devem estar visíveis simultaneamente
-    expect(screen.getByText('foto-1.jpg')).toBeInTheDocument();
-    expect(screen.getByText('foto-25.jpg')).toBeInTheDocument();
+    const scrollContainer = screen.getByTestId('media-list-scroll');
+    expect(scrollContainer.className).not.toContain('overflow-y-auto');
   });
 
   it('permite adicionar vídeo externo por URL e serializa no input hidden externalMediaJson', () => {
@@ -519,8 +532,9 @@ describe('MediaList Component', () => {
 
     fireEvent.change(screen.getByLabelText('Evento'), { target: { value: 'Seminário Nacional' } });
     fireEvent.change(screen.getByLabelText('Data'), { target: { value: '1998' } });
-    fireEvent.change(screen.getByLabelText('Estado (UF)'), { target: { value: 'DF' } });
-    fireEvent.change(screen.getByLabelText('Cidade'), { target: { value: 'Brasília' } });
+    fireEvent.change(screen.getByLabelText('País (opcional)'), { target: { value: 'Brasil' } });
+    fireEvent.change(screen.getByLabelText(/Estado \(UF/i), { target: { value: 'DF' } });
+    fireEvent.change(screen.getByLabelText(/Cidade/i), { target: { value: 'Brasília' } });
     fireEvent.change(screen.getByLabelText('Pessoas'), { target: { value: 'Ana Paula' } });
     fireEvent.change(screen.getByLabelText('Direitos autorais'), { target: { value: 'Acervo Público' } });
 
@@ -530,6 +544,7 @@ describe('MediaList Component', () => {
     expect(metaInput).not.toBeNull();
     expect(JSON.parse(metaInput.value)).toEqual({
       event: 'Seminário Nacional',
+      locationCountry: 'Brasil',
       locationState: 'DF',
       locationCity: 'Brasília',
       dateText: '1998',

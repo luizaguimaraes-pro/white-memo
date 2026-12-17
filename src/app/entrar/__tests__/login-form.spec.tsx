@@ -12,7 +12,7 @@ vi.mock('../actions', () => ({
 describe('LoginForm (React Hook Form + Zod)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    (login as any).mockResolvedValue({});
+    vi.mocked(login).mockResolvedValue({});
   });
 
   it('renderiza os campos de e-mail e senha com acessibilidade', () => {

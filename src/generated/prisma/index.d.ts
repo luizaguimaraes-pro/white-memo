@@ -7145,6 +7145,7 @@ export namespace Prisma {
     dateStart: Date | null
     dateEnd: Date | null
     rights: string | null
+    locationCountry: string | null
     locationState: string | null
     locationCity: string | null
     status: $Enums.PublishStatus | null
@@ -7168,6 +7169,7 @@ export namespace Prisma {
     dateStart: Date | null
     dateEnd: Date | null
     rights: string | null
+    locationCountry: string | null
     locationState: string | null
     locationCity: string | null
     status: $Enums.PublishStatus | null
@@ -7191,6 +7193,7 @@ export namespace Prisma {
     dateStart: number
     dateEnd: number
     rights: number
+    locationCountry: number
     locationState: number
     locationCity: number
     status: number
@@ -7224,6 +7227,7 @@ export namespace Prisma {
     dateStart?: true
     dateEnd?: true
     rights?: true
+    locationCountry?: true
     locationState?: true
     locationCity?: true
     status?: true
@@ -7247,6 +7251,7 @@ export namespace Prisma {
     dateStart?: true
     dateEnd?: true
     rights?: true
+    locationCountry?: true
     locationState?: true
     locationCity?: true
     status?: true
@@ -7270,6 +7275,7 @@ export namespace Prisma {
     dateStart?: true
     dateEnd?: true
     rights?: true
+    locationCountry?: true
     locationState?: true
     locationCity?: true
     status?: true
@@ -7380,6 +7386,7 @@ export namespace Prisma {
     dateStart: Date | null
     dateEnd: Date | null
     rights: string | null
+    locationCountry: string | null
     locationState: string | null
     locationCity: string | null
     status: $Enums.PublishStatus
@@ -7422,6 +7429,7 @@ export namespace Prisma {
     dateStart?: boolean
     dateEnd?: boolean
     rights?: boolean
+    locationCountry?: boolean
     locationState?: boolean
     locationCity?: boolean
     status?: boolean
@@ -7454,6 +7462,7 @@ export namespace Prisma {
     dateStart?: boolean
     dateEnd?: boolean
     rights?: boolean
+    locationCountry?: boolean
     locationState?: boolean
     locationCity?: boolean
     status?: boolean
@@ -7478,6 +7487,7 @@ export namespace Prisma {
     dateStart?: boolean
     dateEnd?: boolean
     rights?: boolean
+    locationCountry?: boolean
     locationState?: boolean
     locationCity?: boolean
     status?: boolean
@@ -7502,6 +7512,7 @@ export namespace Prisma {
     dateStart?: boolean
     dateEnd?: boolean
     rights?: boolean
+    locationCountry?: boolean
     locationState?: boolean
     locationCity?: boolean
     status?: boolean
@@ -7514,7 +7525,7 @@ export namespace Prisma {
     updatedAt?: boolean
   }
 
-  export type ItemOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "slug" | "title" | "description" | "type" | "embedUrl" | "datePrecision" | "dateStart" | "dateEnd" | "rights" | "locationState" | "locationCity" | "status" | "publishedAt" | "eventId" | "peopleText" | "searchText" | "viewCount" | "createdAt" | "updatedAt", ExtArgs["result"]["item"]>
+  export type ItemOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "slug" | "title" | "description" | "type" | "embedUrl" | "datePrecision" | "dateStart" | "dateEnd" | "rights" | "locationCountry" | "locationState" | "locationCity" | "status" | "publishedAt" | "eventId" | "peopleText" | "searchText" | "viewCount" | "createdAt" | "updatedAt", ExtArgs["result"]["item"]>
   export type ItemInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     event?: boolean | Item$eventArgs<ExtArgs>
     collections?: boolean | Item$collectionsArgs<ExtArgs>
@@ -7581,9 +7592,10 @@ export namespace Prisma {
        */
       rights: string | null
       /**
-       * Localização referida pelo item. A cidade é opcional: muitos documentos
-       * só permitem afirmar o estado.
+       * Localização referida pelo item. País, estado e cidade são todos opcionais,
+       * permitindo registros nacionais (com ou sem UF) e internacionais (ex.: China).
        */
+      locationCountry: string | null
       locationState: string | null
       locationCity: string | null
       status: $Enums.PublishStatus
@@ -8042,6 +8054,7 @@ export namespace Prisma {
     readonly dateStart: FieldRef<"Item", 'DateTime'>
     readonly dateEnd: FieldRef<"Item", 'DateTime'>
     readonly rights: FieldRef<"Item", 'String'>
+    readonly locationCountry: FieldRef<"Item", 'String'>
     readonly locationState: FieldRef<"Item", 'String'>
     readonly locationCity: FieldRef<"Item", 'String'>
     readonly status: FieldRef<"Item", 'PublishStatus'>
@@ -14330,6 +14343,7 @@ export namespace Prisma {
     checksum: string | null
     caption: string | null
     event: string | null
+    locationCountry: string | null
     locationState: string | null
     locationCity: string | null
     dateText: string | null
@@ -14350,6 +14364,7 @@ export namespace Prisma {
     checksum: string | null
     caption: string | null
     event: string | null
+    locationCountry: string | null
     locationState: string | null
     locationCity: string | null
     dateText: string | null
@@ -14370,6 +14385,7 @@ export namespace Prisma {
     checksum: number
     caption: number
     event: number
+    locationCountry: number
     locationState: number
     locationCity: number
     dateText: number
@@ -14402,6 +14418,7 @@ export namespace Prisma {
     checksum?: true
     caption?: true
     event?: true
+    locationCountry?: true
     locationState?: true
     locationCity?: true
     dateText?: true
@@ -14422,6 +14439,7 @@ export namespace Prisma {
     checksum?: true
     caption?: true
     event?: true
+    locationCountry?: true
     locationState?: true
     locationCity?: true
     dateText?: true
@@ -14442,6 +14460,7 @@ export namespace Prisma {
     checksum?: true
     caption?: true
     event?: true
+    locationCountry?: true
     locationState?: true
     locationCity?: true
     dateText?: true
@@ -14549,6 +14568,7 @@ export namespace Prisma {
     checksum: string | null
     caption: string | null
     event: string | null
+    locationCountry: string | null
     locationState: string | null
     locationCity: string | null
     dateText: string | null
@@ -14588,6 +14608,7 @@ export namespace Prisma {
     checksum?: boolean
     caption?: boolean
     event?: boolean
+    locationCountry?: boolean
     locationState?: boolean
     locationCity?: boolean
     dateText?: boolean
@@ -14609,6 +14630,7 @@ export namespace Prisma {
     checksum?: boolean
     caption?: boolean
     event?: boolean
+    locationCountry?: boolean
     locationState?: boolean
     locationCity?: boolean
     dateText?: boolean
@@ -14630,6 +14652,7 @@ export namespace Prisma {
     checksum?: boolean
     caption?: boolean
     event?: boolean
+    locationCountry?: boolean
     locationState?: boolean
     locationCity?: boolean
     dateText?: boolean
@@ -14651,6 +14674,7 @@ export namespace Prisma {
     checksum?: boolean
     caption?: boolean
     event?: boolean
+    locationCountry?: boolean
     locationState?: boolean
     locationCity?: boolean
     dateText?: boolean
@@ -14660,7 +14684,7 @@ export namespace Prisma {
     createdAt?: boolean
   }
 
-  export type PersonAlbumImageOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "personId" | "url" | "fileName" | "originalName" | "mimeType" | "sizeBytes" | "checksum" | "caption" | "event" | "locationState" | "locationCity" | "dateText" | "peopleText" | "rights" | "position" | "createdAt", ExtArgs["result"]["personAlbumImage"]>
+  export type PersonAlbumImageOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "personId" | "url" | "fileName" | "originalName" | "mimeType" | "sizeBytes" | "checksum" | "caption" | "event" | "locationCountry" | "locationState" | "locationCity" | "dateText" | "peopleText" | "rights" | "position" | "createdAt", ExtArgs["result"]["personAlbumImage"]>
   export type PersonAlbumImageInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     person?: boolean | PersonDefaultArgs<ExtArgs>
   }
@@ -14687,6 +14711,7 @@ export namespace Prisma {
       checksum: string | null
       caption: string | null
       event: string | null
+      locationCountry: string | null
       locationState: string | null
       locationCity: string | null
       dateText: string | null
@@ -15128,6 +15153,7 @@ export namespace Prisma {
     readonly checksum: FieldRef<"PersonAlbumImage", 'String'>
     readonly caption: FieldRef<"PersonAlbumImage", 'String'>
     readonly event: FieldRef<"PersonAlbumImage", 'String'>
+    readonly locationCountry: FieldRef<"PersonAlbumImage", 'String'>
     readonly locationState: FieldRef<"PersonAlbumImage", 'String'>
     readonly locationCity: FieldRef<"PersonAlbumImage", 'String'>
     readonly dateText: FieldRef<"PersonAlbumImage", 'String'>
@@ -30110,6 +30136,7 @@ export namespace Prisma {
     dateStart: 'dateStart',
     dateEnd: 'dateEnd',
     rights: 'rights',
+    locationCountry: 'locationCountry',
     locationState: 'locationState',
     locationCity: 'locationCity',
     status: 'status',
@@ -30196,6 +30223,7 @@ export namespace Prisma {
     checksum: 'checksum',
     caption: 'caption',
     event: 'event',
+    locationCountry: 'locationCountry',
     locationState: 'locationState',
     locationCity: 'locationCity',
     dateText: 'dateText',
@@ -30904,6 +30932,7 @@ export namespace Prisma {
     dateStart?: DateTimeNullableFilter<"Item"> | Date | string | null
     dateEnd?: DateTimeNullableFilter<"Item"> | Date | string | null
     rights?: StringNullableFilter<"Item"> | string | null
+    locationCountry?: StringNullableFilter<"Item"> | string | null
     locationState?: StringNullableFilter<"Item"> | string | null
     locationCity?: StringNullableFilter<"Item"> | string | null
     status?: EnumPublishStatusFilter<"Item"> | $Enums.PublishStatus
@@ -30935,6 +30964,7 @@ export namespace Prisma {
     dateStart?: SortOrderInput | SortOrder
     dateEnd?: SortOrderInput | SortOrder
     rights?: SortOrderInput | SortOrder
+    locationCountry?: SortOrderInput | SortOrder
     locationState?: SortOrderInput | SortOrder
     locationCity?: SortOrderInput | SortOrder
     status?: SortOrder
@@ -30969,6 +30999,7 @@ export namespace Prisma {
     dateStart?: DateTimeNullableFilter<"Item"> | Date | string | null
     dateEnd?: DateTimeNullableFilter<"Item"> | Date | string | null
     rights?: StringNullableFilter<"Item"> | string | null
+    locationCountry?: StringNullableFilter<"Item"> | string | null
     locationState?: StringNullableFilter<"Item"> | string | null
     locationCity?: StringNullableFilter<"Item"> | string | null
     status?: EnumPublishStatusFilter<"Item"> | $Enums.PublishStatus
@@ -31000,6 +31031,7 @@ export namespace Prisma {
     dateStart?: SortOrderInput | SortOrder
     dateEnd?: SortOrderInput | SortOrder
     rights?: SortOrderInput | SortOrder
+    locationCountry?: SortOrderInput | SortOrder
     locationState?: SortOrderInput | SortOrder
     locationCity?: SortOrderInput | SortOrder
     status?: SortOrder
@@ -31031,6 +31063,7 @@ export namespace Prisma {
     dateStart?: DateTimeNullableWithAggregatesFilter<"Item"> | Date | string | null
     dateEnd?: DateTimeNullableWithAggregatesFilter<"Item"> | Date | string | null
     rights?: StringNullableWithAggregatesFilter<"Item"> | string | null
+    locationCountry?: StringNullableWithAggregatesFilter<"Item"> | string | null
     locationState?: StringNullableWithAggregatesFilter<"Item"> | string | null
     locationCity?: StringNullableWithAggregatesFilter<"Item"> | string | null
     status?: EnumPublishStatusWithAggregatesFilter<"Item"> | $Enums.PublishStatus
@@ -31386,6 +31419,7 @@ export namespace Prisma {
     checksum?: StringNullableFilter<"PersonAlbumImage"> | string | null
     caption?: StringNullableFilter<"PersonAlbumImage"> | string | null
     event?: StringNullableFilter<"PersonAlbumImage"> | string | null
+    locationCountry?: StringNullableFilter<"PersonAlbumImage"> | string | null
     locationState?: StringNullableFilter<"PersonAlbumImage"> | string | null
     locationCity?: StringNullableFilter<"PersonAlbumImage"> | string | null
     dateText?: StringNullableFilter<"PersonAlbumImage"> | string | null
@@ -31407,6 +31441,7 @@ export namespace Prisma {
     checksum?: SortOrderInput | SortOrder
     caption?: SortOrderInput | SortOrder
     event?: SortOrderInput | SortOrder
+    locationCountry?: SortOrderInput | SortOrder
     locationState?: SortOrderInput | SortOrder
     locationCity?: SortOrderInput | SortOrder
     dateText?: SortOrderInput | SortOrder
@@ -31431,6 +31466,7 @@ export namespace Prisma {
     checksum?: StringNullableFilter<"PersonAlbumImage"> | string | null
     caption?: StringNullableFilter<"PersonAlbumImage"> | string | null
     event?: StringNullableFilter<"PersonAlbumImage"> | string | null
+    locationCountry?: StringNullableFilter<"PersonAlbumImage"> | string | null
     locationState?: StringNullableFilter<"PersonAlbumImage"> | string | null
     locationCity?: StringNullableFilter<"PersonAlbumImage"> | string | null
     dateText?: StringNullableFilter<"PersonAlbumImage"> | string | null
@@ -31452,6 +31488,7 @@ export namespace Prisma {
     checksum?: SortOrderInput | SortOrder
     caption?: SortOrderInput | SortOrder
     event?: SortOrderInput | SortOrder
+    locationCountry?: SortOrderInput | SortOrder
     locationState?: SortOrderInput | SortOrder
     locationCity?: SortOrderInput | SortOrder
     dateText?: SortOrderInput | SortOrder
@@ -31480,6 +31517,7 @@ export namespace Prisma {
     checksum?: StringNullableWithAggregatesFilter<"PersonAlbumImage"> | string | null
     caption?: StringNullableWithAggregatesFilter<"PersonAlbumImage"> | string | null
     event?: StringNullableWithAggregatesFilter<"PersonAlbumImage"> | string | null
+    locationCountry?: StringNullableWithAggregatesFilter<"PersonAlbumImage"> | string | null
     locationState?: StringNullableWithAggregatesFilter<"PersonAlbumImage"> | string | null
     locationCity?: StringNullableWithAggregatesFilter<"PersonAlbumImage"> | string | null
     dateText?: StringNullableWithAggregatesFilter<"PersonAlbumImage"> | string | null
@@ -32699,6 +32737,7 @@ export namespace Prisma {
     dateStart?: Date | string | null
     dateEnd?: Date | string | null
     rights?: string | null
+    locationCountry?: string | null
     locationState?: string | null
     locationCity?: string | null
     status?: $Enums.PublishStatus
@@ -32729,6 +32768,7 @@ export namespace Prisma {
     dateStart?: Date | string | null
     dateEnd?: Date | string | null
     rights?: string | null
+    locationCountry?: string | null
     locationState?: string | null
     locationCity?: string | null
     status?: $Enums.PublishStatus
@@ -32759,6 +32799,7 @@ export namespace Prisma {
     dateStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     dateEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rights?: NullableStringFieldUpdateOperationsInput | string | null
+    locationCountry?: NullableStringFieldUpdateOperationsInput | string | null
     locationState?: NullableStringFieldUpdateOperationsInput | string | null
     locationCity?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
@@ -32789,6 +32830,7 @@ export namespace Prisma {
     dateStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     dateEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rights?: NullableStringFieldUpdateOperationsInput | string | null
+    locationCountry?: NullableStringFieldUpdateOperationsInput | string | null
     locationState?: NullableStringFieldUpdateOperationsInput | string | null
     locationCity?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
@@ -32819,6 +32861,7 @@ export namespace Prisma {
     dateStart?: Date | string | null
     dateEnd?: Date | string | null
     rights?: string | null
+    locationCountry?: string | null
     locationState?: string | null
     locationCity?: string | null
     status?: $Enums.PublishStatus
@@ -32842,6 +32885,7 @@ export namespace Prisma {
     dateStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     dateEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rights?: NullableStringFieldUpdateOperationsInput | string | null
+    locationCountry?: NullableStringFieldUpdateOperationsInput | string | null
     locationState?: NullableStringFieldUpdateOperationsInput | string | null
     locationCity?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
@@ -32864,6 +32908,7 @@ export namespace Prisma {
     dateStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     dateEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rights?: NullableStringFieldUpdateOperationsInput | string | null
+    locationCountry?: NullableStringFieldUpdateOperationsInput | string | null
     locationState?: NullableStringFieldUpdateOperationsInput | string | null
     locationCity?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
@@ -33210,6 +33255,7 @@ export namespace Prisma {
     checksum?: string | null
     caption?: string | null
     event?: string | null
+    locationCountry?: string | null
     locationState?: string | null
     locationCity?: string | null
     dateText?: string | null
@@ -33231,6 +33277,7 @@ export namespace Prisma {
     checksum?: string | null
     caption?: string | null
     event?: string | null
+    locationCountry?: string | null
     locationState?: string | null
     locationCity?: string | null
     dateText?: string | null
@@ -33250,6 +33297,7 @@ export namespace Prisma {
     checksum?: NullableStringFieldUpdateOperationsInput | string | null
     caption?: NullableStringFieldUpdateOperationsInput | string | null
     event?: NullableStringFieldUpdateOperationsInput | string | null
+    locationCountry?: NullableStringFieldUpdateOperationsInput | string | null
     locationState?: NullableStringFieldUpdateOperationsInput | string | null
     locationCity?: NullableStringFieldUpdateOperationsInput | string | null
     dateText?: NullableStringFieldUpdateOperationsInput | string | null
@@ -33271,6 +33319,7 @@ export namespace Prisma {
     checksum?: NullableStringFieldUpdateOperationsInput | string | null
     caption?: NullableStringFieldUpdateOperationsInput | string | null
     event?: NullableStringFieldUpdateOperationsInput | string | null
+    locationCountry?: NullableStringFieldUpdateOperationsInput | string | null
     locationState?: NullableStringFieldUpdateOperationsInput | string | null
     locationCity?: NullableStringFieldUpdateOperationsInput | string | null
     dateText?: NullableStringFieldUpdateOperationsInput | string | null
@@ -33291,6 +33340,7 @@ export namespace Prisma {
     checksum?: string | null
     caption?: string | null
     event?: string | null
+    locationCountry?: string | null
     locationState?: string | null
     locationCity?: string | null
     dateText?: string | null
@@ -33310,6 +33360,7 @@ export namespace Prisma {
     checksum?: NullableStringFieldUpdateOperationsInput | string | null
     caption?: NullableStringFieldUpdateOperationsInput | string | null
     event?: NullableStringFieldUpdateOperationsInput | string | null
+    locationCountry?: NullableStringFieldUpdateOperationsInput | string | null
     locationState?: NullableStringFieldUpdateOperationsInput | string | null
     locationCity?: NullableStringFieldUpdateOperationsInput | string | null
     dateText?: NullableStringFieldUpdateOperationsInput | string | null
@@ -33330,6 +33381,7 @@ export namespace Prisma {
     checksum?: NullableStringFieldUpdateOperationsInput | string | null
     caption?: NullableStringFieldUpdateOperationsInput | string | null
     event?: NullableStringFieldUpdateOperationsInput | string | null
+    locationCountry?: NullableStringFieldUpdateOperationsInput | string | null
     locationState?: NullableStringFieldUpdateOperationsInput | string | null
     locationCity?: NullableStringFieldUpdateOperationsInput | string | null
     dateText?: NullableStringFieldUpdateOperationsInput | string | null
@@ -34809,6 +34861,7 @@ export namespace Prisma {
     dateStart?: SortOrder
     dateEnd?: SortOrder
     rights?: SortOrder
+    locationCountry?: SortOrder
     locationState?: SortOrder
     locationCity?: SortOrder
     status?: SortOrder
@@ -34836,6 +34889,7 @@ export namespace Prisma {
     dateStart?: SortOrder
     dateEnd?: SortOrder
     rights?: SortOrder
+    locationCountry?: SortOrder
     locationState?: SortOrder
     locationCity?: SortOrder
     status?: SortOrder
@@ -34859,6 +34913,7 @@ export namespace Prisma {
     dateStart?: SortOrder
     dateEnd?: SortOrder
     rights?: SortOrder
+    locationCountry?: SortOrder
     locationState?: SortOrder
     locationCity?: SortOrder
     status?: SortOrder
@@ -35129,6 +35184,7 @@ export namespace Prisma {
     checksum?: SortOrder
     caption?: SortOrder
     event?: SortOrder
+    locationCountry?: SortOrder
     locationState?: SortOrder
     locationCity?: SortOrder
     dateText?: SortOrder
@@ -35154,6 +35210,7 @@ export namespace Prisma {
     checksum?: SortOrder
     caption?: SortOrder
     event?: SortOrder
+    locationCountry?: SortOrder
     locationState?: SortOrder
     locationCity?: SortOrder
     dateText?: SortOrder
@@ -35174,6 +35231,7 @@ export namespace Prisma {
     checksum?: SortOrder
     caption?: SortOrder
     event?: SortOrder
+    locationCountry?: SortOrder
     locationState?: SortOrder
     locationCity?: SortOrder
     dateText?: SortOrder
@@ -38843,6 +38901,7 @@ export namespace Prisma {
     dateStart?: Date | string | null
     dateEnd?: Date | string | null
     rights?: string | null
+    locationCountry?: string | null
     locationState?: string | null
     locationCity?: string | null
     status?: $Enums.PublishStatus
@@ -38872,6 +38931,7 @@ export namespace Prisma {
     dateStart?: Date | string | null
     dateEnd?: Date | string | null
     rights?: string | null
+    locationCountry?: string | null
     locationState?: string | null
     locationCity?: string | null
     status?: $Enums.PublishStatus
@@ -38962,6 +39022,7 @@ export namespace Prisma {
     dateStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     dateEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rights?: NullableStringFieldUpdateOperationsInput | string | null
+    locationCountry?: NullableStringFieldUpdateOperationsInput | string | null
     locationState?: NullableStringFieldUpdateOperationsInput | string | null
     locationCity?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
@@ -38991,6 +39052,7 @@ export namespace Prisma {
     dateStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     dateEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rights?: NullableStringFieldUpdateOperationsInput | string | null
+    locationCountry?: NullableStringFieldUpdateOperationsInput | string | null
     locationState?: NullableStringFieldUpdateOperationsInput | string | null
     locationCity?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
@@ -39290,6 +39352,7 @@ export namespace Prisma {
     dateStart?: Date | string | null
     dateEnd?: Date | string | null
     rights?: string | null
+    locationCountry?: string | null
     locationState?: string | null
     locationCity?: string | null
     status?: $Enums.PublishStatus
@@ -39319,6 +39382,7 @@ export namespace Prisma {
     dateStart?: Date | string | null
     dateEnd?: Date | string | null
     rights?: string | null
+    locationCountry?: string | null
     locationState?: string | null
     locationCity?: string | null
     status?: $Enums.PublishStatus
@@ -39409,6 +39473,7 @@ export namespace Prisma {
     dateStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     dateEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rights?: NullableStringFieldUpdateOperationsInput | string | null
+    locationCountry?: NullableStringFieldUpdateOperationsInput | string | null
     locationState?: NullableStringFieldUpdateOperationsInput | string | null
     locationCity?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
@@ -39438,6 +39503,7 @@ export namespace Prisma {
     dateStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     dateEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rights?: NullableStringFieldUpdateOperationsInput | string | null
+    locationCountry?: NullableStringFieldUpdateOperationsInput | string | null
     locationState?: NullableStringFieldUpdateOperationsInput | string | null
     locationCity?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
@@ -39484,6 +39550,7 @@ export namespace Prisma {
     checksum?: string | null
     caption?: string | null
     event?: string | null
+    locationCountry?: string | null
     locationState?: string | null
     locationCity?: string | null
     dateText?: string | null
@@ -39503,6 +39570,7 @@ export namespace Prisma {
     checksum?: string | null
     caption?: string | null
     event?: string | null
+    locationCountry?: string | null
     locationState?: string | null
     locationCity?: string | null
     dateText?: string | null
@@ -39614,6 +39682,7 @@ export namespace Prisma {
     checksum?: StringNullableFilter<"PersonAlbumImage"> | string | null
     caption?: StringNullableFilter<"PersonAlbumImage"> | string | null
     event?: StringNullableFilter<"PersonAlbumImage"> | string | null
+    locationCountry?: StringNullableFilter<"PersonAlbumImage"> | string | null
     locationState?: StringNullableFilter<"PersonAlbumImage"> | string | null
     locationCity?: StringNullableFilter<"PersonAlbumImage"> | string | null
     dateText?: StringNullableFilter<"PersonAlbumImage"> | string | null
@@ -39871,6 +39940,7 @@ export namespace Prisma {
     dateStart?: Date | string | null
     dateEnd?: Date | string | null
     rights?: string | null
+    locationCountry?: string | null
     locationState?: string | null
     locationCity?: string | null
     status?: $Enums.PublishStatus
@@ -39900,6 +39970,7 @@ export namespace Prisma {
     dateStart?: Date | string | null
     dateEnd?: Date | string | null
     rights?: string | null
+    locationCountry?: string | null
     locationState?: string | null
     locationCity?: string | null
     status?: $Enums.PublishStatus
@@ -39990,6 +40061,7 @@ export namespace Prisma {
     dateStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     dateEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rights?: NullableStringFieldUpdateOperationsInput | string | null
+    locationCountry?: NullableStringFieldUpdateOperationsInput | string | null
     locationState?: NullableStringFieldUpdateOperationsInput | string | null
     locationCity?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
@@ -40019,6 +40091,7 @@ export namespace Prisma {
     dateStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     dateEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rights?: NullableStringFieldUpdateOperationsInput | string | null
+    locationCountry?: NullableStringFieldUpdateOperationsInput | string | null
     locationState?: NullableStringFieldUpdateOperationsInput | string | null
     locationCity?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
@@ -40099,6 +40172,7 @@ export namespace Prisma {
     dateStart?: Date | string | null
     dateEnd?: Date | string | null
     rights?: string | null
+    locationCountry?: string | null
     locationState?: string | null
     locationCity?: string | null
     status?: $Enums.PublishStatus
@@ -40128,6 +40202,7 @@ export namespace Prisma {
     dateStart?: Date | string | null
     dateEnd?: Date | string | null
     rights?: string | null
+    locationCountry?: string | null
     locationState?: string | null
     locationCity?: string | null
     status?: $Enums.PublishStatus
@@ -40186,6 +40261,7 @@ export namespace Prisma {
     dateStart?: DateTimeNullableFilter<"Item"> | Date | string | null
     dateEnd?: DateTimeNullableFilter<"Item"> | Date | string | null
     rights?: StringNullableFilter<"Item"> | string | null
+    locationCountry?: StringNullableFilter<"Item"> | string | null
     locationState?: StringNullableFilter<"Item"> | string | null
     locationCity?: StringNullableFilter<"Item"> | string | null
     status?: EnumPublishStatusFilter<"Item"> | $Enums.PublishStatus
@@ -40209,6 +40285,7 @@ export namespace Prisma {
     dateStart?: Date | string | null
     dateEnd?: Date | string | null
     rights?: string | null
+    locationCountry?: string | null
     locationState?: string | null
     locationCity?: string | null
     status?: $Enums.PublishStatus
@@ -40238,6 +40315,7 @@ export namespace Prisma {
     dateStart?: Date | string | null
     dateEnd?: Date | string | null
     rights?: string | null
+    locationCountry?: string | null
     locationState?: string | null
     locationCity?: string | null
     status?: $Enums.PublishStatus
@@ -40349,6 +40427,7 @@ export namespace Prisma {
     dateStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     dateEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rights?: NullableStringFieldUpdateOperationsInput | string | null
+    locationCountry?: NullableStringFieldUpdateOperationsInput | string | null
     locationState?: NullableStringFieldUpdateOperationsInput | string | null
     locationCity?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
@@ -40378,6 +40457,7 @@ export namespace Prisma {
     dateStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     dateEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rights?: NullableStringFieldUpdateOperationsInput | string | null
+    locationCountry?: NullableStringFieldUpdateOperationsInput | string | null
     locationState?: NullableStringFieldUpdateOperationsInput | string | null
     locationCity?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
@@ -40495,6 +40575,7 @@ export namespace Prisma {
     dateStart?: Date | string | null
     dateEnd?: Date | string | null
     rights?: string | null
+    locationCountry?: string | null
     locationState?: string | null
     locationCity?: string | null
     status?: $Enums.PublishStatus
@@ -40524,6 +40605,7 @@ export namespace Prisma {
     dateStart?: Date | string | null
     dateEnd?: Date | string | null
     rights?: string | null
+    locationCountry?: string | null
     locationState?: string | null
     locationCity?: string | null
     status?: $Enums.PublishStatus
@@ -40614,6 +40696,7 @@ export namespace Prisma {
     dateStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     dateEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rights?: NullableStringFieldUpdateOperationsInput | string | null
+    locationCountry?: NullableStringFieldUpdateOperationsInput | string | null
     locationState?: NullableStringFieldUpdateOperationsInput | string | null
     locationCity?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
@@ -40643,6 +40726,7 @@ export namespace Prisma {
     dateStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     dateEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rights?: NullableStringFieldUpdateOperationsInput | string | null
+    locationCountry?: NullableStringFieldUpdateOperationsInput | string | null
     locationState?: NullableStringFieldUpdateOperationsInput | string | null
     locationCity?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
@@ -40790,6 +40874,7 @@ export namespace Prisma {
     dateStart?: Date | string | null
     dateEnd?: Date | string | null
     rights?: string | null
+    locationCountry?: string | null
     locationState?: string | null
     locationCity?: string | null
     status?: $Enums.PublishStatus
@@ -40819,6 +40904,7 @@ export namespace Prisma {
     dateStart?: Date | string | null
     dateEnd?: Date | string | null
     rights?: string | null
+    locationCountry?: string | null
     locationState?: string | null
     locationCity?: string | null
     status?: $Enums.PublishStatus
@@ -40881,6 +40967,7 @@ export namespace Prisma {
     dateStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     dateEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rights?: NullableStringFieldUpdateOperationsInput | string | null
+    locationCountry?: NullableStringFieldUpdateOperationsInput | string | null
     locationState?: NullableStringFieldUpdateOperationsInput | string | null
     locationCity?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
@@ -40910,6 +40997,7 @@ export namespace Prisma {
     dateStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     dateEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rights?: NullableStringFieldUpdateOperationsInput | string | null
+    locationCountry?: NullableStringFieldUpdateOperationsInput | string | null
     locationState?: NullableStringFieldUpdateOperationsInput | string | null
     locationCity?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
@@ -41186,6 +41274,7 @@ export namespace Prisma {
     dateStart?: Date | string | null
     dateEnd?: Date | string | null
     rights?: string | null
+    locationCountry?: string | null
     locationState?: string | null
     locationCity?: string | null
     status?: $Enums.PublishStatus
@@ -41215,6 +41304,7 @@ export namespace Prisma {
     dateStart?: Date | string | null
     dateEnd?: Date | string | null
     rights?: string | null
+    locationCountry?: string | null
     locationState?: string | null
     locationCity?: string | null
     status?: $Enums.PublishStatus
@@ -41315,6 +41405,7 @@ export namespace Prisma {
     dateStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     dateEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rights?: NullableStringFieldUpdateOperationsInput | string | null
+    locationCountry?: NullableStringFieldUpdateOperationsInput | string | null
     locationState?: NullableStringFieldUpdateOperationsInput | string | null
     locationCity?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
@@ -41344,6 +41435,7 @@ export namespace Prisma {
     dateStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     dateEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rights?: NullableStringFieldUpdateOperationsInput | string | null
+    locationCountry?: NullableStringFieldUpdateOperationsInput | string | null
     locationState?: NullableStringFieldUpdateOperationsInput | string | null
     locationCity?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
@@ -41887,6 +41979,7 @@ export namespace Prisma {
     checksum?: string | null
     caption?: string | null
     event?: string | null
+    locationCountry?: string | null
     locationState?: string | null
     locationCity?: string | null
     dateText?: string | null
@@ -41931,6 +42024,7 @@ export namespace Prisma {
     checksum?: NullableStringFieldUpdateOperationsInput | string | null
     caption?: NullableStringFieldUpdateOperationsInput | string | null
     event?: NullableStringFieldUpdateOperationsInput | string | null
+    locationCountry?: NullableStringFieldUpdateOperationsInput | string | null
     locationState?: NullableStringFieldUpdateOperationsInput | string | null
     locationCity?: NullableStringFieldUpdateOperationsInput | string | null
     dateText?: NullableStringFieldUpdateOperationsInput | string | null
@@ -41950,6 +42044,7 @@ export namespace Prisma {
     checksum?: NullableStringFieldUpdateOperationsInput | string | null
     caption?: NullableStringFieldUpdateOperationsInput | string | null
     event?: NullableStringFieldUpdateOperationsInput | string | null
+    locationCountry?: NullableStringFieldUpdateOperationsInput | string | null
     locationState?: NullableStringFieldUpdateOperationsInput | string | null
     locationCity?: NullableStringFieldUpdateOperationsInput | string | null
     dateText?: NullableStringFieldUpdateOperationsInput | string | null
@@ -41969,6 +42064,7 @@ export namespace Prisma {
     checksum?: NullableStringFieldUpdateOperationsInput | string | null
     caption?: NullableStringFieldUpdateOperationsInput | string | null
     event?: NullableStringFieldUpdateOperationsInput | string | null
+    locationCountry?: NullableStringFieldUpdateOperationsInput | string | null
     locationState?: NullableStringFieldUpdateOperationsInput | string | null
     locationCity?: NullableStringFieldUpdateOperationsInput | string | null
     dateText?: NullableStringFieldUpdateOperationsInput | string | null
@@ -42028,6 +42124,7 @@ export namespace Prisma {
     dateStart?: Date | string | null
     dateEnd?: Date | string | null
     rights?: string | null
+    locationCountry?: string | null
     locationState?: string | null
     locationCity?: string | null
     status?: $Enums.PublishStatus
@@ -42050,6 +42147,7 @@ export namespace Prisma {
     dateStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     dateEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rights?: NullableStringFieldUpdateOperationsInput | string | null
+    locationCountry?: NullableStringFieldUpdateOperationsInput | string | null
     locationState?: NullableStringFieldUpdateOperationsInput | string | null
     locationCity?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
@@ -42079,6 +42177,7 @@ export namespace Prisma {
     dateStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     dateEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rights?: NullableStringFieldUpdateOperationsInput | string | null
+    locationCountry?: NullableStringFieldUpdateOperationsInput | string | null
     locationState?: NullableStringFieldUpdateOperationsInput | string | null
     locationCity?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus
@@ -42108,6 +42207,7 @@ export namespace Prisma {
     dateStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     dateEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rights?: NullableStringFieldUpdateOperationsInput | string | null
+    locationCountry?: NullableStringFieldUpdateOperationsInput | string | null
     locationState?: NullableStringFieldUpdateOperationsInput | string | null
     locationCity?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumPublishStatusFieldUpdateOperationsInput | $Enums.PublishStatus

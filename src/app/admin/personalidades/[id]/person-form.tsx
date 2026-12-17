@@ -85,6 +85,7 @@ export interface PersonFormData {
     checksum?: string | null;
     caption: string | null;
     event?: string | null;
+    locationCountry?: string | null;
     locationState?: string | null;
     locationCity?: string | null;
     dateText?: string | null;
@@ -585,6 +586,7 @@ function PersonFormFields({
                 checksum: image.checksum,
                 caption: image.caption,
                 event: image.event ?? null,
+                locationCountry: image.locationCountry ?? null,
                 locationState: image.locationState ?? null,
                 locationCity: image.locationCity ?? null,
                 dateText: image.dateText ?? null,

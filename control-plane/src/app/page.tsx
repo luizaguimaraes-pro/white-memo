@@ -89,6 +89,10 @@ async function fetchDashboardMetrics(): Promise<DashboardMetricsData> {
   }
 }
 
+function currentTimeMs(): number {
+  return Date.now();
+}
+
 export default async function DashboardPage() {
   const {
     clientCount,
@@ -199,7 +203,7 @@ export default async function DashboardPage() {
                 recentInstances.map((inst) => {
                   const isOnline =
                     inst.lastHeartbeatAt &&
-                    Date.now() - new Date(inst.lastHeartbeatAt).getTime() < 15 * 60 * 1000;
+                    currentTimeMs() - new Date(inst.lastHeartbeatAt).getTime() < 15 * 60 * 1000;
 
                   return (
                     <tr key={inst.id} className="hover:bg-white/[0.02] transition-colors">

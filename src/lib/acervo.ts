@@ -252,10 +252,67 @@ export function isBrazilianUF(val: string): val is BrazilianUF {
   return (BRAZILIAN_UFS as readonly string[]).includes(val);
 }
 
-/** "Recife, PE" · "PE" · null — a cidade sozinha nunca aparece sem o estado. */
-export function formatLocation(state: string | null, city: string | null): string | null {
-  if (!state) return null;
-  return city ? `${city}, ${state}` : state;
+/** Lista de sugestões de países comuns para preenchimento rápido de localização internacional. */
+export const PAISES_COMUNS = [
+  'Brasil',
+  'Argentina',
+  'Uruguai',
+  'Paraguai',
+  'Chile',
+  'Peru',
+  'Colômbia',
+  'Bolívia',
+  'Equador',
+  'Venezuela',
+  'Cuba',
+  'México',
+  'Estados Unidos',
+  'Canadá',
+  'Portugal',
+  'Espanha',
+  'França',
+  'Itália',
+  'Alemanha',
+  'Reino Unido',
+  'Rússia',
+  'China',
+  'Japão',
+  'Índia',
+  'África do Sul',
+  'Angola',
+  'Moçambique',
+  'Cabo Verde',
+] as const;
+
+export function isBrazilCountry(country?: string | null): boolean {
+  const clean = country?.trim();
+  if (!clean) return false;
+  return clean.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase() === 'brasil';
+}
+
+/**
+ * Formata a localização combinando cidade, estado/província e país (todos opcionais).
+ * - Para Brasil (ou país omitido): "Brasília, DF" · "DF" · "Brasília" · "Brasil"
+ * - Para outros países: "Pequim, China" · "China" · "Nova York, NY, Estados Unidos"
+ */
+export function formatLocation(
+  state: string | null | undefined,
+  city: string | null | undefined,
+  country?: string | null,
+): string | null {
+  const cleanCity = city?.trim() || null;
+  const cleanState = state?.trim() || null;
+  const cleanCountry = country?.trim() || null;
+
+  if (!cleanCountry || isBrazilCountry(cleanCountry)) {
+    if (cleanCity && cleanState) return `${cleanCity}, ${cleanState}`;
+    if (cleanCity) return cleanCity;
+    if (cleanState) return cleanState;
+    return cleanCountry;
+  }
+
+  const parts = [cleanCity, cleanState, cleanCountry].filter(Boolean);
+  return parts.length > 0 ? parts.join(', ') : null;
 }
 
 /**
@@ -540,7 +597,7 @@ export function detectVideoMimeType(raw: string | null | undefined): string {
   }
 }
 
-export const IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif', '.svg', '.tif', '.tiff', '.bmp'] as const;
+export const IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp', '.avif', '.heic', '.heif', '.gif', '.svg', '.tif', '.tiff', '.bmp'] as const;
 
 export const NON_IMAGE_EXTENSIONS = [
   '.pdf', '.doc', '.docx', '.odt', '.rtf', '.txt',
@@ -870,6 +927,108 @@ export function isDedicatedItemCoverFile(file: {
 }
 
 /**
+ * Resolve o registro MediaFile que atua como capa dedicada do item.
+ *
+ * 1. Prioriza capa dedicada explícita (`$$custom_cover$$`, `cover-*` ou legado `Capa`/`Capa da Imagem`).
+ * 2. Para vídeos incorporados legados (`embedUrl` preenchido) cadastrados antes da marcação
+ *    `$$custom_cover$$`, reconhece a imagem armazenada na posição inicial como capa do vídeo.
+ */
+export function resolveDedicatedItemCoverFile<
+  T extends {
+    readonly id?: string;
+    readonly url?: string | null;
+    readonly thumbnailUrl?: string | null;
+    readonly mimeType?: string | null;
+    readonly fileName?: string | null;
+    readonly originalName?: string | null;
+    readonly caption?: string | null;
+  },
+>(
+  item:
+    | {
+        readonly embedUrl?: string | null;
+        readonly files?: readonly T[] | null;
+      }
+    | null
+    | undefined,
+): T | null {
+  if (!item) return null;
+  const files = item.files ?? [];
+  if (files.length === 0) return null;
+
+  const explicit = files.find((f) => isDedicatedItemCoverFile(f));
+  if (explicit) return explicit;
+
+  const hasEmbed = Boolean(item.embedUrl && item.embedUrl.trim());
+  if (!hasEmbed) return null;
+
+  const first = files[0];
+  if (!first) return null;
+
+  const firstIsImage =
+    isImageMedia(first.mimeType, first.fileName || first.url) ||
+    Boolean(
+      first.thumbnailUrl &&
+        isImageMedia(undefined, first.thumbnailUrl) &&
+        resolveMediaType(first.mimeType, first.fileName || first.url) !== MediaType.DOCUMENTO,
+    );
+  if (!firstIsImage) return null;
+
+  // Vídeo incorporado com um único arquivo de imagem: é a capa legada do vídeo
+  if (files.length === 1) {
+    return first;
+  }
+
+  // Vídeo incorporado com múltiplos anexos onde o 1º é imagem sem legenda (capa legada)
+  if (!first.caption?.trim()) {
+    const hasAutoYoutubeThumb = Boolean(getYoutubeThumbnail(item.embedUrl));
+    const othersLookLikeAttachments = files
+      .slice(1)
+      .some((f) => Boolean(f.caption?.trim()) || !isImageMedia(f.mimeType, f.fileName || f.url));
+    if (!hasAutoYoutubeThumb || othersLookLikeAttachments) {
+      return first;
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Retorna apenas os arquivos de conteúdo do item, excluindo capas dedicadas
+ * (tanto explícitas quanto capas legadas de vídeos incorporados).
+ */
+export function filterNonDedicatedCoverFiles<
+  T extends {
+    readonly id?: string;
+    readonly url?: string | null;
+    readonly thumbnailUrl?: string | null;
+    readonly mimeType?: string | null;
+    readonly fileName?: string | null;
+    readonly originalName?: string | null;
+    readonly caption?: string | null;
+  },
+>(
+  item:
+    | {
+        readonly embedUrl?: string | null;
+        readonly files?: readonly T[] | null;
+      }
+    | null
+    | undefined,
+): T[] {
+  const files = item?.files ?? [];
+  if (files.length === 0) return [];
+  const dedicated = resolveDedicatedItemCoverFile(item);
+  return files.filter((f) => {
+    if (isDedicatedItemCoverFile(f)) return false;
+    if (dedicated && (dedicated === f || (dedicated.id && f.id && dedicated.id === f.id))) {
+      return false;
+    }
+    return true;
+  });
+}
+
+/**
  * Determina a melhor URL de capa para um item a partir de sua lista de arquivos.
  * Prioriza miniaturas (thumbnailUrl) e arquivos de imagem direta, evitando URLs
  * de PDF ou documentos brutos que quebram tags <img>.
@@ -890,8 +1049,8 @@ export function getItemCoverUrl(
   if (!item) return undefined;
   const files = item.files ?? [];
 
-  // 0. Capa dedicada explícita do item/vídeo ($$custom_cover$$ ou cover-*) tem prioridade máxima
-  const dedicatedCover = files.find((f) => isDedicatedItemCoverFile(f));
+  // 0. Capa dedicada explícita ou capa legada de vídeo incorporado tem prioridade máxima
+  const dedicatedCover = resolveDedicatedItemCoverFile(item);
   if (dedicatedCover) {
     if (dedicatedCover.thumbnailUrl && dedicatedCover.thumbnailUrl.trim()) {
       return dedicatedCover.thumbnailUrl;

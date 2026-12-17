@@ -54,16 +54,22 @@ export function UserAuditDrawer({
 }: UserAuditDrawerProps) {
   useBodyScrollLock(Boolean(userId));
   const [logs, setLogs] = useState<AuditLogSummary[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loadedUserId, setLoadedUserId] = useState<string | null>(null);
+  const loading = Boolean(userId) && loadedUserId !== userId;
 
   useEffect(() => {
     if (!userId) return;
-    setLoading(true);
+    let cancelled = false;
     getUserAuditLogsAction(userId)
       .then((res) => {
-        if (res.success) setLogs(res.data);
+        if (!cancelled && res.success) setLogs(res.data);
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (!cancelled) setLoadedUserId(userId);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [userId]);
 
   useEffect(() => {

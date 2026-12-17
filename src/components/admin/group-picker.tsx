@@ -19,10 +19,12 @@ export function GroupPicker({
 }) {
   const [filter, setFilter] = useState('');
   const [checked, setChecked] = useState<string[]>(selected);
+  const [prevSelected, setPrevSelected] = useState<string[]>(selected);
 
-  useEffect(() => {
+  if (selected !== prevSelected) {
+    setPrevSelected(selected);
     setChecked(selected);
-  }, [selected]);
+  }
 
   const normalized = filter.trim().toLowerCase();
   const visible = normalized

@@ -16,7 +16,15 @@ import {
   HiOutlineMagnifyingGlassPlus,
 } from 'react-icons/hi2';
 import { formatBytes } from '@/components/admin/ui';
-import { resolveMediaType, getMediaBadgeLabel, ESTADOS, formatLocation } from '@/lib/acervo';
+import {
+  resolveMediaType,
+  getMediaBadgeLabel,
+  ESTADOS,
+  PAISES_COMUNS,
+  isBrazilCountry,
+  isBrazilianUF,
+  formatLocation,
+} from '@/lib/acervo';
 import { MediaType } from '@/generated/prisma';
 import { MediaPlaceholder } from '@/components/admin/media-placeholder';
 import { cn } from '@/lib/utils';
@@ -24,6 +32,7 @@ import { toast } from 'sonner';
 
 export interface MediaExtraMetadata {
   event?: string | null;
+  locationCountry?: string | null;
   locationState?: string | null;
   locationCity?: string | null;
   dateText?: string | null;
@@ -81,6 +90,7 @@ export function MediaCaptionDialog({
 
   const [caption, setCaption] = useState<string>(initialCaption ?? '');
   const [eventName, setEventName] = useState<string>(initialMetadata?.event ?? '');
+  const [locationCountry, setLocationCountry] = useState<string>(initialMetadata?.locationCountry ?? '');
   const [locationState, setLocationState] = useState<string>(initialMetadata?.locationState ?? '');
   const [locationCity, setLocationCity] = useState<string>(initialMetadata?.locationCity ?? '');
   const [dateText, setDateText] = useState<string>(initialMetadata?.dateText ?? '');
@@ -88,25 +98,40 @@ export function MediaCaptionDialog({
   const [rights, setRights] = useState<string>(initialMetadata?.rights ?? '');
   const [copiedHash, setCopiedHash] = useState(false);
   const [isPreviewPopupOpen, setIsPreviewPopupOpen] = useState(false);
+  const [prevWasOpen, setPrevWasOpen] = useState(isOpen);
+  const [prevInitialCaption, setPrevInitialCaption] = useState(initialCaption);
+  const [prevInitialMetadata, setPrevInitialMetadata] = useState(initialMetadata);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  if (
+    isOpen &&
+    (!prevWasOpen || initialCaption !== prevInitialCaption || initialMetadata !== prevInitialMetadata)
+  ) {
+    setPrevWasOpen(true);
+    setPrevInitialCaption(initialCaption);
+    setPrevInitialMetadata(initialMetadata);
+    setCaption(initialCaption ?? '');
+    setEventName(initialMetadata?.event ?? '');
+    setLocationCountry(initialMetadata?.locationCountry ?? '');
+    setLocationState(initialMetadata?.locationState ?? '');
+    setLocationCity(initialMetadata?.locationCity ?? '');
+    setDateText(initialMetadata?.dateText ?? '');
+    setPeopleText(initialMetadata?.peopleText ?? '');
+    setRights(initialMetadata?.rights ?? '');
+    setCopiedHash(false);
+    setIsPreviewPopupOpen(false);
+  } else if (!isOpen && prevWasOpen) {
+    setPrevWasOpen(false);
+  }
 
   useEffect(() => {
     if (isOpen) {
-      setCaption(initialCaption ?? '');
-      setEventName(initialMetadata?.event ?? '');
-      setLocationState(initialMetadata?.locationState ?? '');
-      setLocationCity(initialMetadata?.locationCity ?? '');
-      setDateText(initialMetadata?.dateText ?? '');
-      setPeopleText(initialMetadata?.peopleText ?? '');
-      setRights(initialMetadata?.rights ?? '');
-      setCopiedHash(false);
-      setIsPreviewPopupOpen(false);
       const timer = setTimeout(() => {
         textareaRef.current?.focus();
       }, 80);
       return () => clearTimeout(timer);
     }
-  }, [isOpen, initialCaption, initialMetadata]);
+  }, [isOpen]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -160,10 +185,12 @@ export function MediaCaptionDialog({
 
   const handleSave = () => {
     if (enableMetadataFields) {
+      const cleanCountry = locationCountry.trim() || null;
       const cleanState = locationState.trim() || null;
       const cleanCity = locationCity.trim() || null;
       onSave(caption.trim(), {
         event: eventName.trim() || null,
+        locationCountry: cleanCountry,
         locationState: cleanState,
         locationCity: cleanCity,
         dateText: dateText.trim() || null,
@@ -459,38 +486,85 @@ export function MediaCaptionDialog({
                       />
                     </div>
 
-                    <div className="space-y-1">
-                      <label htmlFor="album-meta-state" className="text-xs font-semibold text-ink">
-                        Estado (UF)
-                      </label>
-                      <select
-                        id="album-meta-state"
-                        value={locationState}
-                        onChange={(e) => setLocationState(e.target.value)}
-                        className="w-full rounded-lg border border-line bg-page px-3 py-2 text-xs sm:text-sm text-ink focus:border-action focus:outline-none focus:ring-2 focus:ring-action/20"
-                      >
-                        <option value="">Sem estado</option>
-                        {ESTADOS.map((uf) => (
-                          <option key={uf.uf} value={uf.uf}>
-                            {uf.nome} ({uf.uf})
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div className="space-y-1">
-                      <label htmlFor="album-meta-city" className="text-xs font-semibold text-ink">
-                        Cidade
+                    <div className="space-y-1 sm:col-span-2">
+                      <label htmlFor="album-meta-country" className="text-xs font-semibold text-ink">
+                        País (opcional)
                       </label>
                       <input
-                        id="album-meta-city"
+                        id="album-meta-country"
                         type="text"
-                        value={locationCity}
-                        onChange={(e) => setLocationCity(e.target.value)}
-                        placeholder="Ex.: Brasília"
+                        list="album-meta-countries"
+                        value={locationCountry}
+                        onChange={(e) => {
+                          const nextCountry = e.target.value;
+                          setLocationCountry(nextCountry);
+                          const nextIsForeign =
+                            Boolean(nextCountry.trim()) && !isBrazilCountry(nextCountry);
+                          if (nextIsForeign && locationState && isBrazilianUF(locationState)) {
+                            setLocationState('');
+                          }
+                        }}
+                        placeholder="Ex.: Brasil, China, Portugal"
                         className="w-full rounded-lg border border-line bg-page px-3 py-2 text-xs sm:text-sm text-ink placeholder:text-ink-muted focus:border-action focus:outline-none focus:ring-2 focus:ring-action/20"
                       />
+                      <datalist id="album-meta-countries">
+                        {PAISES_COMUNS.map((pais) => (
+                          <option key={pais} value={pais} />
+                        ))}
+                      </datalist>
                     </div>
+
+                    {(() => {
+                      const isForeign =
+                        Boolean(locationCountry.trim()) && !isBrazilCountry(locationCountry);
+                      return (
+                        <>
+                          <div className="space-y-1">
+                            <label htmlFor="album-meta-state" className="text-xs font-semibold text-ink">
+                              {isForeign ? 'Estado / Província (opcional)' : 'Estado (UF · opcional)'}
+                            </label>
+                            {isForeign ? (
+                              <input
+                                id="album-meta-state"
+                                type="text"
+                                value={locationState}
+                                onChange={(e) => setLocationState(e.target.value)}
+                                placeholder="Ex.: Guangdong, Califórnia"
+                                className="w-full rounded-lg border border-line bg-page px-3 py-2 text-xs sm:text-sm text-ink placeholder:text-ink-muted focus:border-action focus:outline-none focus:ring-2 focus:ring-action/20"
+                              />
+                            ) : (
+                              <select
+                                id="album-meta-state"
+                                value={locationState}
+                                onChange={(e) => setLocationState(e.target.value)}
+                                className="w-full rounded-lg border border-line bg-page px-3 py-2 text-xs sm:text-sm text-ink focus:border-action focus:outline-none focus:ring-2 focus:ring-action/20"
+                              >
+                                <option value="">Sem estado</option>
+                                {ESTADOS.map((uf) => (
+                                  <option key={uf.uf} value={uf.uf}>
+                                    {uf.nome} ({uf.uf})
+                                  </option>
+                                ))}
+                              </select>
+                            )}
+                          </div>
+
+                          <div className="space-y-1">
+                            <label htmlFor="album-meta-city" className="text-xs font-semibold text-ink">
+                              Cidade (opcional)
+                            </label>
+                            <input
+                              id="album-meta-city"
+                              type="text"
+                              value={locationCity}
+                              onChange={(e) => setLocationCity(e.target.value)}
+                              placeholder={isForeign ? 'Ex.: Pequim, Lisboa' : 'Ex.: Brasília'}
+                              className="w-full rounded-lg border border-line bg-page px-3 py-2 text-xs sm:text-sm text-ink placeholder:text-ink-muted focus:border-action focus:outline-none focus:ring-2 focus:ring-action/20"
+                            />
+                          </div>
+                        </>
+                      );
+                    })()}
 
                     <div className="space-y-1 sm:col-span-2">
                       <label htmlFor="album-meta-people" className="text-xs font-semibold text-ink">
@@ -532,7 +606,7 @@ export function MediaCaptionDialog({
                 <div className="rounded-lg border border-line bg-page p-3.5 shadow-xs space-y-2">
                   {caption.trim().length > 0 ? (
                     <p className="text-xs sm:text-sm text-ink leading-relaxed font-serif italic">
-                      "{caption.trim()}"
+                      &ldquo;{caption.trim()}&rdquo;
                     </p>
                   ) : (
                     <p className="text-xs text-ink-muted italic">
@@ -540,10 +614,11 @@ export function MediaCaptionDialog({
                     </p>
                   )}
                   {enableMetadataFields && (() => {
-                    const locPreview =
-                      formatLocation(locationState.trim() || null, locationCity.trim() || null) ||
-                      locationCity.trim() ||
-                      null;
+                    const locPreview = formatLocation(
+                      locationState.trim() || null,
+                      locationCity.trim() || null,
+                      locationCountry.trim() || null,
+                    );
                     const rows = [
                       eventName.trim() ? { label: 'Evento', value: eventName.trim() } : null,
                       locPreview ? { label: 'Localização', value: locPreview } : null,

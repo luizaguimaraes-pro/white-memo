@@ -10,7 +10,7 @@ import {
   inferPeriodGranularity,
   DATE_PERIOD_TYPE,
   type DatePeriodType,
-  isDedicatedItemCoverFile,
+  resolveDedicatedItemCoverFile,
 } from '@/lib/acervo';
 import { DatePrecision } from '@/generated/prisma';
 import { StatusBadge } from '@/components/admin/ui';
@@ -68,7 +68,7 @@ export default async function ItemEditorPage({ params, searchParams }: Props) {
   const monthStart = isPeriod && periodType === DATE_PERIOD_TYPE.MES && item.dateStart ? item.dateStart.toISOString().slice(0, 7) : null;
   const monthEnd = isPeriod && periodType === DATE_PERIOD_TYPE.MES && item.dateEnd ? item.dateEnd.toISOString().slice(0, 7) : null;
 
-  const dedicatedCoverFile = item?.files.find((f) => isDedicatedItemCoverFile(f)) ?? null;
+  const dedicatedCoverFile = resolveDedicatedItemCoverFile(item);
 
   const formData: ItemFormData = item
     ? {
@@ -97,6 +97,7 @@ export default async function ItemEditorPage({ params, searchParams }: Props) {
         groupIds: item.groups.map((link) => link.groupId),
         people: item.peopleText ?? item.people.map((link) => link.person.name).join(', '),
         event: item.event?.name ?? null,
+        locationCountry: item.locationCountry,
         locationState: item.locationState,
         locationCity: item.locationCity,
         rights: item.rights,

@@ -15,6 +15,9 @@ const nextConfig: NextConfig = {
     'localhost:3000',
     '127.0.0.1',
     '127.0.0.1:3000',
+    ...(process.env.ALLOWED_ORIGINS
+      ? process.env.ALLOWED_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean)
+      : []),
   ],
   images: {
     localPatterns: [

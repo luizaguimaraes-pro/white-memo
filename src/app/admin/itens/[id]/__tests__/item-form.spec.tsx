@@ -377,4 +377,40 @@ describe('ItemForm (Fluxo Guiado + Embed de Vídeo + Capa Upload/URL)', () => {
       expect(submittedForm.get('rights')).toBe('Direito autoral atualizado');
     });
   });
+
+  it('permite informar país internacional (ex.: China) e salvar com estado opcional', async () => {
+    const { saveItem } = await import('@/app/admin/actions');
+    vi.mocked(saveItem).mockClear();
+
+    render(
+      <ItemForm
+        item={{ ...baseItem, id: 'item-intl', locationState: 'DF', locationCity: '' }}
+        files={dummyFiles}
+        collections={dummyCollections}
+        canPublish={true}
+        accept="image/*,application/pdf"
+        maxBytes={10485760}
+      />,
+    );
+
+    const countryInput = screen.getByLabelText(/País \(opcional\)/i) as HTMLInputElement;
+    fireEvent.change(countryInput, { target: { value: 'China' } });
+
+    // Ao mudar para país estrangeiro, o campo Estado vira texto livre opcional e limpa a UF brasileira anterior
+    const stateInput = await screen.findByLabelText(/Estado \/ Província \(opcional\)/i);
+    expect((stateInput as HTMLInputElement).value).toBe('');
+
+    const cityInput = screen.getByLabelText(/Cidade \(opcional\)/i) as HTMLInputElement;
+    fireEvent.change(cityInput, { target: { value: 'Pequim' } });
+
+    fireEvent.click(screen.getByRole('button', { name: /Salvar alterações/i }));
+
+    await waitFor(() => {
+      expect(saveItem).toHaveBeenCalled();
+      const submittedForm = vi.mocked(saveItem).mock.calls[0][1] as FormData;
+      expect(submittedForm.get('locationCountry')).toBe('China');
+      expect(submittedForm.get('locationState')).toBe('');
+      expect(submittedForm.get('locationCity')).toBe('Pequim');
+    });
+  });
 });

@@ -17,13 +17,15 @@ export function AlbumSearchInput({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [query, setQuery] = useState(defaultValue);
+  const [prevDefaultValue, setPrevDefaultValue] = useState(defaultValue);
   const [isPending, startTransition] = useTransition();
   const isFirstRender = useRef(true);
 
   // Sincroniza com defaultValue caso a URL mude externamente (ex: botão voltar ou limpar)
-  useEffect(() => {
+  if (defaultValue !== prevDefaultValue) {
+    setPrevDefaultValue(defaultValue);
     setQuery(defaultValue);
-  }, [defaultValue]);
+  }
 
   function executeSearch(searchTerm: string) {
     const nextParams = new URLSearchParams(searchParams.toString());

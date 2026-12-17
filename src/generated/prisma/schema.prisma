@@ -133,10 +133,11 @@ model Item {
   /// informação nos dois, e um deles ficava desatualizado.
   rights String?
 
-  /// Localização referida pelo item. A cidade é opcional: muitos documentos
-  /// só permitem afirmar o estado.
-  locationState String?
-  locationCity  String?
+  /// Localização referida pelo item. País, estado e cidade são todos opcionais,
+  /// permitindo registros nacionais (com ou sem UF) e internacionais (ex.: China).
+  locationCountry String?
+  locationState   String?
+  locationCity    String?
 
   status      PublishStatus @default(RASCUNHO)
   publishedAt DateTime?
@@ -266,24 +267,25 @@ model PersonRole {
 
 /// Imagem que compõe o álbum pessoal curado de uma personalidade.
 model PersonAlbumImage {
-  id            String   @id @default(cuid())
-  personId      String
-  person        Person   @relation(fields: [personId], references: [id], onDelete: Cascade)
-  url           String
-  fileName      String?
-  originalName  String?
-  mimeType      String?
-  sizeBytes     Int?
-  checksum      String?
-  caption       String?
-  event         String?
-  locationState String?
-  locationCity  String?
-  dateText      String?
-  peopleText    String?
-  rights        String?
-  position      Int      @default(0)
-  createdAt     DateTime @default(now())
+  id              String   @id @default(cuid())
+  personId        String
+  person          Person   @relation(fields: [personId], references: [id], onDelete: Cascade)
+  url             String
+  fileName        String?
+  originalName    String?
+  mimeType        String?
+  sizeBytes       Int?
+  checksum        String?
+  caption         String?
+  event           String?
+  locationCountry String?
+  locationState   String?
+  locationCity    String?
+  dateText        String?
+  peopleText      String?
+  rights          String?
+  position        Int      @default(0)
+  createdAt       DateTime @default(now())
 
   @@index([personId])
 }

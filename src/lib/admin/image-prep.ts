@@ -37,6 +37,16 @@ const HEIC_EXTENSION = /\.(heic|heif)$/i;
  */
 export const PREPARABLE_ACCEPT = 'image/heic,image/heif,.heic,.heif';
 
+/** Identifica fotos HEIC/HEIF pelo MIME ou pela extensão quando o navegador omite/generaliza o tipo. */
+export function isHeicFile(file: { readonly name: string; readonly type: string }): boolean {
+  const mime = file.type.toLowerCase();
+  if (HEIC_MIME.has(mime)) return true;
+  if ((mime === '' || mime === 'application/octet-stream') && HEIC_EXTENSION.test(file.name)) {
+    return true;
+  }
+  return false;
+}
+
 /**
  * Formatos que o canvas consegue reencodar sem perder o que o arquivo tem de
  * particular. GIF fica de fora porque o canvas guarda só o primeiro quadro, e
@@ -83,8 +93,7 @@ interface Preparer {
 const heicToJpeg: Preparer = {
   id: 'heic',
 
-  applies: (file) =>
-    HEIC_MIME.has(file.type.toLowerCase()) || (file.type === '' && HEIC_EXTENSION.test(file.name)),
+  applies: (file) => isHeicFile(file),
 
   async run(file) {
     // `import()` dinâmico: o heic2any carrega um decodificador de ~2,6 MB e

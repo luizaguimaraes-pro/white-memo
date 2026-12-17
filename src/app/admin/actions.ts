@@ -22,6 +22,8 @@ import {
   getYoutubeThumbnail,
   ITEM_CUSTOM_COVER_CAPTION,
   isDedicatedItemCoverFile,
+  resolveDedicatedItemCoverFile,
+  filterNonDedicatedCoverFiles,
 } from '@/lib/acervo';
 import { decodeFramingValue, stringifyMediaFraming } from '@/lib/media/framing';
 import { ensureFirstPdfCoverForItem } from '@/lib/media/pdf-thumbnail-server';
@@ -383,9 +385,9 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
     embedUrl,
     ...parseDate(form),
     rights: rights ?? null,
+    locationCountry: text(form, 'locationCountry'),
     locationState: text(form, 'locationState'),
-    // Cidade sem estado não localiza nada — some junto.
-    locationCity: text(form, 'locationState') ? text(form, 'locationCity') : null,
+    locationCity: text(form, 'locationCity'),
     eventId: event?.id ?? null,
     peopleText: rawPeople,
     status,
@@ -393,7 +395,13 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
   };
 
   // Pessoas, evento e localização entram no índice de busca
-  const searchText = [...peopleNames, eventName, data.locationCity, data.locationState]
+  const searchText = [
+    ...peopleNames,
+    eventName,
+    data.locationCity,
+    data.locationState,
+    data.locationCountry,
+  ]
     .filter(Boolean)
     .join(' ');
 
@@ -563,12 +571,12 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
     const isCuratorProtected = explicitType === MediaType.LIVRO || explicitType === MediaType.MULTIMIDIA;
 
     if (!isCuratorProtected) {
-      const currentFiles = (
-        await prisma.mediaFile.findMany({
-          where: { itemId: saved.id },
-          select: { mimeType: true, fileName: true, originalName: true, caption: true, url: true },
-        })
-      ).filter((f) => !isDedicatedItemCoverFile(f));
+      const rawCurrentFiles = await prisma.mediaFile.findMany({
+        where: { itemId: saved.id },
+        orderBy: { position: 'asc' },
+        select: { id: true, mimeType: true, fileName: true, originalName: true, caption: true, url: true, thumbnailUrl: true },
+      });
+      const currentFiles = filterNonDedicatedCoverFiles({ embedUrl: saved.embedUrl, files: rawCurrentFiles });
       const existingUrls = new Set(currentFiles.map((f) => f.url));
       const allFiles = [
         ...(saved.embedUrl
@@ -715,12 +723,12 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
 
       // Atualizar tipo apenas se curador não escolheu LIVRO ou MULTIMIDIA
       if (saved.type !== MediaType.LIVRO && saved.type !== MediaType.MULTIMIDIA) {
-        const currentFiles = (
-          await prisma.mediaFile.findMany({
-            where: { itemId: saved.id },
-            select: { mimeType: true, fileName: true, originalName: true, caption: true, url: true },
-          })
-        ).filter((f) => !isDedicatedItemCoverFile(f));
+        const rawCurrentFiles = await prisma.mediaFile.findMany({
+          where: { itemId: saved.id },
+          orderBy: { position: 'asc' },
+          select: { id: true, mimeType: true, fileName: true, originalName: true, caption: true, url: true, thumbnailUrl: true },
+        });
+        const currentFiles = filterNonDedicatedCoverFiles({ embedUrl: saved.embedUrl, files: rawCurrentFiles });
         const existingUrls = new Set(currentFiles.map((f) => f.url));
         const allFiles = [
           ...(saved.embedUrl
@@ -809,12 +817,12 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
       // Reavalia composição para classificar como VIDEO ou MULTIMIDIA
       const explicitType = form.get('type') as string | null;
       if (saved.type !== MediaType.LIVRO && saved.type !== MediaType.MULTIMIDIA && explicitType !== MediaType.LIVRO) {
-        const currentFiles = (
-          await prisma.mediaFile.findMany({
-            where: { itemId: saved.id },
-            select: { mimeType: true, fileName: true, originalName: true, caption: true, url: true },
-          })
-        ).filter((f) => !isDedicatedItemCoverFile(f));
+        const rawCurrentFiles = await prisma.mediaFile.findMany({
+          where: { itemId: saved.id },
+          orderBy: { position: 'asc' },
+          select: { id: true, mimeType: true, fileName: true, originalName: true, caption: true, url: true, thumbnailUrl: true },
+        });
+        const currentFiles = filterNonDedicatedCoverFiles({ embedUrl: saved.embedUrl, files: rawCurrentFiles });
         const composition = getMediaComposition([
           ...(saved.embedUrl
             ? [
@@ -844,12 +852,12 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
   ) {
     const explicitType = form.get('type') as string | null;
     if (explicitType !== MediaType.LIVRO && explicitType !== MediaType.MULTIMIDIA) {
-      const currentFiles = (
-        await prisma.mediaFile.findMany({
-          where: { itemId: saved.id },
-          select: { mimeType: true, fileName: true, originalName: true, caption: true, url: true },
-        })
-      ).filter((f) => !isDedicatedItemCoverFile(f));
+      const rawCurrentFiles = await prisma.mediaFile.findMany({
+        where: { itemId: saved.id },
+        orderBy: { position: 'asc' },
+        select: { id: true, mimeType: true, fileName: true, originalName: true, caption: true, url: true, thumbnailUrl: true },
+      });
+      const currentFiles = filterNonDedicatedCoverFiles({ embedUrl: saved.embedUrl, files: rawCurrentFiles });
       const composition = getMediaComposition([
         ...(saved.embedUrl
           ? [
@@ -985,7 +993,14 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
     where: { itemId: saved.id },
     orderBy: { position: 'asc' },
   });
-  const existingDedicatedCovers = existingItemFilesForCover.filter((f) => isDedicatedItemCoverFile(f));
+  const explicitDedicatedCovers = existingItemFilesForCover.filter((f) => isDedicatedItemCoverFile(f));
+  const legacyResolvedCover =
+    explicitDedicatedCovers.length === 0
+      ? resolveDedicatedItemCoverFile({ embedUrl: saved.embedUrl, files: existingItemFilesForCover })
+      : null;
+  const existingDedicatedCovers = legacyResolvedCover
+    ? [legacyResolvedCover]
+    : explicitDedicatedCovers;
 
   const upsertDedicatedItemCover = async (payload: {
     url: string;
@@ -1083,7 +1098,11 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
       }
     }
   } else if (itemCapaUrl) {
-    if (itemCapaUrl.startsWith('/api/media/')) {
+    if (
+      itemCapaUrl.startsWith('/api/media/') ||
+      itemCapaUrl.startsWith('/api/uploads/') ||
+      itemCapaUrl.startsWith('/uploads/')
+    ) {
       const matchingExisting = existingDedicatedCovers[0];
       if (matchingExisting) {
         const framedCoverUrl = stringifyMediaFraming(itemCapaUrl, itemFocalPoint, itemCapaFitMode);
@@ -1168,6 +1187,7 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
       data: {
         url: framedCoverUrl,
         thumbnailUrl: framedThumbUrl,
+        caption: ITEM_CUSTOM_COVER_CAPTION,
       },
     });
   }
@@ -1204,11 +1224,12 @@ export async function saveItem(_state: FormState, form: FormData): Promise<FormS
     const remaining = await prisma.mediaFile.findMany({
       where: { itemId: saved.id },
       orderBy: { position: 'asc' },
-      select: { id: true, fileName: true, originalName: true, caption: true },
+      select: { id: true, url: true, thumbnailUrl: true, mimeType: true, fileName: true, originalName: true, caption: true },
     });
     const present = new Set(remaining.map((file) => file.id));
+    const resolvedDedicated = resolveDedicatedItemCoverFile({ embedUrl: saved.embedUrl, files: remaining });
     const dedicatedCoverIds = remaining
-      .filter((file) => isDedicatedItemCoverFile(file))
+      .filter((file) => isDedicatedItemCoverFile(file) || file.id === resolvedDedicated?.id)
       .map((file) => file.id);
     const dedicatedSet = new Set(dedicatedCoverIds);
 
@@ -1655,6 +1676,7 @@ export async function savePerson(_state: FormState, form: FormData): Promise<For
   const albumFramings = new Map<string, { focalPoint: { x: number; y: number }; fitMode: 'cover' | 'contain' }>();
   type ParsedAlbumMeta = {
     event: string | null;
+    locationCountry: string | null;
     locationState: string | null;
     locationCity: string | null;
     dateText: string | null;
@@ -1679,7 +1701,8 @@ export async function savePerson(_state: FormState, form: FormData): Promise<For
         if (raw && typeof raw === 'object') {
           albumMetaByKey.set(targetKey, {
             event: cleanMetaStr(raw.event, 300),
-            locationState: cleanMetaStr(raw.locationState, 10),
+            locationCountry: cleanMetaStr(raw.locationCountry, 100),
+            locationState: cleanMetaStr(raw.locationState, 100),
             locationCity: cleanMetaStr(raw.locationCity, 200),
             dateText: cleanMetaStr(raw.dateText, 120),
             peopleText: cleanMetaStr(raw.peopleText, 1000),
@@ -1707,6 +1730,7 @@ export async function savePerson(_state: FormState, form: FormData): Promise<For
       const updateData: {
         caption?: string | null;
         event?: string | null;
+        locationCountry?: string | null;
         locationState?: string | null;
         locationCity?: string | null;
         dateText?: string | null;
@@ -1719,6 +1743,7 @@ export async function savePerson(_state: FormState, form: FormData): Promise<For
       const meta = albumMetaByKey.get(imageId);
       if (meta) {
         updateData.event = meta.event;
+        updateData.locationCountry = meta.locationCountry;
         updateData.locationState = meta.locationState;
         updateData.locationCity = meta.locationCity;
         updateData.dateText = meta.dateText;
@@ -1791,6 +1816,7 @@ export async function savePerson(_state: FormState, form: FormData): Promise<For
           ...(newMeta
             ? {
                 event: newMeta.event,
+                locationCountry: newMeta.locationCountry,
                 locationState: newMeta.locationState,
                 locationCity: newMeta.locationCity,
                 dateText: newMeta.dateText,

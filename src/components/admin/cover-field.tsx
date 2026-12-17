@@ -98,14 +98,16 @@ export function CoverField({
 
   // Inicializa o ponto focal e fitMode a partir da URL atual
   const initialFraming = useMemo(() => parseMediaFraming(currentUrl), [currentUrl]);
+  const [prevInitialFraming, setPrevInitialFraming] = useState(initialFraming);
   const [focalPoint, setFocalPoint] = useState<{ x: number; y: number }>(initialFraming.focalPoint);
   const [fitMode, setFitMode] = useState<'cover' | 'contain'>(initialFraming.fitMode);
   const [showFocalPicker, setShowFocalPicker] = useState(false);
 
-  useEffect(() => {
+  if (initialFraming !== prevInitialFraming) {
+    setPrevInitialFraming(initialFraming);
     setFocalPoint(initialFraming.focalPoint);
     setFitMode(initialFraming.fitMode);
-  }, [initialFraming]);
+  }
 
   const initialIsExternal = useMemo(() => {
     if (!currentUrl) return false;

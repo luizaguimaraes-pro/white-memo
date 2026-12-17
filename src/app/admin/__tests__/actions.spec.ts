@@ -542,12 +542,33 @@ describe('saveItem — localização', () => {
     await esperandoRedirect(
       saveItem({}, formulario({ ...ITEM_BASE, locationState: 'PE', locationCity: 'Recife' })),
     );
-    expect(gravadoEm(db.prisma.item)).toMatchObject({ locationState: 'PE', locationCity: 'Recife' });
+    expect(gravadoEm(db.prisma.item)).toMatchObject({
+      locationCountry: null,
+      locationState: 'PE',
+      locationCity: 'Recife',
+    });
   });
 
-  it('cidade sem estado não localiza nada — some junto', async () => {
+  it('preserva cidade mesmo quando o estado é omitido (estado opcional)', async () => {
     await esperandoRedirect(saveItem({}, formulario({ ...ITEM_BASE, locationCity: 'Recife' })));
-    expect(gravadoEm(db.prisma.item)).toMatchObject({ locationState: null, locationCity: null });
+    expect(gravadoEm(db.prisma.item)).toMatchObject({
+      locationCountry: null,
+      locationState: null,
+      locationCity: 'Recife',
+    });
+  });
+
+  it('grava país internacional (ex.: China) com ou sem cidade e estado, incluindo no índice de busca', async () => {
+    await esperandoRedirect(
+      saveItem({}, formulario({ ...ITEM_BASE, locationCountry: 'China', locationCity: 'Pequim' })),
+    );
+    expect(gravadoEm(db.prisma.item)).toMatchObject({
+      locationCountry: 'China',
+      locationState: null,
+      locationCity: 'Pequim',
+    });
+    expect(gravadoEm(db.prisma.item).searchText).toContain('China');
+    expect(gravadoEm(db.prisma.item).searchText).toContain('Pequim');
   });
 });
 
@@ -844,9 +865,10 @@ describe('saveItem — ordem dos arquivos', () => {
     await esperandoRedirect(
       saveItem({}, formulario({ ...ITEM_BASE, id: 'i1', ordemArquivos: 'f3,f1,f2' })),
     );
-    const posicoes = db.prisma.mediaFile.update.mock.calls.map(
-      (call: any) => [call[0].where.id, call[0].data.position],
-    );
+    const posicoes = db.prisma.mediaFile.update.mock.calls.map((call: unknown[]) => {
+      const arg = call[0] as { where: { id: string }; data: { position: number } };
+      return [arg.where.id, arg.data.position];
+    });
     expect(posicoes).toEqual([['f3', 0], ['f1', 1], ['f2', 2]]);
   });
 
@@ -861,7 +883,9 @@ describe('saveItem — ordem dos arquivos', () => {
     await esperandoRedirect(
       saveItem({}, formulario({ ...ITEM_BASE, id: 'i1', ordemArquivos: 'apagado,f2' })),
     );
-    const ids = db.prisma.mediaFile.update.mock.calls.map((call: any) => call[0].where.id);
+    const ids = db.prisma.mediaFile.update.mock.calls.map(
+      (call: unknown[]) => (call[0] as { where: { id: string } }).where.id,
+    );
     expect(ids).toEqual(['f2', 'f1', 'f3']);
   });
 
@@ -1294,6 +1318,7 @@ describe('savePerson', () => {
           'albumLegenda:a1': 'Foto histórica',
           'albumMeta:a1': JSON.stringify({
             event: 'Congresso Nacional',
+            locationCountry: 'Brasil',
             locationState: 'DF',
             locationCity: 'Brasília',
             dateText: '1998',
@@ -1309,6 +1334,7 @@ describe('savePerson', () => {
       data: {
         caption: 'Foto histórica',
         event: 'Congresso Nacional',
+        locationCountry: 'Brasil',
         locationState: 'DF',
         locationCity: 'Brasília',
         dateText: '1998',
@@ -1375,17 +1401,19 @@ describe('reorderGroups e reorderCollections', () => {
   it('grupos: gravam a posição pelo índice, numa transação', async () => {
     await reorderGroups(['g3', 'g1', 'g2']);
     expect(db.prisma.$transaction).toHaveBeenCalledTimes(1);
-    const posicoes = db.prisma.group.update.mock.calls.map(
-      (call: any) => [call[0].where.id, call[0].data.position],
-    );
+    const posicoes = db.prisma.group.update.mock.calls.map((call: unknown[]) => {
+      const arg = call[0] as { where: { id: string }; data: { position: number } };
+      return [arg.where.id, arg.data.position];
+    });
     expect(posicoes).toEqual([['g3', 0], ['g1', 1], ['g2', 2]]);
   });
 
   it('coleções: mesma regra', async () => {
     await reorderCollections(['c2', 'c1']);
-    const posicoes = db.prisma.collection.update.mock.calls.map(
-      (call: any) => [call[0].where.id, call[0].data.position],
-    );
+    const posicoes = db.prisma.collection.update.mock.calls.map((call: unknown[]) => {
+      const arg = call[0] as { where: { id: string }; data: { position: number } };
+      return [arg.where.id, arg.data.position];
+    });
     expect(posicoes).toEqual([['c2', 0], ['c1', 1]]);
   });
 
@@ -1415,7 +1443,7 @@ describe('reorderCollectionItems', () => {
   it('escopa cada atualização pela coleção — envio forjado não mexe em outra', async () => {
     db.prisma.collection.findUnique.mockResolvedValue({ slug: 'campanhas' });
     await reorderCollectionItems('c1', ['i2', 'i1']);
-    expect(db.prisma.collectionOnItem.updateMany.mock.calls.map((call: any) => call[0])).toEqual([
+    expect(db.prisma.collectionOnItem.updateMany.mock.calls.map((call: unknown[]) => call[0])).toEqual([
       { where: { itemId: 'i2', collectionId: 'c1' }, data: { position: 0 } },
       { where: { itemId: 'i1', collectionId: 'c1' }, data: { position: 1 } },
     ]);
@@ -1450,11 +1478,11 @@ describe('reorderGroupCollections e reorderGroupItems', () => {
 
     await reorderGroupCollections('g1', ['c2', 'c1']);
 
-    expect(db.prisma.groupOnCollection.updateMany.mock.calls.map((c: any) => c[0])).toEqual([
+    expect(db.prisma.groupOnCollection.updateMany.mock.calls.map((c: unknown[]) => c[0])).toEqual([
       { where: { groupId: 'g1', collectionId: 'c2' }, data: { position: 0 } },
       { where: { groupId: 'g1', collectionId: 'c1' }, data: { position: 1 } },
     ]);
-    expect(db.prisma.collection.updateMany.mock.calls.map((c: any) => c[0])).toEqual([
+    expect(db.prisma.collection.updateMany.mock.calls.map((c: unknown[]) => c[0])).toEqual([
       { where: { id: 'c2', groupId: 'g1' }, data: { position: 0 } },
       { where: { id: 'c1', groupId: 'g1' }, data: { position: 1 } },
     ]);
@@ -1475,7 +1503,7 @@ describe('reorderGroupCollections e reorderGroupItems', () => {
 
     await reorderGroupItems('g1', ['i2', 'i1']);
 
-    expect(db.prisma.groupOnItem.updateMany.mock.calls.map((c: any) => c[0])).toEqual([
+    expect(db.prisma.groupOnItem.updateMany.mock.calls.map((c: unknown[]) => c[0])).toEqual([
       { where: { groupId: 'g1', itemId: 'i2' }, data: { position: 0 } },
       { where: { groupId: 'g1', itemId: 'i1' }, data: { position: 1 } },
     ]);
